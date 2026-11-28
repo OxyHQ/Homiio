@@ -331,12 +331,23 @@ const config: Config = {
     // to 8 (`jest.globalSetup.ts`), which is a FLOOR rather than a preference —
     // see the constant there.
     maxPoolSize: boundedInteger(process.env.PG_MAX_POOL_SIZE, 20, 1, 200),
-    // 30 suits a long-lived API process, where holding a warm connection is the
-    // point. The jest harness overrides it to 1 (`jest.globalSetup.ts`), because
+    // Holding a warm connection is the point in a long-lived process, so the
+    // idle timeout has to OUTLIVE the gap between uses. The API serves almost
+    // no traffic of its own; what touches its pool is `services/cron.ts`, whose
+    // tightest job runs every 2 minutes (the watch matcher). At 30 seconds every
+    // pooled connection closed between ticks and the next tick opened a new
+    // one: about 100 new Postgres sessions an hour across two API tasks
+    // (TLS, SCRAM, a backend fork and a cold catalog cache each, measured on
+    // PlanetScale 2026-11-28). 300 seconds keeps a connection across ticks and
+    // stays under the 350-second idle cutoff of AWS's NAT and load-balancer
+    // paths, so the pool, not the network, decides when a connection goes.
+    // `max_lifetime` still recycles every connection after 30 minutes.
+    //
+    // The jest harness overrides it to 1 (`jest.globalSetup.ts`), because
     // there a pool is ABANDONED rather than closed every time a test file ends —
     // see the constant there for why that is inherent to jest and not a bug in
     // any suite.
-    idleTimeoutSeconds: boundedInteger(process.env.PG_IDLE_TIMEOUT_SECONDS, 30, 1, 3600),
+    idleTimeoutSeconds: boundedInteger(process.env.PG_IDLE_TIMEOUT_SECONDS, 300, 1, 3600),
     connectTimeoutSeconds: 10,
     maxLifetimeSeconds: 1800,
   },
