@@ -135,7 +135,15 @@ test('legacy number-first addresses and contacts are reduced before cross-app pu
   expect(res.body.items[0].area.label).toBe('Main Street');
 });
 
-test.each(['https://mention.earth', 'https://www.mention.earth'])(
+// Mention's web app runs on two hosts; mention.earth stays.
+const MENTION_ORIGINS = [
+  'https://mention.earth',
+  'https://www.mention.earth',
+  'https://mention.org',
+  'https://www.mention.org',
+];
+
+test.each(MENTION_ORIGINS)(
   'Mention browser preflight and POST are permitted for %s',
   async (origin) => {
     const preflight = await request(app)
@@ -176,6 +184,11 @@ test('Mention CORS does not apply to private endpoints or lookalike origins', as
     .set('Origin', 'https://mention.earth.attacker.example')
     .send({ ids: [id] });
   expect(lookalike.headers['access-control-allow-origin']).toBeUndefined();
+  const orgLookalike = await request(app)
+    .post('/api/v1/cases/batch')
+    .set('Origin', 'https://mention.org.attacker.example')
+    .send({ ids: [id] });
+  expect(orgLookalike.headers['access-control-allow-origin']).toBeUndefined();
 });
 
 afterAll(async () => {
