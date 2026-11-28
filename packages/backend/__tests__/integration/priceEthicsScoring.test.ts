@@ -26,13 +26,20 @@ import { OfferingType, PropertyStatus, PropertyType } from '@homiio/shared-types
 
 import { getDb } from '../../db/postgres';
 import { properties } from '../../db/schema';
-import { scoreAndPersistProperty } from '../../services/priceEthicsService';
+import { findPropertyById, findPropertyColumnsById } from '../../db/properties/propertyReads';
+import { serializeProperty } from '../../db/properties/propertySerializer';
+import {
+  computePriceEthics,
+  scoreAndPersistProperty,
+  type ScorableProperty,
+} from '../../services/priceEthicsService';
 import {
   resetGeoTables,
   seedAddress,
   seedGeoChain,
   seedNeighborhood,
   seedProperty,
+  seedPropertyImage,
   type GeoChain,
 } from '../helpers/postgresGeoFixtures';
 
@@ -154,6 +161,53 @@ describe('price ethics scoring', () => {
     expect(stored?.scoredAt).toBeInstanceOf(Date);
     expect(stored?.marketVerdict).toBeNull();
     expect(stored?.percentDiffFromAvg).toBeNull();
+  });
+
+  it('scores from a read without children exactly as from the full read', async () => {
+    // The scorer reads the listing WITHOUT its images, documents and windows.
+    // Every field it does read must be the same either way, so the verdict is.
+    const chain = await seedGeoChain({ cityName: 'Barcelona', countryCode: 'ES-ph' });
+    for (let index = 1; index <= 6; index += 1) {
+      await seedListing(chain, { monthlyAmount: 900 + index * 40, index });
+    }
+    const targetId = await seedListing(chain, { monthlyAmount: 1100, index: 7 });
+    await seedPropertyImage({ propertyId: targetId, isPrimary: true, order: 0 });
+    await seedPropertyImage({ propertyId: targetId, order: 1 });
+
+    const full = await findPropertyById(targetId);
+    const columns = await findPropertyColumnsById(targetId);
+    if (!full || !columns) throw new Error('target listing not found');
+    expect(full.images).toHaveLength(2);
+    expect(columns.images).toEqual([]);
+    expect(columns.documents).toEqual([]);
+    expect(columns.availabilityWindows).toEqual([]);
+    expect(columns.property).toEqual(full.property);
+    expect(columns.address).toEqual(full.address);
+
+    // The wire shapes differ ONLY in the child arrays.
+    const {
+      images: _i,
+      documents: _d,
+      availabilityWindows: _w,
+      ...fullRest
+    } = serializeProperty(full, 'system');
+    const {
+      images: _ci,
+      documents: _cd,
+      availabilityWindows: _cw,
+      ...columnsRest
+    } = serializeProperty(columns, 'system');
+    expect(columnsRest).toEqual(fullRest);
+
+    const verdict = async (wire: Record<string, unknown>) => {
+      const result = await computePriceEthics(wire as ScorableProperty);
+      if (!result) return null;
+      const { scoredAt: _scoredAt, ...rest } = result;
+      return rest;
+    };
+    const fromColumns = await verdict(serializeProperty(columns, 'system'));
+    expect(fromColumns?.marketVerdict).toBeTruthy();
+    expect(fromColumns).toEqual(await verdict(serializeProperty(full, 'system')));
   });
 
   it('leaves an unknown listing alone rather than throwing', async () => {

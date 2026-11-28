@@ -97,6 +97,14 @@ export interface PropertyReadOptions {
   offset?: number;
   /** When set, each result carries `distance` in metres from this point. */
   distanceFrom?: DistanceOrigin;
+  /**
+   * `false` skips the three child reads (images, documents, availability
+   * windows) and leaves those arrays EMPTY. Only for a caller that reads the
+   * listing's own columns and address and nothing else — the price-ethics
+   * scorer — since a serialized result would otherwise claim a listing has no
+   * photos. Defaults to `true`.
+   */
+  withChildren?: boolean;
 }
 
 /**
@@ -197,11 +205,14 @@ export async function findProperties(options: PropertyReadOptions): Promise<Hydr
   const rows = await query;
   const propertyIds = rows.map((row) => row.property.id);
 
-  const [images, documents, windows] = await Promise.all([
-    loadImages(propertyIds),
-    loadDocuments(propertyIds),
-    loadAvailabilityWindows(propertyIds),
-  ]);
+  const withChildren = options.withChildren ?? true;
+  const [images, documents, windows] = withChildren
+    ? await Promise.all([
+        loadImages(propertyIds),
+        loadDocuments(propertyIds),
+        loadAvailabilityWindows(propertyIds),
+      ])
+    : [new Map(), new Map(), new Map()];
 
   return rows.map((row) => ({
     property: row.property,
@@ -234,6 +245,24 @@ export async function countProperties(where?: SQL): Promise<number> {
 /** One listing by id, or `null`. Applies no visibility filter — the caller decides. */
 export async function findPropertyById(id: string): Promise<HydratedProperty | null> {
   const [found] = await findProperties({ where: eq(properties.id, id), limit: 1 });
+  return found ?? null;
+}
+
+/**
+ * One listing by id with its address and geo names but WITHOUT its children:
+ * `images`, `documents` and `availabilityWindows` come back empty.
+ *
+ * The same statement {@link findPropertyById} starts with, minus the three
+ * child reads — the `property_images` load among them, which was the costliest
+ * per-call read on the ingest path. For callers that read the listing's own
+ * columns only; never serialize it for a client.
+ */
+export async function findPropertyColumnsById(id: string): Promise<HydratedProperty | null> {
+  const [found] = await findProperties({
+    where: eq(properties.id, id),
+    limit: 1,
+    withChildren: false,
+  });
   return found ?? null;
 }
 

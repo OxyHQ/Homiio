@@ -8,7 +8,7 @@
 import { OfferingType } from '@homiio/shared-types';
 import type { PropertyPriceEthics } from '@homiio/shared-types';
 import { validateEthicalPricing, type EthicalPricingCharacteristics } from '@homiio/shared-types';
-import { findPropertyById } from '../db/properties/propertyReads';
+import { findPropertyColumnsById } from '../db/properties/propertyReads';
 import { serializeProperty } from '../db/properties/propertySerializer';
 import { setPropertyPriceEthics } from '../db/properties/propertyWrites';
 import { logger } from '../middlewares/logging';
@@ -194,7 +194,12 @@ export async function scoreAndPersistProperty(propertyId: string): Promise<void>
   // this scorer needs (`cityName`, `neighborhoodName`) come from the four LEFT
   // JOINs `propertyReads` already makes, so the two-level `populate` chain this
   // replaces has no counterpart to build.
-  const hydrated = await findPropertyById(propertyId);
+  //
+  // Without the children: the scorer reads the listing's price, bedrooms, area,
+  // offerings, characteristics and address — never its photos, documents or
+  // availability windows — so loading them was three statements per score
+  // (the `property_images` load the costliest) whose rows nothing looked at.
+  const hydrated = await findPropertyColumnsById(propertyId);
   if (!hydrated) {
     logger.warn('Price ethics scoring skipped — property not found', { propertyId });
     return;
