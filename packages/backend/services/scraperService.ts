@@ -5,9 +5,8 @@ import { forwardGeocode } from './geocodingService';
 import { schedulePriceEthicsScore } from './priceEthicsService';
 import {
   countExpiredExternalProperties,
-  countExternalProperties,
   deleteExpiredExternalProperties,
-  findOldestExternalPropertyUpdate,
+  readExternalPropertyHealth,
   findPropertyBySource,
   insertProperty,
   updateProperty,
@@ -574,8 +573,8 @@ export async function getScraperHealth(): Promise<{
   };
 }> {
   try {
-    const externalPropertyCount = await countExternalProperties();
-    const oldestExternalProperty = await findOldestExternalPropertyUpdate();
+    const { total: externalPropertyCount, oldestUpdate: oldestExternalProperty } =
+      await readExternalPropertyHealth();
 
     // Simple health assessment
     let status: 'healthy' | 'degraded' | 'unhealthy' = 'healthy';
