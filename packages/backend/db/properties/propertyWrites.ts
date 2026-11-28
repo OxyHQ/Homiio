@@ -853,13 +853,28 @@ export async function deleteExpiredExternalProperties(before: Date): Promise<num
   return deleted.length;
 }
 
-/** How many external listings exist — the scraper health probe. */
-export async function countExternalProperties(): Promise<number> {
+/**
+ * How many external listings exist, and when the STALEST of them was last
+ * touched — the scraper health probe, in ONE pass over the table.
+ *
+ * Both halves are aggregates over the same `is_external` rows and no index
+ * serves either (every listing is external, and `updated_at` is deliberately
+ * unindexed: it changes on every write, and indexing it would make every
+ * update non-HOT). Asked as two statements they were two sequential scans of
+ * the whole heap; asked together they are one, with the same two numbers.
+ */
+export async function readExternalPropertyHealth(): Promise<{
+  total: number;
+  oldestUpdate: Date | null;
+}> {
   const [row] = await getDb()
-    .select({ total: sql<number>`count(*)::int` })
+    .select({
+      total: sql<number>`count(*)::int`,
+      oldestUpdate: sql<Date | null>`min(${properties.updatedAt})`,
+    })
     .from(properties)
     .where(eq(properties.isExternal, true));
-  return row?.total ?? 0;
+  return { total: row?.total ?? 0, oldestUpdate: row?.oldestUpdate ?? null };
 }
 
 /** How many external listings the expiry sweep WOULD reap — the dry run. */
@@ -874,21 +889,6 @@ export async function countExpiredExternalProperties(before: Date): Promise<numb
       ),
     );
   return row?.total ?? 0;
-}
-
-/**
- * When the STALEST external listing was last touched — the other half of the
- * scraper health probe.
- *
- * A single `min()` rather than fetching a whole row to read one timestamp off
- * it.
- */
-export async function findOldestExternalPropertyUpdate(): Promise<Date | null> {
-  const [row] = await getDb()
-    .select({ oldest: sql<Date | null>`min(${properties.updatedAt})` })
-    .from(properties)
-    .where(eq(properties.isExternal, true));
-  return row?.oldest ?? null;
 }
 
 /** Whether a listing exists at all, ignoring ownership and status. */
