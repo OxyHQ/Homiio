@@ -8,8 +8,8 @@
 import { OfferingType } from '@homiio/shared-types';
 import type { PropertyPriceEthics } from '@homiio/shared-types';
 import { validateEthicalPricing, type EthicalPricingCharacteristics } from '@homiio/shared-types';
-import { findPropertyById } from '../db/properties/propertyReads';
-import { serializeProperty, type HydratedProperty } from '../db/properties/propertySerializer';
+import { findPropertyColumnsById } from '../db/properties/propertyReads';
+import { serializeProperty } from '../db/properties/propertySerializer';
 import { setPropertyPriceEthics } from '../db/properties/propertyWrites';
 import { logger } from '../middlewares/logging';
 import {
@@ -189,27 +189,17 @@ export async function computePriceEthics(
   };
 }
 
-/**
- * Score one listing and persist the verdict.
- *
- * `listing` is the hydrated read the caller ALREADY holds for this id, when it
- * holds one taken after its own write (`insertProperty` / `updateProperty`
- * return exactly that). Passing it skips a second `findPropertyById` — four
- * statements, the `property_images` load among them — that would read the same
- * row back a moment later. The verdict is computed from the same columns either
- * way: the scorer reads the listing's price, bedrooms, offerings and address,
- * none of which anything writes between the caller's read and this one.
- */
-export async function scoreAndPersistProperty(
-  propertyId: string,
-  listing?: HydratedProperty,
-): Promise<void> {
+export async function scoreAndPersistProperty(propertyId: string): Promise<void> {
   // Read through the SAME repository the catalogue reads through: the geo names
   // this scorer needs (`cityName`, `neighborhoodName`) come from the four LEFT
   // JOINs `propertyReads` already makes, so the two-level `populate` chain this
   // replaces has no counterpart to build.
-  const hydrated =
-    listing?.property.id === propertyId ? listing : await findPropertyById(propertyId);
+  //
+  // Without the children: the scorer reads the listing's price, bedrooms, area,
+  // offerings, characteristics and address — never its photos, documents or
+  // availability windows — so loading them was three statements per score
+  // (the `property_images` load the costliest) whose rows nothing looked at.
+  const hydrated = await findPropertyColumnsById(propertyId);
   if (!hydrated) {
     logger.warn('Price ethics scoring skipped — property not found', { propertyId });
     return;
@@ -226,8 +216,9 @@ export async function scoreAndPersistProperty(
   await setPropertyPriceEthics(propertyId, priceEthics as unknown as Record<string, unknown>);
 }
 
-export function schedulePriceEthicsScore(propertyId: string, listing?: HydratedProperty): void {
-  void scoreAndPersistProperty(propertyId, listing).catch((error: unknown) => {
+/** Fire-and-forget hook for write paths — never throws to callers. */
+export function schedulePriceEthicsScore(propertyId: string): void {
+  void scoreAndPersistProperty(propertyId).catch((error: unknown) => {
     logger.error('Price ethics scoring failed', {
       propertyId,
       error: describeErrorForLog(error),

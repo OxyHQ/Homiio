@@ -26,14 +26,20 @@ import { OfferingType, PropertyStatus, PropertyType } from '@homiio/shared-types
 
 import { getDb } from '../../db/postgres';
 import { properties } from '../../db/schema';
-import { findPropertyById } from '../../db/properties/propertyReads';
-import { scoreAndPersistProperty } from '../../services/priceEthicsService';
+import { findPropertyById, findPropertyColumnsById } from '../../db/properties/propertyReads';
+import { serializeProperty } from '../../db/properties/propertySerializer';
+import {
+  computePriceEthics,
+  scoreAndPersistProperty,
+  type ScorableProperty,
+} from '../../services/priceEthicsService';
 import {
   resetGeoTables,
   seedAddress,
   seedGeoChain,
   seedNeighborhood,
   seedProperty,
+  seedPropertyImage,
   type GeoChain,
 } from '../helpers/postgresGeoFixtures';
 
@@ -157,34 +163,51 @@ describe('price ethics scoring', () => {
     expect(stored?.percentDiffFromAvg).toBeNull();
   });
 
-  it('stores the same verdict from a handed read as from its own read', async () => {
+  it('scores from a read without children exactly as from the full read', async () => {
+    // The scorer reads the listing WITHOUT its images, documents and windows.
+    // Every field it does read must be the same either way, so the verdict is.
     const chain = await seedGeoChain({ cityName: 'Barcelona', countryCode: 'ES-ph' });
     for (let index = 1; index <= 6; index += 1) {
       await seedListing(chain, { monthlyAmount: 900 + index * 40, index });
     }
     const targetId = await seedListing(chain, { monthlyAmount: 1100, index: 7 });
-    const otherId = await seedListing(chain, { monthlyAmount: 2500, index: 8 });
+    await seedPropertyImage({ propertyId: targetId, isPrimary: true, order: 0 });
+    await seedPropertyImage({ propertyId: targetId, order: 1 });
 
-    await scoreAndPersistProperty(targetId);
-    const own = await storedPriceEthics(targetId);
+    const full = await findPropertyById(targetId);
+    const columns = await findPropertyColumnsById(targetId);
+    if (!full || !columns) throw new Error('target listing not found');
+    expect(full.images).toHaveLength(2);
+    expect(columns.images).toEqual([]);
+    expect(columns.documents).toEqual([]);
+    expect(columns.availabilityWindows).toEqual([]);
+    expect(columns.property).toEqual(full.property);
+    expect(columns.address).toEqual(full.address);
 
-    const handed = await findPropertyById(targetId);
-    if (!handed) throw new Error('target listing not found');
-    await scoreAndPersistProperty(targetId, handed);
-    const fromHanded = await storedPriceEthics(targetId);
+    // The wire shapes differ ONLY in the child arrays.
+    const {
+      images: _i,
+      documents: _d,
+      availabilityWindows: _w,
+      ...fullRest
+    } = serializeProperty(full, 'system');
+    const {
+      images: _ci,
+      documents: _cd,
+      availabilityWindows: _cw,
+      ...columnsRest
+    } = serializeProperty(columns, 'system');
+    expect(columnsRest).toEqual(fullRest);
 
-    const { scoredAt: ownAt, ...ownVerdict } = own ?? {};
-    const { scoredAt: handedAt, ...handedVerdict } = fromHanded ?? {};
-    expect(ownVerdict.marketVerdict).toBeTruthy();
-    expect(handedVerdict).toEqual(ownVerdict);
-    expect(handedAt).toBeInstanceOf(Date);
-    expect(ownAt).toBeInstanceOf(Date);
-
-    // A read of a DIFFERENT listing is never scored in this one's place: the
-    // scorer falls back to reading the id it was given.
-    await scoreAndPersistProperty(otherId, handed);
-    expect((await storedPriceEthics(otherId))?.marketVerdict).toBe('above_average');
-    expect((await storedPriceEthics(targetId))?.marketVerdict).toBe(ownVerdict.marketVerdict);
+    const verdict = async (wire: Record<string, unknown>) => {
+      const result = await computePriceEthics(wire as ScorableProperty);
+      if (!result) return null;
+      const { scoredAt: _scoredAt, ...rest } = result;
+      return rest;
+    };
+    const fromColumns = await verdict(serializeProperty(columns, 'system'));
+    expect(fromColumns?.marketVerdict).toBeTruthy();
+    expect(fromColumns).toEqual(await verdict(serializeProperty(full, 'system')));
   });
 
   it('leaves an unknown listing alone rather than throwing', async () => {
