@@ -63,7 +63,7 @@ describe('current public case references', () => {
     const id = 'opaque case + value';
     expect(parseHomiioCaseUrl(getHomiioCaseUrl(id))).toBe(id);
     expect(getMentionShareUrl(id)).toBe(
-      'https://mention.earth/compose?homiioCaseId=opaque%20case%20%2B%20value',
+      'https://mention.org/compose?homiioCaseId=opaque%20case%20%2B%20value',
     );
     for (const url of [
       'https://evil.test/evictions/a',

@@ -30,5 +30,5 @@ export function parseHomiioCaseUrl(value: string): string | null {
 }
 
 export function getMentionShareUrl(id: string): string {
-  return `https://mention.earth/compose?homiioCaseId=${encodeURIComponent(validateCaseId(id))}`;
+  return `https://mention.org/compose?homiioCaseId=${encodeURIComponent(validateCaseId(id))}`;
 }
