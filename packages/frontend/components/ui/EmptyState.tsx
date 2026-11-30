@@ -10,7 +10,7 @@
  * Use this everywhere instead of inline "Nothing here yet" Text. Pairs
  * with ErrorState (network/fetch failure) and Skeleton.Box (loading).
  */
-import React from 'react';
+import type React from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { Button } from '@oxy.so/bloom/button';
@@ -24,6 +24,7 @@ import { ICON_SIZES, spacing } from '@/constants/styles';
 type EmptyStateProps = {
   /** A Bloom (Remix) icon component, e.g. `RiHomeLine` — never a glyph name. */
   icon?: ButtonIconComponent;
+  illustration?: React.ReactNode;
   title: string;
   description?: string;
   actionText?: string;
@@ -37,6 +38,7 @@ type EmptyStateProps = {
 
 export function EmptyState({
   icon: Icon = RiErrorWarningFill,
+  illustration,
   title,
   description,
   actionText,
@@ -49,9 +51,11 @@ export function EmptyState({
   const { colors } = useTheme();
   return (
     <View style={[styles.container, style]}>
-      <View className="bg-muted" style={styles.iconCircle}>
-        <Icon width={iconSize} height={iconSize} fill={iconColor ?? colors.textSecondary} />
-      </View>
+      {illustration ?? (
+        <View className="bg-muted" style={styles.iconCircle}>
+          <Icon width={iconSize} height={iconSize} fill={iconColor ?? colors.textSecondary} />
+        </View>
+      )}
 
       <H3 style={styles.title}>{title}</H3>
 
