@@ -15,6 +15,7 @@ type EmptyStateProps = {
   style?: ViewStyle;
   art?: HousingIllustrationName;
   illustration?: ReactNode;
+  footer?: ReactNode;
   compact?: boolean;
 };
 
@@ -27,6 +28,7 @@ export function EmptyState({
   style,
   art = 'search',
   illustration,
+  footer,
   compact,
 }: EmptyStateProps) {
   return (
@@ -40,6 +42,7 @@ export function EmptyState({
           : undefined
       }
       variant={compact ? 'compact' : 'comfortable'}
+      footer={footer}
       minHeight={compact ? undefined : 240}
       style={style}
     />

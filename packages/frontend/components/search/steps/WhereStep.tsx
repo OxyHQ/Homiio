@@ -394,22 +394,27 @@ export function WhereSuggestions({
   ) : null;
 
   const degraded = !showRecents && state.status === 'results' && state.degraded;
-  const status = showRecents
-    ? null
-    : (statusMessage ?? (items.length === 0 ? (emptyHint ?? null) : null));
-  if (items.length === 0 && !status) {
-    if (hasOptions) return <View style={[styles.list, style]}>{optionRows}</View>;
-    return emptyHint ? (
-      <BloomText className="text-muted-foreground" style={[styles.statusText, style]}>
-        {emptyHint}
-      </BloomText>
-    ) : null;
-  }
+  const status = showRecents ? null : statusMessage;
+  const guidance = !status && !hasOptions && items.length === 0 ? emptyHint : undefined;
+  const settledWithoutResults =
+    !showRecents && items.length === 0 && (state.status === 'empty' || state.status === 'failed');
+  if (items.length === 0 && !status && !hasOptions && !guidance) return null;
 
   return (
     <View style={[styles.list, style]}>
-      {showRecents ? optionRows : null}
-      {status ? (
+      {showRecents || (!status && items.length === 0) ? optionRows : null}
+      {settledWithoutResults || guidance ? (
+        <EmptyState
+          art="search"
+          compact
+          title={status ?? guidance}
+          description={
+            state.status === 'empty'
+              ? t('emptyStates.trySpecificPlace', 'Try a city, postcode, or another address.')
+              : undefined
+          }
+        />
+      ) : status ? (
         <BloomText className="text-muted-foreground" style={styles.statusText}>
           {status}
         </BloomText>
@@ -507,3 +512,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
 });
+import { EmptyState } from '@/components/ui/EmptyState';

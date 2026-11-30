@@ -1,4 +1,12 @@
 {
+  "emptyStates": {
+    "goHome": "Go home",
+    "noSavedHomes": "No saved homes yet",
+    "noMatchingHomes": "No saved homes match",
+    "trySpecificPlace": "Try a city, postcode, or another address.",
+    "applicationReferences": "No reference contacts were included with this application.",
+    "applicationDocuments": "Documents shared for this application will appear here."
+  },
   "agencyDirectory": {
     "select": "Select a company from the results, or clear this optional field.",
     "unavailable": "The company directory is unavailable. Try again.",
