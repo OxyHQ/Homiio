@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState';
 /**
  * The Saved page's "Saved searches" section: every saved search as a
  * `SavedSearchCard`, with loading, error and empty states.
@@ -35,35 +36,22 @@ export function SavedSearchesSection() {
     );
   } else if (searches.length === 0) {
     body = (
-      <View style={{ gap: 12, alignItems: 'flex-start' }}>
-        <Text variant="body-2-regular" style={{ color: theme.colors.textSecondary }}>
-          {t(
-            error
-              ? 'search.widgets.savedSearches.loadError'
-              : 'search.widgets.savedSearches.emptyHelper',
-          )}
-        </Text>
-        {error ? (
-          <Button
-            size="sm"
-            onPress={() => void queryClient.invalidateQueries({ queryKey: ['savedSearches'] })}
-            tone="neutral"
-            appearance="outline"
-          >
-            {t('common.retry')}
-          </Button>
-        ) : (
-          <Button
-            size="sm"
-            leadingIcon={RiSearchLine}
-            onPress={() => router.push('/explore')}
-            tone="neutral"
-            appearance="outline"
-          >
-            {t('saved.exploreCta')}
-          </Button>
+      <EmptyState
+        compact
+        art="saved"
+        description={t(
+          error
+            ? 'search.widgets.savedSearches.loadError'
+            : 'search.widgets.savedSearches.emptyHelper',
         )}
-      </View>
+        actionText={t(error ? 'common.retry' : 'saved.exploreCta')}
+        actionIcon={error ? undefined : RiSearchLine}
+        onAction={
+          error
+            ? () => void queryClient.invalidateQueries({ queryKey: ['savedSearches'] })
+            : () => router.push('/explore')
+        }
+      />
     );
   } else {
     body = <SavedSearchCards searches={searches} />;

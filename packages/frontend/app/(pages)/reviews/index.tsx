@@ -81,7 +81,6 @@ export default function ReviewExploreScreen() {
           />
         ) : cities.length === 0 ? (
           <EmptyState
-            icon={RiMapPinLine}
             title={t('reviews.explore.emptyCitiesTitle')}
             description={t('reviews.explore.emptyCitiesDescription')}
           />

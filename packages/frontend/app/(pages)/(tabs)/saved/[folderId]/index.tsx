@@ -124,7 +124,7 @@ export default function SavedFolderScreen() {
       <Screen scroll="content" documentScroll header={fallbackHeader}>
         <ScreenScrollView contentContainerStyle={styles.centerWrap}>
           <EmptyState
-            icon={RiFolderOpenLine}
+            art="saved"
             title={t('saved.noFolder')}
             description={t('saved.noFolderDescription')}
           />
@@ -164,7 +164,7 @@ export default function SavedFolderScreen() {
         {folderProperties.length === 0 ? (
           <View style={styles.emptyInner}>
             <EmptyState
-              icon={RiFolderLine}
+              art="saved"
               title={t('saved.noFolderItems')}
               description={t('saved.noFolderItemsDescription')}
               actionText={t('saved.exploreCta')}

@@ -145,7 +145,7 @@ export default function MyHomeScreen() {
     return frame(
       styles.centerWrap,
       <EmptyState
-        icon={RiHomeHeartLine}
+        art="people"
         title={t('myHome.signInTitle')}
         description={t('myHome.signInDescription')}
         actionText={t('applications.list.signIn')}
@@ -173,7 +173,7 @@ export default function MyHomeScreen() {
   if (!lease) {
     const noTenancy = (
       <EmptyState
-        icon={RiHomeHeartLine}
+        art="people"
         title={t('myHome.emptyTitle')}
         description={t('myHome.emptyDescription')}
         actionText={t('sidebar.navigation.explore')}

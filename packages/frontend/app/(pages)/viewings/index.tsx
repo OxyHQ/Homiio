@@ -276,7 +276,7 @@ export default function ViewingsPage() {
       <Screen scroll="content" documentScroll header={header}>
         <ScreenScrollView contentContainerStyle={styles.emptyWrap}>
           <EmptyState
-            icon={RiCalendarLine}
+            art="calendar"
             title="Sign in to see your viewings"
             description="Schedule property visits and track host responses."
             actionText={t('common.signIn')}
@@ -332,7 +332,7 @@ export default function ViewingsPage() {
         {!viewingsQuery.isLoading && !viewingsQuery.isError && filteredViewings.length === 0 ? (
           <View style={styles.emptyWrap}>
             <EmptyState
-              icon={RiCalendarLine}
+              art="calendar"
               title={t('viewings.empty.title')}
               description={t('viewings.empty.description')}
             />

@@ -26,7 +26,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
-import { Image, type ImageProps } from 'expo-image';
 import type * as Notifications from 'expo-notifications';
 
 import {
@@ -55,7 +54,7 @@ import { GroupedSection, GroupedSectionItem } from '@oxy.so/bloom/grouped-sectio
 import { confirm } from '@oxy.so/bloom/surfaces';
 import { useTheme } from '@oxy.so/bloom/theme';
 import { toast } from '@oxy.so/bloom/toast';
-import { H3, Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@oxy.so/bloom/typography';
 
 import { useNotifications } from '@/context/NotificationContext';
 import { NotificationItem } from '@/components/NotificationItem';
@@ -73,7 +72,6 @@ type InboxFilter = 'all' | 'unread';
  * Bundled illustration for the empty inbox. Resolved once at module load so
  * the `<Image>` source identity is stable across renders.
  */
-const EMPTY_INBOX_ILLUSTRATION: ImageProps['source'] = require('@/assets/illustrations/empty-inbox.png');
 
 /**
  * Safely reads the scheduled date from an Expo notification trigger. Only
@@ -344,26 +342,17 @@ export default function InboxScreen() {
             ) : isFiltered ? (
               <View style={styles.emptyWrap}>
                 <EmptyState
-                  icon={RiFilterLine}
+                  art="inbox"
                   title={t('notification.empty.filteredTitle')}
                   description={t('notification.empty.filtered')}
                 />
               </View>
             ) : (
-              <View style={styles.illustrationEmpty}>
-                <Image
-                  source={EMPTY_INBOX_ILLUSTRATION}
-                  style={styles.illustrationImage}
-                  contentFit="contain"
-                  accessibilityIgnoresInvertColors
-                />
-                <H3 style={[styles.illustrationTitle, { color: theme.text }]}>
-                  {t('notification.empty.title')}
-                </H3>
-                <BloomText style={[styles.illustrationMessage, { color: theme.textSecondary }]}>
-                  {t('notification.empty.message')}
-                </BloomText>
-              </View>
+              <EmptyState
+                art="inbox"
+                title={t('notification.empty.title')}
+                description={t('notification.empty.message')}
+              />
             )}
           </View>
         )}
@@ -444,29 +433,4 @@ const styles = StyleSheet.create({
     paddingVertical: spacing['4xl'],
   },
   // Illustration empty state (image-forward, hero)
-  illustrationEmpty: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing['5xl'],
-    paddingHorizontal: spacing['2xl'],
-    minHeight: 320,
-  },
-  illustrationImage: {
-    width: 200,
-    height: 200,
-    marginBottom: spacing.xl,
-  },
-  illustrationTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  illustrationMessage: {
-    fontSize: 14,
-    textAlign: 'center',
-    lineHeight: 20,
-    maxWidth: 320,
-  },
 });

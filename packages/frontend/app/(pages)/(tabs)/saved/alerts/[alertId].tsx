@@ -71,7 +71,7 @@ export default function AlertReasonScreen() {
       <Screen scroll="content" documentScroll header={header}>
         <ScreenScrollView>
           <EmptyState
-            icon={RiQuestionLine}
+            art="saved"
             title={t('alerts.reason.missingTitle')}
             description={t('alerts.reason.missingDescription')}
           />

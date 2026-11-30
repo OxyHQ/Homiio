@@ -243,7 +243,7 @@ export default function PropertyDraftsScreen() {
     if (drafts.length === 0) {
       return (
         <EmptyState
-          icon={RiFolderOpenLine}
+          art="saved"
           title={t('property.drafts.emptyTitle')}
           description={t('property.drafts.emptyDescription')}
           actionText={t('property.drafts.createFirst')}

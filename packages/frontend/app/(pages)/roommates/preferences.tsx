@@ -430,7 +430,7 @@ function OwnedPreferences({
       <Screen scroll="content" documentScroll header={header}>
         <ScreenScrollView contentContainerStyle={styles.emptyWrap}>
           <EmptyState
-            icon={RiUserLine}
+            art="people"
             title={t('roommates.preferencesPage.personalProfileRequired')}
             description={t('roommates.preferencesPage.personalProfileDescription')}
             actionText={t('roommates.preferencesPage.switchToPersonal')}

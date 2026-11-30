@@ -153,7 +153,7 @@ export default function ExchangeRequestsScreen() {
       <Screen scroll="content" documentScroll header={header}>
         <ScreenScrollView contentContainerStyle={styles.centerWrap}>
           <EmptyState
-            icon={RiArrowLeftRightLine}
+            art="people"
             title={t('listing.exchange.signInTitle')}
             description={t('listing.exchange.signInBody')}
             actionText={t('common.signIn')}
@@ -226,7 +226,7 @@ export default function ExchangeRequestsScreen() {
         {!query.isPending && !query.isError && items.length === 0 ? (
           <View style={styles.emptyWrap}>
             <EmptyState
-              icon={RiArrowLeftRightLine}
+              art="people"
               title={
                 role === 'guest'
                   ? t('listing.exchange.emptyGuestTitle')

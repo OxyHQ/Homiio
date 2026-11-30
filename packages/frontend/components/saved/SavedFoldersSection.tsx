@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState';
 /**
  * Folders as Bloom `WishlistCard`s, with "New folder".
  *
@@ -102,11 +103,7 @@ export function SavedFoldersSection({
       </ListingCardGrid>
     );
   } else if (folders.length === 0) {
-    body = (
-      <Text variant="body-2-regular" style={{ color: theme.colors.textSecondary }}>
-        {t('saved.noFoldersDescription')}
-      </Text>
-    );
+    body = <EmptyState compact art="collections" description={t('saved.noFoldersDescription')} />;
   } else {
     body = (
       <ListingCardGrid density="compact">

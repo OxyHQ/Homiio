@@ -273,7 +273,7 @@ export default function ViewingAvailabilityPage() {
 
         {drafts.length === 0 ? (
           <EmptyState
-            icon={RiCalendarLine}
+            art="calendar"
             title={t('viewings.schedule.emptyTitle')}
             description={t('viewings.schedule.emptyDescription')}
           />

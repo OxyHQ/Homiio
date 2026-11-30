@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState';
 /**
  * One repair request: its card, its thread and every action the caller may
  * take (#518 §7.1, #519 §7.1).
@@ -249,7 +250,7 @@ export default function MaintenanceRequestScreen(): React.ReactElement {
         <View style={styles.photos}>
           <P style={styles.muted}>{t('maintenance.photos.title', { count: attachments.length })}</P>
           {attachments.length === 0 ? (
-            <P style={styles.muted}>{t('maintenance.photos.empty')}</P>
+            <EmptyState art="people" compact description={t('maintenance.photos.empty')} />
           ) : (
             attachments.map((attachment) => (
               <Button
@@ -295,7 +296,7 @@ export default function MaintenanceRequestScreen(): React.ReactElement {
 
         <View style={styles.thread}>
           {(request.comments ?? []).length === 0 ? (
-            <P style={styles.muted}>{t('maintenance.comments.empty')}</P>
+            <EmptyState art="inbox" compact description={t('maintenance.comments.empty')} />
           ) : (
             (request.comments ?? []).map((entry) => (
               <View key={entry.id} style={styles.comment}>

@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState';
 import type React from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -361,9 +362,11 @@ export const ExchangeRequestBottomSheet: React.FC<ExchangeRequestBottomSheetProp
                     options={propertyOptions}
                   />
                 ) : (
-                  <BloomText style={[styles.helperText, { color: theme.colors.textSecondary }]}>
-                    {t('listing.exchange.noExchangeProperties')}
-                  </BloomText>
+                  <EmptyState
+                    art="search"
+                    compact
+                    description={t('listing.exchange.noExchangeProperties')}
+                  />
                 )}
               </View>
 

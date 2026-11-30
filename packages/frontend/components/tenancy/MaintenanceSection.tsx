@@ -160,6 +160,7 @@ export function MaintenanceSection({
       {header}
       {requests.length === 0 ? (
         <EmptyState
+          art="people"
           title={t('maintenance.empty.title')}
           description={t('maintenance.empty.body')}
           actionText={t('maintenance.action.report')}

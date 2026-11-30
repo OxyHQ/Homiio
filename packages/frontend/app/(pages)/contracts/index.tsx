@@ -262,7 +262,7 @@ export default function ContractsScreen() {
       <Screen scroll="content" documentScroll header={header}>
         <ScreenScrollView>
           <EmptyState
-            icon={RiFileTextLine}
+            art="people"
             title={t('contracts.list.noRentalPropertiesTitle')}
             description={t('contracts.list.noRentalPropertiesDescription')}
             actionText={t('contracts.list.browseProperties')}
@@ -376,9 +376,11 @@ export default function ContractsScreen() {
               pageSize={20}
               minWidth={1000}
               emptyState={
-                <BloomText className="text-sm text-muted-foreground">
-                  {query.trim() ? t('contracts.list.emptyTitle') : emptyDescription}
-                </BloomText>
+                <EmptyState
+                  art="people"
+                  compact
+                  description={query.trim() ? t('contracts.list.emptyTitle') : emptyDescription}
+                />
               }
             />
           </View>
@@ -389,7 +391,7 @@ export default function ContractsScreen() {
         {!isLoading && !leasesError && filteredContracts.length === 0 ? (
           <View style={styles.emptyWrap} className={hasNoContracts ? undefined : 'lg:hidden'}>
             <EmptyState
-              icon={RiFileTextLine}
+              art="people"
               title={t('contracts.list.emptyTitle')}
               description={emptyDescription}
               actionText={t('contracts.list.createNew')}

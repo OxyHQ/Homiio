@@ -155,7 +155,6 @@ export default function CityPropertiesPage() {
       >
         <ScreenScrollView>
           <EmptyState
-            icon={RiErrorWarningFill}
             title={t('properties.city.notFound')}
             actionText={t('common.goBack')}
             actionIcon={RiArrowLeftLine}
@@ -182,7 +181,6 @@ export default function CityPropertiesPage() {
     if (properties.length === 0) {
       return (
         <EmptyState
-          icon={RiHomeLine}
           title={t('properties.city.noPropertiesFound')}
           description={t('properties.city.tryAdjustFilters')}
           actionText={t('properties.city.clearFilters')}

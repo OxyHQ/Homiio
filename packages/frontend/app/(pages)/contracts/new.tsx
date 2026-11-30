@@ -84,7 +84,7 @@ export default function NewContractScreen() {
       <Screen scroll="content" documentScroll header={header}>
         <ScreenScrollView contentContainerStyle={styles.centerWrap}>
           <EmptyState
-            icon={RiFileTextLine}
+            art="people"
             title={t('contracts.new.noApplicationTitle')}
             description={t('contracts.new.noApplicationDescription')}
             actionText={t('contracts.new.viewApplications')}

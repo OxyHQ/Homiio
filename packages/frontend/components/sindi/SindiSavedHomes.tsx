@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState';
 /**
  * The person's saved homes, drawn in the conversation for the catalogue's
  * `listSavedHomes` (`components/sindi/sindiToolRenderers.tsx`).
@@ -45,7 +46,7 @@ export const SindiSavedHomes: React.FC = () => {
   }
 
   if (saved.length === 0) {
-    return <P style={styles.note}>{t('sindi.saved.empty')}</P>;
+    return <EmptyState art="saved" compact description={t('sindi.saved.empty')} />;
   }
 
   const shown = saved.slice(0, SINDI_SAVED_PREVIEW_MAX);

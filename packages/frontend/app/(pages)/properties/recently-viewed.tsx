@@ -71,7 +71,7 @@ export default function RecentlyViewedScreen() {
     if (properties.length === 0) {
       return (
         <EmptyState
-          icon={RiTimeLine}
+          art="saved"
           title={t('home.recentlyViewed.noProperties')}
           description={t('home.recentlyViewed.noPropertiesDescription')}
           actionText={t('home.recentlyViewed.browseProperties')}

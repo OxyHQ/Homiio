@@ -68,7 +68,7 @@ export default function SavedScreen() {
       ) : (
         <ScreenScrollView contentContainerStyle={styles.centerWrap}>
           <EmptyState
-            icon={RiLockLine}
+            art="saved"
             title={t('profile.signInRequired')}
             description={t('profile.signInMessage')}
             actionText={t('common.signIn')}

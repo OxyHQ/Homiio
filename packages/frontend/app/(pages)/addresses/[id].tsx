@@ -241,7 +241,6 @@ export default function AddressDetailsPage() {
             <H3 style={styles.cardHeading}>{t('addresses.detail.propertiesSection')}</H3>
             {properties.length === 0 ? (
               <EmptyState
-                icon={RiHomeLine}
                 title={t('addresses.detail.emptyPropertiesTitle')}
                 description={t('addresses.detail.emptyPropertiesDescription')}
               />
@@ -294,7 +293,6 @@ export default function AddressDetailsPage() {
 
             {filteredReviews.length === 0 ? (
               <EmptyState
-                icon={RiChat3Line}
                 title={t('addresses.detail.emptyReviewsTitle')}
                 description={t('addresses.detail.emptyReviewsDescription')}
               />
