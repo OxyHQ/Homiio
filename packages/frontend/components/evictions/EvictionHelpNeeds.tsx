@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState';
 /**
  * "Cómo ayudar" — what this case needs, as structured options rather than prose.
  *
@@ -28,9 +29,7 @@ export const EvictionHelpNeeds: React.FC<EvictionHelpNeedsProps> = ({ needs }) =
   const { t } = useTranslation();
 
   if (needs.length === 0) {
-    return (
-      <BloomText className="text-sm text-muted-foreground">{t('evictions.help.empty')}</BloomText>
-    );
+    return <EmptyState art="people" compact description={t('evictions.help.empty')} />;
   }
 
   return (

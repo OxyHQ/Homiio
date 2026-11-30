@@ -262,7 +262,6 @@ export default function MyPropertiesScreen() {
     if (properties.length === 0) {
       return (
         <EmptyState
-          icon={RiHomeLine}
           title={t('properties.my.emptyTitle')}
           description={t('properties.my.emptyDescription')}
           actionText={t('properties.my.createFirst')}

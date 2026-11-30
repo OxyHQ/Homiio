@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState';
 /**
  * PartnerDashboard — the signed-in partner's earnings & activity panel.
  *
@@ -127,9 +128,7 @@ const ListSection: React.FC<ListSectionProps> = ({
       {loading ? (
         <Loading size="sm" />
       ) : isEmpty ? (
-        <BloomText variant="body-regular" style={{ color: theme.colors.textSecondary }}>
-          {emptyText}
-        </BloomText>
+        <EmptyState art="people" compact description={emptyText} />
       ) : (
         children
       )}

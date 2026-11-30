@@ -218,7 +218,6 @@ export function RoomList({ feed, filters, onFilterChange }: RoomListProps) {
     return (
       <>
         <EmptyState
-          icon={RiHotelBedLine}
           title={t('roommates.rooms.emptyTitle')}
           description={t('roommates.rooms.emptyDescription')}
           actionText={filters ? t('properties.city.clearFilters') : undefined}

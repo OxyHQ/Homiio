@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState';
 /**
  * Legal and housing resources for the case's jurisdiction.
  *
@@ -63,9 +64,7 @@ export const EvictionResources: React.FC<EvictionResourcesProps> = ({
   return (
     <View style={styles.root}>
       {resources.length === 0 ? (
-        <BloomText className="text-sm text-muted-foreground">
-          {t('evictions.resources.empty')}
-        </BloomText>
+        <EmptyState art="people" compact description={t('evictions.resources.empty')} />
       ) : (
         <GroupedSection variant="filled">
           {resources.map((resource) => (

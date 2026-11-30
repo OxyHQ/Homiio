@@ -57,7 +57,7 @@ export default function EditFolderScreen() {
             </View>
           ) : (
             <EmptyState
-              icon={RiFolderOpenLine}
+              art="saved"
               title={t('saved.noFolder')}
               description={t('saved.noFolderDescription')}
             />

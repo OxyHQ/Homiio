@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState';
 /**
  * Ask to see a home — at a time the OWNER said they could (#518 §7.5).
  *
@@ -525,10 +526,10 @@ export default function BookViewingPage() {
                     </Chip>
                   ))}
                 </View>
+              ) : selectedDate ? (
+                <EmptyState art="calendar" compact description={t('viewings.noSlotsThatDay')} />
               ) : (
-                <Text style={styles.emptyDay}>
-                  {selectedDate ? t('viewings.noSlotsThatDay') : t('viewings.pickADay')}
-                </Text>
+                <Text style={styles.emptyDay}>{t('viewings.pickADay')}</Text>
               )
             ) : (
               // A free-text clock time, because the visitor is PROPOSING one.

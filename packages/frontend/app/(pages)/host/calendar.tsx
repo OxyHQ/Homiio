@@ -410,7 +410,7 @@ export default function HostCalendarScreen() {
       <Screen scroll="content" documentScroll header={header}>
         <ScreenScrollView contentContainerStyle={styles.emptyWrap}>
           <EmptyState
-            icon={RiCalendarLine}
+            art="calendar"
             title={t('host.calendar.signInTitle')}
             description={t('host.calendar.signInDescription')}
             actionText={t('host.calendar.signIn')}
@@ -464,7 +464,7 @@ export default function HostCalendarScreen() {
       <Screen scroll="content" documentScroll header={header}>
         <ScreenScrollView contentContainerStyle={styles.emptyWrap}>
           <EmptyState
-            icon={RiHomeLine}
+            art="calendar"
             title={t('host.calendar.emptyTitle')}
             description={t('host.calendar.emptyDescription')}
             actionText={t('host.calendar.createListing')}

@@ -58,7 +58,6 @@ export default function ReviewExploreCityScreen() {
           />
         ) : neighborhoods.length === 0 ? (
           <EmptyState
-            icon={RiMapPinLine}
             title={t('reviews.explore.emptyNeighborhoodsTitle')}
             description={t('reviews.explore.emptyNeighborhoodsDescription')}
           />

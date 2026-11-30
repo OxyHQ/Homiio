@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState';
 /**
  * Eviction case detail (detalle) — the mobilisation page for a single desahucio.
  *
@@ -536,9 +537,7 @@ export default function EvictionDetailScreen() {
         <Card radius="radius-16" style={styles.section} appearance="outline">
           <CardTitle>{t('evictions.detail.timeline')}</CardTitle>
           {timelineEvents.length === 0 ? (
-            <BloomText className="text-sm text-muted-foreground">
-              {t('evictions.timeline.empty')}
-            </BloomText>
+            <EmptyState art="calendar" compact description={t('evictions.timeline.empty')} />
           ) : (
             <EvictionTimeline
               events={timelineEvents}
@@ -573,9 +572,7 @@ export default function EvictionDetailScreen() {
             {`${t('evictions.detail.comments')}${commentTotal > 0 ? ` · ${commentTotal}` : ''}`}
           </CardTitle>
           {comments.length === 0 ? (
-            <BloomText className="text-sm text-muted-foreground">
-              {t('evictions.comments.empty')}
-            </BloomText>
+            <EmptyState art="inbox" compact description={t('evictions.comments.empty')} />
           ) : (
             <View>
               {comments.map((comment, index) => {

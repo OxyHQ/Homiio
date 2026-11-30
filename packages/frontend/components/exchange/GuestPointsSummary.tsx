@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState';
 /**
  * What a person's guest points actually stand at (#518 §7.5, #519 §7.5).
  *
@@ -70,7 +71,7 @@ export function GuestPointsSummary({
       </BloomText>
 
       {balance.neverMoved ? (
-        <P style={{ color: theme.colors.textSecondary }}>{t('guestPoints.empty.body')}</P>
+        <EmptyState art="people" compact description={t('guestPoints.empty.body')} />
       ) : (
         <>
           <BloomText style={[styles.figure, { color: theme.colors.text }]}>

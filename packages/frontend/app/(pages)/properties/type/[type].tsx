@@ -144,7 +144,6 @@ export default function PropertyTypeScreen() {
     if (properties.length === 0) {
       return (
         <EmptyState
-          icon={RiHomeLine}
           title={t('properties.type.empty', { type: typeName.toLowerCase() })}
           actionText={t('properties.type.filters.clear')}
           actionIcon={RiEqualizerLine}

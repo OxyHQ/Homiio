@@ -109,6 +109,7 @@ export default function ReportRepairScreen(): React.ReactElement {
       <Screen scroll="content" documentScroll header={header}>
         <ScreenScrollView>
           <EmptyState
+            art="people"
             title={t('sindi.auth.required')}
             description={t('sindi.auth.message')}
             actionText={t('common.signIn')}
@@ -126,6 +127,7 @@ export default function ReportRepairScreen(): React.ReactElement {
       <Screen scroll="content" documentScroll header={header}>
         <ScreenScrollView>
           <EmptyState
+            art="people"
             title={t('maintenance.report.noLeaseTitle')}
             description={t('maintenance.report.noLeaseBody')}
             actionText={t('maintenance.report.goToMyHome')}

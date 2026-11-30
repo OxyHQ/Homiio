@@ -153,7 +153,7 @@ export default function MyApplicationsScreen() {
       <Screen scroll="content" documentScroll header={header}>
         <ScreenScrollView contentContainerStyle={styles.centerWrap}>
           <EmptyState
-            icon={RiFileTextLine}
+            art="people"
             title={t('applications.list.signInTitle')}
             description={t('applications.list.signInDescription')}
             actionText={t('applications.list.signIn')}
@@ -199,7 +199,7 @@ export default function MyApplicationsScreen() {
         {filtered.length === 0 ? (
           <View style={styles.emptyWrap}>
             <EmptyState
-              icon={RiFileTextLine}
+              art="people"
               title={
                 filter === 'all'
                   ? t('applications.list.emptyAllTitle')

@@ -69,7 +69,6 @@ export default function ReviewExploreNeighborhoodScreen() {
           />
         ) : buildings.length === 0 ? (
           <EmptyState
-            icon={RiBuilding2Line}
             title={t('reviews.explore.emptyBuildingsTitle')}
             description={t('reviews.explore.emptyBuildingsDescription')}
           />

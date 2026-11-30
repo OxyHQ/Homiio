@@ -443,7 +443,7 @@ export default function LandlordApplicationsScreen() {
       <Screen scroll="content" documentScroll header={header}>
         <ScreenScrollView contentContainerStyle={styles.emptyWrap}>
           <EmptyState
-            icon={RiGroupLine}
+            art="people"
             title={t('applications.landlord.signInTitle')}
             description={t('applications.landlord.signInDescription')}
             actionText={t('applications.list.signIn')}
@@ -470,7 +470,7 @@ export default function LandlordApplicationsScreen() {
       <Screen scroll="content" documentScroll header={header}>
         <ScreenScrollView contentContainerStyle={styles.emptyWrap}>
           <EmptyState
-            icon={RiLockLine}
+            art="people"
             title={t('applications.landlord.hostsOnlyTitle')}
             description={t('applications.landlord.hostsOnlyDescription')}
           />
@@ -542,7 +542,7 @@ export default function LandlordApplicationsScreen() {
             {groups.length === 0 ? (
               <View style={styles.emptyWrap}>
                 <EmptyState
-                  icon={RiGroupLine}
+                  art="people"
                   title={t('applications.landlord.emptyTitle')}
                   description={t('applications.landlord.emptyDescription')}
                 />

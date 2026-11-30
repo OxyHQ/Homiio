@@ -1,3 +1,4 @@
+import { HousingIllustration } from '@/assets/illustrations/HousingIllustration';
 /**
  * Homiio home — an explicitly LOCAL, finite, explainable surface, with NO step
  * in front of it (#353, amended by #518 and #519).
@@ -257,6 +258,7 @@ export default function HomePage() {
 
           {surface === 'failed' ? (
             <EmptyState
+              illustration={<HousingIllustration name="search" />}
               title={t('home.sections.error')}
               action={{ label: t('common.retry'), onPress: home.refresh }}
             />
@@ -276,6 +278,7 @@ export default function HomePage() {
 
           {surface === 'empty' ? (
             <EmptyState
+              illustration={<HousingIllustration name="search" />}
               title={t('home.empty.title')}
               description={t('home.empty.body')}
               action={{ label: t('home.empty.changeFilters'), onPress: openExplore }}

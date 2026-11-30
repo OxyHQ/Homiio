@@ -389,7 +389,7 @@ export default function HostReservationsScreen() {
       <Screen scroll="content" documentScroll header={header}>
         <ScreenScrollView contentContainerStyle={styles.emptyWrap}>
           <EmptyState
-            icon={RiMailLine}
+            art="calendar"
             title={t('host.reservations.signInTitle')}
             description={t('host.reservations.signInDescription')}
             actionText={t('host.reservations.signIn')}
@@ -472,7 +472,7 @@ export default function HostReservationsScreen() {
         {!isLoading && !isError && items.length === 0 ? (
           <View style={styles.emptyWrap} className="lg:hidden">
             <EmptyState
-              icon={RiMailLine}
+              art="calendar"
               title={t('host.reservations.emptyTitle')}
               description={t('host.reservations.emptyDescription')}
             />

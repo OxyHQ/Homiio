@@ -29,7 +29,6 @@ import { Fab } from '@oxy.so/bloom/fab';
 import { Screen, ScreenScrollView } from '@oxy.so/bloom/screen';
 import { RiBookmarkFill } from '@oxy.so/bloom/icons/RiBookmarkFill';
 import { RiBookmarkLine } from '@oxy.so/bloom/icons/RiBookmarkLine';
-import { IllustrationSlot, lazyIllustration } from '@/assets/illustrations/ThemedIllustration';
 import { RiListUnordered } from '@oxy.so/bloom/icons/RiListUnordered';
 import { RiMapPinLine } from '@oxy.so/bloom/icons/RiMapPinLine';
 import { RiRefreshLine } from '@oxy.so/bloom/icons/RiRefreshLine';
@@ -80,8 +79,6 @@ import {
   type SearchFilterPatch,
 } from '@/store/searchQueryStore';
 import { useExploreViewStore } from '@/store/exploreViewStore';
-
-const SearchIllustration = lazyIllustration(() => import('@/assets/illustrations/search.svg.json'));
 
 /** The zoom a selection's centre is framed at when it declares no extent. */
 const DEFAULT_MAP_ZOOM = 12;
@@ -632,7 +629,6 @@ export const SearchResultsView: React.FC<SearchResultsViewProps> = ({
     if (properties.length === 0) {
       return (
         <EmptyState
-          illustration={<IllustrationSlot art={SearchIllustration} size={120} />}
           title={
             t('search.empty.title', 'No properties match this search') ||
             'No properties match this search'

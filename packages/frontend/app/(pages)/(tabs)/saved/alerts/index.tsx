@@ -114,7 +114,7 @@ export default function AlertHistoryScreen() {
       <ScreenScrollView contentContainerStyle={styles.content} onEndReached={loadMore}>
         {groups.length === 0 ? (
           <EmptyState
-            icon={RiNotification3Line}
+            art="saved"
             title={t('alerts.history.emptyTitle')}
             description={t('alerts.history.emptyDescription')}
           />

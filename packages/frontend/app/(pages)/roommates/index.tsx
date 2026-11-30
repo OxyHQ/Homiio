@@ -138,7 +138,7 @@ export default function RoommatesPage() {
 
   const personalProfileEmpty = (
     <EmptyState
-      icon={RiUserLine}
+      art="people"
       title={t('roommates.screen.personalProfileRequired')}
       description={t('roommates.screen.personalProfileDescription')}
       actionText={t('roommates.screen.switchToPersonal')}
@@ -264,7 +264,7 @@ export default function RoommatesPage() {
     if (!hasRoommateMatching && profiles.length === 0) {
       return (
         <EmptyState
-          icon={RiGroupLine}
+          art="people"
           title={t('roommates.screen.enableMatchingTitle')}
           description={t('roommates.screen.enableMatchingDescription')}
           actionText={
@@ -279,7 +279,7 @@ export default function RoommatesPage() {
     if (profiles.length === 0) {
       return (
         <EmptyState
-          icon={RiGroupLine}
+          art="people"
           title={t('roommates.screen.emptyDiscoverTitle')}
           description={t('roommates.screen.emptyDiscoverDescription')}
           actionText={t('roommates.screen.updatePreferences')}
@@ -329,7 +329,7 @@ export default function RoommatesPage() {
     if (requests.sent.length === 0 && requests.received.length === 0) {
       return (
         <EmptyState
-          icon={RiMailLine}
+          art="people"
           title={t('roommates.screen.emptyRequestsTitle')}
           description={t('roommates.screen.emptyRequestsDescription')}
           actionText={t('roommates.screen.discoverRoommates')}
@@ -389,7 +389,7 @@ export default function RoommatesPage() {
     if (relationships.length === 0) {
       return (
         <EmptyState
-          icon={RiUserCommunityLine}
+          art="people"
           title={t('roommates.screen.emptyRelationshipsTitle')}
           description={t('roommates.screen.emptyRelationshipsDescription')}
           actionText={t('roommates.screen.discoverRoommates')}
@@ -417,7 +417,7 @@ export default function RoommatesPage() {
     if (!hasProfile || !hasProfile) {
       return (
         <EmptyState
-          icon={RiUserLine}
+          art="people"
           title={t('roommates.screen.personalProfileRequired')}
           description={t('roommates.screen.roomSearchPersonalOnly')}
           actionText={t('roommates.screen.switchToPersonal')}

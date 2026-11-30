@@ -145,7 +145,7 @@ export default function WatchAlertSettingsScreen() {
       <Screen scroll="content" documentScroll header={missingHeader}>
         <ScreenScrollView>
           <EmptyState
-            icon={RiSearchLine}
+            art="saved"
             title={t('alerts.settings.missingTitle')}
             description={t('alerts.settings.missingDescription')}
           />

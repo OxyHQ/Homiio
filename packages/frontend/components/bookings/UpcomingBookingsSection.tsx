@@ -68,7 +68,7 @@ export function UpcomingBookingsSection({ bookings }: { bookings: UpcomingBookin
     if (items.length === 0) {
       return (
         <EmptyState
-          icon={RiSuitcaseLine}
+          art="calendar"
           title={t('bookings.upcoming.emptyTitle')}
           description={t('bookings.upcoming.emptyDescription')}
         />

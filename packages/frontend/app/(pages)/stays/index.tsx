@@ -137,7 +137,7 @@ export default function StaysScreen() {
       <Screen scroll="content" documentScroll header={header}>
         <ScreenScrollView contentContainerStyle={styles.centerWrap}>
           <EmptyState
-            icon={RiHotelBedLine}
+            art="calendar"
             title={t('stays.list.signInTitle')}
             description={t('stays.list.signInDescription')}
             actionText={t('stays.list.signIn')}
@@ -209,7 +209,7 @@ export default function StaysScreen() {
         {filteredGroups.length === 0 ? (
           <View style={styles.emptyWrap}>
             <EmptyState
-              icon={RiHotelBedLine}
+              art="calendar"
               title={
                 filter === 'all'
                   ? t('stays.list.emptyAllTitle')

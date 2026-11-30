@@ -234,7 +234,6 @@ export default function AgencyProfileScreen() {
             <Skeleton.Box width="100%" height={120} borderRadius={radius.md} />
           ) : reviews.length === 0 ? (
             <EmptyState
-              icon={RiDiscussLine}
               title={t('agency.emptyReviewsTitle')}
               description={t('agency.emptyReviewsDescription')}
             />
@@ -254,7 +253,6 @@ export default function AgencyProfileScreen() {
           <Skeleton.Box width="100%" height={200} borderRadius={radius.md} />
         ) : properties.length === 0 ? (
           <EmptyState
-            icon={RiHomeLine}
             title={t('agency.emptyListingsTitle')}
             description={t('agency.emptyListingsDescription')}
           />

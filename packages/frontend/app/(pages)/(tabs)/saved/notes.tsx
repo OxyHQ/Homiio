@@ -251,7 +251,7 @@ function NotesScreenContent() {
           {visibleNotes.length === 0 ? (
             <View className="w-full">
               <EmptyState
-                icon={RiFileTextLine}
+                art="saved"
                 title={t('saved.notes.emptyTitle')}
                 description={t('saved.notes.emptyDescription')}
               />

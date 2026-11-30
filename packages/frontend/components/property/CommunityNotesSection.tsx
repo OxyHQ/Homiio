@@ -247,7 +247,6 @@ export const CommunityNotesSection: React.FC<CommunityNotesSectionProps> = ({
 
         {!loading && !error && notes.length === 0 ? (
           <EmptyState
-            icon={RiDiscussLine}
             title={t('property.communityNotes.emptyTitle')}
             description={t('property.communityNotes.emptyDescription')}
             actionText={t('property.communityNotes.addAction')}

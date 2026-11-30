@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState';
 /**
  * Eviction solidarity board (tablón) — the LOCAL list of upcoming evictions
  * (desahucios) neighbours can show up to stop.
@@ -32,7 +33,6 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
-import { Image, type ImageProps } from 'expo-image';
 import { Admonition } from '@oxy.so/bloom/admonition';
 import { AppShellMenuButton } from '@oxy.so/bloom/app-shell';
 import { Button } from '@oxy.so/bloom/button';
@@ -64,8 +64,6 @@ import { EvictionCard } from '@/components/evictions/EvictionCard';
 import { selectionToBoardScope } from '@/components/evictions/evictionScope';
 import { formatEvictionShortDate } from '@/components/evictions/evictionUtils';
 import { spacing } from '@/constants/styles';
-
-const EMPTY_ILLUSTRATION: ImageProps['source'] = require('@/assets/illustrations/empty-evictions.png');
 
 /** Board filters — one paginated server status per chip (no all-status feed). */
 const STATUS_FILTERS: { status: EvictionCaseStatus; i18nKey: string }[] = [
@@ -243,30 +241,14 @@ export default function EvictionsBoardScreen() {
     }
     if (cases.length === 0) {
       return (
-        <View style={styles.emptyWrap}>
-          <Image
-            source={EMPTY_ILLUSTRATION}
-            style={styles.emptyImage}
-            contentFit="contain"
-            accessibilityIgnoresInvertColors
-          />
-          <H3 style={styles.emptyTitle}>{t('evictions.empty.title')}</H3>
-          <BloomText className="text-muted-foreground" style={styles.emptyMessage}>
-            {/* The empty state names the AREA, so "nothing here" cannot be
-                mistaken for "nothing anywhere". */}
-            {t('evictions.empty.scoped')}
-          </BloomText>
-          <Button
-            size="md"
-            onPress={handlePublish}
-            leadingIcon={RiAddLine}
-            style={styles.emptyCta}
-            tone="accent"
-            appearance="solid"
-          >
-            {t('evictions.publishCta')}
-          </Button>
-        </View>
+        <EmptyState
+          art="people"
+          title={t('evictions.empty.title')}
+          description={t('evictions.empty.scoped')}
+          actionText={t('evictions.publishCta')}
+          actionIcon={RiAddLine}
+          onAction={handlePublish}
+        />
       );
     }
     return (
@@ -428,6 +410,19 @@ function EvictionsMap({
 }
 
 const styles = StyleSheet.create({
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: spacing.sm,
+  },
+  emptyMessage: {
+    fontSize: 14,
+    textAlign: 'center',
+    lineHeight: 20,
+    maxWidth: 320,
+    marginBottom: spacing.lg,
+  },
   content: {
     padding: spacing.lg,
     gap: spacing.lg,
@@ -465,33 +460,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     justifyContent: 'center',
     marginTop: spacing.sm,
-  },
-  emptyWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing['5xl'],
-    paddingHorizontal: spacing['2xl'],
-  },
-  emptyImage: {
-    width: 200,
-    height: 200,
-    marginBottom: spacing.xl,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  emptyMessage: {
-    fontSize: 14,
-    textAlign: 'center',
-    lineHeight: 20,
-    maxWidth: 320,
-    marginBottom: spacing.lg,
-  },
-  emptyCta: {
-    alignSelf: 'center',
   },
   mapFill: {
     ...StyleSheet.absoluteFill,
