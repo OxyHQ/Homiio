@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textAlign: 'center',
     marginBottom: spacing.sm,
-  }
+  },
   emptyMessage: {
     fontSize: 14,
     textAlign: 'center',
