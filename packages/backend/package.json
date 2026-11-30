@@ -33,7 +33,7 @@
     "@homiio/shared-types": "workspace:*",
     "@oxy.so/contracts": "7.5.0",
     "@oxy.so/core": "7.55.0",
-    "@oxy.so/db": "^1.5.0",
+    "@oxy.so/db": "^1.6.0",
     "@oxy.so/utils": "^1.5.2",
     "@peable.to/sdk": "3.0.0",
     "bcryptjs": "^3.0.3",
