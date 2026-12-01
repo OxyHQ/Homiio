@@ -13,6 +13,7 @@
  * {@link getDb}.
  */
 
+import { guardRetriedParameters } from '@oxy.so/db';
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import config from '../config';
@@ -120,6 +121,15 @@ export async function connectPostgres(): Promise<Database> {
     max_lifetime: config.postgres.maxLifetimeSeconds,
     onnotice: (notice) => logger.debug('Postgres notice', { notice: notice.message }),
   });
+  // postgres.js 3.x retries a prepared query the server refused (0A000 after a
+  // migration changed its result type, 26000 when the statement is gone) with
+  // its parameters already serialised: `true` is stored as `false`, bytea as the
+  // hex of its hex, `sql.json()` as a jsonb string (porsager/postgres#1197).
+  // `@oxy.so/db` guards the clients it opens (`runMigrations` included); this
+  // pool is opened here with bare `postgres()`, so it is guarded here. The guard
+  // sits on postgres.js's `Query` class, so it also covers every other client
+  // this process builds from the same copy.
+  guardRetriedParameters(instanceClient);
 
   // postgres.js connects LAZILY, so constructing the pool proves nothing. Issue
   // a real round trip here so an unreachable or misconfigured database fails
