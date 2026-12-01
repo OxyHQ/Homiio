@@ -4,6 +4,7 @@ const { withGoWayMaps } = require('@goway.to/maps/metro');
 // Web fetches the active locale from `public/locales/` instead of bundling all
 // twelve; publish this checkout's `locales/` there before Metro serves `public/`.
 require('./scripts/publish-web-locales').publishWebLocales();
+require('./scripts/publish-web-illustrations').publishWebIllustrations();
 
 // `@homiio/shared-types` is bundled from its TypeScript SOURCE, through the
 // `paths` entry in tsconfig.json that `tsc` and Jest already resolve it with
