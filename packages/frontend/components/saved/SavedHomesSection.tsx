@@ -15,28 +15,23 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@oxy.so/bloom/button';
 import { Chip } from '@oxy.so/bloom/chip';
 import { RiSearchLine } from '@oxy.so/bloom/icons/RiSearchLine';
 import { Search } from '@oxy.so/bloom/search';
 import { useTheme } from '@oxy.so/bloom/theme';
 import { Text } from '@oxy.so/bloom/typography';
 import type { Property } from '@homiio/shared-types';
-import { IllustrationSlot, lazyIllustration } from '@/assets/illustrations/ThemedIllustration';
 
 import { PropertyResultsGrid } from '@/components/ui/PropertyResultsGrid';
 import { PropertyResultsGridSkeleton } from '@/components/ui/PropertyResultsGridSkeleton';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { EmptyState } from '@/components/ui/EmptyState';
 import type { BrowseMode } from '@/components/search/types';
 import { useRentalMode } from '@/context/RentalModeContext';
 import type { SavedProperty } from '@/services/savedPropertyService';
 import { getPropertyTitle, resolvePrimaryOffering, type OfferingKind } from '@/utils/propertyUtils';
 
 import { SavedSection } from './SavedSection';
-
-const SavedHomesIllustration = lazyIllustration(
-  () => import('@/assets/illustrations/saved-homes.svg.json'),
-);
 
 type RecencyFilter = 'all' | 'recent' | 'noted';
 
@@ -158,21 +153,14 @@ export function SavedHomesSection({
     );
   } else if (savedProperties.length === 0) {
     body = (
-      <View style={{ gap: 12, alignItems: 'flex-start' }}>
-        <IllustrationSlot art={SavedHomesIllustration} size={120} />
-        <Text variant="body-2-regular" style={{ color: theme.colors.textSecondary }}>
-          {t('saved.noPropertiesDescription')}
-        </Text>
-        <Button
-          size="sm"
-          leadingIcon={RiSearchLine}
-          onPress={() => router.push('/explore')}
-          tone="neutral"
-          appearance="outline"
-        >
-          {t('saved.exploreCta')}
-        </Button>
-      </View>
+      <EmptyState
+        art="saved"
+        title={t('emptyStates.noSavedHomes', 'No saved homes yet')}
+        description={t('saved.noPropertiesDescription')}
+        onAction={() => router.push('/explore')}
+        actionText={t('saved.exploreCta')}
+        actionIcon={RiSearchLine}
+      />
     );
   } else {
     body = (
@@ -203,9 +191,17 @@ export function SavedHomesSection({
           </View>
         </View>
         {filtered.length === 0 ? (
-          <Text variant="body-2-regular" style={{ color: theme.colors.textSecondary }}>
-            {t('saved.adjustFilters')}
-          </Text>
+          <EmptyState
+            art="search"
+            compact
+            title={t('emptyStates.noMatchingHomes', 'No saved homes match')}
+            description={t('saved.adjustFilters')}
+            actionText={t('search.filters.clearAll', 'Clear filters')}
+            onAction={() => {
+              setSearchQuery('');
+              setRecency('all');
+            }}
+          />
         ) : (
           <View style={{ gap: 40 }}>
             {groups.map((group) => (

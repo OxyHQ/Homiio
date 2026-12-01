@@ -1,4 +1,12 @@
 {
+  "emptyStates": {
+    "goHome": "返回首页",
+    "noSavedHomes": "还没有已收藏的房源",
+    "noMatchingHomes": "没有符合筛选条件的已收藏房源",
+    "trySpecificPlace": "请尝试输入城市、邮政编码或其他地址。",
+    "applicationReferences": "这份申请未填写推荐人联系方式。",
+    "applicationDocuments": "为这份申请共享的文件将显示在这里。"
+  },
   "agencyDirectory": {
     "select": "请从结果中选择公司，或清空此可选字段。",
     "unavailable": "公司目录暂不可用，请重试。",

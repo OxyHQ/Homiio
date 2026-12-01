@@ -1,4 +1,12 @@
 {
+  "emptyStates": {
+    "goHome": "Ves a l’inici",
+    "noSavedHomes": "Encara no has desat cap habitatge",
+    "noMatchingHomes": "Cap habitatge desat coincideix",
+    "trySpecificPlace": "Prova amb una ciutat, un codi postal o una altra adreça.",
+    "applicationReferences": "Aquesta sol·licitud no inclou contactes de referència.",
+    "applicationDocuments": "Aquí apareixeran els documents compartits per a aquesta sol·licitud."
+  },
   "agencyDirectory": {
     "select": "Selecciona una empresa dels resultats o deixa aquest camp opcional buit.",
     "unavailable": "El directori d’empreses no està disponible. Torna-ho a provar.",

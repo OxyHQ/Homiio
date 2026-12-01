@@ -1,4 +1,12 @@
 {
+  "emptyStates": {
+    "goHome": "Retour à l’accueil",
+    "noSavedHomes": "Aucun logement enregistré pour le moment",
+    "noMatchingHomes": "Aucun logement enregistré ne correspond aux filtres",
+    "trySpecificPlace": "Essayez une ville, un code postal ou une autre adresse.",
+    "applicationReferences": "Aucun contact de référence n’a été indiqué dans cette candidature.",
+    "applicationDocuments": "Les documents partagés pour cette candidature s’afficheront ici."
+  },
   "agencyDirectory": {
     "select": "Sélectionnez une entreprise dans les résultats ou laissez ce champ facultatif vide.",
     "unavailable": "L’annuaire des entreprises est indisponible. Réessayez.",

@@ -20,6 +20,7 @@ import { formatMoney } from '@homiio/shared-types/format/money';
 import type { TenantApplication, TenantApplicationDocument } from '@homiio/shared-types';
 
 import { SettingsRowIcon, type SettingsIconComponent } from '@/components/profile/SettingsRowIcon';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { openPrivateDocument } from '@/utils/privateDocument';
 import { useVerifyApplicationDocument } from '@/hooks/useApplicationQueries';
 import { spacing } from '@/constants/styles';
@@ -125,7 +126,15 @@ export const ApplicationReferencesGroup: React.FC<GroupProps> = ({ application }
   return (
     <GroupedSection title={t('applications.section.references')}>
       {application.referenceContacts.length === 0 ? (
-        <GroupedSectionItem title={t('applications.landlord.noReferences')} />
+        <EmptyState
+          compact
+          art="people"
+          title={t('applications.landlord.noReferences')}
+          description={t(
+            'emptyStates.applicationReferences',
+            'No reference contacts were included with this application.',
+          )}
+        />
       ) : (
         application.referenceContacts.map((reference, index) => (
           <GroupedSectionItem
@@ -222,7 +231,15 @@ export const ApplicationDocumentsGroup: React.FC<GroupProps> = ({
   if (items.length === 0) {
     return (
       <GroupedSection title={t('applications.landlord.sectionDocuments')}>
-        <GroupedSectionItem title={t('applications.landlord.noDocuments')} />
+        <EmptyState
+          compact
+          art="collections"
+          title={t('applications.landlord.noDocuments')}
+          description={t(
+            'emptyStates.applicationDocuments',
+            'Documents shared for this application will appear here.',
+          )}
+        />
       </GroupedSection>
     );
   }

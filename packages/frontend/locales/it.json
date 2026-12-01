@@ -1,4 +1,12 @@
 {
+  "emptyStates": {
+    "goHome": "Vai alla home",
+    "noSavedHomes": "Non hai ancora salvato immobili",
+    "noMatchingHomes": "Nessun immobile salvato corrisponde ai filtri",
+    "trySpecificPlace": "Prova con una città, un CAP o un altro indirizzo.",
+    "applicationReferences": "Non sono stati indicati contatti di referenza per questa candidatura.",
+    "applicationDocuments": "Qui compariranno i documenti condivisi per questa candidatura."
+  },
   "agencyDirectory": {
     "select": "Seleziona un’azienda dai risultati oppure lascia vuoto questo campo facoltativo.",
     "unavailable": "La directory delle aziende non è disponibile. Riprova.",

@@ -26,6 +26,7 @@ import { H2, H3, Text as BloomText } from '@oxy.so/bloom/typography';
 
 import { SectionEyebrow } from '@/components/ui/SectionEyebrow';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { TipsSkeleton } from '@/components/ui/skeletons/TipsSkeleton';
 import {
   formatPublishDate,
@@ -220,10 +221,12 @@ export default function TipsScreen() {
             onRetry={() => tipsQuery.refetch()}
           />
         ) : tips.length === 0 ? (
-          <ErrorState
-            icon={RiNewspaperLine}
+          <EmptyState
+            art="collections"
             title={t('tips.emptyTitle')}
             description={t('tips.emptyDescription')}
+            actionText={activeTag ? t('tips.all') : undefined}
+            onAction={activeTag ? () => setActiveTag(undefined) : undefined}
           />
         ) : (
           <View style={styles.magazine}>

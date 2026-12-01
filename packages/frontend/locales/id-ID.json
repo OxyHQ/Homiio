@@ -1,4 +1,12 @@
 {
+  "emptyStates": {
+    "goHome": "Ke beranda",
+    "noSavedHomes": "Belum ada hunian yang disimpan",
+    "noMatchingHomes": "Tidak ada hunian tersimpan yang cocok dengan filter",
+    "trySpecificPlace": "Coba masukkan kota, kode pos, atau alamat lain.",
+    "applicationReferences": "Tidak ada kontak referensi yang dicantumkan dalam pengajuan ini.",
+    "applicationDocuments": "Dokumen yang dibagikan untuk pengajuan ini akan muncul di sini."
+  },
   "agencyDirectory": {
     "select": "Pilih perusahaan dari hasil atau kosongkan kolom opsional ini.",
     "unavailable": "Direktori perusahaan tidak tersedia. Coba lagi.",

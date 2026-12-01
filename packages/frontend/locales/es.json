@@ -1,4 +1,12 @@
 {
+  "emptyStates": {
+    "goHome": "Ir al inicio",
+    "noSavedHomes": "Todavía no has guardado viviendas",
+    "noMatchingHomes": "Ninguna vivienda guardada coincide",
+    "trySpecificPlace": "Prueba con una ciudad, un código postal u otra dirección.",
+    "applicationReferences": "Esta solicitud no incluye contactos de referencia.",
+    "applicationDocuments": "Aquí aparecerán los documentos compartidos para esta solicitud."
+  },
   "agencyDirectory": {
     "select": "Selecciona una empresa de los resultados o deja este campo opcional vacío.",
     "unavailable": "El directorio de empresas no está disponible. Inténtalo de nuevo.",

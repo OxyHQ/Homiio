@@ -7,6 +7,7 @@ const pictures = {
   calendar: lazyIllustration(() => import('./calendar.svg.json')),
   people: lazyIllustration(() => import('./people.svg.json')),
   inbox: lazyIllustration(() => import('./inbox.svg.json')),
+  notFound: lazyIllustration(() => import('./notFound.svg.json')),
 };
 
 export type HousingIllustrationName = keyof typeof pictures;

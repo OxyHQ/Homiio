@@ -29,7 +29,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
  * `EvictionCard` list (Bloom `EvictionReportCard`s). Paginates through
  * `ScreenScrollView`'s `onEndReached`.
  */
-import React, { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
@@ -41,11 +41,10 @@ import { RiAddLine } from '@oxy.so/bloom/icons/RiAddLine';
 import { RiAlertLine } from '@oxy.so/bloom/icons/RiAlertLine';
 import { RiListUnordered } from '@oxy.so/bloom/icons/RiListUnordered';
 import { RiMapPinLine } from '@oxy.so/bloom/icons/RiMapPinLine';
-import { useTheme } from '@oxy.so/bloom/theme';
 import { PageHeader } from '@oxy.so/bloom/page-header';
 import { Screen, ScreenScrollView } from '@oxy.so/bloom/screen';
 import { Tabs, TabsTrigger } from '@oxy.so/bloom/tabs';
-import { H2, H3, Text as BloomText } from '@oxy.so/bloom/typography';
+import { H2, Text as BloomText } from '@oxy.so/bloom/typography';
 import { useOxy } from '@oxy.so/services/ui/client';
 
 import { EvictionCaseStatus, EvictionHelpNeedType } from '@homiio/shared-types/eviction';
@@ -90,7 +89,6 @@ export default function EvictionsBoardScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { isAuthenticated, openAccountDialog } = useOxy();
-  const { colors } = useTheme();
 
   // The APP-WIDE scope (#353), not a board-local one. Home and this board read
   // the same ladder, so two surfaces cannot disagree about where the user is —
@@ -201,29 +199,19 @@ export default function EvictionsBoardScreen() {
   );
 
   const scopePrompt = (
-    <View style={styles.scopePrompt}>
-      <RiMapPinLine size="xl" fill={colors.textSecondary} />
-      <H3 style={styles.emptyTitle}>{t('evictions.scope.title')}</H3>
-      <BloomText className="text-muted-foreground" style={styles.emptyMessage}>
-        {t('evictions.scope.subtitle')}
-      </BloomText>
-      <View style={styles.scopeActions}>
-        {/* The picker, not a bare "use my location": when location is off the
-            picker says so on the row, where a button here could only fail. */}
-        <Button
-          size="md"
-          onPress={() => setAreaPickerOpen(true)}
-          leadingIcon={RiMapPinLine}
-          tone="accent"
-          appearance="solid"
-        >
-          {t('location.scope.chooseArea')}
-        </Button>
+    <EmptyState
+      art="search"
+      title={t('evictions.scope.title')}
+      description={t('evictions.scope.subtitle')}
+      actionText={t('location.scope.chooseArea')}
+      actionIcon={RiMapPinLine}
+      onAction={() => setAreaPickerOpen(true)}
+      footer={
         <Button size="md" onPress={scope.exploreGlobal} tone="neutral" appearance="outline">
           {t('evictions.scope.browseGlobal')}
         </Button>
-      </View>
-    </View>
+      }
+    />
   );
 
   const listBody = () => {
@@ -410,19 +398,6 @@ function EvictionsMap({
 }
 
 const styles = StyleSheet.create({
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  emptyMessage: {
-    fontSize: 14,
-    textAlign: 'center',
-    lineHeight: 20,
-    maxWidth: 320,
-    marginBottom: spacing.lg,
-  },
   content: {
     padding: spacing.lg,
     gap: spacing.lg,
@@ -447,19 +422,6 @@ const styles = StyleSheet.create({
   },
   listWrap: {
     gap: spacing.md,
-  },
-  scopePrompt: {
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing['3xl'],
-    paddingHorizontal: spacing.lg,
-  },
-  scopeActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    justifyContent: 'center',
-    marginTop: spacing.sm,
   },
   mapFill: {
     ...StyleSheet.absoluteFill,
