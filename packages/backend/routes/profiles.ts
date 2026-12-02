@@ -13,6 +13,7 @@ import { asyncHandler } from '../middlewares';
 import performanceMonitor from '../middlewares/performance';
 import { consumeFileCredit, readAccountEntitlements } from '../domain/entitlements';
 import { AppError } from '../middlewares/errorHandler';
+import { sessionActingFor } from '../services/files/requester';
 
 export default function () {
   const router = express.Router();
@@ -50,6 +51,15 @@ export default function () {
     (req as { user?: { id?: string; _id?: string } }).user?.id ||
     (req as { user?: { id?: string; _id?: string } }).user?._id;
 
+  /**
+   * Who the Oxy ledger read acts for: the session's own account (and operator),
+   * only when it is the account the billing row is keyed by.
+   */
+  const ledgerActingFor = (req: express.Request, oxyUserId: string) => {
+    const actingFor = sessionActingFor(req);
+    return actingFor?.accountId === oxyUserId ? actingFor : undefined;
+  };
+
   router.get(
     '/me/entitlements',
     asyncHandler(async (req, res) => {
@@ -61,7 +71,10 @@ export default function () {
         return res
           .status(401)
           .json({ success: false, error: { message: 'Authentication required' } });
-      return res.json({ success: true, entitlements: await readAccountEntitlements(oxyUserId) });
+      return res.json({
+        success: true,
+        entitlements: await readAccountEntitlements(oxyUserId, ledgerActingFor(req, oxyUserId)),
+      });
     }),
   );
 
@@ -74,7 +87,7 @@ export default function () {
           .status(401)
           .json({ success: false, error: { message: 'Authentication required' } });
       try {
-        const result = await consumeFileCredit(oxyUserId);
+        const result = await consumeFileCredit(oxyUserId, ledgerActingFor(req, oxyUserId));
         return res.json({ success: true, remaining: result.remaining, consumed: result.consumed });
       } catch (error) {
         if (error instanceof AppError && error.code === 'NO_CREDITS') {

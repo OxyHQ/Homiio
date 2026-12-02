@@ -11,6 +11,7 @@
 // below — the reason `db/postgres` is required lazily further down.
 import { setLinkedDownloadForTests, setOxyFilesForTests } from '../services/files/oxyFilesSeam';
 import { fakeOxyFiles } from './helpers/fakeOxyFiles';
+import { fakeProductAccessLedger } from './helpers/fakeProductAccessLedger';
 
 /**
  * The CrowdSource webhook route refuses to mount without a secret — an
@@ -50,6 +51,11 @@ beforeAll(async () => {
   fakeOxyFiles.reset();
   setOxyFilesForTests(fakeOxyFiles.api());
   setLinkedDownloadForTests((url) => fakeOxyFiles.download(url));
+
+  // Oxy's product-access ledger, in memory: nobody holds Homiio Plus through
+  // Oxy One unless a test grants it.
+  fakeProductAccessLedger.reset();
+  fakeProductAccessLedger.install();
 
   // Postgres, for every suite rather than only the `__tests__/db` ones:
   // from batch 1 on, request-path code (geo, addresses, cities, neighborhoods)
