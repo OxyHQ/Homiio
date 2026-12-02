@@ -15,32 +15,23 @@ import type { ActingFor } from '@oxy.so/core/server';
 import {
   consumeFileCredit as consumeFileCreditRow,
   ensureBilling,
+  findBillingByOxyUserId,
   readEntitlements,
 } from '../db/billing/billingRepository';
 import { AppError } from '../middlewares/errorHandler';
 import { hasLedgerHomiioPlus } from '../services/productAccess/homiioPlus';
 
 /**
- * Where an account's Homiio Plus comes from. Plus is granted by EITHER source:
- * Oxy's product-access ledger (an Oxy One plan includes it) or Homiio's own
- * Stripe subscription. Neither replaces the other, so an existing Stripe
- * subscriber keeps Plus and an Oxy One member needs no Stripe row.
+ * Whether an account has Homiio Plus. Plus is granted by EITHER source: the
+ * Stripe subscription (`stripePlus`, the local billing row) or Oxy's
+ * product-access ledger (an Oxy One plan includes it). Neither replaces the
+ * other, so an existing subscriber keeps Plus and an Oxy One member needs no
+ * Stripe row. The row is consulted first, so a subscriber costs no Oxy call.
+ * A ledger failure counts as "not granted" (`hasLedgerHomiioPlus` fails
+ * closed), so an outage never opens a paid capability.
  */
-export type PlusSource = 'stripe' | 'oxy_one';
-
-/**
- * Which source grants Plus, or `null`. The Stripe row is local, so it is
- * consulted first and a subscriber costs no Oxy call; the ledger is read only
- * for an account the row does not already entitle. A ledger failure counts as
- * "not granted" (`hasLedgerHomiioPlus` fails closed), so an outage never opens
- * a paid capability.
- */
-async function resolvePlusSource(
-  stripePlus: boolean,
-  actingFor: ActingFor,
-): Promise<PlusSource | null> {
-  if (stripePlus) return 'stripe';
-  return (await hasLedgerHomiioPlus(actingFor)) ? 'oxy_one' : null;
+async function hasPlus(stripePlus: boolean, actingFor: ActingFor): Promise<boolean> {
+  return stripePlus || (await hasLedgerHomiioPlus(actingFor));
 }
 
 /**
@@ -59,11 +50,8 @@ export async function readAccountEntitlements(oxyUserId: string, actingFor?: Act
     founderSupporter: false,
     processedSessions: [],
   };
-  const plusSource = await resolvePlusSource(
-    row.plusActive === true,
-    actingFor ?? { accountId: oxyUserId },
-  );
-  return { ...row, plusActive: plusSource !== null };
+  const plusActive = await hasPlus(row.plusActive === true, actingFor ?? { accountId: oxyUserId });
+  return { ...row, plusActive };
 }
 
 export interface FileEntitlement {
@@ -109,12 +97,10 @@ export async function consumeFileCredit(
   // An Oxy One member's files are free exactly as a Stripe subscriber's are:
   // checked before a credit can be touched, and a ledger failure falls through
   // to spending one (never to a free use).
-  const row = await readEntitlements(oxyUserId);
-  const plus = await resolvePlusSource(
-    row?.plusActive === true,
-    actingFor ?? { accountId: oxyUserId },
-  );
-  if (plus) return { consumed: false, remaining: 'unlimited' };
+  const row = await findBillingByOxyUserId(oxyUserId);
+  if (await hasPlus(row?.plusActive === true, actingFor ?? { accountId: oxyUserId })) {
+    return { consumed: false, remaining: 'unlimited' };
+  }
   // Created on first spend rather than on read: this is a write either way.
   await ensureBilling(oxyUserId);
   const result = await consumeFileCreditRow(oxyUserId);
