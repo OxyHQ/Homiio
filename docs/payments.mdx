@@ -45,6 +45,15 @@ Instance helpers: `addFileCredit()`, `consumeFileCredit()` (no-ops with `'unlimi
 
 A `pre('save')` hook throws if a duplicate `oxyUserId` document is created, preventing accidental forks.
 
+## Homiio Plus from Oxy One
+
+Plus has two sources and an account is entitled when **either** grants it:
+
+1. Oxy's product-access ledger (oxy ADR 0033): an Oxy One plan includes Homiio Plus, as the ledger capability `plus` of product `homiio`. Homiio reads it server-side, acting for the account on what its first-party registry entry declares (`oxy:product-access` read, oxy ADR 0066), through `services/productAccess/homiioPlus.ts`.
+2. Homiio's own Stripe subscription (`billing.plusActive`), unchanged. Existing subscribers keep Plus and are never migrated.
+
+`domain/entitlements.ts` combines them for `GET /api/profiles/me/entitlements`, the `readFileEntitlement` tool and `consumeFileCredit`, the only Plus gates. The Stripe row is checked first, so a subscriber costs no Oxy call. The ledger read fails closed: an error, a malformed answer or an answer about another account or product is "not granted", never "granted". Answers are cached per account for 60 seconds when granted and 15 seconds when not. The Stripe billing endpoints keep describing the Stripe subscription only; an Oxy One member has no billing row.
+
 ## Checkout flow
 
 ```
