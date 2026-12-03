@@ -31,23 +31,18 @@ bun install
 
 ## Configure environment
 
-Two env files, one per backed service.
+Two env files, one per backed service. The backend needs only `DATABASE_URL`: the port (`4130` in a checkout, `4000` deployed), the Oxy origin, the web origin and the Stripe redirects are code defaults, and the full list of what can be set is [`packages/backend/.env.example`](../packages/backend/.env.example).
 
 `packages/backend/.env`:
 
 ```env
 DATABASE_URL=postgres://homiio:homiio@127.0.0.1:5434/homiio_dev
-OXY_API_URL=https://api.oxy.so
-PORT=4000
-NODE_ENV=development
 
 # Stripe (optional in dev — endpoints return 501 STRIPE_NOT_CONFIGURED if unset)
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 STRIPE_PRICE_PLUS=price_...
 STRIPE_PRICE_FILE=price_...
-STRIPE_SUCCESS_URL=http://localhost:8130/success
-STRIPE_CANCEL_URL=http://localhost:8130/profile/subscriptions
 
 # Own calls use a registered workload and environment (Oxy ADR 0049).
 # Customer API keys do not provide Homiio's workload identity.
@@ -57,7 +52,6 @@ STRIPE_CANCEL_URL=http://localhost:8130/profile/subscriptions
 
 ```env
 EXPO_PUBLIC_OXY_BASE_URL=https://api.oxy.so
-API_URL=http://localhost:4130
 
 # Optional Stripe Payment Link fallbacks for when Checkout API is unavailable
 EXPO_PUBLIC_STRIPE_LINK_PLUS=https://buy.stripe.com/...

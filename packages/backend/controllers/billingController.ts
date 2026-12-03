@@ -325,22 +325,20 @@ export async function confirmCheckoutSession(req: Request, res: Response) {
 export async function testWebhookConfig(req: Request, res: Response) {
   try {
     const stripe = getStripe();
-    const config = {
+    const diagnostics = {
       hasStripe: !!stripe,
-      hasSecretKey: !!process.env.STRIPE_SECRET_KEY,
-      hasWebhookSecret: !!process.env.STRIPE_WEBHOOK_SECRET,
-      hasPricePlus: !!process.env.STRIPE_PRICE_PLUS,
-      hasPriceFile: !!process.env.STRIPE_PRICE_FILE,
-      webhookUrl: `${process.env.API_URL || 'http://localhost:4130'}/api/billing/webhook`,
-      successUrl:
-        process.env.STRIPE_SUCCESS_URL ||
-        `${process.env.API_URL || 'http://localhost:4130'}/payments/success`,
-      cancelUrl:
-        process.env.STRIPE_CANCEL_URL ||
-        `${process.env.API_URL || 'http://localhost:4130'}/profile/subscriptions`,
+      hasSecretKey: !!config.stripe?.secretKey,
+      hasWebhookSecret: !!config.stripe?.webhookSecret,
+      hasPricePlus: !!config.stripe?.pricePlus,
+      hasPriceFile: !!config.stripe?.priceFile,
+      // The URL Stripe must call is this API's own origin, read off the request
+      // rather than configured.
+      webhookUrl: `${req.protocol}://${req.get('host')}/api/billing/webhook`,
+      successUrl: config.stripe?.successUrl,
+      cancelUrl: config.stripe?.cancelUrl,
     };
 
-    return res.json({ success: true, config });
+    return res.json({ success: true, config: diagnostics });
   } catch (err: any) {
     logUnexpectedError(err, req, 'Billing request failed');
     return res
@@ -602,7 +600,7 @@ export async function createCustomerPortalSession(req: Request, res: Response) {
       // Create customer portal session
       const session = await stripe.billingPortal.sessions.create({
         customer: customerId,
-        return_url: `${process.env.FRONTEND_URL || 'http://localhost:8130'}/profile/subscriptions`,
+        return_url: `${config.web.baseUrl}/profile/subscriptions`,
       });
 
       return res.json({ success: true, url: session.url });

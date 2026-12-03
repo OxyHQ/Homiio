@@ -1,23 +1,18 @@
 /**
- * Terraform deleted 22 variables and production kept all 22.
+ * What the task definitions carry, and what retires the rest.
  *
- * oxy-infra #217 removed every `PROVIDER_*_ENABLED` from the worker task
- * definition. Measured on live revision 175, weeks later: **all 22 still
- * there**. `deploy-ecs-image.sh` renders each new revision from
- * `services[0].taskDefinition` — the revision that is LIVE — so a variable
- * terraform stops declaring is carried forward by the next deploy and every
- * deploy after it. Terraform describes the task definition; the deploy does
- * not read that description.
+ * Terraform stops declaring a variable and production keeps it: every release
+ * renders from `services[0].taskDefinition`, the revision that is LIVE, so a
+ * variable is carried forward by each deploy until a deploy is told to take it
+ * off. `TASK_CONFIGURATION_REMOVALS_JSON` is that instruction, and the script's
+ * length cap is the half of the mechanism that fails at runtime — so the cap and
+ * the lists are asserted TOGETHER here, one mechanism split across two files.
  *
- * That is the same shape as the `RUN_MIGRATIONS` defect
- * (`deployMigrationWiring.test.ts`): a change lands in the place that looks
- * authoritative, nothing consumes it, and every run is green.
- *
- * The escape hatch the script already provides is
- * `TASK_CONFIGURATION_REMOVALS_JSON`, and it had a cap of 20 while the cleanup
- * needs 31. A cap that silently refuses the list would leave the variables in
- * place and fail the deploy — so the cap and the list are asserted TOGETHER
- * here, because they are one mechanism split across two files.
+ * The minimal-environment cleanup retired every non-secret from both task
+ * definitions: the image bakes `NODE_ENV` and `LOG_FILE`, `config.ts` derives
+ * the origins and the port, and the worker's `LISTING_*` posture is the
+ * production profile of `listing-providers` and `config.ts`. What a task
+ * definition still names is exactly the set pinned below.
  */
 
 import { readFileSync } from 'node:fs';
@@ -53,53 +48,98 @@ function removalCap(): number {
   return Number(bounds[bounds.length - 1][1]);
 }
 
-/** The worker lane is the one that carried the provider flags. */
+/** The worker lane is the one that carried the listing variables. */
 function workerRemovals(): string[] {
   const lists = removalLists();
-  const worker = lists.find((list) => list.some((name) => name.startsWith('PROVIDER_')));
-  if (!worker) throw new Error('no lane removes the PROVIDER_* flags');
+  const worker = lists.find((list) => list.some((name) => name.startsWith('LISTING_')));
+  if (!worker) throw new Error('no lane removes the LISTING_* variables');
   return worker;
 }
 
-describe('the worker task definition is cleaned of dead provider flags', () => {
-  it('removes every PROVIDER_*_ENABLED that revision 175 carried', () => {
-    // The exact 22 read off the live task definition on 2026-09-22. Named one
-    // by one rather than matched by prefix: the removal list is literal, and a
-    // prefix test here would pass against a list that had lost half of them.
-    const expected = [
-      'APARTMENTS_COM',
-      'BLUEGROUND',
-      'DAFT',
-      'FOTOCASA',
-      'HABITACLIA',
-      'IDEALISTA',
-      'IMMOBILIENSCOUT24',
-      'IMMOWEB',
-      'IMMOWELT',
-      'INDOMIO',
-      'KLEINANZEIGEN',
-      'MERCADOLIBRE_AR',
-      'MERCADOLIBRE_MX',
-      'MILANUNCIOS',
-      'ONTHEMARKET',
-      'OPENRENT',
-      'OTODOM',
-      'PISOS',
-      'RIGHTMOVE',
-      'YAENCONTRE',
-      'ZILLOW',
-      'ZOOPLA',
-    ].map((provider) => `PROVIDER_${provider}_ENABLED`);
+/** The API lane: the one that retires the Oxy service credential. */
+function apiRemovals(): string[] {
+  const lists = removalLists();
+  const api = lists.find((list) => list.includes('JWT_SECRET'));
+  if (!api) throw new Error('no lane removes JWT_SECRET');
+  return api;
+}
+
+describe('the task definitions are cleaned of every non-secret', () => {
+  it('removes every LISTING_* variable revision 350 of the worker carried', () => {
+    // The 37 names read off the live worker task definition on 2026-12-03.
+    // Named one by one: the removal list is literal, and a prefix test would
+    // pass against a list that had lost half of them.
+    const markets = [
+      'AE',
+      'AR',
+      'AU',
+      'BE',
+      'CA',
+      'CL',
+      'CO',
+      'DE',
+      'EC',
+      'ES',
+      'FR',
+      'GB',
+      'IE',
+      'IT',
+      'MX',
+      'NL',
+      'PE',
+      'PL',
+      'PT',
+      'RO',
+      'US',
+    ].map((market) => `LISTING_${market}_CITIES`);
+    const flags = [
+      'LISTING_BROWSER_BLOCK_ASSETS',
+      'LISTING_BROWSER_ENABLED',
+      'LISTING_BROWSER_HEADED',
+      'LISTING_BROWSER_TIMEOUT_MS',
+      'LISTING_DISCOVER_INTERVAL_HOURS',
+      'LISTING_DISCOVER_ON_BOOT',
+      'LISTING_ES_MAX_PAGES',
+      'LISTING_FOTOCASA_MAX_PAGES',
+      'LISTING_FOTOCASA_TRANSACTION_TYPES',
+      'LISTING_GB_MAX_PAGES',
+      'LISTING_HTTP_USE_PROXY',
+      'LISTING_MEDIA_PROXY_FALLBACK',
+      'LISTING_PROXY_GEO',
+      'LISTING_PROXY_PER_MARKET_GEO',
+      'LISTING_PROXY_STICKY',
+      'LISTING_US_MAX_PAGES',
+    ];
+    const expected = [...markets, ...flags];
+    expect(expected).toHaveLength(37);
 
     const removals = workerRemovals();
     for (const name of expected) expect(removals).toContain(name);
-    expect(expected).toHaveLength(22);
   });
 
-  it('keeps the removals it already had', () => {
-    // The provider flags were APPENDED. Dropping one of the Oxy/Alia names
-    // while adding them would leave a credential variable on a task definition
-    // that has no business carrying it, and nothing else would notice.
+  it('removes what the image, ECS or config.ts now supplies from BOTH lanes', () => {
+    const supplied = [
+      'NODE_ENV',
+      'LOG_FILE',
+      'AWS_REGION',
+      'FRONTEND_URL',
+      'OXY_ECOSYSTEM_ACTIVITY_ENABLED',
+    ];
+    for (const name of supplied) {
+      expect(workerRemovals()).toContain(name);
+      expect(apiRemovals()).toContain(name);
+    }
+    // API only: the port and the Oxy origin are defaults of the API profile,
+    // and the two JWT secrets are read by nothing.
+    for (const name of ['PORT', 'OXY_API_URL', 'JWT_SECRET', 'JWT_REFRESH_SECRET']) {
+      expect(apiRemovals()).toContain(name);
+    }
+  });
+
+  it('keeps removing the credential names it already removed', () => {
+    // Dropping one of the Oxy/Alia names would leave a credential variable on a
+    // task definition that has no business carrying it, and nothing else would
+    // notice.
     const removals = workerRemovals();
     for (const name of [
       'ALIA_API_URL',
@@ -113,6 +153,20 @@ describe('the worker task definition is cleaned of dead provider flags', () => {
       'SINDI_ALIA_AGENT_ID',
     ]) {
       expect(removals).toContain(name);
+    }
+  });
+
+  it('never removes a variable the code still needs a task to supply', () => {
+    // The secrets and the queue endpoint are the whole of what a task carries.
+    const stillSupplied = [
+      'DATABASE_URL',
+      'HOMIIO_TEAM_CHAT_KEY',
+      'OXY_FILES_WEBHOOK_SECRET',
+      'LISTING_RESIDENTIAL_PROXY_URL',
+      'REDIS_URL',
+    ];
+    for (const list of removalLists()) {
+      for (const name of stillSupplied) expect(list).not.toContain(name);
     }
   });
 
@@ -139,8 +193,8 @@ describe('the worker task definition is cleaned of dead provider flags', () => {
     const overridden = [...workflow.matchAll(/^\s*([A-Z][A-Z0-9_]*):\s*"?\$\{\{/gm)].map(
       (m) => m[1],
     );
-    for (const name of workerRemovals()) {
-      if (name.startsWith('PROVIDER_')) expect(overridden).not.toContain(name);
+    for (const list of removalLists()) {
+      for (const name of list) expect(overridden).not.toContain(name);
     }
   });
 });

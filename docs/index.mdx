@@ -80,17 +80,12 @@ bun install
 
 ```env
 DATABASE_URL=postgres://homiio:homiio@127.0.0.1:5434/homiio_dev
-OXY_API_URL=https://api.oxy.so
-PORT=4000
-NODE_ENV=development
 
 # Stripe (optional — billing endpoints return 501 STRIPE_NOT_CONFIGURED if unset)
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 STRIPE_PRICE_PLUS=price_...
 STRIPE_PRICE_FILE=price_...
-STRIPE_SUCCESS_URL=https://homiio.com/success
-STRIPE_CANCEL_URL=https://homiio.com/profile/subscriptions
 
 # Own services use registered workload identity (Oxy ADR 0049).
 # No application credential pair or internal OAuth scopes.

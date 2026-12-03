@@ -21,11 +21,11 @@ import {
   createOxyRateLimit,
   createOxySecurityHeaders,
   oxyTrustProxy,
-  startEcosystemTraffic,
   type OxyAuthRefusal,
 } from '@oxy.so/core/server';
 import { stripeWebhook, confirmCheckoutSession } from './controllers/billingController';
 import { initCronJobs } from './services/cron';
+import { startDeployedActivity } from './utils/ecosystemActivity';
 import { HealthService } from './services/healthService';
 import { createCrowdSourceWebhookRoutes } from './routes/crowdSourceWebhook';
 import { moderationOutboxDispatcher } from './services/moderation/ModerationOutboxDispatcher';
@@ -107,7 +107,7 @@ async function initializeDatabase() {
 
 // Express setup
 let activityReady = false;
-const activity = startEcosystemTraffic({
+const activity = startDeployedActivity({
   service: 'homiio',
   ready: () => activityReady,
   workloadCredentials,

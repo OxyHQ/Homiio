@@ -421,13 +421,14 @@ jobs:
 
       # The API runs on Bun in production (packages/backend/Dockerfile's `api`
       # target), so the unit suite also runs under Bun's runtime, not only under
-      # jest on Node. Seven files stay jest-only, listed in the `test:bun`
+      # jest on Node. Eight files stay jest-only, listed in the `test:bun`
       # script: three need the per-worker Postgres jest.globalSetup provisions,
-      # and four use runner features bun:test lacks (`jest.requireActual`, and
-      # partial `jest.mock` factories that bun applies as the WHOLE module).
+      # and five use runner features bun:test lacks (`jest.requireActual`,
+      # `jest.isolateModules`, and partial `jest.mock` factories that bun
+      # applies as the WHOLE module).
       # `--isolate` gives each file its own module registry, as jest does.
       # Measured 2026-10-12: 1266 tests under Bun, the same 1266 that pass under
-      # jest, plus 51 in the seven files = jest's 1317 in __tests__/unit.
+      # jest, plus 51 in the then seven files = jest's 1317 in __tests__/unit.
       # The floor is the same guard as above: an empty run exits 0 here too.
       - name: Test backend units under Bun (the API's runtime)
         run: |

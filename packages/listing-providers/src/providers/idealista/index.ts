@@ -23,7 +23,7 @@ import {
 } from '@homiio/shared-types';
 import type { BrowserSession, BrowserStorageState } from '../../session';
 import { BrowserSessionChallengeError } from '../../session';
-import { createProxySessionId, envBool } from '../../proxy';
+import { createProxySessionId, proxyStickyFromEnv } from '../../proxy';
 import type {
   DiscoverJob,
   ExternalListingRef,
@@ -71,7 +71,7 @@ import { idealistaCitiesFromEnv } from './cities';
 const ES_PROXY_COUNTRY = 'es';
 const PROVIDER_ID: ProviderId = 'idealista';
 
-const DEFAULT_MAX_SEARCH_PAGES = 50;
+const DEFAULT_MAX_SEARCH_PAGES = 100;
 
 /** Idealista content markers after warm-up (search results, filters, or main shell). */
 const IDEALISTA_CONTENT_SELECTOR =
@@ -311,7 +311,7 @@ export class IdealistaProvider implements ListingProvider {
   ): Promise<ExternalListingRef[]> {
     if (!runtime.openBrowserSession) return [];
 
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }
@@ -515,7 +515,7 @@ export class IdealistaProvider implements ListingProvider {
   ): Promise<RawListing | undefined> {
     if (!ctx.runtime.openBrowserSession) return undefined;
 
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }

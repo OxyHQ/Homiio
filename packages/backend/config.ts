@@ -34,11 +34,31 @@ function observabilitySampleRate(raw: string | undefined): number {
   return Math.min(Math.max(parsed, 0), 1);
 }
 
+/**
+ * The deployed profile. `NODE_ENV=production` is baked into both image targets
+ * (`packages/backend/Dockerfile`), so a value that only differs between "the
+ * deployed task" and "a checkout" is a code default keyed on this, never a
+ * variable somebody has to remember to set on the task definition.
+ */
+const isProduction = process.env.NODE_ENV === 'production';
+
+/** The production origin of the web app; the only per-deployment URL Homiio derives from. */
+const PRODUCTION_WEB_URL = 'https://homiio.com';
+
+/**
+ * The identifying User-Agent every OpenStreetMap-bound request carries (OSM's
+ * usage policy requires one). One constant for Nominatim and Overpass alike.
+ */
+const OSM_USER_AGENT = 'Homiio/1.0 (+https://homiio.com)';
+
 /** Treat an empty/whitespace deployment value as absent, never as a credential. */
 function optionalEnvironmentValue(raw: string | undefined): string | undefined {
   const value = raw?.trim();
   return value || undefined;
 }
+
+/** The Spanish Homiio group chat, the only one notifications go to. */
+const TELEGRAM_DEFAULT_GROUP_ID = '-1002750613848';
 
 const CROWDSOURCE_ENFORCEMENT_MODES: readonly ModerationEnforcementMode[] = [
   'observe',
@@ -281,13 +301,16 @@ export interface Config {
   };
 }
 
+const webBaseUrl =
+  process.env.FRONTEND_URL || (isProduction ? PRODUCTION_WEB_URL : 'http://localhost:8130');
+
 const config: Config = {
   // Environment
   environment: process.env.NODE_ENV || 'development',
-  // Local dev default only — ECS injects PORT explicitly (oxy-infra
-  // terraform-uswest2/app-services.tf sets it to 4000). 4130 is Homiio's slot
-  // in the per-app port map so several Oxy backends can run side by side.
-  port: parseInt(process.env.PORT || '4130', 10),
+  // 4000 is what the image EXPOSEs and the load balancer targets, so the
+  // deployed profile needs no PORT. 4130 is Homiio's slot in the per-app port
+  // map so several Oxy backends can run side by side on one machine.
+  port: parseInt(process.env.PORT || (isProduction ? '4000' : '4130'), 10),
 
   // Oxy Services Configuration.
   // api.oxy.so is ALWAYS the default — deliberately no dev branch. Oxy owns the
@@ -301,22 +324,21 @@ const config: Config = {
   // Telegram Bot Configuration
   telegram: {
     botToken: process.env.TELEGRAM_BOT_TOKEN,
-    enabled: process.env.TELEGRAM_NOTIFICATIONS_ENABLED === 'true',
+    // On exactly when the bot token is provisioned: a second "enabled" switch
+    // beside the credential could only ever disagree with it.
+    enabled: Boolean(process.env.TELEGRAM_BOT_TOKEN),
     // Default group (Spanish)
     defaultGroup: {
-      id: process.env.TELEGRAM_GROUP_DEFAULT || '-1002750613848',
+      id: TELEGRAM_DEFAULT_GROUP_ID,
       language: 'es', // Spanish as default
       name: 'Homiio España',
     },
     // Group configurations with language settings
     groups: {
-      // Current Spanish group
-      [process.env.TELEGRAM_GROUP_DEFAULT || '-1002750613848']: {
+      [TELEGRAM_DEFAULT_GROUP_ID]: {
         language: 'es',
         name: 'Homiio España',
       },
-      // Future groups can be added here
-      // [process.env.TELEGRAM_GROUP_US]: { language: 'en', name: 'Homiio US' }
     },
   },
 
@@ -355,7 +377,7 @@ const config: Config = {
   // Redis Configuration (for caching and sessions)
   redis: {
     url: process.env.REDIS_URL || 'redis://localhost:6379',
-    ttl: parseInt(process.env.REDIS_TTL || '3600', 10), // 1 hour
+    ttl: 3600, // 1 hour
   },
 
   // Listing-ingestion worker + queue (BullMQ on the existing REDIS_URL).
@@ -364,16 +386,19 @@ const config: Config = {
     // Oxy convention: queue/prefix names must not contain ':'; BullMQ joins the
     // prefix and queue name with ':' itself, so keep our parts colon-free.
     queuePrefix: process.env.LISTING_QUEUE_PREFIX || 'bull-homiio-listings',
-    discoverOnBoot: process.env.LISTING_DISCOVER_ON_BOOT === 'true',
+    // The deployed worker discovers on boot and then every 6 hours; a checkout
+    // that runs `bun run worker` does neither unless asked, so it never starts
+    // scraping portals by accident. Either default is overridden by the variable.
+    discoverOnBoot: (process.env.LISTING_DISCOVER_ON_BOOT ?? String(isProduction)) === 'true',
     discoverIntervalHours: Math.max(
       0,
-      parseInt(process.env.LISTING_DISCOVER_INTERVAL_HOURS || '0', 10) || 0,
+      parseInt(process.env.LISTING_DISCOVER_INTERVAL_HOURS || (isProduction ? '6' : '0'), 10) || 0,
     ),
   },
 
   // Email Configuration
   email: {
-    service: process.env.EMAIL_SERVICE || 'gmail',
+    service: 'gmail',
     user: process.env.EMAIL_USER,
     password: process.env.EMAIL_PASSWORD,
   },
@@ -385,7 +410,9 @@ const config: Config = {
   // Logging
   logging: {
     level: process.env.LOG_LEVEL || 'info',
-    file: process.env.LOG_FILE || (process.env.VERCEL ? '/tmp/app.log' : './logs/app.log'),
+    file:
+      process.env.LOG_FILE ||
+      (isProduction || process.env.VERCEL ? '/tmp/homiio-app.log' : './logs/app.log'),
   },
 
   // Privacy-safe product observability (#350). See the Config interface above:
@@ -404,9 +431,7 @@ const config: Config = {
 
   // Web frontend base URL — single source for server-built deep links.
   web: {
-    baseUrl:
-      process.env.FRONTEND_URL ||
-      (process.env.NODE_ENV === 'production' ? 'https://homiio.com' : 'http://localhost:8130'),
+    baseUrl: webBaseUrl,
   },
 
   // Stripe Configuration (optional)
@@ -415,28 +440,18 @@ const config: Config = {
     pricePlus: process.env.STRIPE_PRICE_PLUS,
     priceFile: process.env.STRIPE_PRICE_FILE,
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
-    // Automatic URLs based on NODE_ENV:
-    // - In development: always use the web base URL (localhost) to avoid redirecting to production
-    // - In production: allow STRIPE_* overrides, else default to the web base URL
-    ...((): { successUrl: string; cancelUrl: string } => {
-      const isProd = process.env.NODE_ENV === 'production';
-      const defaultFrontend =
-        process.env.FRONTEND_URL || (isProd ? 'https://homiio.com' : 'http://localhost:8130');
-      const successDefault = `${defaultFrontend}/payments/success?session_id={CHECKOUT_SESSION_ID}`;
-      const cancelDefault = `${defaultFrontend}/payments/cancelled`;
-      return {
-        successUrl: isProd ? process.env.STRIPE_SUCCESS_URL || successDefault : successDefault,
-        cancelUrl: isProd ? process.env.STRIPE_CANCEL_URL || cancelDefault : cancelDefault,
-      };
-    })(),
+    // Checkout redirects are always the web origin's own pages; there is no
+    // second per-environment URL to configure.
+    successUrl: `${webBaseUrl}/payments/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancelUrl: `${webBaseUrl}/payments/cancelled`,
   },
 
   // Geocoding Configuration (Nominatim / OpenStreetMap — free, no API key)
   geocoding: {
     nominatimBaseUrl: process.env.NOMINATIM_BASE_URL || 'https://nominatim.openstreetmap.org',
     // OSM requires a descriptive, identifying User-Agent on every request.
-    userAgent: process.env.GEOCODING_USER_AGENT || 'Homiio/1.0 (+https://homiio.com)',
-    referer: process.env.GEOCODING_REFERER || 'https://homiio.com',
+    userAgent: OSM_USER_AGENT,
+    referer: PRODUCTION_WEB_URL,
     minIntervalMs: parseInt(process.env.GEOCODING_MIN_INTERVAL_MS || '1000', 10),
     providerOrder: (process.env.GEOCODING_PROVIDER_ORDER || 'osm')
       .split(',')
@@ -455,10 +470,7 @@ const config: Config = {
   overpass: {
     apiUrl: process.env.OVERPASS_API_URL || 'https://overpass-api.de/api/interpreter',
     // OSM requires a descriptive, identifying User-Agent on every request.
-    userAgent:
-      process.env.OVERPASS_USER_AGENT ||
-      process.env.GEOCODING_USER_AGENT ||
-      'Homiio/1.0 (+https://homiio.com)',
+    userAgent: OSM_USER_AGENT,
   },
 
   // CrowdSource participatory moderation. Off by default: an unconfigured

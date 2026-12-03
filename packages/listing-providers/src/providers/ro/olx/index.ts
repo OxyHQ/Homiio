@@ -18,7 +18,7 @@ import {
 } from '@homiio/shared-types';
 import type { BrowserSession, BrowserStorageState } from '../../../browserSession';
 import { BrowserSessionChallengeError } from '../../../session';
-import { createProxySessionId, envBool } from '../../../proxy';
+import { createProxySessionId, proxyStickyFromEnv } from '../../../proxy';
 import { citySlug } from '../../../slug';
 import { NonHousingListingError } from '../../../classifieds';
 import type {
@@ -170,7 +170,7 @@ export class OlxRoProvider implements ListingProvider {
     signal: AbortSignal | undefined,
   ): Promise<string | undefined> {
     if (!runtime.openBrowserSession) return undefined;
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }
@@ -226,7 +226,7 @@ export class OlxRoProvider implements ListingProvider {
     ctx: FetchContext,
   ): Promise<RawListing | undefined> {
     if (!ctx.runtime.openBrowserSession) return undefined;
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }

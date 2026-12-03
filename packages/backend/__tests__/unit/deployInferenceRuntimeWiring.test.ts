@@ -67,10 +67,9 @@ describe('Homiio deployment keeps the API off every inference runtime', () => {
     expect(workerStep).toContain('bash .github/scripts/deploy-ecs-image.sh');
   });
 
-  it('overrides only the Oxy origin, and removes the retired Sindi relay configuration', () => {
-    expect(apiStep).toContain(
-      `TASK_ENV_OVERRIDES_JSON=$(jq -cn '{ OXY_API_URL: "https://api.oxy.so" }')`,
-    );
+  it('hands the API no environment values, and removes the retired Sindi relay configuration', () => {
+    // The Oxy origin is the code default (config.ts), so the lane overrides nothing.
+    expect(apiStep).not.toContain('TASK_ENV_OVERRIDES_JSON');
 
     const removalMatch = apiStep.match(/TASK_CONFIGURATION_REMOVALS_JSON:\s*'(\[[^']*\])'/);
     expect(removalMatch).not.toBeNull();

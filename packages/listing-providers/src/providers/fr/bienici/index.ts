@@ -18,7 +18,7 @@ import {
 } from '@homiio/shared-types';
 import type { BrowserSession, BrowserStorageState } from '../../../browserSession';
 import { BrowserSessionChallengeError } from '../../../browserSession';
-import { createProxySessionId, envBool } from '../../../proxy';
+import { createProxySessionId, proxyStickyFromEnv } from '../../../proxy';
 import type {
   DiscoverJob,
   ExternalListingRef,
@@ -207,7 +207,7 @@ export class BieniciProvider implements ListingProvider {
     signal?: AbortSignal,
   ): Promise<string | undefined> {
     if (!runtime.openBrowserSession) return undefined;
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }
@@ -321,7 +321,7 @@ export class BieniciProvider implements ListingProvider {
     priceHint: number | undefined,
   ): Promise<RawListing | undefined> {
     if (!ctx.runtime.openBrowserSession) return undefined;
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }

@@ -356,7 +356,14 @@ jobs:
           # these three come off here rather than lingering on every render.
           # AWS_S3_BUCKET, PUBLIC_API_URL: Homiio's bucket is retired (docs/oxy-files.md)
           # and nothing reads either any more.
-          TASK_CONFIGURATION_REMOVALS_JSON: '["OXY_INFERENCE_ROUTING_PROFILE","OXY_INFERENCE_ROUTING_PROFILE_ID","ALIA_API_URL","SINDI_ALIA_AGENT_ID","OXY_SERVICE_API_KEY","OXY_SERVICE_API_SECRET","OXY_ACTIVITY_API_KEY","OXY_ACTIVITY_API_SECRET","SINDI_OXY_SERVICE_API_KEY","SINDI_OXY_SERVICE_API_SECRET","AWS_S3_BUCKET","PUBLIC_API_URL"]'
+          # NODE_ENV, LOG_FILE: both image targets bake them in (Dockerfile). PORT,
+          # FRONTEND_URL, OXY_API_URL: the production profile of config.ts derives
+          # them (4000, https://homiio.com, https://api.oxy.so). AWS_REGION: ECS
+          # injects it. OXY_ECOSYSTEM_ACTIVITY_ENABLED: utils/ecosystemActivity.ts
+          # publishes on any ECS task. JWT_SECRET, JWT_REFRESH_SECRET: nothing reads
+          # them. The running revision's copies come off here; a task definition may
+          # not keep naming an SSM parameter that is about to be deleted.
+          TASK_CONFIGURATION_REMOVALS_JSON: '["OXY_INFERENCE_ROUTING_PROFILE","OXY_INFERENCE_ROUTING_PROFILE_ID","ALIA_API_URL","SINDI_ALIA_AGENT_ID","OXY_SERVICE_API_KEY","OXY_SERVICE_API_SECRET","OXY_ACTIVITY_API_KEY","OXY_ACTIVITY_API_SECRET","SINDI_OXY_SERVICE_API_KEY","SINDI_OXY_SERVICE_API_SECRET","AWS_S3_BUCKET","PUBLIC_API_URL","NODE_ENV","PORT","LOG_FILE","FRONTEND_URL","OXY_API_URL","AWS_REGION","OXY_ECOSYSTEM_ACTIVITY_ENABLED","JWT_SECRET","JWT_REFRESH_SECRET"]'
           # Cleared deliberately. The script treats a non-empty DEPLOY_SHA as a
           # request to re-verify that the candidate is still the exact head of
           # origin/main before mutating production, via require-current-main.sh,
@@ -367,8 +374,6 @@ jobs:
           # filter above.
           DEPLOY_SHA: ''
         run: |
-          TASK_ENV_OVERRIDES_JSON=$(jq -cn '{ OXY_API_URL: "https://api.oxy.so" }')
-          export TASK_ENV_OVERRIDES_JSON
           # A FAILED query is not an absent service (#608): a throttled or unavailable
           # AWS call must fail this job, not skip the deploy and report green.
           if ! STATUS=$(aws ecs describe-services --cluster "$CLUSTER" --services "$APP" --query 'services[0].status' --output text); then
@@ -420,25 +425,21 @@ jobs:
           IMAGE_URI: ${{ env.ECR_REGISTRY }}/oxy/${{ env.APP }}@${{ steps.build.outputs.worker_digest }}
           DEPLOY_SHA: ''
           # The worker imports the shared config module but reaches none of the
-          # Oxy/Alia clients. Remove stale API-only values from the inherited
-          # live revision instead of preserving them forever.
-          # The 22 `PROVIDER_*_ENABLED` entries are a cleanup, and they have to
-          # be HERE rather than in terraform.
+          # Oxy/Alia clients, so those stay removed from the inherited revision.
           #
-          # oxy-infra #217 deleted all 22 from the worker task definition, and
-          # the running service kept every one of them. `deploy-ecs-image.sh`
-          # renders each new revision from `services[0].taskDefinition` — the
-          # revision that is LIVE — not from terraform, so a variable terraform
-          # stops declaring is simply carried forward by the next deploy,
-          # forever. Measured on revision 175: all 22 still present, weeks after
-          # the terraform change merged.
+          # NODE_ENV, LOG_FILE: the image bakes them in. FRONTEND_URL: derived by
+          # config.ts. AWS_REGION: ECS injects it. OXY_ECOSYSTEM_ACTIVITY_ENABLED:
+          # utils/ecosystemActivity.ts. Every LISTING_* name: the production
+          # profile of the worker (config.ts, listing-providers `isProductionProfile`)
+          # carries the values this revision held; the 21 `LISTING_<MARKET>_CITIES`
+          # lists were already byte-identical to the bundled defaults. The only
+          # worker variables left on its task definition are DATABASE_URL,
+          # LISTING_RESIDENTIAL_PROXY_URL and REDIS_URL, all SSM-backed.
           #
-          # They are inert: `createDefaultRegistry` stopped reading them when the
-          # registry inverted to on-by-default, and a unit test pins that. This
-          # removes them so the task definition says what is true.
-          # AWS_S3_BUCKET, PUBLIC_API_URL: Homiio's bucket is retired (docs/oxy-files.md)
-          # and nothing reads either any more.
-          TASK_CONFIGURATION_REMOVALS_JSON: '["ALIA_API_URL","OXY_API_URL","OXY_SERVICE_API_KEY","OXY_SERVICE_API_SECRET","SINDI_OXY_SERVICE_API_KEY","SINDI_OXY_SERVICE_API_SECRET","OXY_INFERENCE_ROUTING_PROFILE","OXY_INFERENCE_ROUTING_PROFILE_ID","SINDI_ALIA_AGENT_ID","PROVIDER_APARTMENTS_COM_ENABLED","PROVIDER_BLUEGROUND_ENABLED","PROVIDER_DAFT_ENABLED","PROVIDER_FOTOCASA_ENABLED","PROVIDER_HABITACLIA_ENABLED","PROVIDER_IDEALISTA_ENABLED","PROVIDER_IMMOBILIENSCOUT24_ENABLED","PROVIDER_IMMOWEB_ENABLED","PROVIDER_IMMOWELT_ENABLED","PROVIDER_INDOMIO_ENABLED","PROVIDER_KLEINANZEIGEN_ENABLED","PROVIDER_MERCADOLIBRE_AR_ENABLED","PROVIDER_MERCADOLIBRE_MX_ENABLED","PROVIDER_MILANUNCIOS_ENABLED","PROVIDER_ONTHEMARKET_ENABLED","PROVIDER_OPENRENT_ENABLED","PROVIDER_OTODOM_ENABLED","PROVIDER_PISOS_ENABLED","PROVIDER_RIGHTMOVE_ENABLED","PROVIDER_YAENCONTRE_ENABLED","PROVIDER_ZILLOW_ENABLED","PROVIDER_ZOOPLA_ENABLED","LISTING_BROWSER_MAX_CONCURRENCY","LISTING_FETCH_CONCURRENCY","OXY_ACTIVITY_API_KEY","OXY_ACTIVITY_API_SECRET","AWS_S3_BUCKET","PUBLIC_API_URL"]'
+          # DELETING A NAME FROM THIS LIST REMOVES NOTHING from a service that
+          # already lacks it, and ADDING ONE is the only thing that takes it off
+          # the live revision (every release renders from the running revision).
+          TASK_CONFIGURATION_REMOVALS_JSON: '["ALIA_API_URL","OXY_API_URL","OXY_SERVICE_API_KEY","OXY_SERVICE_API_SECRET","SINDI_OXY_SERVICE_API_KEY","SINDI_OXY_SERVICE_API_SECRET","OXY_INFERENCE_ROUTING_PROFILE","OXY_INFERENCE_ROUTING_PROFILE_ID","SINDI_ALIA_AGENT_ID","NODE_ENV","LOG_FILE","AWS_REGION","FRONTEND_URL","OXY_ECOSYSTEM_ACTIVITY_ENABLED","LISTING_AE_CITIES","LISTING_AR_CITIES","LISTING_AU_CITIES","LISTING_BE_CITIES","LISTING_BROWSER_BLOCK_ASSETS","LISTING_BROWSER_ENABLED","LISTING_BROWSER_HEADED","LISTING_BROWSER_TIMEOUT_MS","LISTING_CA_CITIES","LISTING_CL_CITIES","LISTING_CO_CITIES","LISTING_DE_CITIES","LISTING_DISCOVER_INTERVAL_HOURS","LISTING_DISCOVER_ON_BOOT","LISTING_EC_CITIES","LISTING_ES_CITIES","LISTING_ES_MAX_PAGES","LISTING_FOTOCASA_MAX_PAGES","LISTING_FOTOCASA_TRANSACTION_TYPES","LISTING_FR_CITIES","LISTING_GB_CITIES","LISTING_GB_MAX_PAGES","LISTING_HTTP_USE_PROXY","LISTING_IE_CITIES","LISTING_IT_CITIES","LISTING_MEDIA_PROXY_FALLBACK","LISTING_MX_CITIES","LISTING_NL_CITIES","LISTING_PE_CITIES","LISTING_PL_CITIES","LISTING_PROXY_GEO","LISTING_PROXY_PER_MARKET_GEO","LISTING_PROXY_STICKY","LISTING_PT_CITIES","LISTING_RO_CITIES","LISTING_US_CITIES","LISTING_US_MAX_PAGES","LISTING_BROWSER_MAX_CONCURRENCY","LISTING_FETCH_CONCURRENCY"]'
           # BOTH COMMANDS NAME THE WORKER IMAGE'S RUNTIME, AND IT IS BUN.
           #
           # The worker's command used to live only in the running task

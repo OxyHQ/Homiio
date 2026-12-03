@@ -36,7 +36,7 @@ import {
 } from '../../metrics';
 import { providerMaxSearchPages } from '../../discoverLimits';
 import type { EsSchemaListing } from '../../parse/jsonLd';
-import { createProxySessionId, envBool } from '../../proxy';
+import { createProxySessionId, proxyStickyFromEnv } from '../../proxy';
 import type { BrowserSession, BrowserStorageState } from '../../browserSession';
 import { PISOS_BASE_URL } from './fixtures';
 import { parsePisosContactPhone, pisosContactPhoneUrl, pisosSearchUrl } from './ajax';
@@ -59,7 +59,7 @@ export { pisosCitiesFromEnv, pisosCitiesOptionsFromEnv } from './cities';
 
 const PROVIDER_ID: ProviderId = 'pisos';
 const ES_PROXY_COUNTRY = 'es';
-const DEFAULT_MAX_SEARCH_PAGES = 50;
+const DEFAULT_MAX_SEARCH_PAGES = 100;
 const PISOS_SEARCH_CONTENT_SELECTOR = 'script[type="application/ld+json"], [href*="/alquilar/"]';
 
 export function isPisosChallenge(html: string): boolean {
@@ -143,7 +143,7 @@ export class PisosProvider implements ListingProvider {
     const seen = new Set<string>();
     const yielded = { count: 0 };
     const runtime = job.runtime ?? this.runtime;
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }
@@ -230,7 +230,7 @@ export class PisosProvider implements ListingProvider {
   ): AsyncIterable<ExternalListingRef> {
     if (!runtime.openBrowserSession) return;
 
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }
@@ -316,7 +316,7 @@ export class PisosProvider implements ListingProvider {
   ): Promise<RawListing | undefined> {
     if (!ctx.runtime.openBrowserSession) return undefined;
 
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     let proxySessionId = discoverSession?.proxySessionId ?? this.stickyProxySessionId;
     if (sticky && !proxySessionId) {
       proxySessionId = createProxySessionId();
@@ -373,7 +373,7 @@ export class PisosProvider implements ListingProvider {
           return mergePisosContact(payload, parsePisosContactPhone(body));
         }
       } else if (ctx.runtime.openBrowserSession) {
-        const sticky = envBool('LISTING_PROXY_STICKY', false);
+        const sticky = proxyStickyFromEnv();
         let proxySessionId = discoverSession?.proxySessionId ?? this.stickyProxySessionId;
         if (sticky && !proxySessionId) {
           proxySessionId = createProxySessionId();

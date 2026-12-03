@@ -15,7 +15,7 @@ import {
 } from '@homiio/shared-types';
 import type { BrowserSession, BrowserStorageState } from '../../../browserSession';
 import { BrowserSessionChallengeError } from '../../../session';
-import { createProxySessionId, envBool } from '../../../proxy';
+import { createProxySessionId, proxyStickyFromEnv } from '../../../proxy';
 import { citySlug } from '../../../slug';
 import type {
   DiscoverJob,
@@ -124,7 +124,7 @@ export class ProperatiProvider implements ListingProvider {
     signal?: AbortSignal,
   ): Promise<ExternalListingRef[]> {
     if (!runtime.openBrowserSession) return [];
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }
@@ -192,7 +192,7 @@ export class ProperatiProvider implements ListingProvider {
     if (!ctx.runtime.openBrowserSession) {
       throw new Error('properati: fetch requires openBrowserSession (Cloudflare)');
     }
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }

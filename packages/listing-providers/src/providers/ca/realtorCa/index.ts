@@ -14,7 +14,7 @@ import {
   type ProviderId,
 } from '@homiio/shared-types';
 import type { BrowserSession, BrowserStorageState } from '../../../browserSession';
-import { createProxySessionId, envBool } from '../../../proxy';
+import { createProxySessionId, proxyStickyFromEnv } from '../../../proxy';
 import type {
   DiscoverJob,
   ExternalListingRef,
@@ -196,7 +196,7 @@ export class RealtorCaProvider implements ListingProvider {
     signal?: AbortSignal,
   ): Promise<string | undefined> {
     if (!runtime.openBrowserSession) return undefined;
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }
@@ -236,7 +236,7 @@ export class RealtorCaProvider implements ListingProvider {
     signal?: AbortSignal,
   ): Promise<string | undefined> {
     if (!runtime.openBrowserSession) return undefined;
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }

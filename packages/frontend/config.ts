@@ -93,15 +93,20 @@ export const OXY_BASE_URL =
 
 /**
  * Homiio's registered Oxy OAuth public client id. Required by `OxyProvider`
- * for device sign-in. The deploy workflow injects the PRODUCTION id from the
- * `EXPO_PUBLIC_OXY_CLIENT_ID` secret; the value below is only a fallback so a
- * local build runs unconfigured, and is deliberately NOT the production id — a
- * fallback that is correct in production hides the case where the env var stops
- * being injected, because nothing changes when it does.
+ * for device sign-in. Public by construction (it ships inside every bundle and
+ * is also the one `app.config.js` signs the binary's update manifest with), so
+ * it is a constant, not deployment configuration: a release build (`__DEV__`
+ * false: the web deploy, EAS production) uses the production id, and a dev
+ * server uses the development id, so a local run never signs in as production.
+ * `EXPO_PUBLIC_OXY_CLIENT_ID` still overrides either, for a build that targets
+ * another Oxy application.
  */
+const PRODUCTION_OXY_CLIENT_ID = 'oxy_dk_7d7b4924dcbfe16a245fb9c826b86d7bd43f0c5259c76ea1';
+const DEVELOPMENT_OXY_CLIENT_ID = 'oxy_dk_85244d70394ab6e4ef62b6f2ff7e399e6e857464362c13bc';
+
 export const OXY_CLIENT_ID =
   process.env.EXPO_PUBLIC_OXY_CLIENT_ID ||
-  'oxy_dk_85244d70394ab6e4ef62b6f2ff7e399e6e857464362c13bc';
+  (__DEV__ ? DEVELOPMENT_OXY_CLIENT_ID : PRODUCTION_OXY_CLIENT_ID);
 
 /**
  * Oxy website Newsroom API — sole source for Homiio Tips content.

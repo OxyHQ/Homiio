@@ -84,6 +84,16 @@ export function maskProxyUrl(raw: string | undefined): string {
 }
 
 /**
+ * The deployed profile. `NODE_ENV=production` is baked into the worker image, so
+ * the posture the production worker runs with is a default keyed on this rather
+ * than a list of variables on its task definition; a checkout keeps the quiet
+ * defaults (no proxy, no browser, no scraping) unless a variable says otherwise.
+ */
+export function isProductionProfile(): boolean {
+  return process.env.NODE_ENV === 'production';
+}
+
+/**
  * Whether an env var is explicitly `"true"`. When unset, returns `defaultValue`.
  */
 export function envBool(name: string, defaultValue: boolean): boolean {
@@ -117,7 +127,15 @@ export function browserHeadedFromEnv(): boolean {
 
 /** Whether plain HTTP listing fetches should use the residential proxy. */
 export function httpUseProxyFromEnv(): boolean {
-  return process.env.LISTING_HTTP_USE_PROXY === 'true';
+  return envBool('LISTING_HTTP_USE_PROXY', isProductionProfile());
+}
+
+/**
+ * Whether proxied fetches keep one exit IP for a session (`LISTING_PROXY_STICKY`).
+ * On in production, where the proxy credential exists; off in a checkout.
+ */
+export function proxyStickyFromEnv(): boolean {
+  return envBool('LISTING_PROXY_STICKY', isProductionProfile());
 }
 
 /**
@@ -151,7 +169,9 @@ export function httpDirectFirstFromEnv(): boolean {
  * (`LISTING_PROXY_GEO=es` → `login__cr.es;sessid.<id>`).
  */
 export function proxyGeoCountryFromEnv(): string | undefined {
-  const raw = process.env.LISTING_PROXY_GEO?.trim().toLowerCase();
+  const raw = (process.env.LISTING_PROXY_GEO ?? (isProductionProfile() ? 'es' : undefined))
+    ?.trim()
+    .toLowerCase();
   if (!raw || !/^[a-z]{2}$/.test(raw)) return undefined;
   return raw;
 }
@@ -205,12 +225,11 @@ export function marketProxyCountry(market: string | undefined): string | undefin
 /**
  * Whether fetch + discover traffic exits from each provider's OWN market
  * country (`LISTING_PROXY_PER_MARKET_GEO=true`) instead of the single global
- * `LISTING_PROXY_GEO`. Defaults OFF: this alters a working shared fetch path, so
- * it ships dark and is flipped after a canary. When off, behaviour is unchanged
- * (all traffic exits from `LISTING_PROXY_GEO`).
+ * `LISTING_PROXY_GEO`. ON in production, off in a checkout. When off, all
+ * traffic exits from `LISTING_PROXY_GEO`.
  */
 export function proxyPerMarketGeoFromEnv(): boolean {
-  return envBool('LISTING_PROXY_PER_MARKET_GEO', false);
+  return envBool('LISTING_PROXY_PER_MARKET_GEO', isProductionProfile());
 }
 
 /**

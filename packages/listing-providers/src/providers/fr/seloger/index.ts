@@ -12,7 +12,7 @@ import {
 } from '@homiio/shared-types';
 import type { BrowserSession, BrowserStorageState } from '../../../browserSession';
 import { BrowserSessionChallengeError } from '../../../session';
-import { createProxySessionId, envBool } from '../../../proxy';
+import { createProxySessionId, proxyStickyFromEnv } from '../../../proxy';
 import type {
   DiscoverJob,
   ExternalListingRef,
@@ -122,7 +122,7 @@ export class SelogerProvider implements ListingProvider {
       });
       return undefined;
     }
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }
@@ -189,7 +189,7 @@ export class SelogerProvider implements ListingProvider {
     if (!ctx.runtime.openBrowserSession) {
       throw new Error('seloger: fetch requires openBrowserSession');
     }
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }

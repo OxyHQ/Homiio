@@ -4,10 +4,9 @@ const { oxySplashScreenPlugin } = require('@oxy.so/expo-splash/config');
 /**
  * Homiio's PRODUCTION Oxy client id: the ApplicationCredential publicKey
  * (`oxy_dk_…`), public by construction. The binary's Oxy Updates manifest URL is
- * baked from it, so it is the id the production build signs in with
- * (`EXPO_PUBLIC_OXY_CLIENT_ID` in eas.json's `production` env, the web deploy's
- * repository variable) and the one `.github/workflows/publish-update.yml`
- * publishes under.
+ * baked from it, so it is the id the production build signs in with (the
+ * `PRODUCTION_OXY_CLIENT_ID` constant in `config.ts`, which every release build
+ * uses) and the one `.github/workflows/publish-update.yml` publishes under.
  */
 const OXY_CLIENT_ID = 'oxy_dk_7d7b4924dcbfe16a245fb9c826b86d7bd43f0c5259c76ea1';
 

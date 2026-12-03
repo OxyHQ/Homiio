@@ -14,7 +14,7 @@ import {
 } from '@homiio/shared-types';
 import type { BrowserSession, BrowserStorageState } from '../../../browserSession';
 import { BrowserSessionChallengeError } from '../../../session';
-import { createProxySessionId, envBool } from '../../../proxy';
+import { createProxySessionId, proxyStickyFromEnv } from '../../../proxy';
 import type {
   DiscoverJob,
   ExternalListingRef,
@@ -179,7 +179,7 @@ export class SubitoProvider implements ListingProvider {
     yielded: { count: number },
   ): Promise<ExternalListingRef[]> {
     if (!runtime.openBrowserSession) return [];
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) this.stickyProxySessionId = createProxySessionId();
 
     let session: BrowserSession | undefined;
@@ -284,7 +284,7 @@ export class SubitoProvider implements ListingProvider {
     if (ctx.runtime.openBrowserSession) {
       let session: BrowserSession | undefined;
       try {
-        const sticky = envBool('LISTING_PROXY_STICKY', false);
+        const sticky = proxyStickyFromEnv();
         if (sticky && !this.stickyProxySessionId)
           this.stickyProxySessionId = createProxySessionId();
         session = await ctx.runtime.openBrowserSession({

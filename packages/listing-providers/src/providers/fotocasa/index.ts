@@ -17,7 +17,7 @@ import {
 } from '@homiio/shared-types';
 import type { BrowserSession, BrowserStorageState } from '../../session';
 import { BrowserSessionChallengeError } from '../../session';
-import { createProxySessionId, envBool } from '../../proxy';
+import { createProxySessionId, proxyStickyFromEnv } from '../../proxy';
 import type {
   DiscoverJob,
   ExternalListingRef,
@@ -289,7 +289,7 @@ export class FotocasaProvider implements ListingProvider {
   ): Promise<ExternalListingRef[]> {
     if (!runtime.openBrowserSession) return [];
 
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }
@@ -533,7 +533,7 @@ export class FotocasaProvider implements ListingProvider {
     if (!ctx.runtime.openBrowserSession) return undefined;
 
     const discoverSession = readFotocasaBrowserSessionHint(ref.hints);
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     let proxySessionId = discoverSession?.proxySessionId ?? this.stickyProxySessionId;
     if (sticky && !proxySessionId) {
       proxySessionId = createProxySessionId();
