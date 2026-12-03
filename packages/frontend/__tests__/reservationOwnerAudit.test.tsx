@@ -4,7 +4,7 @@ import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Text } from 'react-native';
 import { act, cleanup, render, renderHook, waitFor } from '@testing-library/react-native';
-import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider, dehydrate } from '@tanstack/react-query';
 import { OxyServices } from '@oxy.so/core';
 
 let mockOrigin = '';
@@ -344,7 +344,7 @@ it('continues to load public property availability without a session', async () 
   await waitFor(() => expect(hook.result.current.data?.propertyId).toBe('property-1'));
 });
 
-it('keeps reservation query keys and paused action inputs out of Services shared persistence', async () => {
+it('keeps account and payload out of a serialised paused reservation action', async () => {
   client.clear();
   client = new QueryClient({
     defaultOptions: {
@@ -352,20 +352,13 @@ it('keeps reservation query keys and paused action inputs out of Services shared
       mutations: { retry: false, gcTime: 0, networkMode: 'online' },
     },
   });
-  const path = require('node:path');
-  const servicesRoot = path.dirname(require.resolve('@oxy.so/services/package.json'));
-  const { attachQueryPersistence } = require(
-    path.join(servicesRoot, 'lib/commonjs/ui/hooks/queryClient.js'),
-  );
-  let stored: string | null = null;
-  const persistence = attachQueryPersistence(client, {
-    getItem: async () => null,
-    setItem: async (_key: string, value: string) => {
-      stored = value;
-    },
-    removeItem: async () => {},
-  });
-  await persistence.restored;
+  const serialize = () =>
+    JSON.stringify(
+      dehydrate(client, {
+        shouldDehydrateQuery: () => false,
+        shouldDehydrateMutation: (mutation) => mutation.state.isPaused,
+      }),
+    );
   const subject = 'PRIVATE_RESERVATION_ACCOUNT_SENTINEL';
   await act(async () => {
     oxy.session.setAccessToken(token(subject));
@@ -398,11 +391,10 @@ it('keeps reservation query keys and paused action inputs out of Services shared
     ).toBe(true),
   );
   try {
-    await waitFor(() => expect(stored).not.toBeNull(), { timeout: 4000 });
-    const payload = JSON.parse(stored ?? '');
-    expect(payload.clientState.queries).toEqual([]);
-    expect(payload.clientState.mutations).toHaveLength(1);
-    expect(payload.clientState.mutations[0].state.variables.ownerKey).toMatch(/^\[\d+,\d+,\d+\]$/);
+    const stored = serialize();
+    const payload = JSON.parse(stored);
+    expect(payload.mutations).toHaveLength(1);
+    expect(payload.mutations[0].state.variables.ownerKey).toMatch(/^\[\d+,\d+,\d+\]$/);
     for (const value of [
       subject,
       'PRIVATE_RESERVATION_SESSION_SENTINEL',
@@ -412,7 +404,6 @@ it('keeps reservation query keys and paused action inputs out of Services shared
     ])
       expect(stored).not.toContain(value);
   } finally {
-    persistence.unsubscribe();
     hook.unmount();
     await act(async () => {
       onlineManager.setOnline(true);

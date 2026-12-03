@@ -10,7 +10,7 @@
 import type React from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { GroupedSection, GroupedSectionItem } from '@oxy.so/bloom/grouped-section';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import { RiChat3Line } from '@oxy.so/bloom/icons/RiChat3Line';
 import { RiMailLine } from '@oxy.so/bloom/icons/RiMailLine';
 import { RiPhoneLine } from '@oxy.so/bloom/icons/RiPhoneLine';

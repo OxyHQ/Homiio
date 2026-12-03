@@ -12,7 +12,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Divider } from '@oxy.so/bloom/divider';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import { RiArrowDownLine } from '@oxy.so/bloom/icons/RiArrowDownLine';
 import { Chip } from '@oxy.so/bloom/chip';
 import { useTheme } from '@oxy.so/bloom/theme';

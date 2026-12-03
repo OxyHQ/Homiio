@@ -22,7 +22,8 @@ import { Button } from '@oxy.so/bloom/button';
 import { PageHeader } from '@oxy.so/bloom/page-header';
 import { Screen, ScreenScrollView } from '@oxy.so/bloom/screen';
 import { GroupedSection, GroupedSectionItem } from '@oxy.so/bloom/grouped-section';
-import { H1, H2, Text as BloomText } from '@oxy.so/bloom/typography';
+import { H2 } from '@oxy.so/bloom/typography';
+import { H1, Text as BloomText } from '@/components/ui/ClassNameText';
 import { useOxy } from '@oxy.so/services/ui/client';
 import { TenantApplicationStatus } from '@homiio/shared-types/application';
 
@@ -312,7 +313,7 @@ const StatTile: React.FC<StatTileProps> = ({ label, value, description, onPress 
     <View style={styles.statTile}>
       <Card
         radius="radius-16"
-        className="p-4"
+        style={{ padding: 16 }}
         onPress={onPress}
         accessibilityRole={onPress ? 'button' : undefined}
         accessibilityLabel={onPress ? `${label}: ${value}. Open ${label.toLowerCase()}` : undefined}

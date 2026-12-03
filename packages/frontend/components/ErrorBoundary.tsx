@@ -14,7 +14,8 @@ import Constants from 'expo-constants';
 
 import { ErrorBoundary as BloomErrorBoundary } from '@oxy.so/bloom/error-boundary';
 import { Button } from '@oxy.so/bloom/button';
-import { H2, P, Text as BloomText } from '@oxy.so/bloom/typography';
+import { H2, P } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import { toast } from '@oxy.so/bloom/toast';
 import { useTheme } from '@oxy.so/bloom/theme';
 

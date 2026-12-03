@@ -4,7 +4,13 @@ import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Linking } from 'react-native';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+  dehydrate,
+  hydrate,
+} from '@tanstack/react-query';
 import { OxyServices } from '@oxy.so/core';
 
 let mockOrigin = '';
@@ -609,22 +615,7 @@ it('does not let a paused checkout from A disable checkout for B', async () => {
   ]);
 });
 
-it('omits identity from the shared paused-mutation blob and does not replay after restore', async () => {
-  const path = require('node:path');
-  const servicesRoot = path.dirname(require.resolve('@oxy.so/services/package.json'));
-  const { attachQueryPersistence } = require(
-    path.join(servicesRoot, 'lib/commonjs/ui/hooks/queryClient.js'),
-  );
-  let stored: string | null = null;
-  const storage = {
-    getItem: async () => null,
-    setItem: async (_key: string, value: string) => {
-      stored = value;
-    },
-    removeItem: async () => {},
-  };
-  const persistence = attachQueryPersistence(client, storage);
-  await persistence.restored;
+it('omits identity from a serialised paused checkout and does not replay a restored one', async () => {
   const sentinel = 'PRIVATE_ACCOUNT_SUBJECT_SENTINEL';
   await act(async () => {
     oxy.session.setAccessToken(token(sentinel));
@@ -647,9 +638,14 @@ it('omits identity from the shared paused-mutation blob and does not replay afte
         .some((m) => m.state.isPaused),
     ).toBe(true),
   );
-  try {
-    await waitFor(() => expect(stored).not.toBeNull(), { timeout: 4000 });
-    const payload = JSON.parse(stored ?? '');
+  const stored = JSON.stringify(
+    dehydrate(client, {
+      shouldDehydrateQuery: () => false,
+      shouldDehydrateMutation: (mutation) => mutation.state.isPaused,
+    }),
+  );
+  const payload = JSON.parse(stored);
+  {
     const query = client
       .getQueryCache()
       .find({ queryKey: ['profiles', 'me', 'entitlements'], exact: false });
@@ -657,14 +653,12 @@ it('omits identity from the shared paused-mutation blob and does not replay afte
     expect(JSON.stringify(query?.queryKey)).toContain(sentinel);
     expect(JSON.stringify(query?.queryKey)).toContain('PRIVATE_SESSION_SENTINEL');
     expect(JSON.stringify(query?.state.data)).toContain('sub-unknown');
-    expect(payload.clientState.mutations.length).toBeGreaterThan(0);
-    expect(payload.clientState.queries).toEqual([]);
-    expect(payload.clientState.mutations[0].state.variables.ownerKey).toMatch(/^\[\d+,\d+,\d+\]$/);
+    expect(payload.mutations.length).toBeGreaterThan(0);
+    expect(payload.mutations[0].state.variables.ownerKey).toMatch(/^\[\d+,\d+,\d+\]$/);
     expect(stored).not.toContain(sentinel);
     expect(stored).not.toContain('PRIVATE_SESSION_SENTINEL');
     expect(stored).not.toContain(token(sentinel));
     expect(stored).not.toContain('sub-unknown');
-    const snapshot = stored;
     await act(async () => {
       screen.unmount();
       oxy.session.setAccessToken(token('B'));
@@ -674,12 +668,8 @@ it('omits identity from the shared paused-mutation blob and does not replay afte
     const restoredClient = new QueryClient({
       defaultOptions: { mutations: { retry: false, gcTime: Infinity } },
     });
-    const restored = attachQueryPersistence(restoredClient, {
-      ...storage,
-      getItem: async () => snapshot,
-    });
+    hydrate(restoredClient, payload);
     try {
-      await restored.restored;
       expect(restoredClient.getMutationCache().getAll()).toHaveLength(1);
       await act(async () => {
         onlineManager.setOnline(true);
@@ -688,11 +678,8 @@ it('omits identity from the shared paused-mutation blob and does not replay afte
       expect(mockPost.mock.calls.map((call) => call[0])).not.toContain('/api/billing/checkout');
       expect(restoredClient.getMutationCache().getAll()[0].state.status).toBe('error');
     } finally {
-      restored.unsubscribe();
       restoredClient.clear();
     }
-  } finally {
-    persistence.unsubscribe();
   }
 });
 

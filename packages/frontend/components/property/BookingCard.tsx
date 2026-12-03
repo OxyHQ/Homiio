@@ -42,7 +42,7 @@ import {
 } from '@oxy.so/bloom/listing-actions';
 import { Rating } from '@oxy.so/bloom/rating';
 import { GuestPicker } from '@oxy.so/bloom/stay-search';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import { CancellationPolicy, PropertyStatus, UtilitiesIncluded } from '@homiio/shared-types/common';
 import { DEFAULT_MORTGAGE_CONFIG } from '@homiio/shared-types/property';
 import { formatDate } from '@homiio/shared-types/format/dates';
@@ -199,7 +199,7 @@ export const BookingCard: React.FC<BookingCardProps> = ({ property, stay }) => {
   if (property.isExternal) {
     const { priceLabel } = resolveHeadlinePrice(property, browseMode, t, formatting);
     return (
-      <Card radius="radius-16" className="p-6" style={styles.card} appearance="outline">
+      <Card radius="radius-16" style={styles.card} appearance="outline">
         <View style={styles.header}>
           {priceLabel ? (
             <BloomText variant="title-3-semibold" style={styles.price}>
@@ -380,6 +380,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 372,
     gap: 20,
+    padding: 24,
   },
   header: {
     flexDirection: 'row',

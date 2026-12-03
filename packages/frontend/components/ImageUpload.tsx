@@ -28,7 +28,7 @@ import { RiCameraLine } from '@oxy.so/bloom/icons/RiCameraLine';
 import { SortablePhotoGrid, type SortablePhoto } from '@oxy.so/bloom/sortable-media';
 import { confirm } from '@oxy.so/bloom/surfaces';
 import { toast } from '@oxy.so/bloom/toast';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import {
   IMAGE_UPLOAD_MAX_FILE_BYTES,
   IMAGE_UPLOAD_MAX_FILES_PER_REQUEST,

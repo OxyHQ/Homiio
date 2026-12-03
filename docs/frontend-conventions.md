@@ -149,8 +149,9 @@ persisted; Settings → Appearance overrides it). So no colour is static:
   `useTheme().colors` from `@oxy.so/bloom/theme`.
 - No hex literals, no module-scope colour in `StyleSheet.create`, no `+ '20'` alpha
   suffixes (use the `*Subtle` pair or `withAlpha`). Literal white only over photos.
-- A Bloom `Text` given a `className` drops its default colour and type style, so
-  that className must carry a colour class too.
+- Bloom components take no `className`. Style them with `style`; a text that
+  still uses classes imports from `@/components/ui/ClassNameText`, where a class
+  replaces only the default it sets.
 
 ## NativeWind: `Pressable` function-form `style`
 

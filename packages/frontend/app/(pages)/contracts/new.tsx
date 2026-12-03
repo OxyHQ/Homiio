@@ -138,7 +138,7 @@ export default function NewContractScreen() {
           )}
         </View>
 
-        <Card radius="radius-16" className="p-5" appearance="outline">
+        <Card radius="radius-16" style={{ padding: 20 }} appearance="outline">
           <H2 style={styles.title}>{propertyTitle}</H2>
           <BloomText style={[styles.subtitle, { color: themeColors.textSecondary }]}>
             {t('contracts.new.subtitle')}

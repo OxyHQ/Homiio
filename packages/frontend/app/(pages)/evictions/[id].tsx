@@ -56,7 +56,8 @@ import { Screen, ScreenScrollView } from '@oxy.so/bloom/screen';
 import * as Skeleton from '@oxy.so/bloom/skeleton';
 import { Textarea } from '@oxy.so/bloom/textarea';
 import { EvictionReportCard, EvictionTimeline, type EvictionEvent } from '@oxy.so/bloom/eviction';
-import { H2, Text as BloomText } from '@oxy.so/bloom/typography';
+import { H2 } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import { useOxy } from '@oxy.so/services/ui/client';
 
 import { PlaceMap } from '@/components/map/PlaceMap';

@@ -231,7 +231,7 @@ export const PartnerDashboard: React.FC<PartnerDashboardProps> = ({
     <View className="px-4 md:px-8">
       <Card
         radius="radius-24"
-        className="w-full max-w-[720px] self-center gap-6 p-6"
+        style={{ width: '100%', maxWidth: 720, alignSelf: 'center', gap: 24, padding: 24 }}
         appearance="outline"
       >
         <H2 style={{ color: theme.colors.text }}>{t('agent.dashboard.title')}</H2>

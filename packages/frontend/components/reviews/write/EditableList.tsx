@@ -21,7 +21,7 @@ import { RiCloseLine } from '@oxy.so/bloom/icons/RiCloseLine';
 import { Label } from '@oxy.so/bloom/label';
 import { TextFieldInput } from '@oxy.so/bloom/text-field';
 import { useTheme } from '@oxy.so/bloom/theme';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 interface EditableListProps {
   label: string;

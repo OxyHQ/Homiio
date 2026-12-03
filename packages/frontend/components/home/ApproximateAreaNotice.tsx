@@ -39,7 +39,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@oxy.so/bloom/button';
 import { RiMapPinLine } from '@oxy.so/bloom/icons/RiMapPinLine';
-import { P } from '@oxy.so/bloom/typography';
+import { P } from '@/components/ui/ClassNameText';
 
 import type { LocationScope } from '@/hooks/useLocationScope';
 import { PAGE_GUTTER_CLASS } from '@/constants/styles';

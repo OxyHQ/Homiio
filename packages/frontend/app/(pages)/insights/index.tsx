@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -43,6 +43,7 @@ export default function InsightsScreen() {
   const { t } = useTranslation();
   const { locale } = useFormatting();
   const theme = useTheme();
+  const wide = useWindowDimensions().width >= 768;
   const router = useRouter();
   const [cityTab, setCityTab] = useState<CityTab>('listings');
 
@@ -131,7 +132,7 @@ export default function InsightsScreen() {
   if (statsQuery.isError) {
     return (
       <Screen scroll="content" documentScroll header={header}>
-        <ScreenScrollView contentContainerClassName="items-center p-6">
+        <ScreenScrollView contentContainerStyle={{ alignItems: 'center', padding: 24 }}>
           <BloomText style={{ color: theme.colors.text }}>
             {statsQuery.error.message || t('home.insights.loadError')}
           </BloomText>
@@ -151,9 +152,17 @@ export default function InsightsScreen() {
 
   return (
     <Screen scroll="content" documentScroll header={header}>
-      {/* Vertical rhythm between the stacked blocks is owned here by
-          NativeWind `gap` — no per-block stacking margins. */}
-      <ScreenScrollView contentContainerClassName="w-full gap-6 md:gap-8 px-4 pt-4 pb-14">
+      {/* Vertical rhythm between the stacked blocks is owned here by the
+          container's `gap` — no per-block stacking margins. */}
+      <ScreenScrollView
+        contentContainerStyle={{
+          width: '100%',
+          gap: wide ? 32 : 24,
+          paddingHorizontal: 16,
+          paddingTop: 16,
+          paddingBottom: 56,
+        }}
+      >
         <StatCards stats={kpis} />
 
         <View className="gap-4 md:flex-row md:items-start">

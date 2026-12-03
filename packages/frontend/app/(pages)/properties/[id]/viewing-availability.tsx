@@ -280,7 +280,12 @@ export default function ViewingAvailabilityPage() {
         ) : null}
 
         {drafts.map((draft, index) => (
-          <Card key={draft.key} radius="radius-16" className="gap-3 p-4" appearance="outline">
+          <Card
+            key={draft.key}
+            radius="radius-16"
+            style={{ gap: 12, padding: 16 }}
+            appearance="outline"
+          >
             <Text style={styles.rowTitle}>
               {t('viewings.schedule.rowTitle', { row: index + 1 })}
             </Text>

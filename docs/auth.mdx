@@ -15,18 +15,21 @@ There is no password storage, no session table, and no JWT minting on Homiio's s
 
 ## Frontend wiring
 
-`packages/frontend/app/_layout.tsx` mounts `OxyProvider` inside `BloomProvider` and `RentalModeProvider`, and hands it the app's one module-scope `QueryClient`, which it provides:
+`packages/frontend/app/_layout.tsx` mounts `OxyProvider` inside `BloomProvider`, `RentalModeProvider` and the `QueryClientProvider` of the app's one module-scope `QueryClient`:
 
 ```tsx
 <BloomProvider>
   <RentalModeProvider>
-    <OxyProvider baseURL={OXY_BASE_URL} clientId={OXY_CLIENT_ID} queryClient={queryClient}>
-      <ProfileProvider>
-        <SavedPropertiesProvider>
-          {/* ... */}
-        </SavedPropertiesProvider>
-      </ProfileProvider>
-    </OxyProvider>
+    <QueryClientProvider client={queryClient}>
+      <OxyProvider baseURL={OXY_BASE_URL} clientId={OXY_CLIENT_ID}>
+        <TermsNoticeBanner style={{ margin: 8 }} />
+        <ProfileProvider>
+          <SavedPropertiesProvider>
+            {/* ... */}
+          </SavedPropertiesProvider>
+        </ProfileProvider>
+      </OxyProvider>
+    </QueryClientProvider>
   </RentalModeProvider>
 </BloomProvider>
 ```
@@ -41,6 +44,10 @@ export const OXY_BASE_URL =
 ```
 
 `https://api.oxy.so` is the default in every environment — there is deliberately no dev branch. Set `EXPO_PUBLIC_OXY_API_URL` only when you are genuinely running an Oxy API yourself.
+
+### Account changes and the query cache
+
+`OxyProvider` provides no React Query client and touches no app query. `hooks/useFollowSignedInAccount` is the whole of what an account change does to Homiio's cache: on a switch `savedSearches` leaves memory and every query is invalidated; on a sign-out every cached answer and queued mutation is dropped. There is no persister, so nothing the cache holds is written to disk.
 
 ## Consuming `useOxy()`
 

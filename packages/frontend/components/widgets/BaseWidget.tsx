@@ -1,7 +1,7 @@
 import React, { type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 type BaseWidgetProps = {
   title?: string;

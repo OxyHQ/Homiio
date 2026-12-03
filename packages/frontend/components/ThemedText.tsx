@@ -8,7 +8,7 @@
 import React from 'react';
 import { StyleSheet, type StyleProp, type TextProps, type TextStyle } from 'react-native';
 
-import { H1, H2, P, Text } from '@oxy.so/bloom/typography';
+import { H1, H2, P, Text } from '@/components/ui/ClassNameText';
 import { useTheme } from '@oxy.so/bloom/theme';
 
 type ThemedTextType = 'default' | 'title' | 'defaultSemiBold' | 'subtitle' | 'link';

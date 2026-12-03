@@ -18,7 +18,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Divider } from '@oxy.so/bloom/divider';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { Section } from '@/components/property/Section';
 import { MoneyText } from '@/components/MoneyText';

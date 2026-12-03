@@ -51,7 +51,7 @@ import { RiMapPinLine } from '@oxy.so/bloom/icons/RiMapPinLine';
 import { RiTimeLine } from '@oxy.so/bloom/icons/RiTimeLine';
 import { Search } from '@oxy.so/bloom/search';
 import { DestinationSuggestions, type DestinationSuggestion } from '@oxy.so/bloom/stay-search';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { useDebouncedAddressSearch, type AddressSearchState } from '@/hooks/useAddressSearch';
 import type { GeoAttribution } from '@/services/geoService';

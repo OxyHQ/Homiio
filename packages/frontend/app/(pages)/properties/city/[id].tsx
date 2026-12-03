@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { View, StyleSheet, Pressable, Linking } from 'react-native';
-import { Text } from '@oxy.so/bloom/typography';
+import { Text } from '@/components/ui/ClassNameText';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { useRouter, useLocalSearchParams } from 'expo-router';

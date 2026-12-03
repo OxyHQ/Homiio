@@ -31,7 +31,8 @@ import * as Skeleton from '@oxy.so/bloom/skeleton';
 import { Rating } from '@oxy.so/bloom/rating';
 import { Tabs, TabsTrigger } from '@oxy.so/bloom/tabs';
 import { useTheme } from '@oxy.so/bloom/theme';
-import { H1, Text as BloomText } from '@oxy.so/bloom/typography';
+import { H1 } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { ReviewCard } from '@/components/ReviewCard';
 import {

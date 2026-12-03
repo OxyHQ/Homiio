@@ -65,7 +65,7 @@ export const ReferralLinkCard: React.FC<ReferralLinkCardProps> = ({ link }) => {
     <View className="px-4 md:px-8">
       <Card
         radius="radius-24"
-        className="w-full max-w-[720px] self-center gap-4 p-6"
+        style={{ width: '100%', maxWidth: 720, alignSelf: 'center', gap: 16, padding: 24 }}
         appearance="outline"
       >
         <BloomText
@@ -77,7 +77,13 @@ export const ReferralLinkCard: React.FC<ReferralLinkCardProps> = ({ link }) => {
 
         <Card
           radius="radius-12"
-          className="flex-row items-center gap-2 px-4 py-3"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            paddingHorizontal: 16,
+            paddingVertical: 12,
+          }}
           appearance="subtle"
         >
           <RiLink width={20} height={20} fill={theme.colors.icon} />

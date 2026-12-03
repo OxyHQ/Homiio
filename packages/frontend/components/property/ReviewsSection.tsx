@@ -28,7 +28,7 @@ import { RiDiscussLine } from '@oxy.so/bloom/icons/RiDiscussLine';
 import { Button } from '@oxy.so/bloom/button';
 import { WriteReviewPrompt } from '@oxy.so/bloom/place-reviews';
 import * as Skeleton from '@oxy.so/bloom/skeleton';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { ReviewCard } from '@/components/ReviewCard';
 import { PlaceReviewsSummary, placeReviewStats } from '@/components/reviews/PlaceReviewsSummary';

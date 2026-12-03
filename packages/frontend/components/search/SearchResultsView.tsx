@@ -20,7 +20,7 @@
  */
 import type React from 'react';
 import { useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppShellPanels, useAppShellPanel } from '@oxy.so/bloom/app-shell';
@@ -35,7 +35,7 @@ import { RiRefreshLine } from '@oxy.so/bloom/icons/RiRefreshLine';
 import { RiSearchLine } from '@oxy.so/bloom/icons/RiSearchLine';
 import { FilterTriggerButton } from '@oxy.so/bloom/stay-filters';
 import { useTheme } from '@oxy.so/bloom/theme';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { useSavedSearches } from '@/hooks/useSavedSearches';
 import type { MapCameraTarget, MapMarkerData, MapViewRef } from '@goway.to/maps';
@@ -151,6 +151,7 @@ export const SearchResultsView: React.FC<SearchResultsViewProps> = ({
   const formatting = useFormatting();
   const bottomSheet = useContext(BottomSheetContext);
   const { colors } = useTheme();
+  const { width: windowWidth } = useWindowDimensions();
   const { setBrowseMode } = useRentalMode();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const handleEditSearch = useCallback(() => onOpenStepChange('where'), [onOpenStepChange]);
@@ -542,10 +543,10 @@ export const SearchResultsView: React.FC<SearchResultsViewProps> = ({
           style={COMPOSER}
         />
         {/* A sibling of the composer, never inside it: its own named control. */}
-        {/* `sm:mb-[11px]` centres the 44-tall save button on the 66-tall bar. */}
+        {/* From `sm`, 11 below centres the 44-tall save button on the 66-tall bar. */}
         <Button
           size="lg"
-          className="sm:mb-[11px]"
+          style={windowWidth >= 640 ? { marginBottom: 11 } : undefined}
           iconOnly
           icon={
             isSearchSaved ? (
@@ -663,7 +664,7 @@ export const SearchResultsView: React.FC<SearchResultsViewProps> = ({
       // `usePropertySearch` call, so they cannot drift — the ids are how a
       // browser-level check, or a person with the inspector open, can see that.
       nativeID={`search-list-${queryId}`}
-      className="flex-1"
+      style={{ flex: 1 }}
       onEndReached={handleEndReached}
     >
       {/* `accessibilityLiveRegion` is what announces a result set changing

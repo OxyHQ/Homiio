@@ -44,7 +44,8 @@ import { RiMapPinLine } from '@oxy.so/bloom/icons/RiMapPinLine';
 import { PageHeader } from '@oxy.so/bloom/page-header';
 import { Screen, ScreenScrollView } from '@oxy.so/bloom/screen';
 import { Tabs, TabsTrigger } from '@oxy.so/bloom/tabs';
-import { H2, Text as BloomText } from '@oxy.so/bloom/typography';
+import { H2 } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import { useOxy } from '@oxy.so/services/ui/client';
 
 import { EvictionCaseStatus, EvictionHelpNeedType } from '@homiio/shared-types/eviction';

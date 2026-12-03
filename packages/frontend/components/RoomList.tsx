@@ -17,7 +17,7 @@ import { RiImageLine } from '@oxy.so/bloom/icons/RiImageLine';
 import { Loading } from '@oxy.so/bloom/loading';
 import { Search } from '@oxy.so/bloom/search';
 import { useTheme } from '@oxy.so/bloom/theme';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { ZoomableImage } from '@/components/ui/ZoomableImage';
 import { propertyService, type Property } from '@/services/propertyService';

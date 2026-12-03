@@ -22,7 +22,8 @@ import { Screen, ScreenScrollView } from '@oxy.so/bloom/screen';
 
 import { Button } from '@oxy.so/bloom/button';
 import { Loading } from '@oxy.so/bloom/loading';
-import { Text as BloomText, H2 } from '@oxy.so/bloom/typography';
+import { H2 } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import { CancellationPolicy } from '@homiio/shared-types/common';
 import type { Reservation } from '@homiio/shared-types';
 import { ReservationStatus } from '@homiio/shared-types/reservation';
@@ -255,7 +256,7 @@ export default function ReservationDetailScreen() {
           )}
         </View>
 
-        <Card radius="radius-16" className="p-5" appearance="outline">
+        <Card radius="radius-16" style={{ padding: 20 }} appearance="outline">
           <View style={styles.headerRow}>
             <H2 style={styles.title}>{propertyTitle}</H2>
             <ReservationStatusBadge status={reservation.status} />
@@ -267,7 +268,7 @@ export default function ReservationDetailScreen() {
           ) : null}
         </Card>
 
-        <Card radius="radius-16" className="p-5" appearance="outline">
+        <Card radius="radius-16" style={{ padding: 20 }} appearance="outline">
           <BloomText className="text-muted-foreground" style={styles.sectionLabel}>
             {t('reservations.detail.tripDetails')}
           </BloomText>
@@ -290,7 +291,7 @@ export default function ReservationDetailScreen() {
           <DetailRow label={t('reservations.detail.nights')} value={String(reservation.nights)} />
         </Card>
 
-        <Card radius="radius-16" className="p-5" appearance="outline">
+        <Card radius="radius-16" style={{ padding: 20 }} appearance="outline">
           <BloomText className="text-muted-foreground" style={styles.sectionLabel}>
             {t('reservations.detail.price')}
           </BloomText>

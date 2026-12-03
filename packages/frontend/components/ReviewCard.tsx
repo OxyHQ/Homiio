@@ -30,7 +30,7 @@ import { RiThumbUpLine } from '@oxy.so/bloom/icons/RiThumbUpLine';
 import { RiVerifiedBadgeFill } from '@oxy.so/bloom/icons/RiVerifiedBadgeFill';
 import { Rating } from '@oxy.so/bloom/rating';
 import { useTheme } from '@oxy.so/bloom/theme';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import { useOxy } from '@oxy.so/services/ui/client';
 import type { User } from '@oxy.so/core';
 

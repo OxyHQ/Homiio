@@ -6,7 +6,7 @@
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@oxy.so/bloom/button';
-import { Text } from '@oxy.so/bloom/typography';
+import { Text } from '@/components/ui/ClassNameText';
 
 import { BaseWidget } from './BaseWidget';
 

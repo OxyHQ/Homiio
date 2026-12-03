@@ -31,7 +31,8 @@ import {
 import { Button } from '@oxy.so/bloom/button';
 import * as Skeleton from '@oxy.so/bloom/skeleton';
 import { useTheme } from '@oxy.so/bloom/theme';
-import { H1, Text as BloomText } from '@oxy.so/bloom/typography';
+import { H1 } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { CommunityNoteCard } from '@/components/property/CommunityNoteCard';
 import { EmptyState } from '@/components/ui/EmptyState';

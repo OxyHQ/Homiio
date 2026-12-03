@@ -180,7 +180,7 @@ export default function ApplicationDetailScreen() {
           )}
         </View>
 
-        <Card radius="radius-16" className="p-5" appearance="outline">
+        <Card radius="radius-16" style={{ padding: 20 }} appearance="outline">
           <View style={styles.headerRow}>
             <H2 style={styles.title}>{propertyTitle}</H2>
             <ApplicationStatusBadge status={application.status} />
@@ -200,7 +200,7 @@ export default function ApplicationDetailScreen() {
         </View>
 
         {application.notes ? (
-          <Card radius="radius-16" className="p-5" appearance="outline">
+          <Card radius="radius-16" style={{ padding: 20 }} appearance="outline">
             <BloomText style={[styles.sectionLabel, secondaryText]}>Notes</BloomText>
             <BloomText style={styles.notesBody}>{application.notes}</BloomText>
           </Card>

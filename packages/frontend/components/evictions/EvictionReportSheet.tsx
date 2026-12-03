@@ -22,7 +22,8 @@ import { Button } from '@oxy.so/bloom/button';
 import { Admonition } from '@oxy.so/bloom/admonition';
 import { RadioGroup, type RadioOption } from '@oxy.so/bloom/radio';
 import { Textarea } from '@oxy.so/bloom/textarea';
-import { H3, Text as BloomText } from '@oxy.so/bloom/typography';
+import { H3 } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import {
   EvictionReportReason,
   EVICTION_PRECAUTIONARY_HOLD_REASONS,

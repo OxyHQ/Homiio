@@ -14,7 +14,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { Button } from '@oxy.so/bloom/button';
-import { H1, Text as BloomText } from '@oxy.so/bloom/typography';
+import { H1, Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { spacing, tracker } from '@/constants/styles';
 
