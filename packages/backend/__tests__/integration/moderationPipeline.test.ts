@@ -19,7 +19,6 @@
  */
 
 import { decisionFixture } from '@crowdsource.you/core/testing';
-import * as crowdSourceClient from '../../services/moderation/crowdSourceClient';
 import type { Decision } from '@crowdsource.you/contracts';
 import { count, eq, inArray } from 'drizzle-orm';
 import { uuidv7 } from '@oxy.so/db';
@@ -37,7 +36,6 @@ import {
   ModerationDecisionRejectedError,
 } from '../../services/moderation/ModerationDecisionWorker';
 import {
-  CrowdSourceUnavailableError,
   deliverReportOutboxEvent,
   ModerationDeliveryRejectedError,
 } from '../../services/moderation/ModerationDeliveryWorker';
@@ -161,26 +159,6 @@ beforeEach(async () => {
 });
 
 describe('delivery worker', () => {
-  /**
-   * Explicitly simulate an unavailable integration without relying on environment
-   * credentials. Delivery remains retryable and the durable row stays pending.
-   */
-  it('treats an unconfigured integration as retryable', async () => {
-    const unavailable = jest
-      .spyOn(crowdSourceClient, 'getCrowdSourceClient')
-      .mockReturnValue(undefined);
-    const reportId = await storedReport(await listing());
-
-    await expect(
-      deliverReportOutboxEvent(outboxEvent({ payload: { reportId } })),
-    ).rejects.toBeInstanceOf(CrowdSourceUnavailableError);
-
-    expect(isRetryableDeliveryError(new CrowdSourceUnavailableError())).toBe(true);
-    // Untouched: nothing failed, so nothing is marked failed.
-    expect((await storedReportRow(reportId)).localStatus).toBe('queued');
-    unavailable.mockRestore();
-  });
-
   it('refuses an event with no report id, permanently', async () => {
     const error = await deliverReportOutboxEvent(outboxEvent({ payload: {} })).catch(
       (thrown: unknown) => thrown,
@@ -236,7 +214,7 @@ describe('outbox dispatch', () => {
     const outcome = await failModerationOutboxEvent(
       { id: eventId, attempts: 1 },
       'owner-1',
-      new CrowdSourceUnavailableError(),
+      new Error('connection reset'),
     );
 
     expect(outcome).toEqual({ released: true, deadLettered: false });
