@@ -13,7 +13,7 @@
  */
 
 import 'dotenv/config';
-import { startEcosystemTraffic } from '@oxy.so/core/server';
+import { startDeployedActivity } from './utils/ecosystemActivity';
 import { workloadCredentials } from './services/oxy';
 
 import { Queue, Worker, UnrecoverableError, type Job, type Queue as BullQueue } from 'bullmq';
@@ -809,7 +809,7 @@ async function startBullMq(): Promise<() => Promise<void>> {
 
 async function main(): Promise<void> {
   let activityReady = false;
-  const activity = startEcosystemTraffic({
+  const activity = startDeployedActivity({
     service: 'homiio-worker',
     ready: () => activityReady,
     workloadCredentials,

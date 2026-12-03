@@ -16,7 +16,7 @@ import {
 } from '@homiio/shared-types';
 import type { BrowserSession, BrowserStorageState } from '../../../browserSession';
 import { BrowserSessionChallengeError } from '../../../browserSession';
-import { createProxySessionId, envBool } from '../../../proxy';
+import { createProxySessionId, proxyStickyFromEnv } from '../../../proxy';
 import { citySlug } from '../../../slug';
 import type {
   DiscoverJob,
@@ -164,7 +164,7 @@ export class ImobiliareRoProvider implements ListingProvider {
     yielded: { count: number },
   ): Promise<ExternalListingRef[]> {
     if (!runtime.openBrowserSession) return [];
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }
@@ -285,7 +285,7 @@ export class ImobiliareRoProvider implements ListingProvider {
     hints: ImobiliareRoSearchRef['hints'] | undefined,
   ): Promise<RawListing | undefined> {
     if (!ctx.runtime.openBrowserSession) return undefined;
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }

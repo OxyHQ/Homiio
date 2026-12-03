@@ -22,8 +22,10 @@ import {
   createProxiedFetch,
   envBool,
   httpUseProxyFromEnv,
+  isProductionProfile,
   maskProxyUrl,
   proxyGeoCountryFromEnv,
+  proxyStickyFromEnv,
   residentialProxyFromEnv,
   type ResidentialProxyConfig,
   httpDirectFirstFromEnv,
@@ -320,6 +322,15 @@ function envInt(name: string, fallback: number): number {
 }
 
 /**
+ * Per-navigation timeout when `LISTING_BROWSER_TIMEOUT_MS` is unset. The deployed
+ * worker runs 45s (a stuck page frees its slot sooner); a checkout keeps the
+ * session default.
+ */
+function defaultBrowserTimeoutMs(): number {
+  return isProductionProfile() ? 45_000 : DEFAULT_SESSION_TIMEOUT_MS;
+}
+
+/**
  * Challenge-clearance budget for warmed Playwright sessions. DataDome on a
  * residential proxy often exceeds the navigation timeout — this defaults to at
  * least 120s or navigation timeout + 30s unless `LISTING_BROWSER_CHALLENGE_WAIT_MS`
@@ -328,7 +339,7 @@ function envInt(name: string, fallback: number): number {
 export function browserChallengeWaitMsFromEnv(browserTimeoutMs?: number): number {
   const explicit = envInt('LISTING_BROWSER_CHALLENGE_WAIT_MS', 0);
   if (explicit > 0) return explicit;
-  const nav = browserTimeoutMs ?? envInt('LISTING_BROWSER_TIMEOUT_MS', DEFAULT_SESSION_TIMEOUT_MS);
+  const nav = browserTimeoutMs ?? envInt('LISTING_BROWSER_TIMEOUT_MS', defaultBrowserTimeoutMs());
   return Math.max(120_000, nav + 30_000);
 }
 
@@ -378,9 +389,9 @@ export async function createListingFetchRuntimeFromEnv(
       `listing-providers: residential proxy configured (${maskProxyUrl(process.env.LISTING_RESIDENTIAL_PROXY_URL)})`,
     );
   }
-  const stickyProxySession = envBool('LISTING_PROXY_STICKY', false);
-  const browserEnabled = process.env.LISTING_BROWSER_ENABLED === 'true';
-  const browserTimeoutMs = envInt('LISTING_BROWSER_TIMEOUT_MS', DEFAULT_SESSION_TIMEOUT_MS);
+  const stickyProxySession = proxyStickyFromEnv();
+  const browserEnabled = envBool('LISTING_BROWSER_ENABLED', isProductionProfile());
+  const browserTimeoutMs = envInt('LISTING_BROWSER_TIMEOUT_MS', defaultBrowserTimeoutMs());
   const browserChallengeWaitMs = browserChallengeWaitMsFromEnv(browserTimeoutMs);
   // MEASURED CEILING, 2026-09-22. Twelve queue consumers (6 fetch, 6 discover)
   // shared TWO browser slots, and a browser fetch runs up to

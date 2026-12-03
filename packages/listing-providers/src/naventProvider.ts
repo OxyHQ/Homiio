@@ -15,7 +15,7 @@ import {
 } from '@homiio/shared-types';
 import type { BrowserSession, BrowserStorageState } from './browserSession';
 import { BrowserSessionChallengeError } from './session';
-import { createProxySessionId, envBool } from './proxy';
+import { createProxySessionId, proxyStickyFromEnv } from './proxy';
 import { citySlug } from './slug';
 import type {
   DiscoverJob,
@@ -142,7 +142,7 @@ export function createNaventProvider(options: NaventProviderFactoryOptions): Lis
       if (!ctx.runtime.openBrowserSession) {
         throw new Error(`${options.id}: fetch requires openBrowserSession (Cloudflare)`);
       }
-      const sticky = envBool('LISTING_PROXY_STICKY', false);
+      const sticky = proxyStickyFromEnv();
       if (sticky && !stickyProxySessionId) stickyProxySessionId = createProxySessionId();
 
       let session: BrowserSession | undefined;
@@ -261,7 +261,7 @@ export function createNaventProvider(options: NaventProviderFactoryOptions): Lis
     signal?: AbortSignal,
   ): Promise<ExternalListingRef[]> {
     if (!rt.openBrowserSession) return [];
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !stickyProxySessionId) stickyProxySessionId = createProxySessionId();
 
     const warmUrl = buildSearch(city, page, kind);

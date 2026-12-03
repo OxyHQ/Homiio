@@ -121,28 +121,34 @@ On ECS this means cron jobs run inside the long-lived service task: health check
 
 ## Environment
 
-**Frontend build:**
+**Frontend build:** no variable. The API and Oxy origins and the production
+Oxy client id (public, shipped in every bundle) are constants in
+`packages/frontend/config.ts`; `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_OXY_API_URL`
+and `EXPO_PUBLIC_OXY_CLIENT_ID` override them for a build aimed elsewhere, and
+`EXPO_PUBLIC_STRIPE_LINK_*` are optional Payment Link fallbacks. The deploy
+(`deploy-frontends.yml`) holds only the Cloudflare credentials.
 
-```
-EXPO_PUBLIC_API_URL=https://api.homiio.com
-EXPO_PUBLIC_OXY_API_URL=https://api.oxy.so
-EXPO_PUBLIC_STRIPE_LINK_PLUS=https://buy.stripe.com/...   # optional
-EXPO_PUBLIC_STRIPE_LINK_FILE=https://buy.stripe.com/...   # optional
-```
+**Backend (ECS):** a task definition carries secrets and queue endpoints and
+nothing else. Everything that does not differ between environments is a code
+default, and the one thing that does — the deployed profile — is `NODE_ENV=production`,
+which both image targets bake in.
 
-**Backend (SSM and task-definition environment → ECS):**
+| Task | From SSM (`/oxy/homiio/*`, or the shared namespace) |
+| --- | --- |
+| API (`homiio`) | `DATABASE_URL`, `HOMIIO_TEAM_CHAT_KEY`, `OXY_FILES_WEBHOOK_SECRET` |
+| Listing worker (`homiio-worker`) | `DATABASE_URL`, `LISTING_RESIDENTIAL_PROXY_URL`, `REDIS_URL` (`/oxy/_shared/QUEUE_REDIS_URL`) |
 
-```
-NODE_ENV=production
-DATABASE_URL=postgres://...
-OXY_API_URL=https://api.oxy.so
-STRIPE_SECRET_KEY=sk_live_...
-STRIPE_WEBHOOK_SECRET=whsec_...
-STRIPE_PRICE_PLUS=price_...
-STRIPE_PRICE_FILE=price_...
-STRIPE_SUCCESS_URL=https://homiio.com/profile/subscriptions?session_id={CHECKOUT_SESSION_ID}
-STRIPE_CANCEL_URL=https://homiio.com/profile/subscriptions
-```
+In the production profile `config.ts` derives the port (4000), the web origin
+(`https://homiio.com`), the Oxy origin (`https://api.oxy.so`) and the checkout
+redirects, and the worker (`LISTING_*` in `listing-providers` and `config.ts`)
+runs the proxy, browser and discovery posture it used to be handed as 37
+variables: discover on boot and every 6 hours, residential proxy for HTTP
+fetches with sticky sessions and per-market exit geo, the browser tier on. A
+checkout keeps the quiet defaults, so `bun run worker` never starts scraping by
+accident. Every one of those names still works as an explicit override; none is
+set on a task definition. Optional integrations (Stripe, Telegram, email,
+CrowdSource) are secrets that are simply unset until the integration is turned
+on, and `packages/backend/.env.example` lists them.
 
 Homiio stores no files of its own: photos and private tenancy documents are files in Oxy Files (ADR 0043), and its own S3 bucket was retired on 2026-10-21. [Oxy Files](./oxy-files) has the model, `OXY_FILES_WEBHOOK_SECRET`, and the record of the retirement. Old `/api/images/file/` photo URLs still answer: a 301 to the photo's Oxy rendition, or a 404.
 
@@ -162,7 +168,7 @@ task definition the service is already RUNNING, the variables the retired relay
 read — `ALIA_API_URL`, `SINDI_ALIA_AGENT_ID`, `OXY_INFERENCE_ROUTING_PROFILE_ID`,
 and the older `SINDI_OXY_SERVICE_API_*` pair — are named in both lanes'
 `TASK_CONFIGURATION_REMOVALS_JSON`, so an old revision's values are stripped
-rather than inherited. The API lane overrides only `OXY_API_URL`.
+rather than inherited. The API lane overrides nothing.
 
 What Sindi may do on a person's Homiio data is the capability catalogue
 (`packages/backend/capabilities/`), which Alia calls with Oxy capability tickets

@@ -43,13 +43,13 @@ const REPOSITORY_ROOT = join(__dirname, '..', '..', '..', '..');
 const workflow = readFileSync(join(REPOSITORY_ROOT, '.github/workflows/deploy-aws.yml'), 'utf8');
 const worker = readFileSync(join(REPOSITORY_ROOT, 'packages/backend/worker.ts'), 'utf8');
 
-/** The worker lane's removal list — the one carrying the dead provider flags. */
+/** The worker lane's removal list — the one carrying the `LISTING_*` variables. */
 function workerRemovals(): string[] {
   for (const match of workflow.matchAll(/TASK_CONFIGURATION_REMOVALS_JSON:\s*'(\[[^']*\])'/g)) {
     const list: string[] = JSON.parse(match[1]);
-    if (list.some((name) => name.startsWith('PROVIDER_'))) return list;
+    if (list.some((name) => name.startsWith('LISTING_'))) return list;
   }
-  throw new Error('no lane removes the PROVIDER_* flags');
+  throw new Error('no lane removes the LISTING_* variables');
 }
 
 describe('browser slots are the ceiling, and both halves have to move', () => {

@@ -40,7 +40,7 @@ import {
   type BrowserSession,
   type BrowserStorageState,
 } from '../../browserSession';
-import { createProxySessionId, envBool } from '../../proxy';
+import { createProxySessionId, proxyStickyFromEnv } from '../../proxy';
 import { HABITACLIA_BASE_URL, type HabitacliaRawListing } from './fixtures';
 import { habitacliaSourceIdFromUrl, parseHabitacliaDetail, parseHabitacliaSearch } from './parse';
 import { parseHabitacliaSearchJson } from './searchJson';
@@ -67,7 +67,7 @@ export function isHabitacliaChallenge(html: string): boolean {
   );
 }
 
-const DEFAULT_MAX_SEARCH_PAGES = 50;
+const DEFAULT_MAX_SEARCH_PAGES = 100;
 const LISTAINMUEBLES_POST_TIMEOUT_MS = 45_000;
 const HABITACLIA_HTTP_SEARCH_TIMEOUT_MS = 90_000;
 const SUPPORTED_TYPES: ReadonlySet<string> = new Set(Object.values(PropertyType));
@@ -349,7 +349,7 @@ export class HabitacliaProvider implements ListingProvider {
   ): AsyncIterable<ExternalListingRef> {
     if (!runtime.openBrowserSession) return;
 
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }

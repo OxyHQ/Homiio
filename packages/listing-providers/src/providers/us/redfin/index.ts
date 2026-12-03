@@ -34,7 +34,7 @@ import {
   type ProviderMetricsReader,
   type ProviderMetricsSink,
 } from '../../../metrics';
-import { envBool, createProxySessionId } from '../../../proxy';
+import { createProxySessionId, proxyStickyFromEnv } from '../../../proxy';
 import { cityToResourceSlug, DEFAULT_US_CITIES } from '../portals';
 import { isUsPortalChallenge } from '../challenge';
 import {
@@ -205,7 +205,7 @@ export class RedfinProvider implements ListingProvider {
     const regionId = regionIdFromWarmUrl(warmUrl);
     if (regionId === undefined) return [];
 
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }
@@ -358,7 +358,7 @@ export class RedfinProvider implements ListingProvider {
   ): Promise<RawListing | undefined> {
     if (!ctx.runtime.openBrowserSession) return undefined;
 
-    const sticky = envBool('LISTING_PROXY_STICKY', false);
+    const sticky = proxyStickyFromEnv();
     if (sticky && !this.stickyProxySessionId) {
       this.stickyProxySessionId = createProxySessionId();
     }

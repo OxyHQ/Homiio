@@ -89,11 +89,12 @@ grep -q 'playwright ok headless=false' <<<"$probe_out" || fail "the headed launc
 grep -qE '^runtime bun=[0-9]' <<<"$probe_out" || fail "the Playwright probe did not run on Bun"
 
 # The worker itself, with the browser tier and headed mode on as production has
-# them. Boot discovery stays off so the smoke never scrapes the internet, and the
+# them. Boot and recurring discovery stay off so the smoke never scrapes the internet, and the
 # proxy re-check is off because no proxy is configured.
 docker run -d --name "$NAME" --network host \
   -e DATABASE_URL -e REDIS_URL \
   -e LISTING_DISCOVER_ON_BOOT=false \
+  -e LISTING_DISCOVER_INTERVAL_HOURS=0 \
   -e LISTING_BROWSER_ENABLED=true \
   -e LISTING_BROWSER_HEADED=true \
   -e LISTING_PROXY_CHECK_INTERVAL_MINUTES=0 \
