@@ -152,6 +152,12 @@ export const moderationReports = pgTable(
     // ── The CrowdSource side. Every one of these is a foreign SERVICE's key. ──
     crowdSourceReportId: text(),
     crowdSourceCaseId: text(),
+    /**
+     * The author the delivered case envelope bound, so a decision can still name
+     * them after the object is deleted. NULL when the object has no Oxy author.
+     * Never shown to a reporter: a review's author may be pseudonymous.
+     */
+    subjectAuthorOxyUserId: text(),
     /** Set when CrowdSource merged this report into an existing case. */
     crowdSourceMerged: boolean(),
     submittedAt: timestamptz(),

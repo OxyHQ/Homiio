@@ -122,6 +122,7 @@ export async function deliverReportOutboxEvent(event: ModerationOutboxEvent): Pr
     localStatus: 'submitted',
     crowdSourceReportId: receipt.reportId,
     crowdSourceCaseId: receipt.caseId,
+    subjectAuthorOxyUserId: input.reportInput.subject.author?.oxyUserId ?? null,
     crowdSourceMerged: receipt.merged,
     contentSnapshotHash: input.snapshotHash,
     submittedAt: new Date(),

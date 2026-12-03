@@ -40,6 +40,7 @@ import { sqlColumnName } from '../casing';
 import { addressExternalRefs, addressMaterializations } from './addressMaterialization';
 import { addressMergeRelationMoves } from './addressMerges';
 import { billing, billingProcessedSessions } from './billing';
+import { reputationOutbox } from './reputation';
 import { housingAlerts, housingDomainEvents } from './watches';
 import { images } from './images';
 import { fileReferenceChanges, oxyFileEvents } from './oxyFiles';
@@ -223,6 +224,8 @@ export const OXY_ACCOUNT_COLUMN_NAMES: ReadonlySet<string> = new Set([
   // who applied one, and the whole point of the split is that the two are never
   // the same act.
   'proposed_by_oxy_user_id',
+  // The author a delivered moderation case was bound to.
+  'subject_author_oxy_user_id',
 ]);
 
 /**
@@ -245,6 +248,28 @@ export function isOxyAccountColumn(column: PgColumn): boolean {
  * foreign key. Each has its own reason; none of them is "we forgot".
  */
 export const ID_COLUMNS_WITHOUT_FOREIGN_KEY: readonly IdColumnWithoutForeignKey[] = [
+  {
+    table: reputationOutbox,
+    column: reputationOutbox.ruleId,
+    reason: "A key of CrowdSource's catalog, which lives in that service's code.",
+  },
+  {
+    table: reputationOutbox,
+    column: reputationOutbox.caseId,
+    reason: "The CrowdSource case behind a deduction. A foreign service's key.",
+  },
+  {
+    table: reputationOutbox,
+    column: reputationOutbox.decisionId,
+    reason: "The CrowdSource decision behind a deduction. A foreign service's key.",
+  },
+  {
+    table: reputationOutbox,
+    column: reputationOutbox.restoresId,
+    reason:
+      'The id CrowdSource knows the deduction being given back by. It must survive ' +
+      'the sweep of that row, so it is a value and not a reference.',
+  },
   {
     table: images,
     column: images.entityId,

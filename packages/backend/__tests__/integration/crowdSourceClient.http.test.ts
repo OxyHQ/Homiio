@@ -59,6 +59,9 @@ beforeAll(async () => {
           merged: false,
         }),
       );
+    } else if (req.method === 'PUT' && req.url === `/v1/me/reputation/bindings/${APPLICATION_ID}`) {
+      res.statusCode = 204;
+      res.end();
     } else if (req.url === '/v1/reputation/rules') {
       res.end(JSON.stringify({ version: 4, rules: [] }));
     } else {
@@ -119,6 +122,14 @@ describe('CrowdSource client on the installed Oxy SDK', () => {
 
     const read = requests.find((request) => request.path === '/v1/reputation/rules');
     expect(read?.authorization).toBe(`Bearer ${SERVICE_TOKEN}`);
+  });
+
+  it('binds an identity with the person’s token and no service credential', async () => {
+    await getCrowdSourceClient().reputation.bindIdentity('the-persons-token');
+
+    const binding = requests.find((request) => request.method === 'PUT');
+    expect(binding?.path).toBe(`/v1/me/reputation/bindings/${APPLICATION_ID}`);
+    expect(binding?.authorization).toBe('Bearer the-persons-token');
   });
 
   it('keeps one client, and replaces one whose tenant lookup failed', async () => {

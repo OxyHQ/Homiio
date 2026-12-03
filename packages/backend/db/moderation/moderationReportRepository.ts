@@ -29,6 +29,7 @@
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt, lte, or } from 'drizzle-orm';
 import { getDb, inSavepoint, type DatabaseOrTransaction } from '../postgres';
 import { moderationReports } from '../schema/moderation';
+import { requireTransaction } from './transactionGuard';
 import { isUniqueViolation } from '../uniqueViolation';
 
 export type ModerationReportRow = typeof moderationReports.$inferSelect;
@@ -135,6 +136,7 @@ export type ModerationReportPatch = Pick<
   | 'localStatusReason'
   | 'crowdSourceReportId'
   | 'crowdSourceCaseId'
+  | 'subjectAuthorOxyUserId'
   | 'crowdSourceMerged'
   | 'submittedAt'
   | 'decisionId'
@@ -225,6 +227,23 @@ export async function findModerationReportsByCaseId(
   db: DatabaseOrTransaction = getDb(),
 ): Promise<readonly ModerationReportRow[]> {
   return db.select().from(moderationReports).where(eq(moderationReports.crowdSourceCaseId, caseId));
+}
+
+/**
+ * The same reports, locked for the caller's transaction and oldest first, so two
+ * revisions of one case cannot be applied across each other.
+ */
+export async function lockModerationReportsByCaseId(
+  caseId: string,
+  db: DatabaseOrTransaction,
+): Promise<readonly ModerationReportRow[]> {
+  const tx = requireTransaction(db, `lockModerationReportsByCaseId(${caseId})`);
+  return tx
+    .select()
+    .from(moderationReports)
+    .where(eq(moderationReports.crowdSourceCaseId, caseId))
+    .orderBy(moderationReports.createdAt, moderationReports.id)
+    .for('update');
 }
 
 /**
