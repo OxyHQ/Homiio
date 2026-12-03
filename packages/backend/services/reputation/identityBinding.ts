@@ -34,23 +34,34 @@ function evictOldest(entries: Set<string> | Map<string, string>, limit: number):
   }
 }
 
+/** Run something later; the returned function calls it off. */
+export type Schedule = (run: () => void, delayMs: number) => () => void;
+
+const scheduleInBackground: Schedule = (run, delayMs) => {
+  const timer = setTimeout(run, delayMs);
+  // A waiting binding never keeps the process alive.
+  timer.unref?.();
+  return () => clearTimeout(timer);
+};
+
 export function createIdentityBinder(input: {
   readonly bind: (userAccessToken: string) => Promise<void>;
   readonly isEnabled: () => boolean;
+  readonly schedule?: Schedule;
 }) {
+  const later = input.schedule ?? scheduleInBackground;
   const waiting = new Map<string, string>();
   const bound = new Set<string>();
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancel: (() => void) | undefined;
   let draining = false;
   let failures = 0;
 
   function schedule(delayMs: number): void {
-    if (timer || draining || waiting.size === 0) return;
-    timer = setTimeout(() => {
-      timer = undefined;
+    if (cancel || draining || waiting.size === 0) return;
+    cancel = later(() => {
+      cancel = undefined;
       void drain();
     }, delayMs);
-    timer.unref?.();
   }
 
   /** One binding at a time; a failure of the service pauses the whole queue. */
@@ -99,8 +110,8 @@ export function createIdentityBinder(input: {
       schedule(0);
     },
     stop(): void {
-      if (timer) clearTimeout(timer);
-      timer = undefined;
+      cancel?.();
+      cancel = undefined;
       waiting.clear();
     },
   };

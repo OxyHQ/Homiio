@@ -50,28 +50,66 @@ describe('which requests bind', () => {
   });
 });
 
-describe('the binder', () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+/**
+ * A clock the test moves itself, handed to the binder as its scheduler. Jest and
+ * `bun test` run this file and do not share an async fake-timer API.
+ */
+function manualClock() {
+  let now = 0;
+  const due = new Set<{ readonly at: number; readonly run: () => void }>();
+  /** Let the binding a timer started settle and schedule what comes next. */
+  const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
 
-  const binderWith = (bind: jest.Mock, enabled = true) =>
-    createIdentityBinder({ bind, isEnabled: () => enabled });
+  return {
+    schedule: (run: () => void, delayMs: number) => {
+      const timer = { at: now + delayMs, run };
+      due.add(timer);
+      return () => {
+        due.delete(timer);
+      };
+    },
+    async advance(ms: number): Promise<void> {
+      const until = now + ms;
+      for (;;) {
+        const [next] = [...due].sort((a, b) => a.at - b.at);
+        if (!next || next.at > until) break;
+        due.delete(next);
+        now = next.at;
+        next.run();
+        await settle();
+      }
+      now = until;
+    },
+  };
+}
+
+describe('the binder', () => {
+  const binderWith = (bind: jest.Mock, enabled = true) => {
+    const clock = manualClock();
+    const binder = createIdentityBinder({
+      bind,
+      isEnabled: () => enabled,
+      schedule: clock.schedule,
+    });
+    return { binder, clock };
+  };
 
   it('does nothing while CrowdSource is switched off', async () => {
     const bind = jest.fn();
-    binderWith(bind, false).offer('a', 'token');
-    await jest.advanceTimersByTimeAsync(60 * 60_000);
+    const { binder, clock } = binderWith(bind, false);
+    binder.offer('a', 'token');
+    await clock.advance(60 * 60_000);
     expect(bind).not.toHaveBeenCalled();
   });
 
   it('returns before binding, and binds a person once', async () => {
     const bind = jest.fn().mockResolvedValue(undefined);
-    const binder = binderWith(bind);
+    const { binder, clock } = binderWith(bind);
     binder.offer('a', 'token');
     expect(bind).not.toHaveBeenCalled();
-    await jest.advanceTimersByTimeAsync(0);
+    await clock.advance(0);
     binder.offer('a', 'token-2');
-    await jest.advanceTimersByTimeAsync(60_000);
+    await clock.advance(60_000);
     expect(bind.mock.calls).toEqual([['token']]);
   });
 
@@ -81,31 +119,35 @@ describe('the binder', () => {
     ['no answer', new CrowdSourceTransportError('no answer')],
   ])('retries after %s with the freshest token, backing off', async (_name, error) => {
     const bind = jest.fn().mockRejectedValue(error);
-    const binder = binderWith(bind);
+    const { binder, clock } = binderWith(bind);
     binder.offer('a', 'first');
-    await jest.advanceTimersByTimeAsync(0);
+    await clock.advance(0);
     expect(bind).toHaveBeenCalledTimes(1);
 
     // Further requests neither hurry the retry nor multiply it.
     binder.offer('a', 'second');
-    await jest.advanceTimersByTimeAsync(5_000);
+    await clock.advance(5_000);
     expect(bind).toHaveBeenCalledTimes(1);
 
-    await jest.advanceTimersByTimeAsync(30_000);
+    await clock.advance(30_000);
     expect(bind).toHaveBeenCalledTimes(2);
     expect(bind).toHaveBeenLastCalledWith('second');
+
+    // Stopping calls the pending retry off.
     binder.stop();
+    await clock.advance(24 * 60 * 60_000);
+    expect(bind).toHaveBeenCalledTimes(2);
   });
 
   it('drops a spent token and takes the next one', async () => {
     const bind = jest.fn().mockRejectedValueOnce(refusal(401)).mockResolvedValue(undefined);
-    const binder = binderWith(bind);
+    const { binder, clock } = binderWith(bind);
     binder.offer('a', 'expired');
-    await jest.advanceTimersByTimeAsync(60 * 60_000);
+    await clock.advance(60 * 60_000);
     expect(bind).toHaveBeenCalledTimes(1);
 
     binder.offer('a', 'fresh');
-    await jest.advanceTimersByTimeAsync(0);
+    await clock.advance(0);
     expect(bind).toHaveBeenLastCalledWith('fresh');
   });
 });
