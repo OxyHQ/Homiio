@@ -12,7 +12,7 @@
  * stays inset), image/icon-forward — consistent with the home merchandising.
  */
 import type React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Card } from '@oxy.so/bloom/card';
@@ -57,13 +57,16 @@ const TierCard: React.FC<TierCardProps> = ({
   isCurrent,
 }) => {
   const theme = useTheme();
+  const wide = useWindowDimensions().width >= 768;
   const tint = TIER_TINTS[tier.key];
   return (
     <Card
       radius="radius-16"
-      className="w-[220px] gap-3 p-5 md:w-[260px]"
       border={isCurrent ? 'medium' : undefined}
-      style={isCurrent ? { borderColor: theme.colors.primary } : undefined}
+      style={[
+        { width: wide ? 260 : 220, gap: 12, padding: 20 },
+        isCurrent ? { borderColor: theme.colors.primary } : undefined,
+      ]}
       appearance="outline"
     >
       <View style={[styles.medal, { backgroundColor: `${tint}22` }]}>

@@ -10,7 +10,7 @@
 import type React from 'react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import {
   PriceBreakdown as BloomPriceBreakdown,
   type PriceBreakdownProps as BloomPriceBreakdownProps,

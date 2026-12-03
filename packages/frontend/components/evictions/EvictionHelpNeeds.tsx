@@ -18,7 +18,7 @@ import type React from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Chip } from '@oxy.so/bloom/chip';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import type { EvictionHelpNeed } from '@homiio/shared-types';
 
 export interface EvictionHelpNeedsProps {

@@ -23,7 +23,8 @@ import { RiUserLine } from '@oxy.so/bloom/icons/RiUserLine';
 import { PageHeader } from '@oxy.so/bloom/page-header';
 import { Screen, ScreenScrollView } from '@oxy.so/bloom/screen';
 import { useTheme } from '@oxy.so/bloom/theme';
-import { H1, H2, H3, Text as BloomText } from '@oxy.so/bloom/typography';
+import { H1, H2, H3 } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { ErrorState } from '@/components/ui/ErrorState';
 import { SectionEyebrow } from '@/components/ui/SectionEyebrow';

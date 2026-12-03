@@ -15,7 +15,7 @@ import { RiTimeLine } from '@oxy.so/bloom/icons/RiTimeLine';
 import { useTheme } from '@oxy.so/bloom/theme';
 import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { usePropertyStats } from '@/hooks';
 import { spacing } from '@/constants/styles';

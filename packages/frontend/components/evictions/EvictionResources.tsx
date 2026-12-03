@@ -27,7 +27,7 @@ import { useTranslation } from 'react-i18next';
 import { Loading } from '@oxy.so/bloom/loading';
 import { RiFileTextLine } from '@oxy.so/bloom/icons/RiFileTextLine';
 import { GroupedSection, GroupedSectionItem } from '@oxy.so/bloom/grouped-section';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import type { JurisdictionResourceWithId } from '@homiio/shared-types';
 import { SettingsRowIcon } from '@/components/profile/SettingsRowIcon';
 import { formatEvictionShortDate } from './evictionUtils';

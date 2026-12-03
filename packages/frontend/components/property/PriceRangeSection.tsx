@@ -44,7 +44,7 @@ import {
 } from '@oxy.so/bloom/property-insights';
 import * as Skeleton from '@oxy.so/bloom/skeleton';
 import { useTheme } from '@oxy.so/bloom/theme';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { Section } from '@/components/property/Section';
 import { useAreaInsights } from '@/hooks';

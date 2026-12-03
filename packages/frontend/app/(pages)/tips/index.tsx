@@ -22,7 +22,8 @@ import { RiTimeLine } from '@oxy.so/bloom/icons/RiTimeLine';
 import { PageHeader } from '@oxy.so/bloom/page-header';
 import { Screen, ScreenScrollView } from '@oxy.so/bloom/screen';
 import { useTheme } from '@oxy.so/bloom/theme';
-import { H2, H3, Text as BloomText } from '@oxy.so/bloom/typography';
+import { H2, H3 } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { SectionEyebrow } from '@/components/ui/SectionEyebrow';
 import { ErrorState } from '@/components/ui/ErrorState';

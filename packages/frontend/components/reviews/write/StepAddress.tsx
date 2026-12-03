@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Field } from '@oxy.so/bloom/field';
 import { TextFieldInput } from '@oxy.so/bloom/text-field';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import type { GeoCoordinate } from '@goway.to/maps';
 import type { GeocodedAddress } from '@homiio/shared-types';

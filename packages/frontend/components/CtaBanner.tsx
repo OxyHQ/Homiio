@@ -11,7 +11,7 @@ import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Button } from '@oxy.so/bloom/button';
-import { Text } from '@oxy.so/bloom/typography';
+import { Text } from '@/components/ui/ClassNameText';
 
 import { ZoomableImage } from '@/components/ui/ZoomableImage';
 

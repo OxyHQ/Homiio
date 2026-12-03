@@ -8,7 +8,7 @@
 import type React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Avatar } from '@oxy.so/bloom/avatar';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import type { EvictionComment } from '@homiio/shared-types';
 
 import { IconButton } from '@/components/ui/IconButton';

@@ -35,7 +35,7 @@ import {
   SegmentedControlItemText,
 } from '@oxy.so/bloom/segmented-control';
 import { PriceRangeFilter } from '@oxy.so/bloom/stay-filters';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { OfferingType } from '@homiio/shared-types/common';
 import { formatMoney } from '@homiio/shared-types/format/money';

@@ -34,7 +34,8 @@ import { Switch } from '@oxy.so/bloom/switch';
 import { TextFieldInput } from '@oxy.so/bloom/text-field';
 import { Textarea } from '@oxy.so/bloom/textarea';
 import { useTheme } from '@oxy.so/bloom/theme';
-import { H2, Text as BloomText } from '@oxy.so/bloom/typography';
+import { H2 } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import type { GeoCoordinate } from '@goway.to/maps';
 import type { CreateEvictionCaseData, EvictionCase, GeocodedAddress } from '@homiio/shared-types';

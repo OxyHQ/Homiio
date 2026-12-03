@@ -34,7 +34,8 @@ import { RiEyeLine } from '@oxy.so/bloom/icons/RiEyeLine';
 import { RiLoginBoxLine } from '@oxy.so/bloom/icons/RiLoginBoxLine';
 import { RiMailLine } from '@oxy.so/bloom/icons/RiMailLine';
 import * as Skeleton from '@oxy.so/bloom/skeleton';
-import { H2, Text as BloomText } from '@oxy.so/bloom/typography';
+import { H2 } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import { useOxy } from '@oxy.so/services/ui/client';
 import { useTranslation } from 'react-i18next';
 import { AppShellMenuButton } from '@oxy.so/bloom/app-shell';
@@ -146,7 +147,7 @@ const RowActions: React.FC<{ reservation: Reservation; name: string }> = ({
 const ReservationListSkeleton: React.FC = () => (
   <View style={styles.listWrap}>
     {Array.from({ length: 3 }).map((_, index) => (
-      <Card key={index} radius="radius-16" className="gap-2 p-4" appearance="outline">
+      <Card key={index} radius="radius-16" style={{ gap: 8, padding: 16 }} appearance="outline">
         <View style={styles.skeletonHeader}>
           <Skeleton.Text style={{ width: 140, lineHeight: 20 }} />
           <Skeleton.Pill size={20} />

@@ -15,23 +15,10 @@ import { observeInferredScope } from '@/hooks/useLocationScope';
 import { APPROXIMATE_LOCATION_QUERY_KEY } from '@/hooks/useApproximateLocation';
 import { SAVED_SEARCHES_KEY } from '@/hooks/useSavedSearches';
 import { useLocationScopeStore } from '@/store/locationScopeStore';
-
-let mockAuthenticated = false;
-const mockAuthListeners = new Set<() => void>();
-
-// The session is the one source outside the cache and the store.
-jest.mock('@oxy.so/services/ui/client', () => ({
-  useAuthStore: {
-    getState: () => ({ isAuthenticated: mockAuthenticated }),
-    subscribe: (listener: () => void) => {
-      mockAuthListeners.add(listener);
-      return () => mockAuthListeners.delete(listener);
-    },
-  },
-}));
+import { useSignedInAccountStore } from '@/store/signedInAccountStore';
 
 // These ladder tests supply a synthetic cache reading; owner binding is tested
-// with the real hooks and SDK persister in savedAlertOwnership.test.tsx.
+// with the real hooks in savedAlertOwnership.test.tsx.
 jest.mock('@/hooks/useSavedSearches', () => {
   const actual = jest.requireActual('@/hooks/useSavedSearches');
   return {
@@ -93,7 +80,7 @@ let client: QueryClient;
 let unsubscribe: () => void;
 
 beforeEach(() => {
-  mockAuthenticated = false;
+  useSignedInAccountStore.setState({ isAuthenticated: false });
   useLocationScopeStore.setState({
     sessionSelection: null,
     explicitGlobal: false,
@@ -186,7 +173,7 @@ describe('the saved area is waited for', () => {
   }
 
   it('records nothing while it loads, and the cached answer once it settles empty', async () => {
-    mockAuthenticated = true;
+    useSignedInAccountStore.setState({ isAuthenticated: true });
     const saved = savedSearchesInFlight();
 
     client.setQueryData(APPROXIMATE_LOCATION_QUERY_KEY, NETWORK_ANSWER);
@@ -197,13 +184,12 @@ describe('the saved area is waited for', () => {
   });
 
   it('a sign-out ends the wait', async () => {
-    mockAuthenticated = true;
+    useSignedInAccountStore.setState({ isAuthenticated: true });
     const saved = savedSearchesInFlight();
     client.setQueryData(APPROXIMATE_LOCATION_QUERY_KEY, NETWORK_ANSWER);
     expect(autoScope()).toBeNull();
 
-    mockAuthenticated = false;
-    for (const listener of mockAuthListeners) listener();
+    useSignedInAccountStore.setState({ isAuthenticated: false });
     expect(autoScope()).toEqual({ source: 'ip', selection: BUCHAREST });
 
     await saved.answerEmpty();

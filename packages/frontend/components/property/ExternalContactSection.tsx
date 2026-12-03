@@ -12,7 +12,7 @@ import { RiMailLine } from '@oxy.so/bloom/icons/RiMailLine';
 import { RiPhoneLine } from '@oxy.so/bloom/icons/RiPhoneLine';
 import { Item } from '@oxy.so/bloom/item';
 import { useTheme } from '@oxy.so/bloom/theme';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { RiWhatsappLine } from '@/components/icons/RiWhatsappLine';
 import { SECTION_GUTTER } from '@/components/property/Section';

@@ -35,7 +35,8 @@ import { RiSaveLine } from '@oxy.so/bloom/icons/RiSaveLine';
 import { RiTeamLine } from '@oxy.so/bloom/icons/RiTeamLine';
 import { RiTimeLine } from '@oxy.so/bloom/icons/RiTimeLine';
 import { useTheme } from '@oxy.so/bloom/theme';
-import { H4, Text as BloomText } from '@oxy.so/bloom/typography';
+import { H4 } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import { Screen, ScreenScrollView } from '@oxy.so/bloom/screen';
 
 import { PropertyListHeader } from '@/components/ui/PropertyListHeader';

@@ -17,13 +17,19 @@
  */
 jest.mock('react-native-worklets', () => require('react-native-worklets/lib/module/mock'));
 
-jest.mock('react-native-reanimated', () => ({
-  ...require('react-native-reanimated/mock'),
-  // Reanimated's own mock ships this one commented out ("ADD ME IF NEEDED").
-  // Bloom's press animation calls it on every pressable, so without it any
-  // component rendering a Bloom Button throws "not a function".
-  useReducedMotion: () => false,
-}));
+jest.mock('react-native-reanimated', () => {
+  const mock = require('react-native-reanimated/mock');
+  return {
+    ...mock,
+    // Reanimated's own mock ships this one commented out ("ADD ME IF NEEDED").
+    // Bloom's press animation calls it on every pressable, so without it any
+    // component rendering a Bloom Button throws "not a function".
+    useReducedMotion: () => false,
+    // The mock makes `elastic` the identity, so it returns its bounciness
+    // instead of a curve; Bloom's toast samples the curve at import.
+    Easing: { ...mock.Easing, elastic: () => (t) => t },
+  };
+});
 
 require('react-native-reanimated').setUpTests();
 

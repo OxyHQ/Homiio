@@ -1,7 +1,11 @@
 import type React from 'react';
 import { useState, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { Platform, View, AppState } from 'react-native';
-import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
+import {
+  SafeAreaProvider,
+  initialWindowMetrics,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { preventNativeSplashAutoHide, useHideNativeSplashWhenReady } from '@oxy.so/expo-splash';
 import { Slot, ThemeProvider } from 'expo-router';
@@ -30,6 +34,11 @@ import { AskAgentProvider } from '@/context/AskAgentProvider';
 import { RentalModeProvider } from '@/context/RentalModeContext';
 import { NotificationProvider } from '@/context/NotificationContext';
 import { OxyProvider, useAccountColor, useOxy } from '@oxy.so/services/ui/client';
+// The `ui` subpath: `ui/client` does not export the banner, and the root barrel
+// registers every account screen (`scripts/check-frontend-bundle-imports.mjs`).
+import { TermsNoticeBanner } from '@oxy.so/services/ui';
+import { BloomNativeWindTheme } from '@/components/BloomNativeWindTheme';
+import { useFollowSignedInAccount } from '@/hooks/useFollowSignedInAccount';
 import { BloomProvider } from '@oxy.so/bloom/provider';
 import { useNavigationTheme, useTheme, webLocalStorage } from '@oxy.so/bloom/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -38,7 +47,12 @@ import { PortalProvider, PortalOutlet } from '@oxy.so/bloom/portal';
 import { expoRouterScrollAdapter } from '@oxy.so/bloom/scroll/expo-router';
 import '../styles/global.css';
 import { OXY_BASE_URL, OXY_CLIENT_ID } from '@/config';
-import { QueryClient, onlineManager, focusManager } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  onlineManager,
+  focusManager,
+} from '@tanstack/react-query';
 import NetInfo from '@react-native-community/netinfo';
 import { logger } from '@/utils/logger';
 import { bindApiToOxy } from '@/utils/api';
@@ -97,15 +111,10 @@ focusManager.setEventListener((setFocused) => {
 });
 
 /**
- * The app's ONE QueryClient, handed to `OxyProvider`, which provides it.
- *
- * Given none, `OxyProvider` creates and provides a client of its own — and it
- * did, nested inside a second client this layout used to create, so every query
- * ran on the SDK's client while this file's cached nothing (Oxy ADR 0004: a
- * supplied client becomes THE client, never nested under another). The defaults
- * are the ones the app actually ran with under the SDK: offline-first, and a
- * retry only for a failure another attempt can change — a 404 or a 401 answers
- * the same the third time.
+ * The app's ONE QueryClient, provided above `OxyProvider`, which provides and
+ * clears none (`hooks/useFollowSignedInAccount` follows the account). It is in
+ * memory only. Offline-first, and a retry only for a failure another attempt can
+ * change — a 404 or a 401 answers the same the third time.
  *
  * Module scope rather than component state so code outside React can observe
  * the cache: `observeInferredScope` commits the first inferred location scope
@@ -207,6 +216,25 @@ function MediaResolverProvider({ children }: { children: React.ReactNode }) {
     [oxyServices],
   );
   return <ImageResolverProvider value={resolver}>{children}</ImageResolverProvider>;
+}
+
+function FollowSignedInAccount() {
+  useFollowSignedInAccount(queryClient);
+  return null;
+}
+
+/**
+ * Keeps a notice above the frame clear of the status bar. The inset applies only
+ * while the child draws something, so an empty notice leaves no gap.
+ */
+function BelowStatusBar({ children }: { children: React.ReactNode }) {
+  const { top } = useSafeAreaInsets();
+  const [drawn, setDrawn] = useState(false);
+  return (
+    <View style={{ paddingTop: drawn ? top : 0 }}>
+      <View onLayout={(event) => setDrawn(event.nativeEvent.layout.height > 0)}>{children}</View>
+    </View>
+  );
 }
 
 /**
@@ -332,77 +360,88 @@ export default function RootLayout() {
             scrollAdapter={expoRouterScrollAdapter}
             onFontsLoading={Platform.OS === 'web' ? <AppSplashScreen /> : null}
           >
-            <BloomNavigationTheme>
-              {!appIsReady ? (
-                // WEB: the custom splash covers font-load + init and fades out; its
-                // `onFadeComplete` gates `appIsReady`. NATIVE renders null here — the
-                // held OS splash is on top, so nothing underneath needs to paint.
-                Platform.OS === 'web' ? (
-                  <AppSplashScreen
-                    startFade={startFade}
-                    onFadeComplete={handleSplashFadeComplete}
-                  />
-                ) : null
-              ) : (
-                <RentalModeProvider>
-                  <OxyProvider
-                    baseURL={OXY_BASE_URL}
-                    clientId={OXY_CLIENT_ID}
-                    queryClient={queryClient}
-                    accountQueries={{ roots: [], memoryOnlyRoots: ['savedSearches'] }}
-                    language={{
-                      supportedLocales: SUPPORTED_LANGUAGE_CODES,
-                      fallbackLocale: 'en-US',
-                      onChange: (locale) => {
-                        if (!isSupportedLanguage(locale)) return;
-                        return setStoredLanguage(locale);
-                      },
-                      onError: (error, locale) => {
-                        logger.warn('Failed to follow the Oxy-resolved language', locale, error);
-                      },
-                    }}
-                  >
-                    {/*
+            <BloomNativeWindTheme>
+              <BloomNavigationTheme>
+                {!appIsReady ? (
+                  // WEB: the custom splash covers font-load + init and fades out; its
+                  // `onFadeComplete` gates `appIsReady`. NATIVE renders null here — the
+                  // held OS splash is on top, so nothing underneath needs to paint.
+                  Platform.OS === 'web' ? (
+                    <AppSplashScreen
+                      startFade={startFade}
+                      onFadeComplete={handleSplashFadeComplete}
+                    />
+                  ) : null
+                ) : (
+                  <RentalModeProvider>
+                    <QueryClientProvider client={queryClient}>
+                      <OxyProvider
+                        baseURL={OXY_BASE_URL}
+                        clientId={OXY_CLIENT_ID}
+                        language={{
+                          supportedLocales: SUPPORTED_LANGUAGE_CODES,
+                          fallbackLocale: 'en-US',
+                          onChange: (locale) => {
+                            if (!isSupportedLanguage(locale)) return;
+                            return setStoredLanguage(locale);
+                          },
+                          onError: (error, locale) => {
+                            logger.warn(
+                              'Failed to follow the Oxy-resolved language',
+                              locale,
+                              error,
+                            );
+                          },
+                        }}
+                      >
+                        {/*
                   Renders nothing itself — it just pushes to the toast store
                   that `OxyProvider`'s own `<ToastOutlet />` renders. Mounted
                   here (inside `BloomProvider` for theme, inside `OxyProvider`
                   for the toast host) so a lost connection surfaces as a
                   toast instead of a per-screen banner.
                 */}
-                    <ConnectionStatusToasts />
-                    <MediaResolverProvider>
-                      <ProfileProvider>
-                        <SavedPropertiesProvider>
-                          <NotificationProvider>
-                            <I18nextProvider i18n={i18n}>
-                              <BottomSheetProvider>
-                                <View className="flex-1">
-                                  <PortalProvider>
-                                    <ErrorBoundary>
-                                      <AskAgentProvider>
-                                        <AppFrame />
-                                      </AskAgentProvider>
-                                    </ErrorBoundary>
-                                    {/*
+                        <ConnectionStatusToasts />
+                        <BelowStatusBar>
+                          <TermsNoticeBanner style={{ margin: 8 }} />
+                        </BelowStatusBar>
+                        <MediaResolverProvider>
+                          <ProfileProvider>
+                            <SavedPropertiesProvider>
+                              <NotificationProvider>
+                                <I18nextProvider i18n={i18n}>
+                                  <BottomSheetProvider>
+                                    <View className="flex-1">
+                                      <PortalProvider>
+                                        <ErrorBoundary>
+                                          <AskAgentProvider>
+                                            <AppFrame />
+                                          </AskAgentProvider>
+                                        </ErrorBoundary>
+                                        {/*
                                 Root overlay outlet. `AppShell`'s navigation
                                 drawer renders here through Bloom's Portal so
                                 the panel and its backdrop cover the whole
                                 viewport. Placed last so it sits above all app
                                 chrome.
                               */}
-                                    <PortalOutlet />
-                                  </PortalProvider>
-                                </View>
-                              </BottomSheetProvider>
-                            </I18nextProvider>
-                          </NotificationProvider>
-                        </SavedPropertiesProvider>
-                      </ProfileProvider>
-                    </MediaResolverProvider>
-                  </OxyProvider>
-                </RentalModeProvider>
-              )}
-            </BloomNavigationTheme>
+                                        <PortalOutlet />
+                                      </PortalProvider>
+                                    </View>
+                                  </BottomSheetProvider>
+                                </I18nextProvider>
+                              </NotificationProvider>
+                            </SavedPropertiesProvider>
+                          </ProfileProvider>
+                        </MediaResolverProvider>
+                        {/* Last, so its effects run after the screens subscribed. */}
+                        <FollowSignedInAccount />
+                      </OxyProvider>
+                    </QueryClientProvider>
+                  </RentalModeProvider>
+                )}
+              </BloomNavigationTheme>
+            </BloomNativeWindTheme>
           </BloomProvider>
         </GestureHandlerRootView>
       </SafeAreaProvider>

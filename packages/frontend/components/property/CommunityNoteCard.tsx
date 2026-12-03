@@ -22,7 +22,7 @@ import { RiUserLine } from '@oxy.so/bloom/icons/RiUserLine';
 import { RiVerifiedBadgeFill } from '@oxy.so/bloom/icons/RiVerifiedBadgeFill';
 
 import { useTheme } from '@oxy.so/bloom/theme';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { ReviewModerationStatus } from '@homiio/shared-types/review';
 import type { ReviewDTO } from '@homiio/shared-types';

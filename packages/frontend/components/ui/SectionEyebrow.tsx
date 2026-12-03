@@ -9,7 +9,7 @@
  */
 import type React from 'react';
 
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 interface SectionEyebrowProps {
   children: React.ReactNode;

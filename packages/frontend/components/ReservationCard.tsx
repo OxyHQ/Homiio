@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import type { Reservation } from '@homiio/shared-types';
 import { formatMoney } from '@homiio/shared-types/format/money';
 import { ReservationStatusBadge } from '@/components/ReservationStatusBadge';

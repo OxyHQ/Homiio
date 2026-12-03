@@ -10,7 +10,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { RatingBar } from '@oxy.so/bloom/rating';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import type { ReviewDTO } from '@homiio/shared-types';
 

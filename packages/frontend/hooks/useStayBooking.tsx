@@ -18,7 +18,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '@oxy.so/bloom/dialog';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import { toast } from '@oxy.so/bloom/toast';
 import type { GuestCounts } from '@oxy.so/bloom/stay-search';
 import { useOxy } from '@oxy.so/services/ui/client';

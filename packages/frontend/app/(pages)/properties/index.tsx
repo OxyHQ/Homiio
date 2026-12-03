@@ -30,7 +30,7 @@ import { RiTimeLine } from '@oxy.so/bloom/icons/RiTimeLine';
 import { Screen, ScreenScrollView } from '@oxy.so/bloom/screen';
 import { FilterTriggerButton } from '@oxy.so/bloom/stay-filters';
 import { StaySearchCompact } from '@oxy.so/bloom/stay-search';
-import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 
 import { PropertyResultsGrid } from '@/components/ui/PropertyResultsGrid';
 import { PropertyResultsGridSkeleton } from '@/components/ui/PropertyResultsGridSkeleton';

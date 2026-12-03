@@ -179,22 +179,24 @@ See [Analytics](./analytics) for the aggregation pipelines, the Insights screen 
 
 ### Identity via Oxy
 
-`OxyProvider` from `@oxy.so/services` owns the auth context, account switcher, and the bottom-sheet system. The frontend wires it inside `BloomProvider` (from `@oxy.so/bloom`) and hands it the app's one TanStack `QueryClient`, which `OxyProvider` provides to the whole tree, so Homiio's queries and Oxy's share a cache.
+`OxyProvider` from `@oxy.so/services` owns the auth context, account switcher, and the bottom-sheet system. The frontend wires it inside `BloomProvider` (from `@oxy.so/bloom`), under the app's own `QueryClientProvider`; Services keeps its data in its own store and touches no app query.
 
 ```tsx
 <BloomProvider>
   <RentalModeProvider>
-    <OxyProvider baseURL={OXY_BASE_URL} clientId={OXY_CLIENT_ID} queryClient={queryClient}>
-      <ProfileProvider>
-        <SavedPropertiesProvider>
-          <NotificationProvider>
-            <BottomSheetProvider>
-              {/* ... */}
-            </BottomSheetProvider>
-          </NotificationProvider>
-        </SavedPropertiesProvider>
-      </ProfileProvider>
-    </OxyProvider>
+    <QueryClientProvider client={queryClient}>
+      <OxyProvider baseURL={OXY_BASE_URL} clientId={OXY_CLIENT_ID}>
+        <ProfileProvider>
+          <SavedPropertiesProvider>
+            <NotificationProvider>
+              <BottomSheetProvider>
+                {/* ... */}
+              </BottomSheetProvider>
+            </NotificationProvider>
+          </SavedPropertiesProvider>
+        </ProfileProvider>
+      </OxyProvider>
+    </QueryClientProvider>
   </RentalModeProvider>
 </BloomProvider>
 ```

@@ -1,7 +1,6 @@
 /** @jest-environment ./test/http-environment.cjs */
 import type { ReactNode } from 'react';
 import { createServer, type Server, type ServerResponse } from 'node:http';
-import { dirname, join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react-native';
 import {
@@ -13,6 +12,8 @@ import {
 } from '@tanstack/react-query';
 import { OxyServices } from '@oxy.so/core';
 
+import { useSignedInAccountStore } from '../store/signedInAccountStore';
+
 let mockOrigin = '';
 const mockAuth = {
   isAuthenticated: true,
@@ -23,7 +24,6 @@ const mockAuth = {
 jest.mock('@/config', () => ({ API_URL: mockOrigin }));
 jest.mock('@oxy.so/services/ui/client', () => ({
   useOxy: () => mockAuth,
-  useAuthStore: { getState: () => mockAuth, subscribe: () => () => {} },
 }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 const mockToast = { success: jest.fn(), error: jest.fn() };
@@ -59,6 +59,7 @@ let useSavedSearches: typeof import('../hooks/useSavedSearches').useSavedSearche
 let usePrimarySavedArea: typeof import('../hooks/useSavedSearches').usePrimarySavedArea;
 let savedSearchesReading: typeof import('../hooks/useSavedSearches').savedSearchesReading;
 let bind: typeof import('../utils/api').bindApiToOxy;
+let observeAccountSwitch: typeof import('../hooks/useFollowSignedInAccount').observeAccountSwitch;
 
 beforeAll(async () => {
   Object.assign(globalThis, Reflect.get(globalThis, '__realHttp'));
@@ -143,8 +144,10 @@ beforeAll(async () => {
     '../hooks/useSavedSearches',
   ));
   ({ bindApiToOxy: bind } = jest.requireActual('../utils/api'));
+  ({ observeAccountSwitch } = jest.requireActual('../hooks/useFollowSignedInAccount'));
 });
 beforeEach(() => {
+  useSignedInAccountStore.setState({ isAuthenticated: true, userId: 'A' });
   seen = [];
   postBodies = [];
   shouldHoldB = false;
@@ -200,6 +203,8 @@ function switchToB(rerender: () => void) {
     oxy.session.setAccessToken(token('B'));
     mockAuth.user = { id: 'B' };
     mockAuth.activeSessionId = 'session-B';
+    // What `useFollowSignedInAccount` mirrors once the provider shows B.
+    useSignedInAccountStore.setState({ userId: 'B' });
     rerender();
   });
 }
@@ -242,61 +247,31 @@ it('does not send a retained A watch callback after projection changes', async (
   expect(seen.filter((request) => request.method === 'PUT')).toEqual([]);
 });
 
-it.each([false, true])(
-  'SDK account persistence transition does not expose A, memory-only=%s',
-  async (memoryOnly) => {
-    const packageRoot = dirname(require.resolve('@oxy.so/services/package.json'));
-    const { createAccountQueryPersistence } = jest.requireActual(
-      join(packageRoot, 'lib/commonjs/ui/hooks/accountQueryPersistence.js'),
-    );
-    const persister = createAccountQueryPersistence(
-      client,
-      // The app's own config (`app/_layout.tsx`): `roots` is required.
-      memoryOnly ? { roots: [], memoryOnlyRoots: ['savedSearches'] } : undefined,
-    );
-    const writes: string[] = [];
-    persister.setStorage({
-      getItem: async () => null,
-      setItem: async (_key: string, value: string) => {
-        writes.push(value);
-      },
-      removeItem: async () => {},
-    });
-    persister.attach();
-    persister.activate('A');
-    await persister.whenReady();
-    const view = renderHook(() => ({ saved: useSavedSearches(), primary: usePrimarySavedArea() }), {
-      wrapper,
-    });
-    await waitFor(() => expect(view.result.current.saved.searches[0]?.id).toBe('watch-A'));
-    shouldHoldB = true;
-    let invalidating!: Promise<void>;
-    act(() => {
-      oxy.session.setAccessToken(token('B'));
-      persister.activate('B');
-      invalidating = client.invalidateQueries();
-      mockAuth.user = { id: 'B' };
-      mockAuth.activeSessionId = 'session-B';
-      view.rerender(undefined);
-    });
-    await waitFor(() => expect(holdB).toBeDefined());
-    expect(view.result.current.saved.searches).toEqual([]);
-    expect(view.result.current.primary.selection).toBeNull();
-    await act(async () => {
-      holdB?.end(JSON.stringify({ data: [] }));
-      await invalidating;
-    });
-    await waitFor(() => expect(view.result.current.saved.searches).toEqual([]));
-    await persister.whenReady();
-    if (memoryOnly) {
-      expect(writes.length).toBeGreaterThan(0);
-      expect(writes.join(' ')).not.toContain('watch-A');
-      expect(writes.join(' ')).not.toContain(token('A'));
-    }
-    view.unmount();
-    persister.detach();
-  },
-);
+it('drops A searches and reads again when the token becomes B', async () => {
+  const stop = observeAccountSwitch(client, oxy.session);
+  const view = renderHook(() => ({ saved: useSavedSearches(), primary: usePrimarySavedArea() }), {
+    wrapper,
+  });
+  await waitFor(() => expect(view.result.current.saved.searches[0]?.id).toBe('watch-A'));
+  shouldHoldB = true;
+  act(() => {
+    oxy.session.setAccessToken(token('B'));
+    // Gone before anything renders B, not merely hidden by B's own key.
+    expect(loadedSavedSearchQuery()).toBeUndefined();
+    mockAuth.user = { id: 'B' };
+    mockAuth.activeSessionId = 'session-B';
+    view.rerender(undefined);
+  });
+  await waitFor(() => expect(holdB).toBeDefined());
+  expect(view.result.current.saved.searches).toEqual([]);
+  expect(view.result.current.primary.selection).toBeNull();
+  await act(async () => {
+    holdB?.end(JSON.stringify({ data: [] }));
+  });
+  await waitFor(() => expect(view.result.current.saved.searches).toEqual([]));
+  view.unmount();
+  stop();
+});
 
 it('rejects a retained A alert after an A to B to A transition', async () => {
   const view = renderHook(() => useSavedSearches(), { wrapper });
@@ -442,26 +417,8 @@ it('does not restore an unknown owner binding from serialized paused variables',
   restored.clear();
 });
 
-it('keeps private searches and paused mutation variables out of SDK account snapshots', async () => {
-  const packageRoot = dirname(require.resolve('@oxy.so/services/package.json'));
-  const { createAccountQueryPersistence } = jest.requireActual(
-    join(packageRoot, 'lib/commonjs/ui/hooks/accountQueryPersistence.js'),
-  );
-  const writes: string[] = [];
-  const persister = createAccountQueryPersistence(client, {
-    roots: [],
-    memoryOnlyRoots: ['savedSearches'],
-  });
-  persister.setStorage({
-    getItem: async () => null,
-    setItem: async (_key: string, value: string) => {
-      writes.push(value);
-    },
-    removeItem: async () => {},
-  });
-  persister.attach();
-  persister.activate('A');
-  await persister.whenReady();
+it('keeps a paused search of A from being sent after the switch to B', async () => {
+  const stop = observeAccountSwitch(client, oxy.session);
   const view = renderHook(() => useSavedSearches(), { wrapper });
   await waitFor(() => expect(view.result.current.searches[0]?.id).toBe('watch-A'));
   act(() => onlineManager.setOnline(false));
@@ -477,19 +434,11 @@ it('keeps private searches and paused mutation variables out of SDK account snap
   expect(paused).toBeDefined();
   act(() => {
     oxy.session.setAccessToken(token('B'));
-    persister.activate('B');
     mockAuth.user = { id: 'B' };
     mockAuth.activeSessionId = 'session-B';
     view.rerender(undefined);
   });
-  await persister.whenReady();
   expect(client.getMutationCache().getAll()).toContain(paused);
-  expect(writes.length).toBeGreaterThan(0);
-  const serialized = writes.join(' ');
-  expect(serialized).not.toContain('watch-A');
-  expect(serialized).not.toContain('private paused search');
-  expect(serialized).not.toContain('session-A');
-  expect(serialized).not.toContain(token('A'));
   await act(async () => {
     onlineManager.setOnline(true);
     await client.resumePausedMutations();
@@ -497,7 +446,7 @@ it('keeps private searches and paused mutation variables out of SDK account snap
   });
   expect(seen.filter((request) => request.method === 'POST')).toEqual([]);
   view.unmount();
-  persister.detach();
+  stop();
 });
 
 it('keeps the out-of-render location observer waiting through an account switch', async () => {

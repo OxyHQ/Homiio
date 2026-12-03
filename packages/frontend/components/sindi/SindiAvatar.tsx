@@ -23,7 +23,7 @@ export interface SindiAvatarProps {
 }
 
 export const SindiAvatar: React.FC<SindiAvatarProps> = ({ size, color }) => {
-  const { data: profile } = useAgentProfile(SINDI_AGENT_ID);
+  const { value: profile } = useAgentProfile(SINDI_AGENT_ID);
   if (!profile) return <RiSparkling2Line width={size} height={size} fill={color} />;
   return (
     <AgentAvatar

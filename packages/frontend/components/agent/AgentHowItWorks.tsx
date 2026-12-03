@@ -15,7 +15,8 @@ import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@oxy.so/bloom/badge';
 import { useTheme } from '@oxy.so/bloom/theme';
-import { H1, Text as BloomText } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@oxy.so/bloom/typography';
+import { H1 } from '@/components/ui/ClassNameText';
 
 import { radius, spacing, tracker } from '@/constants/styles';
 

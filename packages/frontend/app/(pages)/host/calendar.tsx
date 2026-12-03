@@ -479,7 +479,7 @@ export default function HostCalendarScreen() {
   const blockRange = blockState.range;
   const body = (
     <ScreenScrollView contentContainerStyle={styles.content}>
-      <Card radius="radius-16" className="p-4" appearance="outline">
+      <Card radius="radius-16" style={{ padding: 16 }} appearance="outline">
         <View style={styles.stack}>
           <SectionEyebrow>{t('host.calendar.property')}</SectionEyebrow>
           <DropdownMenu>

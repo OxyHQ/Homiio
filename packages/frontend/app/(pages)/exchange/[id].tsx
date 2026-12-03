@@ -242,7 +242,7 @@ export default function ExchangeRequestDetailScreen() {
           )}
         </View>
 
-        <Card radius="radius-16" className="p-5" appearance="outline">
+        <Card radius="radius-16" style={{ padding: 20 }} appearance="outline">
           <View style={styles.headerRow}>
             <H2 style={styles.title}>{propertyTitle}</H2>
             <ExchangeStatusBadge status={request.status} />
@@ -275,7 +275,7 @@ export default function ExchangeRequestDetailScreen() {
         </GroupedSection>
 
         {request.message ? (
-          <Card radius="radius-16" className="p-5" appearance="outline">
+          <Card radius="radius-16" style={{ padding: 20 }} appearance="outline">
             <BloomText style={[styles.sectionLabel, { color: theme.colors.textSecondary }]}>
               {t('listing.exchange.messageHeading')}
             </BloomText>
@@ -343,7 +343,7 @@ export default function ExchangeRequestDetailScreen() {
         ) : null}
 
         {showReviewForm ? (
-          <Card radius="radius-16" className="p-5" appearance="outline">
+          <Card radius="radius-16" style={{ padding: 20 }} appearance="outline">
             <ExchangeReviewForm
               exchangeRequestId={request.id}
               onSubmitted={() => reviewsQuery.refetch()}

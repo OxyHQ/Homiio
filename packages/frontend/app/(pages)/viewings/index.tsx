@@ -24,7 +24,8 @@ import { Button } from '@oxy.so/bloom/button';
 import { Card } from '@oxy.so/bloom/card';
 import { Chip, type ChipHue } from '@oxy.so/bloom/chip';
 import * as Skeleton from '@oxy.so/bloom/skeleton';
-import { Text as BloomText, H2, H3 } from '@oxy.so/bloom/typography';
+import { H2, H3 } from '@oxy.so/bloom/typography';
+import { Text as BloomText } from '@/components/ui/ClassNameText';
 import { useOxy } from '@oxy.so/services/ui/client';
 import { confirm } from '@oxy.so/bloom/surfaces';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -79,7 +80,7 @@ const formatDateTime = (scheduledAt: string, locale: string, timeZone: string): 
 const ViewingsSkeleton: React.FC = () => (
   <View style={styles.listWrap}>
     {Array.from({ length: 3 }).map((_, idx) => (
-      <Card key={idx} radius="radius-16" className="gap-2 p-4" appearance="outline">
+      <Card key={idx} radius="radius-16" style={{ gap: 8, padding: 16 }} appearance="outline">
         <View style={styles.skeletonHeader}>
           <Skeleton.Text style={{ width: 160, lineHeight: 18 }} />
           <Skeleton.Pill size={20} />
@@ -106,7 +107,7 @@ const ViewingCard: React.FC<ViewingCardProps> = ({ viewing, onCancel, onModify, 
   const isActionable = status === 'pending' || status === 'approved';
 
   return (
-    <Card radius="radius-16" className="gap-2 p-4" appearance="outline">
+    <Card radius="radius-16" style={{ gap: 8, padding: 16 }} appearance="outline">
       <View style={styles.headerRow}>
         {/*
           Rendered in the PROPERTY's zone when the server told us which one

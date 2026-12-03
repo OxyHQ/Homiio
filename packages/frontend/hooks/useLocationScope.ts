@@ -59,13 +59,13 @@ import { type QueryClient, type QueryKey, useQuery, useQueryClient } from '@tans
 import { Platform } from 'react-native';
 import * as Location from 'expo-location';
 import { useShallow } from 'zustand/react/shallow';
-import { useAuthStore } from '@oxy.so/services/ui/client';
 import { KEY_COORD_DECIMALS } from '@homiio/shared-types/location';
 import type { ApproximateLocation, GeoPlace, LocationSelection } from '@homiio/shared-types';
 
 import { reversePlace } from '@/services/geoService';
 import { isBoundSubjectUnavailable } from '@/utils/api';
 import { useLocationScopeStore } from '@/store/locationScopeStore';
+import { useSignedInAccountStore } from '@/store/signedInAccountStore';
 import {
   primarySavedAreaOf,
   savedSearchesReading,
@@ -613,12 +613,12 @@ export function observeInferredScope(queryClient: QueryClient): () => void {
     const { source, selection } = scopeOf({
       choices: store,
       savedArea: primarySavedAreaOf(
-        // The session `usePrimarySavedArea` reads through `useOxy`, read here
-        // through the SDK's out-of-render surface for it.
-        useAuthStore.getState().isAuthenticated,
+        // The session `usePrimarySavedArea` reads through `useOxy`, mirrored
+        // for readers outside React.
+        useSignedInAccountStore.getState().isAuthenticated,
         isBoundSubjectUnavailable()
           ? { data: undefined, isPending: false, isFetching: false, isUnavailable: true }
-          : savedSearchesReading(queryClient, useAuthStore.getState().user?.id),
+          : savedSearchesReading(queryClient, useSignedInAccountStore.getState().userId),
       ),
       fix: cachedReading(queryClient, deviceFixQueryKey(false)),
       approximate: cachedReading(queryClient, APPROXIMATE_LOCATION_QUERY_KEY),
@@ -631,7 +631,7 @@ export function observeInferredScope(queryClient: QueryClient): () => void {
   const unsubscribes = [
     queryClient.getQueryCache().subscribe(commit),
     useLocationScopeStore.subscribe(commit),
-    useAuthStore.subscribe(commit),
+    useSignedInAccountStore.subscribe(commit),
   ];
   return () => {
     for (const unsubscribe of unsubscribes) unsubscribe();
