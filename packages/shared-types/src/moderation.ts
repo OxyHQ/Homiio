@@ -1,10 +1,9 @@
 /**
  * Homiio's local moderation-integration contract.
  *
- * CrowdSource owns cases, reviews and decisions; Oxy Trust owns reputation;
- * Homiio stays the source of truth for its own enforcement actions and nothing
- * else. Homiio never computes reputation and never calls Oxy Trust — it reports
- * and it enforces.
+ * CrowdSource owns cases, reviews, decisions and reputation; Homiio stays the
+ * source of truth for its own enforcement actions and nothing else. Homiio never
+ * computes reputation — it reports and it enforces.
  *
  * Nothing here duplicates `@crowdsource.you/contracts`. A `Decision`, a
  * `TaxonomyCode` or a `RecommendedAction` has exactly one definition and it

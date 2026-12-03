@@ -98,6 +98,7 @@ import {
 } from '../services/moderation/ReportIntakeService';
 import { notificationDispatchService } from '../services/notificationDispatchService';
 import { resolveOrganizationSelection } from '../services/organizations/directory';
+import { queueContentPublished } from '../services/reputation/events';
 import { pickFields } from '../utils/pickFields';
 
 /** A refusal with the route's status, message and (optionally) its `errors[]`. */
@@ -534,7 +535,7 @@ export async function writeReview(oxyUserId: string, body: unknown) {
       const agency = selectedCompanyId
         ? await findOrCreateAgencyReference(selectedCompanyId, tx)
         : null;
-      return insertReview(tx, {
+      const created = await insertReview(tx, {
         ...normalized.values,
         // Resolved SERVER-side and absent from `CREATABLE_REVIEW_FIELDS`; the
         // spread comes first so nothing a caller sent can overwrite them.
@@ -548,6 +549,16 @@ export async function writeReview(oxyUserId: string, body: unknown) {
         agencyId: agency?.id ?? null,
         oxyUserId,
       });
+      await queueContentPublished(
+        {
+          type: 'review',
+          id: created.id,
+          authorOxyUserId: oxyUserId,
+          publishedAt: created.createdAt,
+        },
+        tx,
+      );
+      return created;
     });
   } catch (error) {
     if (error instanceof DuplicateReviewError)

@@ -47,6 +47,7 @@ import { moderationEvents, moderationOutbox } from './schema/moderation';
 import { fileReferenceChanges, oxyFileEvents } from './schema/oxyFiles';
 import { placePois } from './schema/placePois';
 import { properties } from './schema/properties';
+import { reputationOutbox } from './schema/reputation';
 import { housingDomainEvents } from './schema/watches';
 
 export {
@@ -195,6 +196,16 @@ export const EXPIRY_SWEEP_TARGETS: readonly ExpirySweepTarget[] = [
       'that moved during its snapshot (one night), and a pending row has a ' +
       'NULL `settled_at`, which this sweep can never match — so it removes ' +
       'finished work and nothing that is still owed to Oxy.',
+  },
+  {
+    table: reputationOutbox,
+    column: reputationOutbox.settledAt,
+    retentionSeconds: 400 * 24 * 60 * 60,
+    reason:
+      'A reputation write nothing is owed on any more. INTENT CHECKED: a pending ' +
+      'row has a NULL `settled_at`, which this sweep can never match, so nothing ' +
+      'unsent is ever dropped. A delivered deduction is kept past the 12 months ' +
+      'it counts for, because giving it back needs its id.',
   },
 ];
 

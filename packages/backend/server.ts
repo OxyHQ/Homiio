@@ -29,6 +29,8 @@ import { startDeployedActivity } from './utils/ecosystemActivity';
 import { HealthService } from './services/healthService';
 import { createCrowdSourceWebhookRoutes } from './routes/crowdSourceWebhook';
 import { moderationOutboxDispatcher } from './services/moderation/ModerationOutboxDispatcher';
+import { reputationDispatchLoop } from './services/reputation/dispatcher';
+import { bindReputationIdentity, identityBinder } from './services/reputation/identityBinding';
 import { createOxyFilesWebhookRoutes } from './routes/oxyFilesWebhook';
 import { fileReferenceSyncLoop } from './services/files/referenceSync';
 import { startLegacyReadCounter, stopLegacyReadCounter } from './services/files/legacyReadCounter';
@@ -267,7 +269,7 @@ app.use(publicApiBodyErrorHandler);
 app.use('/api', publicRoutes());
 
 // Mount authenticated API routes
-app.use('/api', createOxyAuthMiddleware(oxy, oxyAuthOptions), routes());
+app.use('/api', createOxyAuthMiddleware(oxy, oxyAuthOptions), bindReputationIdentity(), routes());
 
 // Error handling middleware
 app.use(notFound);
@@ -301,6 +303,8 @@ async function startServer() {
          * losing it.
          */
         moderationOutboxDispatcher.start();
+        // Reputation writes, under the same switch: `docs/reputation.md`.
+        reputationDispatchLoop.start();
         /**
          * Register and remove Homiio's uses of Oxy files from every task — the
          * claim is `FOR UPDATE SKIP LOCKED` with a lease, like the outbox above
@@ -327,12 +331,14 @@ async function startServer() {
       if (shuttingDown) return;
       shuttingDown = true;
       activityReady = false;
+      identityBinder.stop();
       logger.info('Stopping backend', { signal });
       const timeout = setTimeout(() => process.exit(1), 10_000);
       timeout.unref();
       await Promise.all([
         new Promise<void>((resolve) => server.close(() => resolve())),
         moderationOutboxDispatcher.stop(),
+        reputationDispatchLoop.stop(),
         fileReferenceSyncLoop.stop(),
         stopLegacyReadCounter(),
       ]);

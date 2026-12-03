@@ -57,6 +57,7 @@ import {
   storePrivateUpload,
 } from '../services/files/privateDocuments';
 import { notificationDispatchService } from '../services/notificationDispatchService';
+import { queueLeaseFormalized } from '../services/reputation/events';
 import { SERVABLE_DOCUMENT_CONTENT_TYPES } from '../utils/imageStoreKey';
 import { pickFields } from '../utils/pickFields';
 
@@ -444,8 +445,8 @@ export async function signLease(
 
   // The signature, the status move, the cache, the timeline entries and the
   // payment schedule are one fact, so one transaction.
-  const outcome = await db.transaction((tx) =>
-    signLeaseRow(tx, {
+  const outcome = await db.transaction(async (tx) => {
+    const signed = await signLeaseRow(tx, {
       leaseId,
       signerOxyUserId: oxyUserId,
       party,
@@ -453,8 +454,12 @@ export async function signLease(
       activeStatus: LeaseStatus.ACTIVE,
       pendingStatus: LeaseStatus.PENDING_SIGNATURES,
       signableStatuses: SIGNABLE_STATUSES,
-    }),
-  );
+    });
+    if (signed.kind === 'signed' && signed.activated) {
+      await queueLeaseFormalized(signed.lease, tx);
+    }
+    return signed;
+  });
   if (outcome.kind === 'not_found') throw new AppError('Lease not found', 404, 'LEASE_NOT_FOUND');
   if (outcome.kind === 'terms_changed') {
     throw new AppError(

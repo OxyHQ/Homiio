@@ -68,6 +68,7 @@ import {
 } from '../db/guestPoints/guestPointsLedger';
 import { logger } from '../middlewares/logging';
 import { AppError } from '../middlewares/errorHandler';
+import { queueContentPublished } from '../services/reputation/events';
 import { externalListingOutcome, type ExternalListingOutcome } from './bookingOutcomes';
 
 export type ExchangeDto = Record<string, unknown>;
@@ -811,13 +812,25 @@ export async function writeExchangeReview(
   // violation.
   let review: Awaited<ReturnType<typeof createExchangeReviewRow>>;
   try {
-    review = await createExchangeReviewRow(db, {
-      exchangeRequestId: exchangeRequest.id,
-      reviewerOxyUserId: oxyUserId,
-      subjectOxyUserId,
-      rating,
-      comment: input.comment as string | undefined,
-      categories: input.categories as ExchangeReviewCategories | undefined,
+    review = await db.transaction(async (tx) => {
+      const created = await createExchangeReviewRow(tx, {
+        exchangeRequestId: exchangeRequest.id,
+        reviewerOxyUserId: oxyUserId,
+        subjectOxyUserId,
+        rating,
+        comment: input.comment as string | undefined,
+        categories: input.categories as ExchangeReviewCategories | undefined,
+      });
+      await queueContentPublished(
+        {
+          type: 'exchange_review',
+          id: created.id,
+          authorOxyUserId: oxyUserId,
+          publishedAt: created.createdAt,
+        },
+        tx,
+      );
+      return created;
     });
   } catch (error) {
     if (error instanceof ExchangeAlreadyReviewedError) {

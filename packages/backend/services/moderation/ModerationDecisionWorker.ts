@@ -17,8 +17,11 @@ import type { ModerationEnforcementAction } from '@homiio/shared-types';
 import {
   cacheDecisionOnReport,
   findModerationReportsByCaseId,
+  lockModerationReportsByCaseId,
   type ModerationReportRow,
 } from '../../db/moderation/moderationReportRepository';
+import { type DatabaseOrTransaction, getDb } from '../../db/postgres';
+import { queueDecisionReputation } from '../reputation/deductions';
 import { logger } from '../../middlewares/logging';
 import { applyDecisionEnforcement } from './ModerationEnforcementService';
 import type { ModerationOutboxEvent } from '../../db/moderation/moderationOutboxRepository';
@@ -58,17 +61,21 @@ async function applyToReport(
   report: Pick<ModerationReportRow, 'id'>,
   decision: Decision,
   enforcedAction: ModerationEnforcementAction | undefined,
+  tx: DatabaseOrTransaction,
 ): Promise<boolean> {
-  return cacheDecisionOnReport({
-    reportId: report.id,
-    localStatus: localStatusForDecision(decision.status),
-    decisionId: decision.id,
-    decisionRevision: decision.revision,
-    decisionOutcome: decision.outcome,
-    decisionStatus: decision.status,
-    decidedAt: new Date(decision.publishedAt),
-    ...(enforcedAction === undefined ? {} : { enforcedAction }),
-  });
+  return cacheDecisionOnReport(
+    {
+      reportId: report.id,
+      localStatus: localStatusForDecision(decision.status),
+      decisionId: decision.id,
+      decisionRevision: decision.revision,
+      decisionOutcome: decision.outcome,
+      decisionStatus: decision.status,
+      decidedAt: new Date(decision.publishedAt),
+      ...(enforcedAction === undefined ? {} : { enforcedAction }),
+    },
+    tx,
+  );
 }
 
 /**
@@ -151,10 +158,18 @@ export async function applyDecisionOutboxEvent(event: ModerationOutboxEvent): Pr
 
   const enforcedAction = primaryAction(outcomes.map((outcome) => outcome.action));
 
-  let updated = 0;
-  for (const report of reports) {
-    if (await applyToReport(report, decision, enforcedAction)) updated += 1;
-  }
+  // The reputation consequence and the cached revision commit together: the
+  // cache is what tells a late, older revision that it is stale.
+  const updated = await getDb().transaction(async (tx) => {
+    const current = await lockModerationReportsByCaseId(caseId, tx);
+    const stale = current.some((report) => (report.decisionRevision ?? 0) > decision.revision);
+    if (!stale) await queueDecisionReputation({ decision, caseId, reports: current }, tx);
+    let written = 0;
+    for (const report of current) {
+      if (await applyToReport(report, decision, enforcedAction, tx)) written += 1;
+    }
+    return written;
+  });
 
   logger.info('[CrowdSource] decision applied', {
     caseId,

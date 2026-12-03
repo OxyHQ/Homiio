@@ -9,12 +9,9 @@ jest.mock('../../services/oxy', () => ({
  * The CrowdSource client must authenticate through the `@oxy.so/core` this
  * backend actually installs.
  *
- * `@crowdsource.you/core` mints its Oxy service token by loading `@oxy.so/core`
- * at runtime, so nothing at compile time notices when the two drift apart:
- * 1.x looked for the `oxyClient` singleton core 4 no longer exports, still BUILT
- * a client (because `@oxy.so/core/server` resolves), and then every request
- * rejected before leaving the process — every report delivery failed. Real
- * loopback HTTP for both Oxy and CrowdSource; only the responses are fixtures.
+ * `@crowdsource.you/core` accepts the server structurally, so a drift between the
+ * two can type-check and still fail every request. Real loopback HTTP for both
+ * Oxy and CrowdSource; only the responses are fixtures.
  */
 
 import http from 'node:http';
@@ -29,6 +26,7 @@ const SERVICE_TOKEN = `e30.${Buffer.from(JSON.stringify({ type: 'service', autho
 const APPLICATION_ID = 'app_0123456789abcdef0123456789abcdef';
 const requests: Array<{ method: string; path: string; authorization?: string }> = [];
 let server: http.Server;
+let refuseTenantLookups = false;
 let savedBaseUrl: string | undefined;
 const savedEnv: Record<string, string | undefined> = {};
 const ENV = ['OXY_API_URL', 'OXY_SERVICE_API_KEY', 'OXY_SERVICE_API_SECRET'] as const;
@@ -46,6 +44,9 @@ beforeAll(async () => {
       res.end(JSON.stringify({ nonce: 'fixture' }));
     } else if (req.url === '/auth/service-token/workload') {
       res.end(JSON.stringify({ token: SERVICE_TOKEN, expiresIn: 3600 }));
+    } else if (req.url === '/v1/applications/me' && refuseTenantLookups) {
+      res.statusCode = 403;
+      res.end('{}');
     } else if (req.url === '/v1/applications/me') {
       res.end(JSON.stringify({ applicationId: APPLICATION_ID }));
     } else if (req.method === 'POST' && req.url === '/v1/reports') {
@@ -58,6 +59,11 @@ beforeAll(async () => {
           merged: false,
         }),
       );
+    } else if (req.method === 'PUT' && req.url === `/v1/me/reputation/bindings/${APPLICATION_ID}`) {
+      res.statusCode = 204;
+      res.end();
+    } else if (req.url === '/v1/reputation/rules') {
+      res.end(JSON.stringify({ version: 4, rules: [] }));
     } else {
       res.statusCode = 404;
       res.end('{}');
@@ -92,11 +98,8 @@ afterAll(async () => {
 
 describe('CrowdSource client on the installed Oxy SDK', () => {
   it('mints an Oxy service token and presents it when delivering a report', async () => {
-    const client = getCrowdSourceClient();
-    expect(client).toBeDefined();
-
     await expect(
-      client?.reports.create({
+      getCrowdSourceClient().reports.create({
         externalReportId: 'report_fixture_1',
         subject: { externalId: 'property_fixture_1', type: 'commerce.listing' },
         content: 'A listing reported in a test.',
@@ -109,5 +112,36 @@ describe('CrowdSource client on the installed Oxy SDK', () => {
       (request) => request.method === 'POST' && request.path === '/v1/reports',
     );
     expect(delivery?.authorization).toBe(`Bearer ${SERVICE_TOKEN}`);
+  });
+
+  it('reads the reputation catalog as the Homiio service', async () => {
+    await expect(getCrowdSourceClient().reputation.rules()).resolves.toEqual({
+      version: 4,
+      rules: [],
+    });
+
+    const read = requests.find((request) => request.path === '/v1/reputation/rules');
+    expect(read?.authorization).toBe(`Bearer ${SERVICE_TOKEN}`);
+  });
+
+  it('binds an identity with the person’s token and no service credential', async () => {
+    await getCrowdSourceClient().reputation.bindIdentity('the-persons-token');
+
+    const binding = requests.find((request) => request.method === 'PUT');
+    expect(binding?.path).toBe(`/v1/me/reputation/bindings/${APPLICATION_ID}`);
+    expect(binding?.authorization).toBe('Bearer the-persons-token');
+  });
+
+  it('keeps one client, and replaces one whose tenant lookup failed', async () => {
+    resetCrowdSourceClient();
+    refuseTenantLookups = true;
+    const failed = getCrowdSourceClient();
+    await expect(Promise.resolve(failed.applicationId)).rejects.toThrow();
+    refuseTenantLookups = false;
+
+    const replacement = getCrowdSourceClient();
+    expect(replacement).not.toBe(failed);
+    await expect(Promise.resolve(replacement.applicationId)).resolves.toBe(APPLICATION_ID);
+    expect(getCrowdSourceClient()).toBe(replacement);
   });
 });

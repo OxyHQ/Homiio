@@ -98,7 +98,7 @@ describe('expiry sweep registry', () => {
     expect(violations).toEqual([]);
   });
 
-  it('registers exactly the nine columns that mean "delete this row"', async () => {
+  it('registers exactly the ten columns that mean "delete this row"', async () => {
     // A vacuity floor with teeth: `findUnsupportedExpiryColumns` over an EMPTY
     // registry returns `[]` and passes the assertion above while checking
     // nothing at all. Naming the entries is what makes that assertion mean
@@ -136,6 +136,8 @@ describe('expiry sweep registry', () => {
       'oxy_file_events.expires_at',
       'place_pois.expires_at',
       'properties.expires_at',
+      // Reputation writes already settled; a pending row has no `settled_at`.
+      'reputation_outbox.settled_at',
     ]);
   });
 

@@ -120,4 +120,5 @@ export {
 } from './saved';
 export { housingAlerts, housingDomainEvents, housingWatchRules } from './watches';
 
+export { reputationOutbox } from './reputation';
 export * from './teamChat';

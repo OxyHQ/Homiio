@@ -9,8 +9,6 @@
  *
  * The failures matter as much as the success:
  *
- * - **Nowhere to send it.** The integration is not configured. The event stays
- *   pending, untouched, and delivers when it is — a delay, never a loss.
  * - **The object is gone.** Deleted between the report and its delivery. There
  *   is nothing to review, so the report closes locally instead of retrying for
  *   days.
@@ -20,6 +18,7 @@
  * - **Anything else** is the SDK's `retryable` to answer, and the outbox obeys.
  */
 
+import type { CrowdSource } from '@crowdsource.you/core';
 import {
   findModerationReportById,
   updateModerationReport,
@@ -28,16 +27,6 @@ import type { ModerationOutboxEvent } from '../../db/moderation/moderationOutbox
 import { logger } from '../../middlewares/logging';
 import { getCrowdSourceClient } from './crowdSourceClient';
 import { buildModerationReportInput } from './EvidenceSnapshotService';
-
-/** Thrown when there is nowhere to deliver to yet. Always retryable. */
-export class CrowdSourceUnavailableError extends Error {
-  readonly retryable = true;
-
-  constructor() {
-    super('The CrowdSource integration is not configured in this deployment.');
-    this.name = 'CrowdSourceUnavailableError';
-  }
-}
 
 /**
  * A delivery event that cannot become deliverable.
@@ -80,9 +69,6 @@ export async function deliverReportOutboxEvent(event: ModerationOutboxEvent): Pr
     return;
   }
 
-  const crowdsource = getCrowdSourceClient();
-  if (!crowdsource) throw new CrowdSourceUnavailableError();
-
   /**
    * A `ModerationSubjectUnsupportedError` from here is NOT caught. It carries
    * `retryable: false`, so the outbox dead-letters the event and the
@@ -109,9 +95,9 @@ export async function deliverReportOutboxEvent(event: ModerationOutboxEvent): Pr
     return;
   }
 
-  let receipt: Awaited<ReturnType<typeof crowdsource.reports.create>>;
+  let receipt: Awaited<ReturnType<CrowdSource['reports']['create']>>;
   try {
-    receipt = await crowdsource.reports.create(input.reportInput);
+    receipt = await getCrowdSourceClient().reports.create(input.reportInput);
   } catch (error: unknown) {
     /**
      * The failure is visible on the report itself, not only in the outbox row.
@@ -136,6 +122,7 @@ export async function deliverReportOutboxEvent(event: ModerationOutboxEvent): Pr
     localStatus: 'submitted',
     crowdSourceReportId: receipt.reportId,
     crowdSourceCaseId: receipt.caseId,
+    subjectAuthorOxyUserId: input.reportInput.subject.author?.oxyUserId ?? null,
     crowdSourceMerged: receipt.merged,
     contentSnapshotHash: input.snapshotHash,
     submittedAt: new Date(),
