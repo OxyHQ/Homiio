@@ -136,18 +136,18 @@ describe('home page', () => {
     expect(html).toContain(`<title>${SITE_TITLE}</title>`);
     expect(html).toContain(`<meta name="description" content="${SITE_DESCRIPTION}">`);
     expect(html).toContain('<link rel="canonical" href="https://homiio.com/">');
-    for (const tag of [
+    for (const name of [
       'og:type',
       'og:url',
       'og:title',
       'og:description',
-      'og:image"',
+      'og:image',
       'twitter:card',
       'twitter:title',
       'twitter:description',
-      'twitter:image"',
+      'twitter:image',
     ]) {
-      const name = tag.replace('"', '');
+      // The closing quote keeps `og:image` from also counting `og:image:width`.
       const pattern = new RegExp(`(property|name)="${name}"`, 'g');
       expect([name, count(html, pattern)]).toEqual([name, 1]);
     }
