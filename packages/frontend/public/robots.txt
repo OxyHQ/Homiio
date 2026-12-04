@@ -1,24 +1,37 @@
 User-agent: *
 Allow: /
 
-# Sitemap
-Sitemap: https://homiio.com/sitemap.xml
-
-# Disallow admin and private areas
+# Disallow admin and private areas. Signed-in screens also say so in their own
+# response (X-Robots-Tag).
 Disallow: /admin/
 Disallow: /private/
 Disallow: /api/
 Disallow: /_next/
 Disallow: /_expo/
 
-# Allow important pages
-Allow: /properties/
-Allow: /search/
-Allow: /about/
-Allow: /contact/
-Allow: /help/
-Allow: /privacy/
-Allow: /terms/
-
 # Crawl delay for respectful crawling
-Crawl-delay: 1 
+Crawl-delay: 1
+
+# Model-training crawlers.
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /
+
+Sitemap: https://homiio.com/sitemap.xml

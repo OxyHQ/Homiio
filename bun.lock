@@ -178,6 +178,7 @@
       },
       "devDependencies": {
         "@babel/core": "^7.29.7",
+        "@expo/router-server": "~58.0.21",
         "@oxy.so/ship": "2.0.1",
         "@react-native/jest-preset": "^0.88.0",
         "@tailwindcss/postcss": "4.3.3",
