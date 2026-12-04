@@ -34,7 +34,7 @@
         "@oxy.so/core": "7.74.0",
         "@oxy.so/db": "^1.7.0",
         "@oxy.so/homiio-contracts": "workspace:*",
-        "@oxy.so/mcp": "1.4.3",
+        "@oxy.so/mcp": "1.5.1",
         "@oxy.so/utils": "^1.5.2",
         "@peable.to/sdk": "3.0.0",
         "bcryptjs": "^3.0.3",
@@ -245,7 +245,7 @@
   "overrides": {
     "@oxy.so/allo-contracts": "0.2.1",
     "@oxy.so/bloom": "23.13.2",
-    "@oxy.so/mcp": "1.4.3",
+    "@oxy.so/mcp": "1.5.1",
     "@oxy.so/services": "15.3.0",
     "@peable.to/sdk": "3.0.0",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -912,7 +912,7 @@
 
     "@oxy.so/homiio-sdk": ["@oxy.so/homiio-sdk@workspace:packages/sdk"],
 
-    "@oxy.so/mcp": ["@oxy.so/mcp@1.4.3", "", { "dependencies": { "@modelcontextprotocol/sdk": "^1.32.2", "@oxy.so/contracts": "^7.0.0", "zod": "^4.6.7" } }, "sha512-/ArztBwr2vfdZ18uYZZTnBZnWLnESY0dPe/QrShZClPM/MzZjPD5onCmt1I6DSJ52oLWtZPN43yBHbMDl9vEoQ=="],
+    "@oxy.so/mcp": ["@oxy.so/mcp@1.5.1", "", { "dependencies": { "@modelcontextprotocol/sdk": "^1.32.2", "@oxy.so/contracts": "^7.20.0", "zod": "^4.6.7" } }, "sha512-yZNLl0xZI7dFe9mpXLKGoBub8KlYQHemIA8Q7Z53UyhsKtyXI1gVaIM8jktT2se+wI/0271JWzUX3VRswHGrJA=="],
 
     "@oxy.so/protocol": ["@oxy.so/protocol@1.11.1", "", { "dependencies": { "@noble/curves": "^2.4.0", "@oxy.so/contracts": "^7.0.0" }, "peerDependencies": { "@react-native-async-storage/async-storage": "<4.0.0", "expo-crypto": "<59.0.0", "expo-modules-core": "<59.0.0", "expo-secure-store": "<59.0.0", "express": "^4.18.0 || ^5.0.0" }, "optionalPeers": ["@react-native-async-storage/async-storage", "expo-crypto", "expo-secure-store", "express"] }, "sha512-x1rVo+EJjQnnvQ5bRlPAovIqP2YkPGEeNQRWfHIxvu9RViBSSRW3C+03W4Yhcm3S9XsJvunvzm5yO5LmqRE91w=="],
 
@@ -3277,6 +3277,8 @@
     "@jest/snapshot-utils/@jest/types": ["@jest/types@30.5.1", "", { "dependencies": { "@jest/pattern": "30.5.0", "@jest/schemas": "30.5.0", "@types/istanbul-lib-coverage": "^2.0.6", "@types/istanbul-reports": "^3.0.4", "@types/node": "*", "@types/yargs": "^17.0.33", "chalk": "^4.1.2" } }, "sha512-LvVYn83nnXPl+Rg98nvcFgjx6nRMTArhSn6RAX/w3ELn54S8A42TYZvsCMdGUqTM8S0wyXbtlQdU6Hi6dykj9g=="],
 
     "@modelcontextprotocol/sdk/raw-body": ["raw-body@3.0.2", "", { "dependencies": { "bytes": "~3.1.2", "http-errors": "~2.0.1", "iconv-lite": "~0.7.0", "unpipe": "~1.0.0" } }, "sha512-K5zQjDllxWkf7Z5xJdV0/B0WTNqx6vxG70zJE4N0kBs4LovmEYWJzQGxC9bS9RAKu3bgM40lrd5zoLJ12MQ5BA=="],
+
+    "@oxy.so/mcp/@oxy.so/contracts": ["@oxy.so/contracts@7.20.0", "", { "dependencies": { "zod": "^4.6.7" } }, "sha512-XP+Zd9lTDtwnDgRhB5e6vLd+3HRWnSvanl4R2I194p6C/v4GbOm5u3qP+Z4ufbnc7485owch7LPITw3A0jgs8g=="],
 
     "@paralleldrive/cuid2/@noble/hashes": ["@noble/hashes@1.8.0", "", {}, "sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A=="],
 

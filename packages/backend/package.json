@@ -60,7 +60,7 @@
     "@oxy.so/homiio-contracts": "workspace:*",
     "@oxy.so/allo-sdk": "1.0.0",
     "@oxy.so/allo-contracts": "0.2.2",
-    "@oxy.so/mcp": "1.4.3",
+    "@oxy.so/mcp": "1.5.1",
     "@aws-sdk/credential-provider-node": "3.972.92",
     "zod": "^4.6.7"
   },
