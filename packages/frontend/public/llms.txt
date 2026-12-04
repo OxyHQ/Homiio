@@ -1,0 +1,32 @@
+# Homiio
+
+Homiio is the housing trust and transparency layer, by Oxy. Find a place, research its history, learn what it really costs, understand what living there was like, and manage or defend the tenancy.
+
+## Public pages
+
+- Home: https://homiio.com/
+- Explore homes: https://homiio.com/explore
+- Resident reviews: https://homiio.com/reviews
+- Eviction watch: https://homiio.com/evictions
+- Rental tips and guides: https://homiio.com/tips
+- Source code and documentation: https://github.com/OxyHQ/Homiio
+
+## What it is
+
+- A housing platform for the web, with an app codebase that also targets iOS and Android.
+- A place to look for long-term rentals, short stays, homes for sale and home swaps.
+- Reviews written by residents about an address, so they outlive any one advert.
+- Tools for the tenancy itself: viewings, applications, leases and repair requests.
+- A public solidarity board of upcoming evictions, with deliberately approximate locations.
+
+## What it is not
+
+- A listing is not the identity of a home: it is a temporary, sourced advertisement pointing at a place.
+- Listings gathered from other portals are not Homiio's own: they cannot be applied to or booked through Homiio and link back to their source.
+- There is no separate Homiio account; sign-in is Oxy's.
+- It has no admin panel or moderator queue over user content; moderation is by the community.
+
+## For software
+
+- MCP server (sign-in required): https://mcp.homiio.com/mcp
+- Public eviction-case API description: https://api.homiio.com/api/v1/openapi.json

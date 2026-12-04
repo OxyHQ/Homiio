@@ -17,22 +17,18 @@ compatibility_date = "2026-09-09"
 
 workers_dev = false
 
-# The Worker answers `/.well-known/` itself (App Links, `worker/appAssociation.js`)
-# and passes every other request straight to the ASSETS binding.
+# `app.config.js` sets `web.output: "single"`: the export is one `index.html`
+# plus hashed assets. The Worker (`worker/index.js`) serves that shell for the
+# addresses the app has a screen for, writes the home page's head and words into
+# it, and answers everything else with a 404. It also serves `/sitemap.xml` and
+# `/.well-known/` (App Links, `worker/appAssociation.js`).
 [assets]
 binding = "ASSETS"
 run_worker_first = true
 directory = "./dist"
-# Replaces `public/_redirects` (`/*  /index.html  200`), deleted in the same
-# change because `_redirects` is a Pages-only convention and, left in `public/`,
-# `expo export` would copy it into `dist/` to be uploaded as a public asset.
-#
-# Behaviour is unchanged, wart included: `expo export --platform web` with
-# `web.output: 'single'` (app.config.js) emits ONE index.html plus hashed assets,
-# so every miss gets the shell — including a stale hashed bundle, which a browser
-# that asked for `.js` and was handed `text/html` will reject. That is exactly
-# what the Pages rule did, and Alia's Worker ships the same setting.
-not_found_handling = "single-page-application"
+# A miss is a 404 from the asset server, never the shell: the Worker decides
+# which misses are pages.
+not_found_handling = "none"
 
 # The only way in. `homiio.com` is the zone apex; Cloudflare writes the flattened
 # record for a custom domain, so no CNAME is declared by hand. This is also why

@@ -85,14 +85,27 @@ Workflow: `.github/workflows/deploy-frontends.yml`
 3. Runs `bun run build` in `packages/frontend` (Expo web export to `dist/`).
 4. Runs `wrangler deploy` in `packages/frontend`, which uploads `dist/` as the Worker's Static Assets.
 
-Everything the deploy needs is declared in `packages/frontend/wrangler.toml` rather than passed on the command line: the asset directory, the SPA fallback, and `homiio.com` as a custom domain.
+Everything the deploy needs is declared in `packages/frontend/wrangler.toml` rather than passed on the command line: the asset directory, the not-found handling, and `homiio.com` as a custom domain.
 
 This is a **Worker**, not a Pages project, and the difference is the point. A Pages project always serves `<project>.pages.dev` and Cloudflare offers no way to turn that off, which left a second complete copy of the app on a hostname `server.ts` does not allow-list — it rendered the shell and had every API call refused. `workers_dev = false` leaves `homiio.com` as the only name that reaches the deployment.
 
 Two consequences worth knowing before touching this:
 
 - **The apex `homiio.com` must carry no externally managed DNS record.** A Worker custom domain writes its own and refuses a hostname that already has one (`code: 100117`). `api.homiio.com` is a separate hostname pointing at the ALB and is unaffected.
-- **`_redirects` and `_headers` are Pages conventions.** SPA routing is `not_found_handling = "single-page-application"` in `wrangler.toml` now; adding those files back to `public/` would only ship them into `dist/` as public assets.
+- **`_redirects` is a Pages convention.** Routing belongs to the Worker, so adding that file back to `public/` would only ship it into `dist/` as a public asset. `public/_headers` is read by the asset server and owns the headers of asset files.
+
+### What the Worker answers
+
+`wrangler.toml` sets `not_found_handling = "none"`, so `packages/frontend/worker/index.js` decides what a miss means:
+
+| Address | Answer |
+|---|---|
+| A screen under `app/` | The app shell, 200. Signed-in screens (`PRIVATE_PATHS` in `worker/pages.js`) add `X-Robots-Tag: noindex, nofollow` |
+| `/` | The shell with the home page's head, structured data and text written into it |
+| `/sitemap.xml` | XML listing only pages whose text is in the HTML (today `/`) |
+| Anything else | 404 (plain text for a missing file) |
+
+After adding, moving or removing a screen, run `bun run --cwd packages/frontend generate:routes` and commit `worker/app-routes.generated.json`; `__tests__/webSeo.test.ts` fails when it is stale. A new signed-in screen also needs a `PRIVATE_PATHS` entry. When the home text changes, move `HOME_UPDATED`.
 
 `EXPO_PUBLIC_*` variables are inlined into the bundle at build time. Anything not prefixed will not be visible at runtime.
 
