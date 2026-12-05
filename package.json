@@ -51,7 +51,7 @@
     "node": "22.x"
   },
   "overrides": {
-    "@oxy.so/bloom": "23.13.2",
+    "@oxy.so/bloom": "24.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -74,7 +74,7 @@
   },
   "cacheDirectories": [],
   "dependencies": {
-    "@oxy.so/core": "7.74.0",
-    "@oxy.so/bloom": "23.13.2"
+    "@oxy.so/core": "7.77.0",
+    "@oxy.so/bloom": "24.5.0"
   }
 }
