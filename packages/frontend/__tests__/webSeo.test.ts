@@ -178,7 +178,9 @@ describe('home page', () => {
     expect(html).toContain('<style id="seo-prerender-hide">');
     expect(html).toContain('#static-page{display:none!important}');
     // The noscript override so non-JS crawlers still see content.
-    expect(html).toContain('<noscript><style>#static-page{display:block!important}</style></noscript>');
+    expect(html).toContain(
+      '<noscript><style>#static-page{display:block!important}</style></noscript>',
+    );
 
     // The style must appear in <head>, before <body.
     const headEndIdx = html.indexOf('</head>');
