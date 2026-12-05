@@ -109,7 +109,7 @@ console.log('check-agents-md-size self-test\n');
   // that used the root budget everywhere would pass this.
   const { result } = await runAgainst({
     'AGENTS.md': withinBudget,
-    'packages/backend/AGENTS.md': 'x'.repeat(10 * 1024) + '\n',
+    'packages/backend/AGENTS.md': `${'x'.repeat(10 * 1024)}\n`,
   });
   report(
     'a nested AGENTS.md is held to the SMALLER budget',
