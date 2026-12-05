@@ -45,6 +45,19 @@ const escapeHtml = (value) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** The tags the exported shell (`public/index.html`) does not carry for the home page. */
+/**
+ * Hides the prerendered SEO markup from JS-enabled browsers.  The same selector
+ * stays visible when JavaScript is off, so crawlers that do not execute JS still
+ * see the content.  Inline style is safe under Cloudflare's default `style-src
+ * 'self' 'unsafe-inline'`.
+ */
+const HEAD_PRERENDER_CSS = [
+  '<style id="seo-prerender-hide">',
+  '#static-page{display:none!important}',
+  '</style>',
+  '<noscript><style>#static-page{display:block!important}</style></noscript>',
+].join('\n');
+
 const HEAD = [
   `<meta name="description" content="${escapeHtml(SITE_DESCRIPTION)}">`,
   '<meta name="robots" content="index, follow, max-image-preview:large">',
@@ -59,7 +72,8 @@ const HEAD = [
   `<meta name="twitter:image" content="${SITE_IMAGE}">`,
   // `<` can never close the tag early.
   `<script type="application/ld+json">${JSON.stringify(JSON_LD).replace(/</g, '\\u003c')}</script>`,
-].join('');
+  HEAD_PRERENDER_CSS,
+].join('\n');
 
 /**
  * Words readable before (and without) the app. It sits inside `#root`, so React replaces it
