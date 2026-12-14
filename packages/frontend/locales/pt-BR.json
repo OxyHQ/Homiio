@@ -265,6 +265,61 @@
       "privacy": "Privacidade",
       "terms": "Termos",
       "sourceCode": "Código-fonte"
+    },
+    "about": {
+      "heading": "Homiio, a camada de confiança e transparência da moradia",
+      "sections": {
+        "whatIs": {
+          "title": "O que é o Homiio?",
+          "text": "O Homiio é a camada de confiança e transparência da moradia, da Oxy. Encontre um lugar, pesquise a história dele, saiba quanto custa de verdade, entenda como era morar lá e administre ou defenda o aluguel."
+        },
+        "audience": {
+          "title": "Para quem é o Homiio?",
+          "text": "Para quem procura onde morar ou se hospedar, para moradores que querem contar como era um endereço, para inquilinos e proprietários que cuidam juntos de um aluguel e para vizinhos que querem apoiar quem enfrenta um despejo. Quem tem um imóvel para alugar, vender ou trocar pode publicá-lo."
+        },
+        "homes": {
+          "title": "Que imóveis há no Homiio?",
+          "text": "Você pode procurar um aluguel de longo prazo, uma estadia curta, um imóvel para comprar ou para trocar. Cada busca diz qual área está olhando. Os anúncios reunidos de outros portais são marcados como externos, levam à fonte e não permitem candidatura nem reserva pelo Homiio."
+        },
+        "listing": {
+          "title": "Por que um anúncio não é o mesmo que um imóvel?",
+          "text": "Um anúncio não é a identidade de um imóvel. O que permanece é um lugar (uma rua, um prédio, uma unidade), e um anúncio é uma publicidade temporária, com uma fonte, que aponta para ele. Um imóvel pode sobreviver a muitos anúncios."
+        },
+        "reviews": {
+          "title": "Quem escreve as avaliações no Homiio?",
+          "text": "Os moradores avaliam um endereço, não um anúncio, então a avaliação dura mais que o anúncio que levou alguém até lá. As avaliações são moderadas pela comunidade: o Homiio não tem painel de administração nem fila de moderação sobre o que as pessoas escrevem."
+        },
+        "tenancy": {
+          "title": "Dá para administrar um aluguel no Homiio?",
+          "text": "Sim. Marque visitas e envie candidaturas. Uma candidatura aprovada vira um contrato que pode ser assinado, renovado e encerrado, com pagamentos, documentos e pedidos de reparo, e assim o aluguel guarda o próprio histórico."
+        },
+        "evictions": {
+          "title": "O que é o Alerta de despejos?",
+          "text": "É um mural público de solidariedade sobre despejos marcados, onde vizinhos podem comparecer uns pelos outros e se unir para impedi-los. As localizações publicadas no mural são aproximadas de propósito."
+        },
+        "platforms": {
+          "title": "Em quais plataformas o Homiio funciona?",
+          "text": "O Homiio funciona no navegador em homiio.com, em celulares e computadores. O mesmo código também é voltado para iOS e Android, e as versões preliminares para Android são publicadas com os lançamentos no GitHub."
+        },
+        "account": {
+          "title": "Como funciona o login com uma conta Oxy?",
+          "text": "Não existe uma conta separada do Homiio: você entra com sua conta Oxy, a mesma que vale nos apps da Oxy. Dá para explorar imóveis, ler avaliações de moradores e acompanhar o Alerta de despejos sem entrar. Para salvar um imóvel, escrever uma avaliação ou se candidatar, é preciso ter entrado. Você pode perguntar à Sindi, a agente de moradia, dentro do app."
+        },
+        "software": {
+          "title": "Outros programas podem usar o Homiio?",
+          "text": "Sim. O Homiio tem um servidor MCP em mcp.homiio.com, que assistentes usam depois que você entra, e a API dos casos públicos de despejo está descrita em um documento OpenAPI em api.homiio.com."
+        },
+        "code": {
+          "title": "Onde está o código do Homiio?",
+          "text": "O código e a documentação do Homiio estão no GitHub, em OxyHQ/Homiio. O código-fonte está disponível sob a Breathe License 1.0: qualquer pessoa pode ler, estudar e alterar nos termos dessa licença."
+        }
+      },
+      "links": {
+        "explore": "Explorar imóveis",
+        "reviews": "Avaliações",
+        "evictions": "Alerta de despejos",
+        "tips": "Dicas e guias de aluguel"
+      }
     }
   },
   "agent": {

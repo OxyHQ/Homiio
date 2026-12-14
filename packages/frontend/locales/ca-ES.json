@@ -262,6 +262,61 @@
       "privacy": "Privadesa",
       "terms": "Condicions",
       "sourceCode": "Codi font"
+    },
+    "about": {
+      "heading": "Homiio, la capa de confiança i transparència de l'habitatge",
+      "sections": {
+        "whatIs": {
+          "title": "Què és Homiio?",
+          "text": "Homiio és la capa de confiança i transparència de l'habitatge, d'Oxy. Troba un lloc, investiga'n la història, descobreix què costa de veritat, entén com era viure-hi i gestiona o defensa el lloguer."
+        },
+        "audience": {
+          "title": "Per a qui és Homiio?",
+          "text": "És per a qui busca un lloc on viure o allotjar-se, per a residents que volen explicar com era una adreça, per a llogaters i propietaris que gestionen plegats un lloguer i per a veïns que volen fer costat a algú que s'enfronta a un desnonament. Qui tingui un habitatge per llogar, vendre o intercanviar el pot publicar."
+        },
+        "homes": {
+          "title": "Quins habitatges hi ha a Homiio?",
+          "text": "Pots buscar un lloguer de llarga durada, una estada curta, un habitatge en venda o un per intercanviar. Cada cerca diu quina zona està mirant. Els anuncis recollits d'altres portals es marquen com a externs, enllacen a la seva font i no es poden sol·licitar ni reservar a través de Homiio."
+        },
+        "listing": {
+          "title": "Per què un anunci no és el mateix que un habitatge?",
+          "text": "Un anunci no és la identitat d'un habitatge. El que és permanent és un lloc (un carrer, un edifici, un pis), i un anunci és una publicitat temporal, amb una font, que hi apunta. Un habitatge pot sobreviure molts anuncis."
+        },
+        "reviews": {
+          "title": "Qui escriu les ressenyes a Homiio?",
+          "text": "Els residents ressenyen una adreça, no un anunci, de manera que la ressenya dura més que l'anunci que hi va portar algú. Les ressenyes les modera la comunitat: Homiio no té cap tauler d'administració ni cua de moderació sobre el que escriu la gent."
+        },
+        "tenancy": {
+          "title": "Es pot gestionar un lloguer a Homiio?",
+          "text": "Sí. Concerta visites i envia sol·licituds. Una sol·licitud aprovada es converteix en un contracte que es pot signar, renovar i rescindir, amb els seus pagaments, documents i peticions de reparació, de manera que el lloguer conserva el seu propi historial."
+        },
+        "evictions": {
+          "title": "Què és Alerta de desnonaments?",
+          "text": "Alerta de desnonaments és un tauler públic de solidaritat amb els propers desnonaments, on els veïns poden anar-hi els uns pels altres i unir-se per aturar-los. Les ubicacions publicades al tauler són aproximades expressament."
+        },
+        "platforms": {
+          "title": "En quines plataformes funciona Homiio?",
+          "text": "Homiio funciona al navegador a homiio.com, en telèfons i ordinadors. El mateix codi també s'adreça a iOS i Android, i les versions preliminars per a Android es publiquen amb els llançaments a GitHub."
+        },
+        "account": {
+          "title": "Com funciona l'inici de sessió amb un compte d'Oxy?",
+          "text": "No hi ha cap compte de Homiio a part: inicies sessió amb el teu compte d'Oxy, el mateix que serveix a les apps d'Oxy. Pots explorar habitatges, llegir ressenyes de residents i seguir Alerta de desnonaments sense iniciar sessió. Per desar un habitatge, escriure una ressenya o enviar una sol·licitud cal haver iniciat sessió. A Sindi, l'agent d'habitatge, se li pot preguntar des de l'app."
+        },
+        "software": {
+          "title": "Pot un altre programari fer servir Homiio?",
+          "text": "Sí. Homiio té un servidor MCP a mcp.homiio.com, que els assistents fan servir després que iniciïs sessió, i l'API dels casos de desnonament públics es descriu en un document OpenAPI a api.homiio.com."
+        },
+        "code": {
+          "title": "On és el codi de Homiio?",
+          "text": "El codi i la documentació de Homiio són a GitHub, a OxyHQ/Homiio. El codi font està disponible sota la Breathe License 1.0: qualsevol el pot llegir, estudiar i modificar segons els termes d'aquesta llicència."
+        }
+      },
+      "links": {
+        "explore": "Explora habitatges",
+        "reviews": "Ressenyes",
+        "evictions": "Alerta de desnonaments",
+        "tips": "Consells i guies de lloguer"
+      }
     }
   },
   "agent": {

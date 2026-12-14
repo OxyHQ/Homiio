@@ -265,6 +265,61 @@
       "privacy": "Privacy",
       "terms": "Terms",
       "sourceCode": "Source code"
+    },
+    "about": {
+      "heading": "Homiio, the housing trust and transparency layer",
+      "sections": {
+        "whatIs": {
+          "title": "What is Homiio?",
+          "text": "Homiio is the housing trust and transparency layer, by Oxy. Find a place, research its history, learn what it really costs, understand what living there was like, and manage or defend the tenancy."
+        },
+        "audience": {
+          "title": "Who is Homiio for?",
+          "text": "It is for people looking for somewhere to live or stay, for residents who want to say what an address was like, for tenants and landlords who handle a tenancy together, and for neighbours who want to stand by someone facing eviction. People with a home to rent out, sell or swap can publish it."
+        },
+        "homes": {
+          "title": "What kind of homes can you find on Homiio?",
+          "text": "You can look for a long-term rental, a short stay, a home to buy or a home to swap. Every search says which area it is looking at. Listings gathered from other portals are marked as external, link back to their source, and cannot be applied to or booked through Homiio."
+        },
+        "listing": {
+          "title": "Why is a listing not the same as a home?",
+          "text": "A listing is not the identity of a home. The permanent thing is a place (a street, a building, a unit), and a listing is a temporary, sourced advertisement pointing at it. One home can outlive many adverts."
+        },
+        "reviews": {
+          "title": "Who writes the reviews on Homiio?",
+          "text": "Residents review an address, not a listing, so a review outlives the advert that led someone there. Reviews are community moderated: Homiio has no admin panel or moderator queue over what people write."
+        },
+        "tenancy": {
+          "title": "Can you manage a tenancy on Homiio?",
+          "text": "Yes. Arrange viewings and send applications. An approved application becomes a lease that can be signed, renewed and terminated, with its payments, documents and repair requests attached to it, so the tenancy keeps its own record."
+        },
+        "evictions": {
+          "title": "What is Eviction watch?",
+          "text": "Eviction watch is a public solidarity board of upcoming evictions, where neighbours can show up for each other and stand together to stop them. Published locations on the board are deliberately approximate."
+        },
+        "platforms": {
+          "title": "Which platforms does Homiio run on?",
+          "text": "Homiio runs in the web browser at homiio.com, on phones and computers. The same codebase also targets iOS and Android, and Android preview builds are published with the releases on GitHub."
+        },
+        "account": {
+          "title": "How does signing in with an Oxy account work?",
+          "text": "There is no separate Homiio account: you sign in with your Oxy account, the same one that works across Oxy apps. You can explore homes, read resident reviews and follow Eviction watch without signing in. Saving a home, writing a review or applying needs you to be signed in. Sindi, the housing agent, can be asked from inside the app."
+        },
+        "software": {
+          "title": "Can other software use Homiio?",
+          "text": "Yes. Homiio has an MCP server at mcp.homiio.com, which assistants use after you sign in, and the API for public eviction cases is described in an OpenAPI document at api.homiio.com."
+        },
+        "code": {
+          "title": "Where is the code for Homiio?",
+          "text": "Homiio's code and documentation are on GitHub at OxyHQ/Homiio. It is source-available under the Breathe License 1.0: anyone can read, study and change it on the terms of that license."
+        }
+      },
+      "links": {
+        "explore": "Explore homes",
+        "reviews": "Reviews",
+        "evictions": "Eviction watch",
+        "tips": "Rental tips and guides"
+      }
     }
   },
   "agent": {
