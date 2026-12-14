@@ -371,6 +371,12 @@
       "body": "Homiio è nato dalla stessa crisi abitativa che stai vivendo. Ascoltiamo chi vive in affitto e costruiamo insieme a loro.",
       "support": "Sostieni Homiio",
       "readStory": "Perché esiste Homiio"
+    },
+    "footer": {
+      "madeBy": "Homiio è realizzato da <oxy>Oxy</oxy>.",
+      "privacy": "Privacy",
+      "terms": "Termini",
+      "sourceCode": "Codice sorgente"
     }
   },
   "agent": {

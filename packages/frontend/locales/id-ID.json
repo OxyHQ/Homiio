@@ -259,6 +259,12 @@
       "body": "Homiio lahir dari krisis perumahan yang sama dengan yang sedang kamu alami. Kami mendengarkan penyewa dan membangun bersama mereka.",
       "support": "Dukung Homiio",
       "readStory": "Mengapa Homiio ada"
+    },
+    "footer": {
+      "madeBy": "Homiio dibuat oleh <oxy>Oxy</oxy>.",
+      "privacy": "Privasi",
+      "terms": "Ketentuan",
+      "sourceCode": "Kode sumber"
     }
   },
   "agent": {

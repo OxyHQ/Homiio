@@ -151,23 +151,105 @@ describe('home page', () => {
       const pattern = new RegExp(`(property|name)="${name}"`, 'g');
       expect([name, count(html, pattern)]).toEqual([name, 1]);
     }
+  });
 
-    const main = /<main id="static-page">([\s\S]*?)<\/main>/.exec(html)?.[1] ?? '';
-    const words = main
-      .replace(/<style>[\s\S]*?<\/style>/, '')
-      .replace(/<[^>]+>/g, ' ')
-      .split(/\s+/)
+  it('has the exact title and one H1', async () => {
+    const html = await (await get('/')).text();
+    expect(html).toContain(
+      '<title>Homiio: rental history, real costs and resident reviews | Oxy</title>',
+    );
+    expect(html).toContain('<h1>Homiio, the housing trust and transparency layer</h1>');
+  });
+
+  it('says what Homiio is in the HTML, one question per H2', async () => {
+    const html = await (await get('/')).text();
+    const main = /<main>([\s\S]*?)<\/main>/.exec(html)?.[1] ?? '';
+    const headings = [...main.matchAll(/<h2>(.*?)<\/h2>/g)].map((match) => match[1]);
+    expect(headings).toContain('What is Homiio?');
+    for (const heading of headings) expect(heading).toMatch(/\?$/);
+
+    const words = [...main.matchAll(/<(h2|p)>(.*?)<\/\1>/g)]
+      .flatMap((match) => match[2].split(/\s+/))
       .filter(Boolean);
-    expect(words.length).toBeGreaterThanOrEqual(150);
+    expect(words.length).toBeGreaterThanOrEqual(300);
+    expect(words.length).toBeLessThanOrEqual(500);
+
+    const body = /<body>([\s\S]*)<\/body>/.exec(html)?.[1] ?? '';
+    const text = body
+      .replace(/<(style|script|noscript)[\s\S]*?<\/\1>/g, '')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    expect(text.length).toBeGreaterThanOrEqual(3000);
+  });
+
+  it('ends with a footer that says Oxy makes Homiio', async () => {
+    const html = await (await get('/')).text();
+    expect(count(html, /<footer[\s>]/g)).toBe(1);
+    const footer = /<footer>([\s\S]*?)<\/footer>/.exec(html)?.[1] ?? '';
+    expect(footer).toContain('Homiio is made by <a href="https://oxy.so/">Oxy</a>.');
+    for (const link of [
+      '<a href="https://oxy.so/transparency/legal/privacy/">Privacy</a>',
+      '<a href="https://oxy.so/transparency/legal/terms/">Terms</a>',
+      '<a href="https://github.com/OxyHQ/Homiio">Source code</a>',
+    ]) {
+      expect(footer).toContain(link);
+    }
+  });
+
+  it('names Homiio as a brand of Oxy, referring to Oxy by id alone', async () => {
+    const html = await (await get('/')).text();
+    expect(html).toContain('"parentOrganization":{"@id":"https://oxy.so/#organization"}');
 
     const jsonLd = JSON.parse(
       /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '',
-    ) as { '@graph': { '@type': string }[] };
-    expect(jsonLd['@graph'].map((node) => node['@type'])).toEqual([
-      'Organization',
-      'WebSite',
-      'SoftwareApplication',
-    ]);
+    ) as { '@graph': Record<string, unknown>[] };
+    const [oxy, brand, website, app] = jsonLd['@graph'];
+    const oxyRef = { '@id': 'https://oxy.so/#organization' };
+    const brandRef = { '@id': 'https://homiio.com/#organization' };
+
+    expect(oxy).toEqual({
+      '@type': 'Organization',
+      ...oxyRef,
+      name: 'Oxy',
+      legalName: 'Oxy Platforms, Inc.',
+      url: 'https://oxy.so/',
+    });
+    expect(brand).toEqual({
+      '@type': ['Organization', 'Brand'],
+      ...brandRef,
+      name: 'Homiio',
+      alternateName: 'Homiio by Oxy',
+      url: 'https://homiio.com/',
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://homiio.com/icons/homiio-512.png',
+        width: 512,
+        height: 512,
+      },
+      description: 'Homiio is the housing trust and transparency layer, by Oxy.',
+      parentOrganization: oxyRef,
+      sameAs: ['https://github.com/OxyHQ/Homiio', 'https://oxy.so/apps/homiio/'],
+    });
+    expect(website).toEqual({
+      '@type': 'WebSite',
+      '@id': 'https://homiio.com/#website',
+      name: 'Homiio',
+      url: 'https://homiio.com/',
+      inLanguage: 'en',
+      publisher: brandRef,
+    });
+    expect(app).toEqual({
+      '@type': 'SoftwareApplication',
+      '@id': 'https://homiio.com/#app',
+      name: 'Homiio',
+      url: 'https://homiio.com/',
+      applicationCategory: 'LifestyleApplication',
+      operatingSystem: 'Web',
+      publisher: oxyRef,
+      brand: brandRef,
+    });
   });
 
   it('hides the prerender in JS-enabled browsers but keeps it for crawlers', async () => {
@@ -218,7 +300,6 @@ describe('crawler files', () => {
       'GPTBot',
       'ClaudeBot',
       'CCBot',
-      'Google-Extended',
       'Applebot-Extended',
       'Bytespider',
       'meta-externalagent',
@@ -228,6 +309,7 @@ describe('crawler files', () => {
     for (const agent of ['Googlebot', 'Bingbot', 'ChatGPT-User', 'PetalBot', 'Baiduspider']) {
       expect(robots).not.toContain(agent);
     }
+    expect(robots).toContain('User-agent: Google-Extended\nAllow: /\n');
     expect(robots).toContain('Sitemap: https://homiio.com/sitemap.xml');
   });
 });

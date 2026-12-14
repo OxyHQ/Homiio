@@ -75,6 +75,7 @@ import { useCity } from '@/hooks/useCityQueries';
 import { getCityImageSource } from '@/utils/cityDisplay';
 import { homeSurfaceState, useHomeSections } from '@/hooks/useHomeSections';
 import { HomeDiscoveryBoard } from '@/components/home/HomeDiscoveryBoard';
+import { HomeFooter } from '@/components/home/HomeFooter';
 import { ApproximateAreaNotice } from '@/components/home/ApproximateAreaNotice';
 import { useRecentlyViewed } from '@/hooks/useRecentlyViewed';
 import { useSavedPropertiesContext } from '@/context/SavedPropertiesContext';
@@ -325,6 +326,8 @@ export default function HomePage() {
               onPress={() => router.push('/agent')}
             />
           </View>
+
+          <HomeFooter />
         </View>
       </ScreenScrollView>
     </Screen>

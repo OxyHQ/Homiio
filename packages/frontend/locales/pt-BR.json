@@ -259,6 +259,12 @@
       "body": "O Homiio nasceu da mesma crise de moradia que você está vivendo. Ouvimos quem aluga e construímos junto com essas pessoas.",
       "support": "Apoie o Homiio",
       "readStory": "Por que o Homiio existe"
+    },
+    "footer": {
+      "madeBy": "O Homiio é feito pela <oxy>Oxy</oxy>.",
+      "privacy": "Privacidade",
+      "terms": "Termos",
+      "sourceCode": "Código-fonte"
     }
   },
   "agent": {
