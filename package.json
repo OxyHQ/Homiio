@@ -7,7 +7,7 @@
   "workspaces": [
     "packages/*"
   ],
-  "packageManager": "bun@1.4.3",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "prepare": "node scripts/install-git-hooks.mjs || true",
     "verify": "bun scripts/pre-push.mjs --all",
@@ -18,10 +18,13 @@
     "build:shared-types": "bun run --filter @homiio/shared-types build",
     "build:frontend": "bun run --filter @homiio/frontend build",
     "build:backend": "bun run --filter @homiio/backend build",
-    "test": "bun run --filter '*' test",
+    "build:sdk": "bun run --cwd packages/contracts build && bun run --cwd packages/sdk build",
+    "test": "bun run build:sdk && bun run --cwd packages/backend test && bun run --cwd packages/backend test:bun && bun run --cwd packages/frontend test && bun run --cwd packages/sdk test",
     "lint": "biome check . && bun run --cwd packages/frontend lint",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
+    "typecheck": "bun run --filter @homiio/listing-providers build && bun run build:sdk && bun run --cwd packages/backend typecheck && bun run --cwd packages/frontend typecheck && bun run --cwd packages/sdk typecheck:tests",
+    "check": "bun run doctor:oxy && bun run typecheck && bun run check:migrations && bun run test && bun run check:bundle-imports && bun run --cwd packages/frontend check:i18n && bun run i18n:check && bun run check:lockfile && bun run check:pins && bun run check:docs && bun run check:openapi && bun run check:packages && bun run validate:agents-md && bun run test:gates && bun run lint && bun run check:secrets",
     "doctor:oxy": "oxy-doctor --ci",
     "i18n:check": "oxy-doctor-i18n --ci",
     "check:bundle-imports": "bun ./scripts/check-frontend-bundle-imports.mjs && bun ./scripts/test-check-frontend-bundle-imports.mjs",
@@ -35,10 +38,15 @@
     "start:backend": "bun run --filter @homiio/backend start",
     "postinstall": "bun run --filter @oxy.so/homiio-contracts build && bun run build:shared-types",
     "check:openapi": "bun scripts/generate-openapi.ts --check",
-    "generate:openapi": "bun scripts/generate-openapi.ts"
+    "generate:openapi": "bun scripts/generate-openapi.ts",
+    "check:migrations": "bun .github/scripts/check-migration-phases.mjs packages/backend/drizzle && bun run --cwd packages/backend db:check-locks",
+    "check:pins": "bun .github/scripts/check-worker-runtime-lockfile.mjs && bash .github/scripts/check-version-pins.sh",
+    "check:packages": "cd packages/contracts && bun run build && node ../../scripts/assert-package-dist.mjs && cd ../sdk && bun run build && node ../../scripts/assert-package-dist.mjs",
+    "check:secrets": "bun scripts/test-check-secret-scan.mjs && bun scripts/check-secret-scan.mjs",
+    "test:gates": "bash -n .github/scripts/*.sh && bun scripts/test-check-lockfile-sync.mjs && bun scripts/test-check-docs.mjs && bun .github/scripts/test-assert-test-floor.mjs && bun .github/scripts/test-check-migration-phases.mjs && bash .github/scripts/test-assert-install-clean.sh && bash .github/scripts/test-deployment-scope.sh && bash .github/scripts/test-check-version-pins.sh && bash .github/scripts/test-deploy-ecs-image.sh && bun .github/scripts/test-assert-image-lockfile.mjs && bun .github/scripts/test-check-worker-runtime-lockfile.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.15",
+    "@biomejs/biome": "2.6.11",
     "@oxy.so/doctor": "1.10.1",
     "@types/node": "^26.6.6",
     "ajv": "^8.20.0",

@@ -143,18 +143,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  # Same bun as package.json's `packageManager`, which deploy-frontends.yml reads
-  # directly, AND packages/backend/Dockerfile. A lockfile
-  # read by two different bun versions is how `lockfile had changes, but lockfile
-  # is frozen` arrives in a deploy that changed nothing.
-  #
-  # The Dockerfile installs frozen from the same bun.lock, so it is a third
-  # pin, and `.github/scripts/check-version-pins.sh` holds this value,
-  # the Dockerfile's and any literal workflow `bun-version:` to `packageManager`
-  # instead of goodwill.
-  BUN_VERSION: '1.4.3'
-
 jobs:
   # Which parts of the tree a PULL REQUEST touches, so the jobs whose inputs it
   # does not touch are skipped. It runs on pull requests only: on a push to
@@ -309,7 +297,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
 
       # `--frozen-lockfile` here, where it belongs: this job wants the exact
@@ -483,7 +471,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
 
       # The root postinstall builds shared-types, which these tests import by
@@ -567,7 +555,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
 
       # Its own job because it needs a PLAIN install, which no other job here
@@ -640,18 +628,7 @@ jobs:
         # lockfile check above: its self-test regenerates that lock too.
         env:
           BUN_CONFIG_REGISTRY: https://registry.npmjs.org/
-        run: |
-          bash -n .github/scripts/*.sh
-          bun scripts/test-check-lockfile-sync.mjs
-          bun scripts/test-check-docs.mjs
-          bun .github/scripts/test-assert-test-floor.mjs
-          bun .github/scripts/test-check-migration-phases.mjs
-          bash .github/scripts/test-assert-install-clean.sh
-          bash .github/scripts/test-deployment-scope.sh
-          bash .github/scripts/test-check-version-pins.sh
-          bash .github/scripts/test-deploy-ecs-image.sh
-          bun .github/scripts/test-assert-image-lockfile.mjs
-          bun .github/scripts/test-check-worker-runtime-lockfile.mjs
+        run: bun run test:gates
 
       # The production images' build inputs (Dockerfile, context, target and
       # both .dockerignore files) must match the reviewed pins in
@@ -709,7 +686,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
 
       - name: Install
@@ -784,24 +761,22 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
       # Biome comes from the devDependency so its version is the lockfile's.
       - name: Install
         run: bash .github/scripts/bun-install.sh --frozen-lockfile
-      # `biome ci` checks formatting AND lint, and fails on any unformatted file.
-      - name: Biome
-        run: bunx biome ci .
+      # `bun run lint`: `biome check .` checks formatting AND lint without
+      # writing, and fails on any unformatted file; then the frontend's ESLint
+      # (rules Biome lacks).
+      - name: Biome and frontend ESLint
+        run: bun run lint
       # No issued credential material (provider keys, Atlas URIs with a password,
       # `whsec_` secrets, private keys) and no tracked `.env` in the tree:
       # scripts/check-secret-scan.mjs, a copy of OxyHQ/oxy's. The fixture tests run
       # first, so a green scan means it can still fail. The pre-push hook runs the
       # same scan; GitHub push protection is the server-side half.
       - name: Secret scan
-        run: |
-          bun scripts/test-check-secret-scan.mjs
-          bun scripts/check-secret-scan.mjs
-      - name: Frontend ESLint (rules Biome lacks)
-        run: bun run --cwd packages/frontend lint
+        run: bun run check:secrets
 
   frontend-typecheck:
     name: frontend-typecheck
@@ -834,7 +809,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
       - name: Install
         run: bash .github/scripts/bun-install.sh --frozen-lockfile
       - name: Typecheck frontend

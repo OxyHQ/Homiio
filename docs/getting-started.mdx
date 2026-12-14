@@ -11,7 +11,7 @@ Homiio is a Bun workspaces monorepo with three packages: `@homiio/frontend` (Exp
 ## Prerequisites
 
 - **Node.js 22.x** — pinned in the root `engines` field. Use `nvm` / `fnm` / `mise` to switch.
-- **Bun 1.0+** — the only supported package manager. `npm` and `yarn` are not maintained.
+- **Bun 1.4.5** (`packageManager` in package.json) — the only supported package manager. `npm` and `yarn` are not maintained.
 - **PostgreSQL with PostGIS** — start one with `docker compose -f docker-compose.postgres.yml up -d postgres` (it pins `postgis/postgis:17-3.5`, the same image CI uses).
 - **iOS development**: macOS + Xcode 16 with the iOS 17 simulator.
 - **Android development**: Android Studio with at least one configured AVD.

@@ -58,6 +58,15 @@ sed -i 's/^ARG BUN_VERSION=.*/ARG BUN_VERSION=9.9.9/' "$WORKDIR/tree/packages/ba
 expect "bun drift is caught and named" 1 "bun pin drift"
 
 seed
+pinned="$(sed -nE 's/.*"packageManager": "bun@([0-9.]+)".*/\1/p' "$WORKDIR/tree/package.json")"
+sed -i "s/^ARG BUN_VERSION=.*/ARG BUN_VERSION=${pinned%.*}.$(( ${pinned##*.} + 1 ))/" "$WORKDIR/tree/packages/backend/Dockerfile"
+expect "an image bun newer than packageManager is caught" 1 "may only trail"
+
+seed
+sed -i -E 's/"packageManager": "bun@([0-9]+)\.([0-9]+)\.([0-9]+)"/"packageManager": "bun@\1.\2.99"/' "$WORKDIR/tree/package.json"
+expect "an image trailing packageManager by a patch passes with a warning" 0 "keeps its own digest-pinned bun"
+
+seed
 sed -i 's|oven/bun:${BUN_VERSION}|oven/bun:latest|' "$WORKDIR/tree/packages/backend/Dockerfile"
 expect "an unpinned bun image is caught" 1 "unpinned bun image"
 
@@ -74,8 +83,15 @@ sed -i -E 's/"packageManager": "bun@[^"]+"/"packageManager": "bun@9.9.9"/' "$WOR
 expect "a packageManager bump the image and CI did not follow is caught" 1 "package.json pins bun@9.9.9"
 
 seed
-sed -i "s/^  BUN_VERSION: '.*'/  BUN_VERSION: '9.9.9'/" "$WORKDIR/tree/.github/workflows/ci.yml"
-expect "ci.yml drifting from packageManager is caught" 1 "ci.yml BUN_VERSION says '9.9.9'"
+cat > "$WORKDIR/tree/.github/workflows/stray-env.yml" <<'YAML'
+jobs:
+  x:
+    steps:
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+YAML
+expect "a bun-version expression in a workflow is caught" 1 "stray-env.yml"
 
 seed
 cat > "$WORKDIR/tree/.github/workflows/stray.yml" <<'YAML'
@@ -100,9 +116,6 @@ seed
 sed -i 's/^ARG BUN_VERSION=.*/ARG NOT_THE_PIN=1.0.0/' "$WORKDIR/tree/packages/backend/Dockerfile"
 expect "a missing bun pin fails instead of passing vacuously" 1 "cannot pass vacuously"
 
-seed
-sed -i "s/  BUN_VERSION: '.*'/  NOT_BUN_VERSION: 'x'/" "$WORKDIR/tree/.github/workflows/ci.yml"
-expect "a missing ci.yml pin fails instead of passing vacuously" 1 "cannot pass vacuously"
 
 seed
 sed -i -E 's/"playwright": "[^"]+"/"playwright": "9.9.9"/' "$WORKDIR/tree/packages/backend/worker-runtime/package.json"

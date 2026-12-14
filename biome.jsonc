@@ -1,18 +1,10 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "defaultBranch": "main" },
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "extends": ["@oxy.so/doctor/biome"],
   "files": {
-    "ignoreUnknown": true,
+    // Appended to the base's list (Biome 2.6 adds an extended config's
+    // `files.includes` first); restating its `**` would re-include everything.
     "includes": [
-      "**",
-      "!**/node_modules",
-      "!.worktrees",
-      "!**/dist",
-      "!**/coverage",
-      "!**/.expo",
-      "!**/.next",
-      "!**/drizzle/meta",
-      "!**/*.generated.*",
       // Audit evidence: captured inputs, logs and receipts whose bytes are
       // recorded (sha256) in the proof.json files beside them. Reformatting
       // them would falsify the record.
@@ -28,29 +20,25 @@
       "!packages/shared-types/src/**/*.d.ts"
     ]
   },
-  "formatter": {
-    "enabled": true,
-    "indentStyle": "space",
-    "indentWidth": 2,
-    "lineWidth": 100,
-    "lineEnding": "lf"
-  },
-  "javascript": {
-    "formatter": {
-      "quoteStyle": "single",
-      "jsxQuoteStyle": "double",
-      "semicolons": "always",
-      "trailingCommas": "all",
-      "arrowParentheses": "always",
-      "bracketSpacing": true
-    }
-  },
-  "json": { "formatter": { "trailingCommas": "none" } },
+  // Biome 2.6 added Markdown and YAML formatters. Neither was ever formatted here:
+  // the YAML formatter re-quotes every workflow string and moves comments onto
+  // anchors, and the Markdown one re-pads tables.
+  "markdown": { "formatter": { "enabled": false } },
+  "yaml": { "formatter": { "enabled": false } },
   "css": { "parser": { "tailwindDirectives": true } },
-  "assist": { "enabled": true, "actions": { "source": { "organizeImports": "off" } } },
   "linter": {
-    "enabled": true,
-    "rules": { "preset": "recommended" }
+    "rules": {
+      "correctness": {
+        // New in Biome 2.6; baselined at the bump, tighten in a follow-up
+        // (8 hits: components declared inside tests and one icon in
+        // SavedFoldersSection.tsx).
+        "noComponentHookFactories": "warn",
+        // New in Biome 2.6; baselined at the bump, tighten in a follow-up
+        // (59 hits, mostly Bloom components such as `Button` that take string
+        // children).
+        "noReactNativeRawText": "warn"
+      }
+    }
   },
   "overrides": [
     {
