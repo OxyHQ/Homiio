@@ -74,6 +74,7 @@ Ask first:
 
 - Runtime secrets live only in SSM `/oxy/homiio/*`; write one with `aws ssm put-parameter` before a task definition names it. No workflow writes SSM or reads a runtime repo secret.
 - `DATABASE_URL` is the only database secret; never print it.
+- A secret lives only in SSM, the environment or GitHub secrets: never in a file, script, doc, test or example (a test that needs a key-shaped value builds it at runtime). `scripts/check-secret-scan.mjs` refuses one on push and in CI, and GitHub push protection on the server; never bypass either. If one leaks, rotate it first, then clean up.
 - Deploy: AWS ECS Fargate via `.github/workflows/deploy-aws.yml` on push to `main`; infra is in [oxy-infra](https://github.com/OxyHQ/oxy-infra/blob/main/docs/infra-and-deploys.md) (private).
 
 Owner: OxyHQ. Last reviewed: 2026-11-11.
