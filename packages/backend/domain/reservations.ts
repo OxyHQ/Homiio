@@ -197,8 +197,7 @@ export interface CreateReservationInput {
 }
 
 export type CreateReservationOutcome =
-  | { readonly status: 'created'; readonly reservation: ReservationDto }
-  | ExternalListingOutcome;
+  { readonly status: 'created'; readonly reservation: ReservationDto } | ExternalListingOutcome;
 
 /**
  * Book a short stay as the guest. Auto-confirms when the listing has instant

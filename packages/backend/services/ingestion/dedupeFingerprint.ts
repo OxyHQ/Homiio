@@ -49,9 +49,7 @@ export const MIN_DESCRIPTION_JACCARD = 0.95;
 
 /** The three priced offerings a listing can carry, in dedup precedence order. */
 export type DedupOffering =
-  | OfferingType.LONG_TERM_RENT
-  | OfferingType.SHORT_TERM_RENT
-  | OfferingType.SALE;
+  OfferingType.LONG_TERM_RENT | OfferingType.SHORT_TERM_RENT | OfferingType.SALE;
 
 /** Minimal priced-block shape shared by `NormalizedListing` and the Property doc. */
 export interface PricingBlocks {

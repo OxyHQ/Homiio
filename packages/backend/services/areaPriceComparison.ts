@@ -45,9 +45,7 @@ export const PRICE_FIELD_LONG_TERM = 'longTermRent.monthlyAmount';
 export const PRICE_FIELD_SHORT_TERM = 'shortTermRent.nightlyRate';
 export const PRICE_FIELD_SALE = 'sale.price';
 export type PriceField =
-  | typeof PRICE_FIELD_LONG_TERM
-  | typeof PRICE_FIELD_SHORT_TERM
-  | typeof PRICE_FIELD_SALE;
+  typeof PRICE_FIELD_LONG_TERM | typeof PRICE_FIELD_SHORT_TERM | typeof PRICE_FIELD_SALE;
 
 const OFFERING_FOR_PRICE_FIELD: Record<PriceField, OfferingType> = {
   [PRICE_FIELD_LONG_TERM]: OfferingType.LONG_TERM_RENT,

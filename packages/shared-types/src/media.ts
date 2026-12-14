@@ -20,12 +20,7 @@
  * `{ entityType, entityId }` lookup that lists an entity's photos.
  */
 export type ImageEntityType =
-  | 'property'
-  | 'city'
-  | 'region'
-  | 'country'
-  | 'profile'
-  | 'eviction_case';
+  'property' | 'city' | 'region' | 'country' | 'profile' | 'eviction_case';
 
 /**
  * The credit a licensed photo carries (a Wikimedia Commons city cover). Shown

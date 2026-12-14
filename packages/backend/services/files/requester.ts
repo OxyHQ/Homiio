@@ -19,8 +19,7 @@ import { oxyFiles } from './oxyFilesClient';
  *   stays a third-party grant.
  */
 export type DocumentRequester =
-  | { kind: 'own'; actingFor: ActingFor }
-  | { kind: 'external'; proof: ExternalMcpDocumentProof };
+  { kind: 'own'; actingFor: ActingFor } | { kind: 'external'; proof: ExternalMcpDocumentProof };
 
 /**
  * The account a signed-in person's request acts on, and that person when they

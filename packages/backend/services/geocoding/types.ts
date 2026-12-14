@@ -26,11 +26,7 @@
  * feed.
  */
 export type GeocodingFailureReason =
-  | 'timeout'
-  | 'rate_limited'
-  | 'provider_unavailable'
-  | 'invalid_response'
-  | 'invalid_request';
+  'timeout' | 'rate_limited' | 'provider_unavailable' | 'invalid_response' | 'invalid_request';
 
 /** Failure reasons a different provider might plausibly answer correctly. */
 const RECOVERABLE_REASONS: ReadonlySet<GeocodingFailureReason> = new Set([

@@ -86,8 +86,7 @@ interface PreviousState {
 }
 
 type EffectResult =
-  | { changed: true; previousState?: PreviousState }
-  | { changed: false; reason: string };
+  { changed: true; previousState?: PreviousState } | { changed: false; reason: string };
 
 /**
  * The effect on a property listing.

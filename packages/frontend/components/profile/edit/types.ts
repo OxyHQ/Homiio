@@ -8,12 +8,7 @@
  */
 
 export type EmploymentStatusValue =
-  | 'employed'
-  | 'self_employed'
-  | 'student'
-  | 'retired'
-  | 'unemployed'
-  | 'other';
+  'employed' | 'self_employed' | 'student' | 'retired' | 'unemployed' | 'other';
 
 export type LeaseDurationValue = 'monthly' | '3_months' | '6_months' | 'yearly' | 'flexible';
 
@@ -24,12 +19,7 @@ type ProfileVisibilityValue = 'public' | 'private' | 'contacts_only';
 export type ReferenceRelationshipValue = 'landlord' | 'employer' | 'personal' | 'other';
 
 export type ReasonForLeavingValue =
-  | 'lease_ended'
-  | 'bought_home'
-  | 'job_relocation'
-  | 'family_reasons'
-  | 'upgrade'
-  | 'other';
+  'lease_ended' | 'bought_home' | 'job_relocation' | 'family_reasons' | 'upgrade' | 'other';
 
 export interface PersonalInfoForm {
   bio: string;

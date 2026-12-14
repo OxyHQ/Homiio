@@ -80,8 +80,7 @@ export type HousingAlertRuleType = (typeof HOUSING_ALERT_RULE_TYPES)[number];
  * the SOURCE to change first.
  */
 export type RuleAvailability =
-  | { readonly status: 'available' }
-  | { readonly status: 'unavailable'; readonly reason: string };
+  { readonly status: 'available' } | { readonly status: 'unavailable'; readonly reason: string };
 
 export interface HousingAlertRuleSpec {
   readonly type: HousingAlertRuleType;

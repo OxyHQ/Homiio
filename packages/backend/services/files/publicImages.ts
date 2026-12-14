@@ -153,8 +153,7 @@ export async function importApplicationImage(
 
 /** One photo's outcome in a batch import: the file, or why there is none. */
 export type ImportOutcome =
-  | { ok: true; image: StoredPublicImage }
-  | { ok: false; status: number; code: string };
+  { ok: true; image: StoredPublicImage } | { ok: false; status: number; code: string };
 
 /**
  * Import a listing's photos in one batch request per 50 (Oxy runs four at a

@@ -33,9 +33,7 @@ export const LEGACY_IMAGE_ROUTE = '/api/images/file';
 const RENDITION_KEY = /^(.+)\/([0-9a-f-]{36})-(small|medium|large|original)\.[a-z]+$/i;
 
 export type LegacyImageAnswer =
-  | { kind: 'redirect'; location: string }
-  | { kind: 'missing' }
-  | { kind: 'invalid' };
+  { kind: 'redirect'; location: string } | { kind: 'missing' } | { kind: 'invalid' };
 
 /** Answer one request for a legacy key. */
 export async function resolveLegacyImage(rawKey: string): Promise<LegacyImageAnswer> {
