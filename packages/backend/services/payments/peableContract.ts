@@ -64,8 +64,7 @@ export function peableStatusMeaning(status: string): PeableStatusMeaning {
 }
 
 export type PeableSignatureVerdict =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly reason: 'invalid_webhook' };
+  { readonly ok: true } | { readonly ok: false; readonly reason: 'invalid_webhook' };
 
 const webhooks = new WebhooksResource();
 

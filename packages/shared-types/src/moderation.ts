@@ -65,11 +65,7 @@ export enum ModerationReportedType {
  * to drain is at least measured.
  */
 export type ModerationLocalStatus =
-  | 'received'
-  | 'queued'
-  | 'submitted'
-  | 'delivery_failed'
-  | 'closed';
+  'received' | 'queued' | 'submitted' | 'delivery_failed' | 'closed';
 
 /**
  * What Homiio did about a decision.
@@ -92,12 +88,7 @@ export type ModerationLocalStatus =
  *   suspension is Oxy's to carry out, not Homiio's; a legal queue needs a human.
  */
 export type ModerationEnforcementAction =
-  | 'none'
-  | 'restrict'
-  | 'restore'
-  | 'flag_for_review'
-  | 'unflag'
-  | 'manual_review';
+  'none' | 'restrict' | 'restore' | 'flag_for_review' | 'unflag' | 'manual_review';
 
 /**
  * How much of a decision Homiio is allowed to act on.

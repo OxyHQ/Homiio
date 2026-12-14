@@ -8,14 +8,21 @@ Housing platform (find a place, research its history, understand its real cost, 
 bun install                           # postinstall builds contracts and shared-types
 bun run dev                           # all packages; dev:frontend (Expo tunnel) / dev:backend for one
 bun run build                         # shared-types -> listing-providers -> backend
-bun run test                          # backend tests need Postgres, see Testing
-bun run lint                          # Biome + frontend ESLint; lint:fix and format write
+bun run lint:fix                      # Biome write mode
 bun run db:migrate                    # dev database; never drizzle-kit migrate
-bun run check:lockfile                # two-layer lockfile sync
 bun run check:docs                    # docs and generated route table (docs/routes.mdx)
 bun run validate:agents-md            # AGENTS.md size budget (12 KB root, 8 KB nested)
-bun run doctor:oxy && bun run i18n:check
 ```
+
+| Command | Does |
+|---|---|
+| `bun run lint` | Read-only style and lint checks. |
+| `bun run format` | Writes formatting. |
+| `bun run typecheck` | Type checks. |
+| `bun run test` | Tests. |
+| `bun run check` | What CI runs: lint, typecheck and test together, never modifying files. |
+
+`test` and `check` need the backend's Postgres (see Testing); CI's web bundle budget and image builds stay CI-only.
 
 ## Map
 
@@ -61,7 +68,7 @@ Ask first:
 ## Testing
 
 - Backend tests need Postgres and refuse to start without it: `docker compose -f docker-compose.postgres.yml up -d postgres` (`postgis/postgis:17-3.5` on `127.0.0.1:5434`), then `bun run --cwd packages/backend test`.
-- Run `bun run lint`, `bun run test` and `bun run check:docs` before pushing; docs-only changes need `check:docs` and `validate:agents-md`.
+- Run `bun run check` before pushing; docs-only changes need `check:docs` and `validate:agents-md`.
 - Done means CI is green. Before trusting a gate, check what reads its output (see [agent-rules](docs/agent-rules.md)); gate-writing: [oxy docs](https://github.com/OxyHQ/oxy/blob/main/docs/engineering/gate-writing.md).
 
 ## PRs and commits

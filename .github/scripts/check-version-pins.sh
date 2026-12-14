@@ -14,10 +14,19 @@
 #
 # The reference every bun pin is held to is `packageManager` in the root
 # package.json: it is what scripts/check-lockfile-sync.mjs demands of the running
-# bun, so it names the bun that wrote bun.lock. ci.yml's `BUN_VERSION`, the
-# Dockerfile's `ARG BUN_VERSION` and any literal `bun-version:` in a workflow are
-# all checked against it. Comparing them only with each other let a bump move CI
-# and the image in step while `deploy-frontends.yml` kept its own literal.
+# bun, so it names the bun that wrote bun.lock. Every `setup-bun` step reads it
+# with `bun-version-file: package.json`, so a `bun-version:` in any workflow,
+# literal or expression, is a second copy and fails. Comparing copies only with
+# each other once let a bump move CI and the image in step while
+# `deploy-frontends.yml` kept its own literal.
+#
+# The Dockerfile's `ARG BUN_VERSION` is the one copy that may differ: the image
+# keeps its own digest-pinned bun, because moving it is a deploy change (a new
+# digest and a re-review in reviewed-images.json), not part of a pin bump
+# (OxyHQ/oxy docs/engineering/standards.md, "One Bun"). It may trail
+# `packageManager` by patch releases on the same major.minor line, never newer,
+# so its frozen install still reads a lockfile its own bun line wrote; a
+# trailing image is a warning that names it.
 #
 # Node is checked the same way against `engines.node`, which is what everything
 # else in the repository reads to decide which runtime it is targeting.
@@ -26,7 +35,6 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DOCKERFILE="$ROOT/packages/backend/Dockerfile"
-CI="$ROOT/.github/workflows/ci.yml"
 PKG="$ROOT/package.json"
 FAILURES=0
 
@@ -37,38 +45,33 @@ fail() {
 
 # --- bun --------------------------------------------------------------------
 pinned_bun="$(sed -nE 's/^[[:space:]]*"packageManager":[[:space:]]*"bun@([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' "$PKG" | head -1)"
-ci_bun="$(sed -nE "s/^[[:space:]]*BUN_VERSION:[[:space:]]*'([^']+)'.*/\1/p" "$CI" | head -1)"
 docker_bun="$(sed -nE 's/^ARG BUN_VERSION=(.+)$/\1/p' "$DOCKERFILE" | head -1)"
 
 if [[ -z "$pinned_bun" ]]; then
   fail "could not read packageManager as bun@<x.y.z> from $PKG — the check cannot pass vacuously"
-elif [[ -z "$ci_bun" ]]; then
-  fail "could not read BUN_VERSION from $CI — the check cannot pass vacuously"
 elif [[ -z "$docker_bun" ]]; then
   fail "could not read 'ARG BUN_VERSION=' from $DOCKERFILE — the check cannot pass vacuously"
 else
   bun_drift=0
-  if [[ "$ci_bun" != "$pinned_bun" ]]; then
-    fail "bun pin drift: package.json pins bun@$pinned_bun, ci.yml BUN_VERSION says '$ci_bun'"
+  IFS=. read -r pin_major pin_minor pin_patch <<< "$pinned_bun"
+  if [[ ! "$docker_bun" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+    fail "bun pin drift: packages/backend/Dockerfile says '$docker_bun', not an exact bun version"
     bun_drift=1
-  fi
-  if [[ "$docker_bun" != "$pinned_bun" ]]; then
-    fail "bun pin drift: package.json pins bun@$pinned_bun, packages/backend/Dockerfile says '$docker_bun'"
+  elif [[ "${BASH_REMATCH[1]}" != "$pin_major" || "${BASH_REMATCH[2]}" != "$pin_minor" || "${BASH_REMATCH[3]}" -gt "$pin_patch" ]]; then
+    fail "bun pin drift: package.json pins bun@$pinned_bun, packages/backend/Dockerfile says '$docker_bun' (it may only trail on the $pin_major.$pin_minor line)"
     bun_drift=1
+  elif [[ "$docker_bun" != "$pinned_bun" ]]; then
+    printf '::warning::packages/backend/Dockerfile runs bun %s while package.json pins bun@%s: the image keeps its own digest-pinned bun until a deploy change moves it\n' "$docker_bun" "$pinned_bun"
   fi
-  # A literal `bun-version:` in any workflow is a fourth copy. Expressions
-  # (`${{ env.BUN_VERSION }}`) resolve to the ci.yml value checked above, and
-  # `bun-version-file: package.json` reads the pin itself, so neither is a copy.
+  # A `bun-version:` in any workflow is a second copy of the pin, whether a
+  # literal or an expression; `bun-version-file: package.json` reads the pin
+  # itself.
   while IFS= read -r hit; do
-    value="$(printf '%s' "$hit" | sed -nE 's/.*bun-version:[[:space:]]*["'"'"']?([^"'"'"'[:space:]]+).*/\1/p')"
-    [[ "$value" == '${{'* ]] && continue
-    if [[ "$value" != "$pinned_bun" ]]; then
-      fail "bun pin drift: package.json pins bun@$pinned_bun, but ${hit%%:*} sets bun-version '$value'"
-      bun_drift=1
-    fi
+    fail "bun pin drift: ${hit%%:*} sets '$(printf '%s' "${hit#*:*:}" | sed -E 's/^[[:space:]]+//')'; use bun-version-file: package.json"
+    bun_drift=1
   done < <(cd "$ROOT" && grep -nE '^[[:space:]]*bun-version:' .github/workflows/*.yml .github/workflows/*.yaml 2>/dev/null || true)
   if [[ "$bun_drift" -eq 0 ]]; then
-    printf 'bun pinned to %s in package.json, ci.yml, every workflow and packages/backend/Dockerfile\n' "$pinned_bun"
+    printf 'bun pinned to %s in package.json and read from it by every workflow; packages/backend/Dockerfile runs %s\n' "$pinned_bun" "$docker_bun"
   fi
 fi
 

@@ -73,11 +73,7 @@ const REASONS_FOR_LEAVING = [
 ] as const;
 
 type PreferenceToggle =
-  | 'petFriendly'
-  | 'smokingAllowed'
-  | 'furnished'
-  | 'parkingRequired'
-  | 'accessibility';
+  'petFriendly' | 'smokingAllowed' | 'furnished' | 'parkingRequired' | 'accessibility';
 
 const PREFERENCE_TOGGLES: readonly { key: PreferenceToggle; label: string }[] = [
   { key: 'petFriendly', label: 'profile.edit.toggles.petFriendly' },

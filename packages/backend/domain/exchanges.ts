@@ -271,8 +271,7 @@ async function transitionAndReleaseGuestPoints(
 export type CreateExchangeRequestInput = Partial<CreateExchangeRequestData>;
 
 export type RequestExchangeOutcome =
-  | { readonly status: 'requested'; readonly exchangeRequest: ExchangeDto }
-  | ExternalListingOutcome;
+  { readonly status: 'requested'; readonly exchangeRequest: ExchangeDto } | ExternalListingOutcome;
 
 /**
  * Propose a swap or a hosted stay against an EXCHANGE listing.

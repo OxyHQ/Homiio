@@ -24,7 +24,8 @@ Workflow: `.github/workflows/deploy-aws.yml`
   command runs `packages/backend/dist/worker.js`. The API deploys the `api`
   target, which does not contain Playwright/Chromium/X11.
 - Runtimes (since 2026-10): **both targets run on Bun**, from different bases.
-  The `api` target is `oven/bun:<packageManager version>-slim` (Debian/glibc,
+  The `api` target is `oven/bun:<BUN_VERSION>-slim` (Debian/glibc; the image's own
+  digest-pinned bun, on `packageManager`'s major.minor line;
   `CMD ["bun", "packages/backend/dist/server.js"]` under tini), and the `pre`
   migrator one-shot in `.github/scripts/deploy-ecs-image.sh` runs `bun`. The
   `worker` target keeps `node:22-bookworm-slim` with the pinned bun binary (and

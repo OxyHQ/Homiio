@@ -740,8 +740,7 @@ export type LocationTokenResult<T> =
 
 /** Which authority a `loc` token's `source` segment names. */
 export type LocationRefSource =
-  | { readonly kind: 'homiio' }
-  | { readonly kind: 'external'; readonly provider: string };
+  { readonly kind: 'homiio' } | { readonly kind: 'external'; readonly provider: string };
 
 /**
  * The parsed form of a `loc` token — everything the grammar can carry, and

@@ -90,8 +90,7 @@ export type ReviewCreateFields = ReviewPatch &
  * shape the frontend already renders.
  */
 export type ReviewInputResult<T> =
-  | { readonly ok: true; readonly values: T }
-  | { readonly ok: false; readonly errors: string[] };
+  { readonly ok: true; readonly values: T } | { readonly ok: false; readonly errors: string[] };
 
 /** A collector, so one bad body reports every problem at once. */
 class Errors {

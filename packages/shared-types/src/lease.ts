@@ -109,13 +109,7 @@ export interface LeaseSignatureRecord {
 
 /** What a tenancy timeline entry can be. */
 export type LeaseEventType =
-  | 'created'
-  | 'amended'
-  | 'signed'
-  | 'activated'
-  | 'document_added'
-  | 'terminated'
-  | 'renewed';
+  'created' | 'amended' | 'signed' | 'activated' | 'document_added' | 'terminated' | 'renewed';
 
 /**
  * One thing that HAPPENED to a tenancy (#518 §7.4).
@@ -164,11 +158,7 @@ export interface LeasePayment {
 }
 
 export type LeaseDocumentType =
-  | 'lease_agreement'
-  | 'addendum'
-  | 'inspection_report'
-  | 'insurance'
-  | 'other';
+  'lease_agreement' | 'addendum' | 'inspection_report' | 'insurance' | 'other';
 
 export interface LeaseDocument {
   id: string;

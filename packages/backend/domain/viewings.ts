@@ -266,8 +266,7 @@ export interface RequestViewingInput {
 }
 
 export type RequestViewingOutcome =
-  | { readonly status: 'requested'; readonly viewing: ViewingDto }
-  | ExternalListingOutcome;
+  { readonly status: 'requested'; readonly viewing: ViewingDto } | ExternalListingOutcome;
 
 /**
  * Ask the owner of a listing for a viewing.
