@@ -32,6 +32,7 @@ export const HOME = {
   madeBy: home.footer.madeBy,
   footerLinks: [
     [LINKS.privacy, home.footer.privacy],
+    [LINKS.healthPrivacy, home.footer.healthPrivacy],
     [LINKS.terms, home.footer.terms],
     [LINKS.source, home.footer.sourceCode],
   ],

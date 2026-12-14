@@ -263,6 +263,7 @@
     "footer": {
       "madeBy": "Homiio dibuat oleh <oxy>Oxy</oxy>.",
       "privacy": "Privasi",
+      "healthPrivacy": "Consumer Health Data Privacy",
       "terms": "Ketentuan",
       "sourceCode": "Kode sumber"
     },
@@ -1512,7 +1513,8 @@
     "menu": {
       "account": "Account",
       "terms": "Terms of service",
-      "privacy": "Privacy policy"
+      "privacy": "Privacy policy",
+      "healthPrivacy": "Consumer Health Data Privacy"
     },
     "open": "Open menu"
   },

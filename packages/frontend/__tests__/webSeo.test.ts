@@ -190,6 +190,7 @@ describe('home page', () => {
     expect(footer).toContain('Homiio is made by <a href="https://oxy.so/">Oxy</a>.');
     for (const link of [
       '<a href="https://oxy.so/transparency/legal/privacy/">Privacy</a>',
+      '<a href="https://oxy.so/transparency/legal/health-privacy/">Consumer Health Data Privacy</a>',
       '<a href="https://oxy.so/transparency/legal/terms/">Terms</a>',
       '<a href="https://github.com/OxyHQ/Homiio">Source code</a>',
     ]) {

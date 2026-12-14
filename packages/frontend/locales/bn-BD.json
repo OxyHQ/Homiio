@@ -263,6 +263,7 @@
     "footer": {
       "madeBy": "Homiio তৈরি করেছে <oxy>Oxy</oxy>।",
       "privacy": "গোপনীয়তা",
+      "healthPrivacy": "Consumer Health Data Privacy",
       "terms": "শর্তাবলি",
       "sourceCode": "সোর্স কোড"
     },
@@ -1512,7 +1513,8 @@
     "menu": {
       "account": "Account",
       "terms": "Terms of service",
-      "privacy": "Privacy policy"
+      "privacy": "Privacy policy",
+      "healthPrivacy": "Consumer Health Data Privacy"
     },
     "open": "Open menu"
   },

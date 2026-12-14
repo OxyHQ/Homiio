@@ -263,6 +263,7 @@
     "footer": {
       "madeBy": "Homiio 由 <oxy>Oxy</oxy> 打造。",
       "privacy": "隐私",
+      "healthPrivacy": "Consumer Health Data Privacy",
       "terms": "条款",
       "sourceCode": "源代码"
     },
@@ -1512,7 +1513,8 @@
     "menu": {
       "account": "Account",
       "terms": "Terms of service",
-      "privacy": "Privacy policy"
+      "privacy": "Privacy policy",
+      "healthPrivacy": "Consumer Health Data Privacy"
     },
     "open": "Open menu"
   },

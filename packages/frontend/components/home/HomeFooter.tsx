@@ -12,6 +12,7 @@ import SITE_LINKS from '@/constants/siteLinks.json';
 
 const LINKS = [
   { href: SITE_LINKS.privacy, labelKey: 'home.footer.privacy' },
+  { href: SITE_LINKS.healthPrivacy, labelKey: 'home.footer.healthPrivacy' },
   { href: SITE_LINKS.terms, labelKey: 'home.footer.terms' },
   { href: SITE_LINKS.source, labelKey: 'home.footer.sourceCode' },
 ] as const;

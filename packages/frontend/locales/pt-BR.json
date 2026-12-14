@@ -263,6 +263,7 @@
     "footer": {
       "madeBy": "O Homiio é feito pela <oxy>Oxy</oxy>.",
       "privacy": "Privacidade",
+      "healthPrivacy": "Consumer Health Data Privacy",
       "terms": "Termos",
       "sourceCode": "Código-fonte"
     },
@@ -1512,7 +1513,8 @@
     "menu": {
       "account": "Account",
       "terms": "Terms of service",
-      "privacy": "Privacy policy"
+      "privacy": "Privacy policy",
+      "healthPrivacy": "Consumer Health Data Privacy"
     },
     "open": "Open menu"
   },

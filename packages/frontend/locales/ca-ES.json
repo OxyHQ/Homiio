@@ -260,6 +260,7 @@
     "footer": {
       "madeBy": "Homiio és una creació d'<oxy>Oxy</oxy>.",
       "privacy": "Privadesa",
+      "healthPrivacy": "Privacitat de dades de salut del consumidor",
       "terms": "Condicions",
       "sourceCode": "Codi font"
     },
@@ -1876,7 +1877,8 @@
     "menu": {
       "account": "Compte",
       "terms": "Termes del servei",
-      "privacy": "Política de privacitat"
+      "privacy": "Política de privacitat",
+      "healthPrivacy": "Privacitat de dades de salut del consumidor"
     },
     "open": "Obrir menú"
   },
