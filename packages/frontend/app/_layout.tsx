@@ -1,6 +1,6 @@
 import type React from 'react';
-import { useState, useCallback, useMemo, useSyncExternalStore } from 'react';
-import { Platform, View, AppState } from 'react-native';
+import { type ComponentProps, useState, useCallback, useMemo, useSyncExternalStore } from 'react';
+import { Platform, View, AppState, Dimensions } from 'react-native';
 import {
   SafeAreaProvider,
   initialWindowMetrics,
@@ -25,7 +25,6 @@ import i18n, { use as i18nUse, init as i18nInit } from 'i18next';
 import { initReactI18next, I18nextProvider } from 'react-i18next';
 import enUS from '@/locales/en.json';
 
-import AppSplashScreen from '@/components/AppSplashScreen';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { ProfileProvider } from '@/context/ProfileContext';
 import { SavedPropertiesProvider } from '@/context/SavedPropertiesContext';
@@ -39,6 +38,7 @@ import { OxyProvider, useAccountColor, useOxy } from '@oxy.so/services/ui/client
 import { TermsNoticeBanner } from '@oxy.so/services/ui';
 import { BloomNativeWindTheme } from '@/components/BloomNativeWindTheme';
 import { useFollowSignedInAccount } from '@/hooks/useFollowSignedInAccount';
+import { useFollowOxyLanguage } from '@/hooks/useFollowOxyLanguage';
 import { BloomProvider } from '@oxy.so/bloom/provider';
 import { useNavigationTheme, useTheme, webLocalStorage } from '@oxy.so/bloom/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -64,9 +64,20 @@ import {
   SUPPORTED_LANGUAGE_CODES,
 } from '@/utils/languagePreference';
 
+// `SafeAreaProvider` draws nothing until it has metrics, and the web has none
+// before it has measured. That first empty commit would take the served page's
+// words off the screen, so it starts from the window with no insets.
+const SAFE_AREA_METRICS = initialWindowMetrics ?? {
+  frame: { x: 0, y: 0, ...Dimensions.get('window') },
+  insets: { top: 0, right: 0, bottom: 0, left: 0 },
+};
+
 i18nUse(initReactI18next);
 
 const i18nReady = i18nInit({
+  // The bundled resources are ready before the first render, which on web replaces
+  // the words the Worker served and must not paint translation keys in their place.
+  initAsync: false,
   // Only the fallback language is registered up front. Every other locale is
   // loaded on first use by `setStoredLanguage` (utils/localeResources*), which on
   // web keeps eleven locale files out of the JavaScript bundle.
@@ -83,10 +94,11 @@ const i18nReady = i18nInit({
 // NATIVE ONLY: hold the OS splash so it stays visible until the app has finished
 // loading fonts + running init, then hide it once `appIsReady` flips (via
 // `useHideNativeSplashWhenReady`). This makes the native OS splash the SINGLE
-// splash on native — Homiio's logo centered on the dark brand background with the
-// Oxy symbol pinned to the bottom (configured by `@oxy.so/expo-splash` in
-// app.config.js). The custom `AppSplashScreen` React overlay is gated to web
-// only. No-op on web (the shared helper guards `Platform.OS === 'web'`).
+// splash — Homiio's logo centered on the dark brand background with the Oxy
+// symbol pinned to the bottom (configured by `@oxy.so/expo-splash` in
+// app.config.js). The web has no splash: its first paint is the page the Worker
+// served, and the app draws over it on its first render. No-op on web (the
+// shared helper guards `Platform.OS === 'web'`).
 preventNativeSplashAutoHide();
 
 // Bloom owns the theme (system / light / dark) and persists the person's choice.
@@ -146,11 +158,11 @@ function isRetriable(error: unknown): boolean {
 }
 
 /**
- * One-time app bootstrap, started at module load: set up notifications (native
- * only), then mark initialization complete. On web completion starts the custom
- * JS splash fade; on native it flips `appIsReady` (via the readiness gate in
- * `RootLayout`), which hides the held OS splash. A failure is logged and still
- * completes, so the app never hangs on the splash.
+ * One-time native app bootstrap, started at module load: set up notifications,
+ * then mark initialization complete, which flips `appIsReady` (via the
+ * readiness gate in `RootLayout`) and hides the held OS splash. A failure is
+ * logged and still completes, so the app never hangs on the splash. The web
+ * waits for none of it.
  *
  * Completion is a tiny external store read with `useSyncExternalStore`.
  */
@@ -189,9 +201,6 @@ function subscribeBootstrap(listener: () => void) {
   };
 }
 const getBootstrapComplete = () => bootstrapComplete;
-// Server (static web) render always shows the splash, matching the client's
-// first render before hydration.
-const getServerBootstrapComplete = () => false;
 
 /**
  * App-wide media chokepoint for Bloom `Avatar`/image components.
@@ -216,6 +225,24 @@ function MediaResolverProvider({ children }: { children: React.ReactNode }) {
     [oxyServices],
   );
   return <ImageResolverProvider value={resolver}>{children}</ImageResolverProvider>;
+}
+
+/** Native's language contract: the SDK holds the app until the language is applied. */
+const NATIVE_LANGUAGE: ComponentProps<typeof OxyProvider>['language'] = {
+  supportedLocales: SUPPORTED_LANGUAGE_CODES,
+  fallbackLocale: 'en-US',
+  onChange: (locale) => {
+    if (!isSupportedLanguage(locale)) return;
+    return setStoredLanguage(locale);
+  },
+  onError: (error, locale) => {
+    logger.warn('Failed to follow the Oxy-resolved language', locale, error);
+  },
+};
+
+function FollowOxyLanguage() {
+  useFollowOxyLanguage();
+  return null;
 }
 
 function FollowSignedInAccount() {
@@ -307,50 +334,20 @@ function BloomNavigationTheme({ children }: { children: React.ReactNode }) {
 }
 
 export default function RootLayout() {
-  // `startFade` is fully derived from initialization completing — there is no
-  // other trigger — so we keep a single source of truth and derive the fade
-  // flag instead of syncing it in an effect (which caused cascading renders).
-  const initializationComplete = useSyncExternalStore(
-    subscribeBootstrap,
-    getBootstrapComplete,
-    getServerBootstrapComplete,
-  );
-  const [fadeComplete, setFadeComplete] = useState(false);
-  const startFade = initializationComplete;
+  const initializationComplete = useSyncExternalStore(subscribeBootstrap, getBootstrapComplete);
 
-  // --- Splash Fade Handler (WEB only) ---
-  // The custom `AppSplashScreen` fades out on web once init completes; its
-  // `onFadeComplete` records that the fade finished. On native this callback
-  // never fires (no custom overlay is rendered), which is why native readiness
-  // must NOT depend on it (see the readiness gate below).
-  const handleSplashFadeComplete = useCallback(() => {
-    setFadeComplete(true);
-  }, []);
-
-  // Readiness gate — DERIVED, for the same reason `startFade` above is.
-  // - WEB keeps the fade-gated flow: the custom <AppSplashScreen> renders, fades
-  //   out when init completes, and its `onFadeComplete` sets `fadeComplete`, so
-  //   web readiness = init complete AND the custom splash finished fading.
-  // - NATIVE renders NO custom splash (the held OS splash covers the screen), so
-  //   `onFadeComplete` never fires; native readiness = init complete ONLY, else
-  //   the OS splash would hang forever.
-  //
-  // This was a `useState` latched by an effect. The latch could never differ
-  // from the expression: bootstrap completion and `setFadeComplete` each only
-  // ever go to `true` and neither is ever reset, so once the
-  // condition holds it holds forever. Deriving it drops a render — the splash
-  // used to persist for one extra commit while the effect caught up.
-  const appIsReady =
-    Platform.OS === 'web' ? initializationComplete && fadeComplete : initializationComplete;
+  // The web mounts the app on its first render: gating it on an animation or a
+  // timer leaves a blank page wherever that never fires (a hidden tab, a crawler's
+  // renderer). Native waits for init, behind the held OS splash.
+  const appIsReady = Platform.OS === 'web' || initializationComplete;
 
   // NATIVE ONLY: once ready, hide the held OS splash. The shared helper is a
-  // no-op on web (the OS splash was never held; the custom overlay handles the
-  // transition there).
+  // no-op on web, which never held one.
   useHideNativeSplashWhenReady(appIsReady);
 
   return (
     <View className="flex-1">
-      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <SafeAreaProvider initialMetrics={SAFE_AREA_METRICS}>
         <GestureHandlerRootView className="flex-1">
           <BloomProvider
             defaultMode="system"
@@ -358,41 +355,18 @@ export default function RootLayout() {
             persistKey={THEME_PERSIST_KEY}
             storage={THEME_STORAGE}
             scrollAdapter={expoRouterScrollAdapter}
-            onFontsLoading={Platform.OS === 'web' ? <AppSplashScreen /> : null}
           >
             <BloomNativeWindTheme>
               <BloomNavigationTheme>
-                {!appIsReady ? (
-                  // WEB: the custom splash covers font-load + init and fades out; its
-                  // `onFadeComplete` gates `appIsReady`. NATIVE renders null here — the
-                  // held OS splash is on top, so nothing underneath needs to paint.
-                  Platform.OS === 'web' ? (
-                    <AppSplashScreen
-                      startFade={startFade}
-                      onFadeComplete={handleSplashFadeComplete}
-                    />
-                  ) : null
-                ) : (
+                {/* NATIVE renders nothing until ready: the held OS splash is on top. */}
+                {!appIsReady ? null : (
                   <RentalModeProvider>
                     <QueryClientProvider client={queryClient}>
                       <OxyProvider
                         baseURL={OXY_BASE_URL}
                         clientId={OXY_CLIENT_ID}
-                        language={{
-                          supportedLocales: SUPPORTED_LANGUAGE_CODES,
-                          fallbackLocale: 'en-US',
-                          onChange: (locale) => {
-                            if (!isSupportedLanguage(locale)) return;
-                            return setStoredLanguage(locale);
-                          },
-                          onError: (error, locale) => {
-                            logger.warn(
-                              'Failed to follow the Oxy-resolved language',
-                              locale,
-                              error,
-                            );
-                          },
-                        }}
+                        // The web follows the language without waiting for it.
+                        language={Platform.OS === 'web' ? undefined : NATIVE_LANGUAGE}
                       >
                         {/*
                   Renders nothing itself — it just pushes to the toast store
@@ -436,6 +410,7 @@ export default function RootLayout() {
                         </MediaResolverProvider>
                         {/* Last, so its effects run after the screens subscribed. */}
                         <FollowSignedInAccount />
+                        {Platform.OS === 'web' ? <FollowOxyLanguage /> : null}
                       </OxyProvider>
                     </QueryClientProvider>
                   </RentalModeProvider>

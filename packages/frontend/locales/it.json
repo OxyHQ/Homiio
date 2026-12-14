@@ -377,6 +377,61 @@
       "privacy": "Privacy",
       "terms": "Termini",
       "sourceCode": "Codice sorgente"
+    },
+    "about": {
+      "heading": "Homiio, il livello di fiducia e trasparenza per la casa",
+      "sections": {
+        "whatIs": {
+          "title": "Che cos’è Homiio?",
+          "text": "Homiio è il livello di fiducia e trasparenza per la casa, di Oxy. Trova un posto, ricostruiscine la storia, scopri quanto costa davvero, capisci com’era viverci e gestisci o difendi l’affitto."
+        },
+        "audience": {
+          "title": "A chi serve Homiio?",
+          "text": "A chi cerca un posto dove vivere o soggiornare, ai residenti che vogliono raccontare com’era un indirizzo, a inquilini e proprietari che gestiscono insieme un affitto e ai vicini che vogliono stare accanto a chi rischia lo sfratto. Chi ha una casa da affittare, vendere o scambiare può pubblicarla."
+        },
+        "homes": {
+          "title": "Che case si trovano su Homiio?",
+          "text": "Puoi cercare un affitto a lungo termine, un soggiorno breve, una casa da comprare o da scambiare. Ogni ricerca dice quale zona sta guardando. Gli annunci raccolti da altri portali sono segnalati come esterni, rimandano alla fonte e non permettono di candidarsi o prenotare tramite Homiio."
+        },
+        "listing": {
+          "title": "Perché un annuncio non è una casa?",
+          "text": "Un annuncio non è l’identità di una casa. Ciò che resta è un luogo (una strada, un edificio, un appartamento), e un annuncio è una pubblicità temporanea, con una fonte, che lo indica. Una casa può sopravvivere a molti annunci."
+        },
+        "reviews": {
+          "title": "Chi scrive le recensioni su Homiio?",
+          "text": "I residenti recensiscono un indirizzo, non un annuncio, quindi la recensione dura più dell’annuncio che ha portato qualcuno lì. Le recensioni sono moderate dalla comunità: Homiio non ha un pannello di amministrazione né una coda di moderazione su ciò che le persone scrivono."
+        },
+        "tenancy": {
+          "title": "Si può gestire un affitto su Homiio?",
+          "text": "Sì. Organizza visite e invia candidature. Una candidatura approvata diventa un contratto che si può firmare, rinnovare e risolvere, con pagamenti, documenti e richieste di riparazione, così l’affitto conserva la propria storia."
+        },
+        "evictions": {
+          "title": "Che cos’è Allerta sfratti?",
+          "text": "È una bacheca pubblica di solidarietà sugli sfratti in arrivo, dove i vicini possono presentarsi gli uni per gli altri e unirsi per fermarli. Le posizioni pubblicate sono volutamente approssimative."
+        },
+        "platforms": {
+          "title": "Su quali piattaforme funziona Homiio?",
+          "text": "Homiio funziona nel browser su homiio.com, su telefoni e computer. Lo stesso codice è pensato anche per iOS e Android, e le versioni di anteprima per Android sono pubblicate con le release su GitHub."
+        },
+        "account": {
+          "title": "Come funziona l’accesso con un account Oxy?",
+          "text": "Non esiste un account Homiio separato: accedi con il tuo account Oxy, lo stesso delle app Oxy. Puoi esplorare le case, leggere le recensioni dei residenti e seguire Allerta sfratti senza accedere. Per salvare una casa, scrivere una recensione o candidarti devi aver effettuato l’accesso. Puoi chiedere a Sindi, l’agente per la casa, dall’app."
+        },
+        "software": {
+          "title": "Altri software possono usare Homiio?",
+          "text": "Sì. Homiio ha un server MCP su mcp.homiio.com, che gli assistenti usano dopo il tuo accesso, e l’API dei casi di sfratto pubblici è descritta in un documento OpenAPI su api.homiio.com."
+        },
+        "code": {
+          "title": "Dov’è il codice di Homiio?",
+          "text": "Il codice e la documentazione di Homiio sono su GitHub, in OxyHQ/Homiio. Il codice sorgente è disponibile con la Breathe License 1.0: chiunque può leggerlo, studiarlo e modificarlo secondo i termini di quella licenza."
+        }
+      },
+      "links": {
+        "explore": "Esplora le case",
+        "reviews": "Recensioni",
+        "evictions": "Allerta sfratti",
+        "tips": "Consigli e guide per l’affitto"
+      }
     }
   },
   "agent": {

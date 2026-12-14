@@ -262,6 +262,61 @@
       "privacy": "Privacidad",
       "terms": "Términos",
       "sourceCode": "Código fuente"
+    },
+    "about": {
+      "heading": "Homiio, la capa de confianza y transparencia de la vivienda",
+      "sections": {
+        "whatIs": {
+          "title": "¿Qué es Homiio?",
+          "text": "Homiio es la capa de confianza y transparencia de la vivienda, de Oxy. Encuentra un sitio, investiga su historia, averigua lo que cuesta de verdad, entiende cómo era vivir allí y gestiona o defiende el alquiler."
+        },
+        "audience": {
+          "title": "¿Para quién es Homiio?",
+          "text": "Es para quien busca un sitio donde vivir o alojarse, para residentes que quieren contar cómo era una dirección, para inquilinos y propietarios que gestionan juntos un alquiler y para vecinos que quieren apoyar a alguien que se enfrenta a un desahucio. Quien tenga una vivienda para alquilar, vender o intercambiar puede publicarla."
+        },
+        "homes": {
+          "title": "¿Qué viviendas puedes encontrar en Homiio?",
+          "text": "Puedes buscar un alquiler de larga duración, una estancia corta, una vivienda en venta o una para intercambiar. Cada búsqueda indica qué zona está mirando. Los anuncios recogidos de otros portales se marcan como externos, enlazan a su fuente y no se pueden solicitar ni reservar a través de Homiio."
+        },
+        "listing": {
+          "title": "¿Por qué un anuncio no es lo mismo que una vivienda?",
+          "text": "Un anuncio no es la identidad de una vivienda. Lo permanente es un lugar (una calle, un edificio, un piso), y un anuncio es una publicidad temporal, con una fuente, que apunta a él. Una vivienda puede sobrevivir a muchos anuncios."
+        },
+        "reviews": {
+          "title": "¿Quién escribe las reseñas en Homiio?",
+          "text": "Los residentes reseñan una dirección, no un anuncio, así que la reseña dura más que el anuncio que llevó a alguien hasta allí. Las reseñas las modera la comunidad: Homiio no tiene panel de administración ni cola de moderación sobre lo que escribe la gente."
+        },
+        "tenancy": {
+          "title": "¿Se puede gestionar un alquiler en Homiio?",
+          "text": "Sí. Concierta visitas y envía solicitudes. Una solicitud aprobada se convierte en un contrato que se puede firmar, renovar y rescindir, con sus pagos, documentos y peticiones de reparación, así que el alquiler conserva su propio historial."
+        },
+        "evictions": {
+          "title": "¿Qué es Alerta de desahucios?",
+          "text": "Alerta de desahucios es un tablón público de solidaridad con los próximos desahucios, donde los vecinos pueden acudir unos por otros y unirse para pararlos. Las ubicaciones publicadas en el tablón son aproximadas a propósito."
+        },
+        "platforms": {
+          "title": "¿En qué plataformas funciona Homiio?",
+          "text": "Homiio funciona en el navegador en homiio.com, en teléfonos y ordenadores. El mismo código también está pensado para iOS y Android, y las versiones preliminares para Android se publican con los lanzamientos en GitHub."
+        },
+        "account": {
+          "title": "¿Cómo funciona el inicio de sesión con una cuenta de Oxy?",
+          "text": "No hay una cuenta aparte de Homiio: inicias sesión con tu cuenta de Oxy, la misma que sirve en las apps de Oxy. Puedes explorar viviendas, leer reseñas de residentes y seguir Alerta de desahucios sin iniciar sesión. Para guardar una vivienda, escribir una reseña o enviar una solicitud hace falta iniciar sesión. A Sindi, el agente de vivienda, se le puede preguntar desde la app."
+        },
+        "software": {
+          "title": "¿Puede otro software usar Homiio?",
+          "text": "Sí. Homiio tiene un servidor MCP en mcp.homiio.com, que los asistentes usan después de que inicies sesión, y la API de los casos de desahucio públicos está descrita en un documento OpenAPI en api.homiio.com."
+        },
+        "code": {
+          "title": "¿Dónde está el código de Homiio?",
+          "text": "El código y la documentación de Homiio están en GitHub, en OxyHQ/Homiio. Su código fuente está disponible bajo la Breathe License 1.0: cualquiera puede leerlo, estudiarlo y modificarlo según los términos de esa licencia."
+        }
+      },
+      "links": {
+        "explore": "Explorar viviendas",
+        "reviews": "Reseñas",
+        "evictions": "Alerta de desahucios",
+        "tips": "Consejos y guías de alquiler"
+      }
     }
   },
   "agent": {

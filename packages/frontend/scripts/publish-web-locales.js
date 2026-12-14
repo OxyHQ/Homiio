@@ -20,11 +20,11 @@ function publishWebLocales() {
   fs.mkdirSync(TARGET_DIR, { recursive: true });
   for (const file of fs.readdirSync(SOURCE_DIR)) {
     if (!file.endsWith('.json')) continue;
-    // Parse before copying: a malformed locale must fail the build here, not
-    // surface as a language that silently never loads in production.
+    // Parsing first means a malformed locale fails the build here rather than
+    // surfacing as a language that silently never loads in production. The copy
+    // is written without the source's indentation, which a browser only downloads.
     const contents = fs.readFileSync(path.join(SOURCE_DIR, file), 'utf8');
-    JSON.parse(contents);
-    fs.writeFileSync(path.join(TARGET_DIR, file), contents);
+    fs.writeFileSync(path.join(TARGET_DIR, file), JSON.stringify(JSON.parse(contents)));
   }
 }
 

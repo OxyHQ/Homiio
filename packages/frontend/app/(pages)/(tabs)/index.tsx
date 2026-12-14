@@ -53,7 +53,7 @@ import { HousingIllustration } from '@/assets/illustrations/HousingIllustration'
  * claims "your home" or "you are here": an inferred city is a framing device.
  */
 import { useCallback, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
@@ -74,6 +74,7 @@ import { useLocationScope } from '@/hooks/useLocationScope';
 import { useCity } from '@/hooks/useCityQueries';
 import { getCityImageSource } from '@/utils/cityDisplay';
 import { homeSurfaceState, useHomeSections } from '@/hooks/useHomeSections';
+import { HomeAbout } from '@/components/home/HomeAbout';
 import { HomeDiscoveryBoard } from '@/components/home/HomeDiscoveryBoard';
 import { HomeFooter } from '@/components/home/HomeFooter';
 import { ApproximateAreaNotice } from '@/components/home/ApproximateAreaNotice';
@@ -197,14 +198,28 @@ export default function HomePage() {
               contentFit="cover"
               transition={300}
             />
-            {/* The photo ends in the panel's own colour, not a black scrim. */}
-            <SurfaceFade edge="bottom" size={0.6} />
+            {/* The photo ends in the panel's own colour, not a black scrim. The
+              web's longer heading needs it further up to stay readable. */}
+            <SurfaceFade edge="bottom" size={Platform.OS === 'web' ? 0.9 : 0.6} />
           </View>
 
           <View className="w-full items-start gap-3 px-4 pb-4 md:items-center md:px-8">
-            <H1 className="text-display-4-bold text-foreground md:text-center lg:text-display-3-bold">
-              {t(`home.hero.title.${browseMode}`)}
-            </H1>
+            {/* On the web this is the page the Worker served (`worker/document.js`), so
+              it opens on the same heading; the mode's own line sits under it. */}
+            {Platform.OS === 'web' ? (
+              <>
+                <H1 className="text-2xl font-bold text-foreground md:text-center lg:text-3xl">
+                  {t('home.about.heading')}
+                </H1>
+                <P className="text-base text-foreground md:text-center">
+                  {t(`home.hero.title.${browseMode}`)}
+                </P>
+              </>
+            ) : (
+              <H1 className="text-3xl font-bold text-foreground md:text-center">
+                {t(`home.hero.title.${browseMode}`)}
+              </H1>
+            )}
             <View className="z-20 w-full max-w-[880px] self-center">
               <HomeSearch
                 query={heroSearchSeed}
@@ -327,6 +342,7 @@ export default function HomePage() {
             />
           </View>
 
+          <HomeAbout />
           <HomeFooter />
         </View>
       </ScreenScrollView>

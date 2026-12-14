@@ -1,0 +1,33 @@
+{
+  "sections": [
+    "whatIs",
+    "audience",
+    "homes",
+    "listing",
+    "reviews",
+    "tenancy",
+    "evictions",
+    "platforms",
+    "account",
+    "software",
+    "code"
+  ],
+  "links": [
+    {
+      "href": "/explore",
+      "key": "explore"
+    },
+    {
+      "href": "/reviews",
+      "key": "reviews"
+    },
+    {
+      "href": "/evictions",
+      "key": "evictions"
+    },
+    {
+      "href": "/tips",
+      "key": "tips"
+    }
+  ]
+}

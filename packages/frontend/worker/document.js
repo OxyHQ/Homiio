@@ -63,19 +63,6 @@ const escapeHtml = (value) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** The tags the exported shell (`public/index.html`) does not carry for the home page. */
-/**
- * Hides the prerendered SEO markup from JS-enabled browsers.  The same selector
- * stays visible when JavaScript is off, so crawlers that do not execute JS still
- * see the content.  Inline style is safe under Cloudflare's default `style-src
- * 'self' 'unsafe-inline'`.
- */
-const HEAD_PRERENDER_CSS = [
-  '<style id="seo-prerender-hide">',
-  '#static-page{display:none!important}',
-  '</style>',
-  '<noscript><style>#static-page{display:block!important}</style></noscript>',
-].join('\n');
-
 const HEAD = [
   `<meta name="description" content="${escapeHtml(SITE_DESCRIPTION)}">`,
   '<meta name="robots" content="index, follow, max-image-preview:large">',
@@ -90,16 +77,21 @@ const HEAD = [
   `<meta name="twitter:image" content="${SITE_IMAGE}">`,
   // `<` can never close the tag early.
   `<script type="application/ld+json">${JSON.stringify(JSON_LD).replace(/</g, '\\u003c')}</script>`,
-  HEAD_PRERENDER_CSS,
 ].join('\n');
 
-/**
- * Words readable before (and without) the app. It sits inside `#root`, so React replaces it
- * when it mounts. The export's reset stops the body scrolling, so this scrolls itself.
- */
 const anchors = (links) =>
   links.map(([href, label]) => `<a href="${href}">${escapeHtml(label)}</a>`).join(' ');
 
+const madeBy = escapeHtml(HOME.madeBy).replace(
+  /&lt;oxy&gt;(.*?)&lt;\/oxy&gt;/,
+  `<a href="${LINKS.oxy}">$1</a>`,
+);
+
+/**
+ * The home page as readable HTML, shown until the app draws the same words in their place. It
+ * sits inside `#root`, so React replaces it when it mounts. The export's reset stops the body
+ * scrolling, so this scrolls itself.
+ */
 const BODY = `<div id="static-page"><style>
 #static-page{flex:1;overflow-y:auto;padding:40px 24px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6;background:#fff;color:#17171c}
 #static-page>*{max-width:640px;margin-left:auto;margin-right:auto}
@@ -119,7 +111,7 @@ const BODY = `<div id="static-page"><style>
   ),
   `<nav>${anchors(HOME.links)}</nav>`,
   '</main>',
-  `<footer><p>Homiio is made by <a href="${LINKS.oxy}">Oxy</a>.</p><nav>${anchors(HOME.footerLinks)}</nav></footer>`,
+  `<footer><p>${madeBy}</p><nav>${anchors(HOME.footerLinks)}</nav></footer>`,
 ].join('')}</div>`;
 
 /** The exported shell as the home page. */

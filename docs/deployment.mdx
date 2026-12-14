@@ -105,7 +105,9 @@ Two consequences worth knowing before touching this:
 | `/sitemap.xml` | XML listing only pages whose text is in the HTML (today `/`) |
 | Anything else | 404 (plain text for a missing file) |
 
-After adding, moving or removing a screen, run `bun run --cwd packages/frontend generate:routes` and commit `worker/app-routes.generated.json`; `__tests__/webSeo.test.ts` fails when it is stale. A new signed-in screen also needs a `PRIVATE_PATHS` entry. When the home text changes, move `HOME_UPDATED`.
+After adding, moving or removing a screen, run `bun run --cwd packages/frontend generate:routes` and commit `worker/app-routes.generated.json`; `__tests__/webSeo.test.ts` fails when it is stale. A new signed-in screen also needs a `PRIVATE_PATHS` entry.
+
+The home page's words are `home.about` and `home.footer` in the frontend's locale files. The Worker writes the English ones into the HTML and the app's home screen draws the same keys over it, so change them there, never in the Worker, and move `HOME_UPDATED`. Do not hide the served HTML, and do not gate the web app's first render: anything it waits for (a splash animation, auth, a language) is a blank page to a visitor or crawler for as long as it takes.
 
 `EXPO_PUBLIC_*` variables are inlined into the bundle at build time. Anything not prefixed will not be visible at runtime.
 

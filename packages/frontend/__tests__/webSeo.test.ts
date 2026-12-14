@@ -251,25 +251,10 @@ describe('home page', () => {
     });
   });
 
-  it('hides the prerender in JS-enabled browsers but keeps it for crawlers', async () => {
-    const response = await get('/');
-    const html = await response.text();
-
-    // The style tag that hides the prerender for JS-enabled browsers.
-    expect(html).toContain('<style id="seo-prerender-hide">');
-    expect(html).toContain('#static-page{display:none!important}');
-    // The noscript override so non-JS crawlers still see content.
-    expect(html).toContain(
-      '<noscript><style>#static-page{display:block!important}</style></noscript>',
-    );
-
-    // The style must appear in <head>, before <body.
-    const headEndIdx = html.indexOf('</head>');
-    const bodyStartIdx = html.indexOf('<body');
-    const styleIdx = html.indexOf('seo-prerender-hide');
-    expect(styleIdx).toBeGreaterThan(0);
-    expect(styleIdx).toBeLessThan(headEndIdx);
-    expect(styleIdx).toBeLessThan(bodyStartIdx);
+  it('hides none of what it served', async () => {
+    const html = await (await get('/')).text();
+    expect(html).not.toMatch(/display:\s*none|visibility:\s*hidden|opacity:\s*0\b/);
+    expect(html).not.toContain('seo-prerender-hide');
   });
 });
 

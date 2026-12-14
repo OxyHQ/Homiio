@@ -54,3 +54,6 @@ yarn-error.*
 *.tsbuildinfo
 
 app-example
+
+# `wrangler dev` local state
+.wrangler/

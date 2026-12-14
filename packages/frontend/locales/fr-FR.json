@@ -265,6 +265,61 @@
       "privacy": "Confidentialité",
       "terms": "Conditions",
       "sourceCode": "Code source"
+    },
+    "about": {
+      "heading": "Homiio, la couche de confiance et de transparence du logement",
+      "sections": {
+        "whatIs": {
+          "title": "Qu'est-ce que Homiio ?",
+          "text": "Homiio est la couche de confiance et de transparence du logement, par Oxy. Trouvez un lieu, renseignez-vous sur son histoire, découvrez ce qu'il coûte vraiment, comprenez ce que c'était d'y vivre, et gérez ou défendez la location."
+        },
+        "audience": {
+          "title": "À qui s'adresse Homiio ?",
+          "text": "Aux personnes qui cherchent où vivre ou séjourner, aux résidents qui veulent dire comment était une adresse, aux locataires et aux propriétaires qui gèrent ensemble une location, et aux voisins qui veulent soutenir une personne menacée d'expulsion. Qui a un logement à louer, vendre ou échanger peut le publier."
+        },
+        "homes": {
+          "title": "Quels logements trouve-t-on sur Homiio ?",
+          "text": "Vous pouvez chercher une location longue durée, un court séjour, un logement à acheter ou à échanger. Chaque recherche indique la zone qu'elle couvre. Les annonces reprises d'autres portails sont signalées comme externes, renvoient à leur source et ne permettent ni de candidater ni de réserver via Homiio."
+        },
+        "listing": {
+          "title": "Pourquoi une annonce n'est-elle pas un logement ?",
+          "text": "Une annonce n'est pas l'identité d'un logement. Ce qui dure, c'est un lieu (une rue, un immeuble, un appartement), et une annonce est une publicité temporaire, avec une source, qui le désigne. Un logement peut survivre à de nombreuses annonces."
+        },
+        "reviews": {
+          "title": "Qui rédige les avis sur Homiio ?",
+          "text": "Les résidents évaluent une adresse, pas une annonce : l'avis dure donc plus longtemps que l'annonce qui y a mené quelqu'un. Les avis sont modérés par la communauté : Homiio n'a ni panneau d'administration ni file de modération sur ce que les gens écrivent."
+        },
+        "tenancy": {
+          "title": "Peut-on gérer une location sur Homiio ?",
+          "text": "Oui. Organisez des visites et envoyez des candidatures. Une candidature acceptée devient un bail qui peut être signé, renouvelé et résilié, avec ses paiements, ses documents et ses demandes de réparation, si bien que la location garde sa propre trace."
+        },
+        "evictions": {
+          "title": "Qu'est-ce que la Veille des expulsions ?",
+          "text": "C'est un tableau public de solidarité sur les expulsions à venir, où les voisins peuvent se mobiliser les uns pour les autres et s'unir pour les empêcher. Les lieux publiés sur le tableau sont volontairement approximatifs."
+        },
+        "platforms": {
+          "title": "Sur quelles plateformes fonctionne Homiio ?",
+          "text": "Homiio fonctionne dans le navigateur sur homiio.com, sur téléphone et ordinateur. Le même code vise aussi iOS et Android, et les versions préliminaires Android sont publiées avec les versions sur GitHub."
+        },
+        "account": {
+          "title": "Comment fonctionne la connexion avec un compte Oxy ?",
+          "text": "Il n'y a pas de compte Homiio distinct : vous vous connectez avec votre compte Oxy, le même que pour les applications Oxy. Vous pouvez explorer des logements, lire les avis des résidents et suivre la Veille des expulsions sans vous connecter. Pour enregistrer un logement, rédiger un avis ou candidater, il faut être connecté. Vous pouvez interroger Sindi, l'agent du logement, depuis l'application."
+        },
+        "software": {
+          "title": "D'autres logiciels peuvent-ils utiliser Homiio ?",
+          "text": "Oui. Homiio dispose d'un serveur MCP sur mcp.homiio.com, que les assistants utilisent après votre connexion, et l'API des cas d'expulsion publics est décrite dans un document OpenAPI sur api.homiio.com."
+        },
+        "code": {
+          "title": "Où se trouve le code de Homiio ?",
+          "text": "Le code et la documentation de Homiio sont sur GitHub, dans OxyHQ/Homiio. Le code source est disponible sous la Breathe License 1.0 : chacun peut le lire, l'étudier et le modifier selon les termes de cette licence."
+        }
+      },
+      "links": {
+        "explore": "Explorer les logements",
+        "reviews": "Avis",
+        "evictions": "Veille des expulsions",
+        "tips": "Conseils et guides de location"
+      }
     }
   },
   "agent": {

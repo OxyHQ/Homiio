@@ -265,6 +265,61 @@
       "privacy": "Privasi",
       "terms": "Ketentuan",
       "sourceCode": "Kode sumber"
+    },
+    "about": {
+      "heading": "Homiio, lapisan kepercayaan dan transparansi hunian",
+      "sections": {
+        "whatIs": {
+          "title": "Apa itu Homiio?",
+          "text": "Homiio adalah lapisan kepercayaan dan transparansi hunian dari Oxy. Temukan tempat, telusuri riwayatnya, ketahui biaya sebenarnya, pahami seperti apa rasanya tinggal di sana, dan kelola atau pertahankan sewanya."
+        },
+        "audience": {
+          "title": "Untuk siapa Homiio?",
+          "text": "Untuk orang yang mencari tempat tinggal atau menginap, penghuni yang ingin menceritakan seperti apa sebuah alamat, penyewa dan pemilik yang mengurus sewa bersama, serta tetangga yang ingin mendampingi orang yang terancam digusur. Pemilik rumah untuk disewakan, dijual, atau ditukar dapat menayangkannya."
+        },
+        "homes": {
+          "title": "Rumah seperti apa yang ada di Homiio?",
+          "text": "Anda bisa mencari sewa jangka panjang, menginap singkat, rumah untuk dibeli, atau rumah untuk ditukar. Setiap pencarian menyebutkan wilayah yang dicari. Iklan yang dihimpun dari portal lain ditandai sebagai eksternal, menaut ke sumbernya, dan tidak bisa diajukan atau dipesan lewat Homiio."
+        },
+        "listing": {
+          "title": "Mengapa iklan tidak sama dengan rumah?",
+          "text": "Iklan bukan identitas sebuah rumah. Yang tetap adalah tempatnya (jalan, gedung, unit), sedangkan iklan adalah promosi sementara bersumber yang menunjuk ke sana. Satu rumah bisa bertahan melampaui banyak iklan."
+        },
+        "reviews": {
+          "title": "Siapa yang menulis ulasan di Homiio?",
+          "text": "Penghuni mengulas alamat, bukan iklan, sehingga ulasan bertahan lebih lama daripada iklan yang membawa seseorang ke sana. Ulasan dimoderasi komunitas: Homiio tidak memiliki panel admin atau antrean moderator atas tulisan orang."
+        },
+        "tenancy": {
+          "title": "Bisakah mengelola sewa di Homiio?",
+          "text": "Bisa. Atur jadwal melihat rumah dan kirim pengajuan. Pengajuan yang disetujui menjadi perjanjian sewa yang dapat ditandatangani, diperpanjang, dan diakhiri, lengkap dengan pembayaran, dokumen, dan permintaan perbaikan, sehingga sewa punya catatannya sendiri."
+        },
+        "evictions": {
+          "title": "Apa itu Pantauan penggusuran?",
+          "text": "Papan solidaritas publik tentang penggusuran yang akan datang, tempat tetangga bisa hadir untuk satu sama lain dan bersama menghentikannya. Lokasi yang ditayangkan sengaja dibuat perkiraan."
+        },
+        "platforms": {
+          "title": "Homiio berjalan di platform apa?",
+          "text": "Homiio berjalan di peramban web di homiio.com, pada ponsel dan komputer. Basis kode yang sama juga menargetkan iOS dan Android, dan versi pratinjau Android diterbitkan bersama rilis di GitHub."
+        },
+        "account": {
+          "title": "Bagaimana cara masuk dengan akun Oxy?",
+          "text": "Tidak ada akun Homiio terpisah: Anda masuk dengan akun Oxy, akun yang sama untuk aplikasi Oxy. Anda bisa menjelajahi rumah, membaca ulasan penghuni, dan mengikuti Pantauan penggusuran tanpa masuk. Menyimpan rumah, menulis ulasan, atau mengajukan sewa memerlukan masuk. Sindi, agen hunian, bisa ditanya dari dalam aplikasi."
+        },
+        "software": {
+          "title": "Bisakah perangkat lunak lain memakai Homiio?",
+          "text": "Bisa. Homiio memiliki server MCP di mcp.homiio.com yang dipakai asisten setelah Anda masuk, dan API kasus penggusuran publik dijelaskan dalam dokumen OpenAPI di api.homiio.com."
+        },
+        "code": {
+          "title": "Di mana kode Homiio?",
+          "text": "Kode dan dokumentasi Homiio ada di GitHub di OxyHQ/Homiio. Kode sumbernya tersedia di bawah Breathe License 1.0: siapa pun dapat membaca, mempelajari, dan mengubahnya sesuai ketentuan lisensi itu."
+        }
+      },
+      "links": {
+        "explore": "Jelajahi rumah",
+        "reviews": "Ulasan",
+        "evictions": "Pantauan penggusuran",
+        "tips": "Tips dan panduan sewa"
+      }
     }
   },
   "agent": {
