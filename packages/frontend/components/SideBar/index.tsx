@@ -19,6 +19,7 @@ import { RiCalendarScheduleLine } from '@oxy.so/bloom/icons/RiCalendarScheduleLi
 import { RiFilePaper2Line } from '@oxy.so/bloom/icons/RiFilePaper2Line';
 import { RiFileTextLine } from '@oxy.so/bloom/icons/RiFileTextLine';
 import { RiGroupLine } from '@oxy.so/bloom/icons/RiGroupLine';
+import { RiHeartPulseLine } from '@oxy.so/bloom/icons/RiHeartPulseLine';
 import { RiHomeLine } from '@oxy.so/bloom/icons/RiHomeLine';
 import { RiHomeHeartLine } from '@oxy.so/bloom/icons/RiHomeHeartLine';
 import { RiHotelBedLine } from '@oxy.so/bloom/icons/RiHotelBedLine';
@@ -273,6 +274,12 @@ export function useHomiioSidebarProps(): HomiioSidebarProps {
           label: t('sidebar.menu.privacy'),
           icon: RiShieldLine,
           onPress: () => void Linking.openURL(SITE_LINKS.privacy),
+        },
+        {
+          key: 'health-privacy',
+          label: t('sidebar.menu.healthPrivacy'),
+          icon: RiHeartPulseLine,
+          onPress: () => void Linking.openURL(SITE_LINKS.healthPrivacy),
         },
         {
           key: 'terms',

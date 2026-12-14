@@ -260,6 +260,7 @@
     "footer": {
       "madeBy": "Homiio está hecho por <oxy>Oxy</oxy>.",
       "privacy": "Privacidad",
+      "healthPrivacy": "Privacidad de datos de salud del consumidor",
       "terms": "Términos",
       "sourceCode": "Código fuente"
     },
@@ -1876,7 +1877,8 @@
     "menu": {
       "account": "Cuenta",
       "terms": "Términos del servicio",
-      "privacy": "Política de privacidad"
+      "privacy": "Política de privacidad",
+      "healthPrivacy": "Privacidad de datos de salud del consumidor"
     },
     "open": "Abrir menú"
   },
