@@ -259,6 +259,12 @@
       "body": "Homiio was born out of the same housing crisis you're living through. We listen to tenants, and we build with them.",
       "support": "Support Homiio",
       "readStory": "Why Homiio exists"
+    },
+    "footer": {
+      "madeBy": "Homiio is made by <oxy>Oxy</oxy>.",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "sourceCode": "Source code"
     }
   },
   "agent": {

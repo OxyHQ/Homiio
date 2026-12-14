@@ -38,6 +38,7 @@ import { useAuth, useOxy } from '@oxy.so/services/ui/client';
 import { GemieAvatarIcon } from '@gemies/sdk/avatar';
 import { LogoIcon } from '@/assets/logo';
 import { useAskGemie } from '@gemies/sdk/ask';
+import SITE_LINKS from '@/constants/siteLinks.json';
 import { useRentalMode } from '@/context/RentalModeContext';
 import { useProfile } from '@/context/ProfileContext';
 import { useSavedPropertiesContext } from '@/context/SavedPropertiesContext';
@@ -50,9 +51,6 @@ import type { BrowseMode } from '@/components/search/types';
 
 /** What `AppShell` takes as `sidebar`: the drawer-only props are the shell's. */
 export type HomiioSidebarProps = Omit<SidebarProps, 'mobile' | 'onClose' | 'flat'>;
-
-const TERMS_URL = 'https://oxy.so/company/transparency/policies/terms-of-service';
-const PRIVACY_URL = 'https://oxy.so/company/transparency/policies/privacy';
 
 /** Most saved folders / recently viewed properties the tree lists. */
 const MAX_FOLDERS = 5;
@@ -274,13 +272,13 @@ export function useHomiioSidebarProps(): HomiioSidebarProps {
           key: 'privacy',
           label: t('sidebar.menu.privacy'),
           icon: RiShieldLine,
-          onPress: () => void Linking.openURL(PRIVACY_URL),
+          onPress: () => void Linking.openURL(SITE_LINKS.privacy),
         },
         {
           key: 'terms',
           label: t('sidebar.menu.terms'),
           icon: RiFilePaper2Line,
-          onPress: () => void Linking.openURL(TERMS_URL),
+          onPress: () => void Linking.openURL(SITE_LINKS.terms),
         },
       );
     }

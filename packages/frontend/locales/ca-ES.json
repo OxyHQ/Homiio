@@ -256,6 +256,12 @@
       "body": "Homiio va néixer de la mateixa crisi de l'habitatge que estàs vivint. Escoltem qui lloga i construïm amb ells.",
       "support": "Dona suport a Homiio",
       "readStory": "Per què existeix Homiio"
+    },
+    "footer": {
+      "madeBy": "Homiio és una creació d'<oxy>Oxy</oxy>.",
+      "privacy": "Privadesa",
+      "terms": "Condicions",
+      "sourceCode": "Codi font"
     }
   },
   "agent": {

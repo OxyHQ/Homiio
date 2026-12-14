@@ -259,6 +259,12 @@
       "body": "Homiio 诞生于你正在经历的同一场住房危机。我们倾听租客的声音，并与他们一起建设。",
       "support": "支持 Homiio",
       "readStory": "Homiio 为何存在"
+    },
+    "footer": {
+      "madeBy": "Homiio 由 <oxy>Oxy</oxy> 打造。",
+      "privacy": "隐私",
+      "terms": "条款",
+      "sourceCode": "源代码"
     }
   },
   "agent": {

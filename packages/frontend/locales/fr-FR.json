@@ -259,6 +259,12 @@
       "body": "Homiio est né de la même crise du logement que vous vivez. Nous écoutons les locataires et construisons avec eux.",
       "support": "Soutenir Homiio",
       "readStory": "Pourquoi Homiio existe"
+    },
+    "footer": {
+      "madeBy": "Homiio est conçu par <oxy>Oxy</oxy>.",
+      "privacy": "Confidentialité",
+      "terms": "Conditions",
+      "sourceCode": "Code source"
     }
   },
   "agent": {

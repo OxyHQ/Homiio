@@ -259,6 +259,12 @@
       "body": "وُلد Homiio من أزمة السكن نفسها التي تعيشها. نستمع إلى المستأجرين ونبني معهم.",
       "support": "ادعم Homiio",
       "readStory": "لماذا وُجد Homiio"
+    },
+    "footer": {
+      "madeBy": "Homiio من تطوير <oxy>Oxy</oxy>.",
+      "privacy": "الخصوصية",
+      "terms": "الشروط",
+      "sourceCode": "الشيفرة المصدرية"
     }
   },
   "agent": {
