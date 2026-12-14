@@ -174,13 +174,12 @@ describe('home page', () => {
     expect(words.length).toBeGreaterThanOrEqual(300);
     expect(words.length).toBeLessThanOrEqual(500);
 
-    const body = /<body>([\s\S]*)<\/body>/.exec(html)?.[1] ?? '';
-    const text = body
-      .replace(/<(style|script|noscript)[\s\S]*?<\/\1>/g, '')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+    // The text nodes of what the Worker wrote, read rather than stripped out of the page.
+    const written = /<main>[\s\S]*<\/footer>/.exec(html)?.[0] ?? '';
+    const text = [...written.matchAll(/>([^<>]+)</g)]
+      .map((match) => match[1].trim())
+      .filter(Boolean)
+      .join(' ');
     expect(text.length).toBeGreaterThanOrEqual(3000);
   });
 
