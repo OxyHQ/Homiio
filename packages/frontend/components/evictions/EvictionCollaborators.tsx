@@ -47,9 +47,8 @@ export function EvictionCollaborators({
       });
       if (!accepted) return;
       if (team.hasTeamChat) {
-        await Linking.openURL(
-          `https://allo.you/homiio-team?caseId=${encodeURIComponent(caseId)}&action=add&accountId=${encodeURIComponent(selected.id)}`,
-        );
+        await evictionService.beginTeamChange(caseId, 'add', selected.id);
+        await Linking.openURL(await evictionService.getTeamChatUrl(caseId));
         return;
       }
       await evictionService.addCollaborator(caseId, selected.id);
@@ -67,9 +66,8 @@ export function EvictionCollaborators({
     setBusy(true);
     try {
       if (team.hasTeamChat) {
-        await Linking.openURL(
-          `https://allo.you/homiio-team?caseId=${encodeURIComponent(caseId)}&action=remove&accountId=${encodeURIComponent(oxyUserId)}`,
-        );
+        await evictionService.beginTeamChange(caseId, 'remove', oxyUserId);
+        await Linking.openURL(await evictionService.getTeamChatUrl(caseId));
         return;
       }
       await evictionService.removeCollaborator(caseId, oxyUserId);

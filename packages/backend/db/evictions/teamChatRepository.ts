@@ -227,23 +227,11 @@ export async function finalizeTeamOperation(id: string, actor: string) {
     return operationDto(finalized, tx);
   });
 }
+/**
+ * Allo's address of the case's team chat (`allo.you/team/homiio/<caseId>`), the same for the owner and every collaborator:
+ * Allo resumes the owner's pending operation there and answers a member its conversation, so nothing is read from Allo here.
+ */
 export async function teamChatUrl(caseId: string, actor: string) {
-  return getDb().transaction(async (tx) => {
-    const owner = await lockCase(caseId, tx);
-    if (!owner || !(await canEditCase(caseId, actor, tx))) throw notFound();
-    if (owner.oxyUserId === actor)
-      return `https://allo.you/homiio-team?caseId=${encodeURIComponent(caseId)}`;
-    const chat = await findTeamChat(caseId, tx);
-    if (!chat) throw unavailable();
-    const snapshot = await alloTeamForOxyService(oxyService).snapshot(
-      openTeamReference(caseId, chat.referenceCiphertext),
-    );
-    if (
-      !snapshot ||
-      snapshot.sourceReference !== caseId ||
-      !snapshot.memberAccountIds.includes(actor)
-    )
-      throw unavailable();
-    return `https://allo.you/c/${encodeURIComponent(snapshot.conversationId)}`;
-  });
+  if (!(await canEditCase(caseId, actor))) throw notFound();
+  return `https://allo.you/team/homiio/${encodeURIComponent(caseId)}`;
 }

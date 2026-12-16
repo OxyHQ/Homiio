@@ -18,6 +18,7 @@ jest.mock('@/hooks/useOxyAvatars', () => ({ useOxyAvatars: () => ({ usersById: n
 jest.mock('@/services/evictionService', () => ({
   evictionService: {
     getTeamChatUrl: jest.fn(),
+    beginTeamChange: jest.fn(),
     addCollaborator: jest.fn(),
     removeCollaborator: jest.fn(),
     getExactLocation: jest.fn(),
@@ -137,6 +138,9 @@ it('does not redisplay a previous exact location after a fresh access denial', a
 
 it('routes an existing team change through Allo after warning without granting local access', async () => {
   jest.mocked(confirm).mockResolvedValue(true);
+  jest
+    .mocked(evictionService.getTeamChatUrl)
+    .mockResolvedValue('https://allo.you/team/homiio/case');
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   const screen = render(
     <EvictionCollaborators
@@ -147,11 +151,49 @@ it('routes an existing team change through Allo after warning without granting l
   );
   fireEvent.changeText(screen.getByLabelText('Oxy username'), 'target');
   fireEvent.press(screen.getByText('Add collaborator'));
-  await waitFor(() =>
-    expect(open).toHaveBeenCalledWith(
-      'https://allo.you/homiio-team?caseId=case&action=add&accountId=resolved-target',
-    ),
-  );
+  await waitFor(() => expect(open).toHaveBeenCalledWith('https://allo.you/team/homiio/case'));
+  expect(evictionService.beginTeamChange).toHaveBeenCalledWith('case', 'add', 'resolved-target');
   expect(evictionService.addCollaborator).not.toHaveBeenCalled();
+  open.mockRestore();
+});
+
+it('starts a removal from a case with a team chat, then opens the same team address', async () => {
+  jest
+    .mocked(evictionService.getTeamChatUrl)
+    .mockResolvedValue('https://allo.you/team/homiio/case');
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  const screen = render(
+    <EvictionCollaborators
+      caseId="case"
+      team={{ ...team, hasTeamChat: true }}
+      onChanged={jest.fn()}
+    />,
+  );
+  fireEvent.press(screen.getByText('Remove collaborator'));
+  await waitFor(() => expect(open).toHaveBeenCalledWith('https://allo.you/team/homiio/case'));
+  expect(evictionService.beginTeamChange).toHaveBeenCalledWith(
+    'case',
+    'remove',
+    team.collaborators[0].oxyUserId,
+  );
+  expect(evictionService.removeCollaborator).not.toHaveBeenCalled();
+  open.mockRestore();
+});
+
+it('opens nothing when Homiio refuses to start the change', async () => {
+  jest.mocked(confirm).mockResolvedValue(true);
+  jest.mocked(evictionService.beginTeamChange).mockRejectedValueOnce(new Error('pending'));
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  const screen = render(
+    <EvictionCollaborators
+      caseId="case"
+      team={{ ...team, hasTeamChat: true }}
+      onChanged={jest.fn()}
+    />,
+  );
+  fireEvent.changeText(screen.getByLabelText('Oxy username'), 'target');
+  fireEvent.press(screen.getByText('Add collaborator'));
+  await waitFor(() => expect(evictionService.beginTeamChange).toHaveBeenCalled());
+  expect(open).not.toHaveBeenCalled();
   open.mockRestore();
 });

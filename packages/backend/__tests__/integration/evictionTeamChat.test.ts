@@ -294,3 +294,21 @@ it('reads an operation only for an Oxy service caller that also holds its capabi
   expect(ok.status).toBe(200);
   expect(ok.body).toEqual(await readTeamOperation(op.operation.id, op.capability));
 });
+it("links the owner and every collaborator to the case's team address in Allo, and nobody else", async () => {
+  const id = await fixture();
+  await changeCollaborator({ caseId: id, actorOxyUserId: 'owner', oxyUserId: 'editor', add: true });
+  const expected = `https://allo.you/team/homiio/${encodeURIComponent(id)}`;
+  for (const actor of ['owner', 'editor']) {
+    const res = await request(app(actor)).get(`/evictions/${id}/team-chat`);
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.body).toEqual({ url: expected });
+  }
+  // No Allo read is needed to build the link: an unreachable Allo changes nothing.
+  offline = true;
+  expect((await request(app('owner')).get(`/evictions/${id}/team-chat`)).body).toEqual({
+    url: expected,
+  });
+  offline = false;
+  expect((await request(app('stranger')).get(`/evictions/${id}/team-chat`)).status).toBe(404);
+});
