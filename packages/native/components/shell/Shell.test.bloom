@@ -1,0 +1,33 @@
+import Shell
+import ShellKit
+
+test("the sidebar's destinations follow the session, the rent axis and the person's roles") {
+  #expect(sidebarDestinations(signedIn: false, mode: .longTerm, roommates: false, host: false) == ["home", "search", "profile", "tips", "evictions", "reviews", "saved"])
+  #expect(sidebarDestinations(signedIn: true, mode: .longTerm, roommates: false, host: false) == ["home", "search", "applications", "my-home", "profile", "tips", "evictions", "reviews", "saved"])
+  #expect(sidebarDestinations(signedIn: true, mode: .vacation, roommates: true, host: true) == ["home", "search", "stays", "my-home", "profile", "tips", "evictions", "reviews", "roommates", "host-calendar", "saved"])
+}
+
+test("an address selects its destination, and anything under /saved selects Saved") {
+  let ids = sidebarDestinations(signedIn: true, mode: .longTerm, roommates: false, host: false)
+  #expect(selectedDestination("/", ids) == "home")
+  #expect(selectedDestination("/explore", ids) == "search")
+  #expect(selectedDestination("/saved/abc", ids) == "saved")
+  #expect(selectedDestination("/properties/1", ids) == none)
+}
+
+test("the bottom bar's section is Saved, Inbox or Profile by prefix, else Home") {
+  #expect(bottomSection("/") == "/")
+  #expect(bottomSection("/saved") == "/saved")
+  #expect(bottomSection("/saved/notes") == "/saved")
+  #expect(bottomSection("/inbox") == "/inbox")
+  #expect(bottomSection("/profile/edit") == "/profile")
+  #expect(bottomSection("/savedx") == "/")
+  #expect(bottomSection("/explore") == "/")
+}
+
+test("the profile and the listing count decide the role-gated rows") {
+  #expect(roommateMatchingOn(try JSON.parse("{\"success\":true,\"data\":{\"personalProfile\":{\"settings\":{\"roommate\":{\"enabled\":true}}}}}")))
+  #expect(!roommateMatchingOn(try JSON.parse("{\"data\":{\"personalProfile\":{}}}")))
+  #expect(listedCount(try JSON.parse("{\"data\":[],\"pagination\":{\"total\":3}}")) == 3)
+  #expect(listedCount(try JSON.parse("{\"data\":[],\"pagination\":{\"total\":0}}")) == 0)
+}

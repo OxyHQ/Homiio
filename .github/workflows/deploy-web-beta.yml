@@ -1,0 +1,91 @@
+name: Deploy Web Beta (Bloom)
+
+# Every push to `bloom` publishes the Bloom web app (`packages/native`, `bloom build web --renderer dom`) to
+# https://beta.homiio.com: the Worker `homiio-web` of `deploy/web/wrangler.toml`. The production path (`deploy-frontends.yml` of
+# the Expo app on `main`, and `deploy-web.yml`, which releases this app to `homiio-web-production` on homiio.com from `main` behind
+# `vars.BLOOM_WEB_DEPLOY`) is never touched: a push here deploys only the beta (`.github/scripts/check-web-worker-targets.mjs`).
+#
+# Why `push` and not `workflow_run` of CI: GitHub starts a `workflow_run` workflow only from the file on the DEFAULT branch. So this
+# file lives on `bloom`, starts on the push itself, and its gate is the checks of the code it ships, run in the same job before
+# anything is uploaded: the Worker target guard, `bloom check --platform web`, `bloom test`, the build and its Worker's answers.
+#
+# What it builds with: the app at the pushed commit, and Bloom, oxy and Gemies at the commits `packages/native/pins/<Repo>.pin`
+# names (.github/actions/bloom-app). A moved pin is a push here, so it redeploys like any other.
+#
+# `vars.BLOOM_BETA_DEPLOY` is the switch: nothing deploys unless that repository variable is `true`.
+
+on:
+  push:
+    branches: [bloom]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_SHA: ${{ github.sha }}
+  WRANGLER_VERSION: '4.130.0'
+
+jobs:
+  deploy:
+    if: >-
+      vars.BLOOM_BETA_DEPLOY == 'true' &&
+      github.repository == 'OxyHQ/Homiio' &&
+      github.ref == 'refs/heads/bloom'
+    # One upload to the beta's Worker at a time (production's is another Worker, in its own group); never cancelled mid-upload.
+    concurrency:
+      group: deploy-homiio-web
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          path: Homiio
+          persist-credentials: false
+      - uses: ./Homiio/.github/actions/bloom-app
+      - name: Check the Worker target
+        working-directory: Homiio
+        run: node .github/scripts/check-web-worker-targets.mjs
+      - name: Check the app for the web
+        working-directory: Homiio/packages/native
+        run: bloom check --platform web
+      - name: Test the app
+        working-directory: Homiio/packages/native
+        run: bloom test
+      - name: Build the web app
+        working-directory: Homiio
+        env:
+          BLOOM_CMD: bloom
+        run: deploy/web/build.sh
+      - name: Test the built Worker
+        working-directory: Homiio
+        run: node --test deploy/web/site.test.mjs
+      # wrangler from npm at a pinned version, never `cloudflare/wrangler-action`, run from an empty directory with `--config`, so
+      # npm reads no workspace manifest; wrangler resolves `main` and the assets directory from the config's own folder.
+      - name: Deploy the Worker
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm exec --yes --package="wrangler@$WRANGLER_VERSION" -- wrangler deploy \
+            --config "$GITHUB_WORKSPACE/Homiio/deploy/web/wrangler.toml" \
+            --tag "$RELEASE_SHA" --message "Homiio web beta $RELEASE_SHA"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+      # The host is read from the config that was just deployed. A deep link must answer the shell with its entry script, and a
+      # missing chunk must not.
+      - name: Smoke the deployment
+        working-directory: Homiio/deploy/web
+        run: |
+          set -euo pipefail
+          host="$(sed -n 's/^pattern = "\(.*\)"/\1/p' wrangler.toml | head -n 1)"
+          for attempt in $(seq 1 12); do
+            code="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' "https://$host/" || true)"
+            [[ "$code" == 200 ]] && break
+            if [[ "$attempt" -eq 12 ]]; then echo "::error::https://$host/ answered $code"; exit 1; fi
+            sleep 10
+          done
+          ./verify.sh "$host"
+          echo "Deployed to https://$host" >>"$GITHUB_STEP_SUMMARY"

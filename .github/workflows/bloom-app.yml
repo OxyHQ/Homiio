@@ -1,0 +1,95 @@
+name: Bloom app
+
+# The Bloom app (`packages/native`, docs/bloom-app.md) on every pull request to `bloom` and every push to it: the web (the Worker
+# target guard, `bloom check --platform web`, `bloom test`, the release build and its Worker's answers) and Android
+# (`bloom build android --check-only`: the Gradle project written and its Kotlin compiled, no APK; `bloom check --platform android`
+# runs no kotlinc). Both build against the Bloom, oxy and Gemies commits the app pins (packages/native/pins/), never a branch head.
+# CI (ci.yml) still runs everything else on the same pull request.
+
+on:
+  pull_request:
+    branches: [bloom]
+  push:
+    branches: [bloom]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # What the generated project builds with (Bloom's android.rs): Gradle 9.4.1, compileSdk 37.
+  GRADLE_VERSION: 9.4.1
+  ANDROID_PACKAGES: platforms;android-37.0 build-tools;37.0.0
+
+jobs:
+  web:
+    name: The web app checks, passes its tests and builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      # `bloom.json` reads Bloom, oxy and Gemies by path from `packages/native` (`../../../Bloom/ui`…), so the checkouts are
+      # siblings under the workspace.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: Homiio
+          persist-credentials: false
+      - uses: ./Homiio/.github/actions/bloom-app
+      - name: Check the Worker targets
+        working-directory: Homiio
+        run: |
+          node .github/scripts/check-web-worker-targets.mjs
+          node --test .github/scripts/test-check-web-worker-targets.mjs
+      - name: Check the app for the web
+        working-directory: Homiio/packages/native
+        run: bloom check --platform web
+      - name: Test the app
+        working-directory: Homiio/packages/native
+        run: bloom test
+      - name: Build the web app
+        working-directory: Homiio
+        env:
+          BLOOM_CMD: bloom
+        run: deploy/web/build.sh
+      - name: Test the built Worker
+        working-directory: Homiio
+        run: node --test deploy/web/site.test.mjs
+
+  android:
+    name: The Android app's Kotlin compiles
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: Homiio
+          persist-credentials: false
+      - uses: ./Homiio/.github/actions/bloom-app
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      # Gradle on PATH (what `bloom build android` runs), its dependency cache and build cache kept between runs.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - name: The Android SDK packages
+        run: |
+          set -euo pipefail
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null || true
+          # Word splitting is the package list.
+          # shellcheck disable=SC2086
+          "$sdkmanager" --install $ANDROID_PACKAGES >/dev/null
+      - name: Check the app for Android
+        working-directory: Homiio/packages/native
+        run: bloom check --platform android
+      - name: Compile the Android app's Kotlin
+        working-directory: Homiio/packages/native
+        env:
+          GRADLE_OPTS: -Dorg.gradle.caching=true
+        run: bloom build android --check-only

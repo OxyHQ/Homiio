@@ -29,6 +29,7 @@ bun run validate:agents-md            # AGENTS.md size budget (12 KB root, 8 KB 
 - Start at [docs/index.mdx](docs/index.mdx); contracts are in [docs/adr/](docs/adr/README.md).
 - Schema rules: `packages/backend/db/schema/CONVENTIONS.md`; migrations: `packages/backend/db/MIGRATION-CONTRACT.md`.
 - Entry points: `packages/backend/routes/public.ts` and `routes/index.ts` (auth boundary), `packages/backend/capabilities/` (MCP tools), `packages/frontend/utils/api.ts`.
+- The Bloom app (`packages/native`, the `bloom` branch, replacing the Expo app at the cutover): [bloom-app](docs/bloom-app.md), its [parity matrix](docs/bloom-parity.md).
 - Subsystems: [listing-providers](docs/listing-providers.md), [frontend-conventions](docs/frontend-conventions.md), [postgres](docs/postgres.md), [oxy-files](docs/oxy-files.md), [sindi](docs/sindi.md), [deployment](docs/deployment.mdx).
 
 ## Conventions that differ from defaults

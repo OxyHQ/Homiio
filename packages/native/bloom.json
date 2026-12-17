@@ -1,0 +1,78 @@
+{
+  "$schema": "https://unpkg.com/@oxy.so/bloom-language-compiler/schema/bloom.schema.json",
+  // Homiio on Android and the web with no React Native, Expo or JavaScript bundle of its own (docs/bloom-app.md): the same
+  // screens and addresses as the Expo app of `packages/frontend`, ported from its code. `bloom build android` writes a Compose
+  // project from these sources and `bloom build web --renderer dom` compiles them to the DOM. There is no package.json here on
+  // purpose: nothing in this folder is JavaScript.
+  //
+  // The folders are the app (Bloom ADR 0012, the shape of Gemies', Inbosh's and Mention's apps): app/ its screens (file routes),
+  // components/ lib/ state/ its modules (components/shell is `import Shell`), each test beside its module, assets/ the pictures,
+  // locales/ the strings (the Expo app's locales/, the same keys), public/ the files the web serves as they are.
+  "name": "Homiio",
+  "app": {
+    // The same id as the Expo app it replaces (`com.homiio.app`, released up to 2.2.0, versionCode 2002000): the Bloom app
+    // installs over it, so `build` stays above every versionCode that app holds. 3.0.0 is the first Bloom release
+    // (android-release.yml): its build is the version's derived number (major * 1,000,000 + minor * 1,000 + patch), as oxy's
+    // release checks; the release writes the next versions itself, from the `android-native-v*` tags.
+    "id": "com.homiio.app",
+    "version": "3.0.0",
+    "build": 3000000,
+    "displayName": "Homiio",
+    // What the web page says about the app (the Expo Worker's `worker/pages.js`): the head and link preview and the 1200 by 630
+    // card (the Expo app's `public/index.html` names oxy.so/images/social/homiio.jpg, this file).
+    "description": "Find a place, research its history, learn what it really costs, and manage or defend the tenancy. Homiio is a housing platform by Oxy.",
+    // The Expo app's default accent (`BloomProvider defaultColorPreset="yellow"`); the account's own colour replaces it once read.
+    "colorPreset": "yellow",
+    "url": "https://homiio.com",
+    "socialImage": "assets/images/og-image.jpg",
+    "socialImageAlt": "A person carrying a plant meets a neighbor at a blue house-shaped doorway.",
+    "schemes": ["homiio"],
+    "icon": "assets/images/homiio-icon.png",
+    "adaptiveIcon": {
+      "foreground": "assets/images/homiio-icon_foreground.png",
+      "background": "assets/images/homiio-icon_background.png",
+      "monochrome": "assets/images/homiio-icon_monochrome.png",
+    },
+    // The Expo app's splash: its logo on the dark brand background (`oxySplashScreenPlugin`).
+    "splash": "#0B0B0F",
+    "splashImage": "assets/images/splash-logo.png",
+    // The Oxy session (Gemies' bloom.json says why): the providers this app may see on Android 11+.
+    "permissions": ["so.oxy.permission.IDENTITY", "so.oxy.permission.DEVICE_SESSION"],
+    "queries": [
+      { "provider": "so.oxy.commons.identity" },
+      { "provider": "so.oxy.commons.dev.identity" },
+      { "provider": "so.oxy.commons.devicesession" },
+      { "provider": "so.oxy.commons.dev.devicesession" },
+      { "provider": "so.oxy.accounts.devicesession" },
+      { "provider": "so.oxy.accounts.dev.devicesession" },
+    ],
+    "platforms": { "android": 26, "ios": 17, "web": true },
+  },
+  // The build's configuration (Bloom ADR 0012), read as `BuildConfig.<name>`. `homiioApi` is where Homiio's API is: a debug
+  // build (`bloom dev`, `bloom run`) talks to the API on this machine (`bun run dev:backend`, port 4130; a phone reaches it with
+  // `adb reverse tcp:4130 tcp:4130`), never to production; a release build (the web's deploy, the store's Android) talks to
+  // api.homiio.com, as the Expo app's `config.ts` chose. `oxyApi` is Oxy's API, production in every build: the account is
+  // Oxy's, and a local port would read as signed out.
+  "config": {
+    "homiioApi": { "debug": "http://localhost:4130", "release": "https://api.homiio.com" },
+    "oxyApi": "https://api.oxy.so",
+    // Homiio's application on Oxy (the Expo app's `config.ts`): the development client id in a debug build, the production one
+    // (the ApplicationCredential publicKey the Expo binary and its OTA named) in a release build. Public by construction.
+    "oxyClientId": {
+      "debug": "oxy_dk_85244d70394ab6e4ef62b6f2ff7e399e6e857464362c13bc",
+      "release": "oxy_dk_7d7b4924dcbfe16a245fb9c826b86d7bd43f0c5259c76ea1",
+    },
+  },
+  "dependencies": {
+    "Bloom": "3.0.0",
+    // BloomUI (AppShell, Sidebar, DataTable, StatCards…), from the Bloom checkout beside this one at `pins/Bloom.pin`.
+    "BloomUI": { "path": "../../../Bloom/ui" },
+    // The Oxy account (OxyCore, OxyClient, OxyHost) and Oxy's sign-in dialog and account control (OxyServices), from oxy's
+    // checkout beside this one at `pins/oxy.pin`.
+    "OxyCore": { "path": "../../../oxy/packages/core" },
+    "OxyServices": { "path": "../../../oxy/packages/services" },
+    // Alia and Sindi (the Gemies SDK's Bloom package: `AskAlia`, the API client and the chat model), from the Gemies checkout beside
+    // this one at `pins/Gemies.pin` (its `bloom` line).
+    "GemiesSDK": { "path": "../../../Gemies/packages/sdk/bloom" },
+  },
+}

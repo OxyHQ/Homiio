@@ -1,0 +1,52 @@
+// The app's frame (the Expo app's `AppFrame`: Bloom's `AppShell`, `layout="catalog"`, framed panels): BloomUI's `AppShell` docked,
+// each panel a card, the page scrolling, the sidebar docked from `lg` (folding to its rail) and the reveal drawer below it, the
+// compact window's bottom bar, and, from `lg`, the right rail of the screens that have one (`RightBar`, 350 wide; components/widgets).
+
+import AppShell
+import Session
+import ShellKit
+import Sidebar
+
+public struct HomiioShell: View {
+  let stack: View
+  private let sidebarState = homiioSidebarState
+  private let session = Session.shared
+
+  public var body: some View {
+    let open = sidebarState.open
+    let collapsed = sidebarState.collapsed
+    AppShell(
+      style: .docked,
+      presentation: .framed,
+      scroll: .document,
+      sidebar: HomiioSidebar(form: .docked),
+      main: stack,
+      bar: HomiioBottomBar(),
+      mobileSidebar: HomiioSidebar(form: .drawer),
+      // Between 768 and `lg` the docked panel folded to its glyphs, as Bloom's shells draw it; the drawer below 768.
+      rail: HomiioSidebar(form: .rail),
+      drawer: .reveal,
+      compactGutter: 8.0,
+      drawerOpen: Binding(get: open, set: { on in if on { sidebarState.show() } else { sidebarState.hide() } }),
+      navWidth: sidebarWidth(.md, collapsed: collapsed && !open, hasAction: true),
+      expandedNavWidth: sidebarWidth(.md, collapsed: false, hasAction: true),
+      contextWidth: 350.0,
+      gutter: .sm,
+    )
+    // The fold the person chooses is kept between launches.
+    .onChange(of: sidebarState.collapsed) { _, now in keepSidebarFold(now) }
+    // What the sidebar's role-gated rows need, read for the account in front.
+    .task(id: session.accountId ?? "") { await ShellRoles.shared.load(account: session.accountId) }
+  }
+}
+
+/// The routed screen's panel while its port is pending (F2: Home), so the frame can be checked on its own.
+public struct ShellPanelPlaceholder: View {
+  public var body: some View {
+    VStack(spacing: .md) {
+      Skeleton("box").frame(height: "320")
+      Skeleton("box").frame(height: "160")
+    }
+    .padding(.md)
+  }
+}

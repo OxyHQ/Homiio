@@ -1,0 +1,186 @@
+// Homiio's API as the person (the Expo app's `utils/api.ts`): one `HTTPClient` on the build's `homiioApi` that the Oxy account
+// links (`account.client`, the Expo app's `createLinkedClient`): the session's bearer on every request when there is one, one
+// refresh after a 401. A public endpoint goes out signed in or not; one that needs a session (`requireAuth`) is refused before it
+// leaves when nobody is signed in, as the linked client's `requestAuthenticatedResponse` refuses it.
+//
+// The body is the whole wire envelope, as `api.get` returned it (`{ data: <body> }` there): each endpoint's reader takes the part it
+// needs (`body.data`, `body.data.items`…), since Homiio's routes do not all wrap the same way. A failure is an `ApiError` with the
+// status and the server's `message` (else its `error`), as `toApiError` made it.
+
+import BuildConfig
+import OxyHost
+import Session
+
+/// Every request's deadline, body included (the Expo client's 5 s `AbortController`).
+let REQUEST_TIMEOUT = Duration.seconds(5)
+
+/// What went wrong with a request.
+public struct ApiError: Error, Equatable {
+  /// The server's words, else "Request failed with status N", else "Request failed".
+  public let message: String
+  /// The HTTP status; none when the request never got an answer.
+  public let status: Int?
+  /// The body the server answered with, as JSON when it was.
+  public let body: JSONValue?
+
+  /// The error a failed request means (`toApiError` of the Expo client): the answer's status and words, or no status at all.
+  public static func of(_ error: Error) -> ApiError {
+    guard let http = HTTPError.cast(error) else { return ApiError(message: "Request failed", status: none, body: none) }
+    let body = try? JSON.parse(http.body)
+    let object = body?.object
+    let message = object?["message"]?.string ?? object?["error"]?.string ?? "Request failed with status \(http.status)"
+    return ApiError(message: message, status: http.status, body: body)
+  }
+
+  /// The server's machine-readable code (`{ code: "TIME_CONFLICT" }`, or `error.code`), for a screen that maps codes to words.
+  public var code: String? {
+    let object = body?.object
+    return object?["code"]?.string ?? object?["error"]?.object?["code"]?.string
+  }
+
+  /// No session: the answer a signed-out caller gets before anything is sent.
+  public static let signedOut = ApiError(message: "Authentication required", status: 401, body: none)
+}
+
+/// Any error as an `ApiError`: itself when it is one (what `HomiioApi` throws), else what a failed request means.
+public func apiErrorOf(_ error: Error) -> ApiError {
+  do {
+    throw error
+  } catch let api as ApiError {
+    return api
+  } catch {
+    // Callers test `isCancelled(error)` first: a cancellation is not an API error.
+    return ApiError.of(error)
+  }
+}
+
+/// Whether another attempt can change the answer (the Expo `QueryClient`'s `isRetriable`): no answer at all, 408, 425, 429 or a 5xx.
+public func isRetriable(_ error: Error) -> Bool {
+  if isCancelled(error) { return false }
+  guard let status = apiErrorOf(error).status else { return true }
+  return status == 408 || status == 425 || status == 429 || status >= 500
+}
+
+/// A query string from optional values: a value that is none is left out (the Expo client skipped `null` and `undefined`).
+public func queryOf(_ values: [String: String?]) -> [String: String] {
+  var query: [String: String] = [:]
+  for (key, value) in values {
+    if let v = value { query[key] = v }
+  }
+  return query
+}
+
+/// Homiio's API, as whoever is signed in now.
+@MainActor
+public final class HomiioApi {
+  /// The app's one API, on the build's address.
+  public static let shared = HomiioApi(base: BuildConfig.homiioApi)
+
+  public let base: String
+
+  public init(base: String) { self.base = base }
+
+  /// The linked client: the account's bearer when there is one, and the reader's language.
+  /// `account`: the account a press was made as (a confirm answered after a switch still belongs to who pressed); none for whoever is
+  /// in front now.
+  func client(as account: String? = none) -> HTTPClient {
+    let session = Session.shared
+    var plain = HTTPClient(baseURL: URL.parse(base) ?? fatal("no Homiio API base URL")).timeout(REQUEST_TIMEOUT)
+    if !session.language.isEmpty { plain = plain.adding(header: "Accept-Language", value: session.language) }
+    // Signed in, the client belongs to the account in front (`scoped()`): once another account is in front, a request it would
+    // send throws `AccountLeft` (a cancellation) and an answer already sent lands with the account that asked. The Expo client's
+    // `RequestOwner` guard, as Bloom owns it.
+    let linked = session.account.client(plain)
+    return session.signedIn ? linked.scoped(to: account) : linked
+  }
+
+  /// One request, its answer's body as JSON (none for an empty one).
+  public func request(
+    _ method: HTTPMethod,
+    _ path: String,
+    query: [String: String] = [:],
+    json body: JSONValue? = none,
+    requireAuth: Bool = false,
+    cancellation: TaskSignal? = none,
+    as account: String? = none,
+  ) async throws -> JSONValue? {
+    if requireAuth && !Session.shared.signedIn { throw ApiError.signedOut }
+    var response: HTTPResponse? = none
+    do {
+      response = try await client(as: account).send(method, path, query: query, json: body, cancellation: cancellation)
+    } catch {
+      // A cancellation (the task left, or `AccountLeft`: the account is no longer in front) stays a cancellation: it was never a
+      // failure of the request, so no screen says it failed and nobody retries it.
+      if isCancelled(error) { throw error }
+      throw ApiError.of(error)
+    }
+    return try answerBody(response)
+  }
+
+  public func get(_ path: String, query: [String: String] = [:], requireAuth: Bool = false, cancellation: TaskSignal? = none) async throws -> JSONValue? {
+    try await request(.get, path, query: query, requireAuth: requireAuth, cancellation: cancellation)
+  }
+
+  public func post(_ path: String, json body: JSONValue? = none, requireAuth: Bool = false, as account: String? = none) async throws -> JSONValue? {
+    try await request(.post, path, json: body, requireAuth: requireAuth, as: account)
+  }
+
+  public func put(_ path: String, json body: JSONValue? = none, requireAuth: Bool = false, as account: String? = none) async throws -> JSONValue? {
+    try await request(.put, path, json: body, requireAuth: requireAuth, as: account)
+  }
+
+  public func patch(_ path: String, json body: JSONValue? = none, requireAuth: Bool = false, as account: String? = none) async throws -> JSONValue? {
+    try await request(.patch, path, json: body, requireAuth: requireAuth, as: account)
+  }
+
+  public func delete(_ path: String, requireAuth: Bool = false, as account: String? = none) async throws -> JSONValue? {
+    try await request(.delete, path, requireAuth: requireAuth, as: account)
+  }
+
+  /// A file sent as one multipart part with its form fields (`FormData` of the Expo client).
+  public func upload(
+    _ path: String,
+    file: URL,
+    field: String,
+    name: String,
+    mimeType: String? = none,
+    fields: [String: String] = [:],
+    method: HTTPMethod = .post,
+    as account: String? = none,
+  ) async throws -> JSONValue? {
+    if !Session.shared.signedIn { throw ApiError.signedOut }
+    var response: HTTPResponse? = none
+    do {
+      response = try await client(as: account).upload(method, path, file: file, name: name, field: field, mimeType: mimeType, fields: fields)
+    } catch {
+      // A cancellation (the task left, or `AccountLeft`: the account is no longer in front) stays a cancellation: it was never a
+      // failure of the request, so no screen says it failed and nobody retries it.
+      if isCancelled(error) { throw error }
+      throw ApiError.of(error)
+    }
+    return try answerBody(response)
+  }
+}
+
+/// A successful answer's body as JSON, none when it is empty; a body that is not JSON is the contract broken.
+func answerBody(_ response: HTTPResponse?) throws -> JSONValue? {
+  guard let answer = response else { return none }
+  if answer.text.trimmed().isEmpty { return none }
+  guard let json = try? JSON.parse(answer.text) else {
+    throw ApiError(message: "Invalid JSON response", status: answer.status, body: none)
+  }
+  return json
+}
+
+/// The value inside the `{ data: … }` envelope, or the body itself when it has none.
+public func dataOf(_ body: JSONValue?) -> JSONValue? {
+  guard let value = body else { return none }
+  if let object = value.object, let inner = object["data"] { return inner }
+  return value
+}
+
+/// A JSON value read as a `T`; none when it is absent or does not read.
+public func decodeAs<T>(_ codec: Codec<T>, _ value: JSONValue?) -> T? {
+  guard let json = value else { return none }
+  return try? JSON.decode(codec, from: JSON.stringify(json))
+}

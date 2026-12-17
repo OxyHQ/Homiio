@@ -1,0 +1,17 @@
+// The menu (the sidebar: docked from `lg`, its rail from 768, the reveal drawer below): Bloom's one `SidebarState` for the whole app.
+// `collapsed` is the docked panel's fold (the Expo app's `sidebarCollapsed`, kept between launches under `homiio.ui`); `open` is the
+// narrow window's drawer (`mobileDrawerOpen`, never kept), which the shell binds and Bloom's `SidebarMenuButton` opens.
+
+import Sidebar
+
+/// Where the fold is kept between launches.
+let uiStore = KeyValueStore(name: "homiio.ui")
+let SIDEBAR_COLLAPSED_KEY = "sidebarCollapsed"
+
+/// The app's one sidebar state, starting from the kept fold.
+public let homiioSidebarState = SidebarState(collapsed: uiStore.bool(SIDEBAR_COLLAPSED_KEY) ?? false)
+
+/// Keeps the fold the person chose (`setSidebarCollapsed`).
+public func keepSidebarFold(_ collapsed: Bool) {
+  uiStore.setBool(collapsed, for: SIDEBAR_COLLAPSED_KEY)
+}

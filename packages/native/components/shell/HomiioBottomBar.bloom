@@ -1,0 +1,27 @@
+import AskAlia
+import ShellKit
+
+/// The section of the app an address belongs to (`sectionOf`): Saved, Inbox or Profile by prefix, Home for everything else.
+public func bottomSection(_ pathname: String) -> String {
+  for href in ["/saved", "/inbox", "/profile"] {
+    if pathname == href || pathname.hasPrefix("\(href)/") { return href }
+  }
+  return "/"
+}
+
+/// The phone navigation (`HomiioBottomBar`): Bloom's bottom bar, which the shell shows while the sidebar is a drawer: Home, Saved,
+/// Inbox and Profile, with Ask Alia as its action. No item is gated by the session: each screen says what it needs.
+struct HomiioBottomBar: View {
+  @Environment(\.pathname) private var pathname
+
+  var body: some View {
+    BottomBar([
+      Tab(route: "/", title: String(localized: "sidebar.navigation.home"), icon: "home"),
+      Tab(route: "/saved", title: String(localized: "sidebar.navigation.saved"), icon: "bookmark"),
+      Tab(route: "/inbox", title: String(localized: "sidebar.navigation.inbox"), icon: "inbox"),
+      Tab(route: "/profile", title: String(localized: "sidebar.navigation.profile"), icon: "user"),
+    ])
+    .selection(Binding(get: bottomSection(pathname), set: { href in push(href: href) }))
+    .action(FAB(GemieAvatarIcon()).label(String(localized: "sidebar.navigation.askAlia")).onPress { askAlia() })
+  }
+}

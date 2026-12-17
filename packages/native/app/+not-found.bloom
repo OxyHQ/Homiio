@@ -1,0 +1,22 @@
+import Illustrations
+
+/// Any address the app has no screen for (`+not-found.tsx` and `components/NotFoundScreen.tsx`): Bloom's empty state with the
+/// not-found art, then Go back when there is a screen to go back to, else Go home.
+struct NotFoundScreen: View {
+  var body: some View {
+    let back = canDismiss()
+    VStack(alignment: .center, spacing: .none) {
+      EmptyState(String(localized: "notFound.title"))
+        .illustration(NotFoundIllustration(size: 120.0))
+        .description(String(localized: "notFound.message"))
+        .action(
+          Button(back ? String(localized: "notFound.goBack") : String(localized: "emptyStates.goHome")).onPress {
+            if back { dismiss() } else { replace(href: "/") }
+          },
+        )
+    }
+    .justify(.center)
+    .padding(.md)
+    .frame(width: .full, height: .full)
+  }
+}

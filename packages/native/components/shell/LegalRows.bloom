@@ -1,0 +1,4 @@
+import Sidebar
+
+/// The legal pages are a row of the web's sidebar only (the Expo app's `Platform.OS === 'web'`): none here.
+func legalRows() -> [SidebarNavItem] { [] }

@@ -1,0 +1,10 @@
+import ShellKit
+
+test("every browse mode is one offering, and back") {
+  for mode in BrowseMode.allCases {
+    #expect(browseModeOf(offeringOf(mode)) == mode)
+  }
+  #expect(offeringOf(.vacation) == Offering.shortTermRent)
+  #expect(offeringOf(.buy) == Offering.sale)
+  #expect(BrowseMode(rawValue: "long_term") == BrowseMode.longTerm)
+}

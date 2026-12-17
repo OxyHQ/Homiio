@@ -1,0 +1,4086 @@
+{
+  "emptyStates": {
+    "goHome": "হোমে যান",
+    "noSavedHomes": "এখনও কোনো বাড়ি সেভ করা হয়নি",
+    "noMatchingHomes": "ফিল্টারের সঙ্গে কোনো সেভ করা বাড়ি মিলছে না",
+    "trySpecificPlace": "শহর, পোস্টকোড বা অন্য কোনো ঠিকানা দিয়ে চেষ্টা করুন।",
+    "applicationReferences": "এই আবেদনে কোনো রেফারেন্সের যোগাযোগের তথ্য দেওয়া হয়নি।",
+    "applicationDocuments": "এই আবেদনের জন্য শেয়ার করা নথিগুলি এখানে দেখা যাবে।"
+  },
+  "agencyDirectory": {
+    "select": "ফলাফল থেকে একটি কোম্পানি বেছে নিন অথবা এই ঐচ্ছিক ঘরটি খালি রাখুন।",
+    "unavailable": "কোম্পানির তালিকা পাওয়া যাচ্ছে না। আবার চেষ্টা করুন।",
+    "unresolved": "এজেন্সির এই পুরোনো তথ্যের পরিচয় এখনও নির্ধারণ করা বাকি।"
+  },
+  "app": {
+    "loading": "Loading..."
+  },
+  "amenities": {
+    "categories": {
+      "essential": "Essentials",
+      "accessibility": "Accessibility",
+      "comfort": "Heating & cooling",
+      "kitchen": "Kitchen & dining",
+      "eco": "Sustainability",
+      "outdoor": "Outdoor & views",
+      "wellness": "Health & wellness",
+      "technology": "Internet & office",
+      "security": "Home safety",
+      "storage": "Storage",
+      "transportation": "Parking & transport",
+      "community": "Community spaces",
+      "other": "More"
+    },
+    "airConditioning": "Air Conditioning",
+    "airPurifier": "Air Purification System",
+    "balcony": "Private Balcony",
+    "bbqArea": "BBQ/Grilling Area",
+    "bikeStorage": "Secure Bike Storage",
+    "builtInShelving": "Built-in Shelving",
+    "cableTv": "Cable TV Ready",
+    "ceilingFans": "Ceiling Fans",
+    "coatCloset": "Entry Coat Closet",
+    "communityRoom": "Community Room",
+    "conferenceRoom": "Conference Room",
+    "coworkingSpace": "Shared Workspace",
+    "daycare": "On-site Childcare",
+    "dimmerSwitches": "Dimmer Switches",
+    "dishwasher": "Dishwasher",
+    "dogPark": "Pet Exercise Area",
+    "doubleVanity": "Double Vanity",
+    "dryer": "In-Unit Dryer",
+    "electricity": "Electricity Included",
+    "elevator": "Elevator Access",
+    "energyEfficient": "Energy Star Appliances",
+    "evCharging": "Electric Vehicle Charging",
+    "familyRoom": "Family Activity Room",
+    "fiberInternet": "Fiber Internet",
+    "firePit": "Fire Pit Area",
+    "fireSafety": "Fire Safety System",
+    "garbageDisposal": "Garbage Disposal",
+    "gardenAccess": "Garden Access",
+    "gardenSpace": "Community Garden",
+    "grabBars": "Safety Grab Bars",
+    "graniteCounters": "Granite Countertops",
+    "greenRoof": "Living Roof System",
+    "gym": "Fitness Center",
+    "hardwoodFloors": "Hardwood Flooring",
+    "heatedFloors": "Heated Floors",
+    "heating": "Adequate Heating",
+    "homeOffice": "Home Office Space",
+    "hotTub": "Hot Tub/Spa",
+    "humidifier": "Whole-House Humidifier",
+    "iceMaker": "Ice Maker",
+    "insulation": "Proper Insulation",
+    "intercom": "Intercom System",
+    "jettedTub": "Jetted Tub",
+    "laundryRoom": "Shared Laundry Facility",
+    "ledLighting": "LED Lighting",
+    "linenCloset": "Linen Closet",
+    "mailRoom": "Package & Mail Room",
+    "microwave": "Microwave",
+    "mobilityAssistance": "Mobility Assistance Features",
+    "naturalLight": "Abundant Natural Light",
+    "oven": "Oven",
+    "pantry": "Kitchen Pantry",
+    "parkingSpace": "Parking Space",
+    "pendantLighting": "Designer Lighting",
+    "petFriendly": "Pet-Friendly Policy",
+    "printingStation": "Printing & Copy Center",
+    "publicTransitAccess": "Public Transit Access",
+    "rainwaterCollection": "Rainwater Harvesting",
+    "rampAccess": "Ramp Access",
+    "recyclingProgram": "Comprehensive Recycling",
+    "refrigerator": "Full-Size Refrigerator",
+    "rooftopDeck": "Rooftop Deck",
+    "secureEntry": "Controlled Access",
+    "securityCameras": "Security Cameras",
+    "seniorServices": "Senior Support Services",
+    "smartDoorbell": "Video Doorbell",
+    "smartHome": "Smart Home Features",
+    "solarPanels": "Solar Energy System",
+    "stainlessAppliances": "Stainless Steel Appliances",
+    "storageUnit": "Storage Space",
+    "stove": "Cooking Range",
+    "studyRoom": "Quiet Study Space",
+    "swimmingPool": "Swimming Pool",
+    "teenRoom": "Teen Activity Room",
+    "tileFloors": "Tile Flooring",
+    "trashPickup": "Waste Collection",
+    "usbOutlets": "USB Charging Outlets",
+    "walkInCloset": "Walk-in Closet",
+    "walkInShower": "Walk-in Shower",
+    "washingMachine": "In-Unit Washer",
+    "water": "Water & Sewer Included",
+    "waterFilter": "Water Filtration System",
+    "wheelchairAccessible": "Wheelchair Accessible",
+    "wholeHouseFan": "Whole House Fan",
+    "wideDoorways": "Wide Doorways",
+    "wifi": "High-Speed Internet",
+    "wineFridge": "Wine Refrigerator",
+    "terrace": "Terrace",
+    "sauna": "Sauna",
+    "attic": "Attic"
+  },
+  "home": {
+    "insights": {
+      "screenTitle": "পরিসংখ্যান",
+      "subtitle": "ভাড়া বাজারের সংক্ষিপ্ত চিত্র",
+      "loadError": "পরিসংখ্যান লোড করা যায়নি",
+      "kpi": {
+        "properties": "প্রপার্টি",
+        "cities": "শহর",
+        "saves": "সংরক্ষণ",
+        "uniqueSavers": "স্বতন্ত্র ব্যবহারকারী",
+        "perCity": "{{value}} / শহর",
+        "perListing": "{{value}} / বিজ্ঞাপন",
+        "savesEach": "জনপ্রতি {{value}}টি সংরক্ষণ"
+      },
+      "averageRent": "গড় ভাড়া",
+      "min": "সর্বনিম্ন",
+      "max": "সর্বোচ্চ",
+      "priceDistribution": "মূল্যের বণ্টন",
+      "listings": "বিজ্ঞাপন",
+      "topCities": "শীর্ষ শহর",
+      "rent": "ভাড়া",
+      "topProperties": "শীর্ষ প্রপার্টি"
+    },
+    "hero": {
+      "title": {
+        "long_term": "আপনার ন্যায্য বাসা খুঁজুন",
+        "vacation": "আপনার পরবর্তী থাকার জায়গা খুঁজুন",
+        "buy": "কেনার জন্য বাড়ি খুঁজুন",
+        "exchange": "বাড়ি বদলান, ভিন্নভাবে ভ্রমণ করুন"
+      }
+    },
+    "category": {
+      "petFriendly": "পোষা প্রাণী চলবে"
+    },
+    "featured": {
+      "title": "নির্বাচিত সম্পত্তি",
+      "titleIn": "{{area}}-এ নির্বাচিত"
+    },
+    "viewAll": "সব দেখুন",
+    "recentlyViewed": {
+      "title": "সম্প্রতি দেখা",
+      "noProperties": "আপনি এখনো কোনো সম্পত্তি দেখেননি",
+      "noPropertiesDescription": "দেখা শুরু করুন, আপনার সাম্প্রতিক কার্যকলাপ এখানে দেখা যাবে",
+      "browseProperties": "সম্পত্তি দেখুন",
+      "errorTitle": "সম্প্রতি দেখা তালিকা লোড করতে সমস্যা",
+      "retry": "আবার চেষ্টা করুন",
+      "results": "ফলাফল",
+      "continue": "দেখা চালিয়ে যান"
+    },
+    "saved": {
+      "title": "সংরক্ষিত সম্পত্তি"
+    },
+    "tips": {
+      "title": "ভাড়ার পরামর্শ ও নির্দেশিকা",
+      "subtitle": "স্থানীয় ভাড়াটিয়া, আইনি বিশেষজ্ঞ ও Homiio সম্পাদকীয় দলের ব্যবহারিক নির্দেশিকা।",
+      "eyebrow": "বুদ্ধি করে ভাড়া নিন"
+    },
+    "recommended": {
+      "title": "সুপারিশ করা বাসা",
+      "eyebrow": "আপনার জন্য"
+    },
+    "hostCta": {
+      "long_term": {
+        "title": "আপনার জায়গার বিজ্ঞাপন দিন, ভালো ভাড়াটিয়া পান",
+        "subtitle": "পুরো স্পেনের যাচাই করা ভাড়াটিয়াদের কাছে পৌঁছান — বিজ্ঞাপন দেওয়া বিনামূল্যে, ফি ন্যায্য, আর সহায়তায় সত্যিকারের মানুষ।",
+        "cta": "হোস্ট হন"
+      },
+      "vacation": {
+        "title": "আপনার বাড়িতে ভ্রমণকারীদের আতিথ্য দিন",
+        "subtitle": "স্বল্প সময়ের থাকার জন্য আপনার জায়গা শেয়ার করুন — স্পষ্ট দাম, কোনো লুকানো ফি নেই।",
+        "cta": "হোস্ট হন"
+      },
+      "buy": {
+        "title": "বাড়ি বিক্রি করছেন?",
+        "subtitle": "বিনামূল্যে তালিকাভুক্ত করুন এবং এমন ক্রেতাদের কাছে পৌঁছান যারা পুরো গল্পটা দেখেন।",
+        "cta": "বাড়ি তালিকাভুক্ত করুন"
+      },
+      "exchange": {
+        "title": "আপনার বাড়ি বদলান",
+        "subtitle": "বিশ্বস্ত মানুষের সাথে বাড়ি বদলান এবং কম খরচে ভ্রমণ করুন।",
+        "cta": "বদলের প্রস্তাব দিন"
+      }
+    },
+    "sections": {
+      "error": "এই এলাকাটি লোড করা যায়নি। কিছুই আড়াল করা হচ্ছে না — অনুরোধটি ব্যর্থ হয়েছে।",
+      "new_in_area": {
+        "title": "আপনার এলাকায় নতুন",
+        "reason": "আপনি যে এলাকায় খুঁজছেন, সেখানে সবচেয়ে সম্প্রতি প্রকাশিত"
+      },
+      "price_reduced": {
+        "title": "চাওয়া দাম কমেছে",
+        "reason": "বিক্রেতা দাম কমানোর কথা প্রকাশ করেছেন। Homiio ভাড়ার দামের ইতিহাস রাখে না, তাই এতে শুধু বিক্রির বাসা আছে"
+      },
+      "no_longer_available": {
+        "title": "আর পাওয়া যাচ্ছে না",
+        "reason": "মালিক ভাড়া হয়ে গেছে বা বিক্রি হয়ে গেছে বলে চিহ্নিত করেছেন, নতুন থেকে পুরোনো — আসলে কী চলে গেল, আর কত দামে"
+      },
+      "no_agency_fee": {
+        "title": "এজেন্সি ফি নেই",
+        "reason": "বিজ্ঞাপনে লেখা আছে কোনো এজেন্সি ফি দিতে হবে না। যেসব বিজ্ঞাপনে কিছু বলা নেই, সেগুলো এতে নেই"
+      },
+      "transparent_total_cost": {
+        "title": "পুরো খরচ উল্লেখ করা",
+        "reason": "নিয়মিত সব খরচ বিজ্ঞাপনেই আছে: বিল সহ ভাড়া ও জামানত, কিংবা প্রতি রাতের দামের সঙ্গে পরিষ্কার ও সেবা ফি"
+      },
+      "with_resident_reviews": {
+        "title": "বাসিন্দাদের রিভিউসহ",
+        "reason": "এই ঠিকানায় থেকেছেন এমন কেউ একটি রিভিউ লিখেছেন"
+      },
+      "verified": {
+        "title": "ঠিকানা বা বিজ্ঞাপনদাতা যাচাই করা",
+        "reason": "Homiio ঠিকানাটি বা যিনি বিজ্ঞাপন দিয়েছেন তাঁকে যাচাই করেছে"
+      },
+      "public_housing": {
+        "title": "সরকারি আবাসন",
+        "reason": "সরকারি আবাসন হিসেবে দেওয়া। Homiio-তে এখনো সমবায় বা কমিউনিটি আবাসনের ঘর নেই, তাই সেগুলো এতে নেই"
+      },
+      "loadFailedToast": "এই এলাকার বাসা লোড করা যায়নি। কিছুই আড়াল করা হচ্ছে না — অনুরোধটি ব্যর্থ হয়েছে।"
+    },
+    "empty": {
+      "title": "এই এলাকার জন্য এখনো দেখানোর কিছু নেই",
+      "body": "এখানকার কোনো বিজ্ঞাপন Homiio যা ব্যাখ্যা করতে পারে তার সঙ্গে মেলে না। এলাকা বড় করুন, অন্য জায়গা বেছে নিন, কিংবা «অন্বেষণ» খুলে ফিল্টার বদলান।",
+      "changeFilters": "«অন্বেষণ» খুলুন",
+      "changeFiltersAccessible": "এই এলাকার ফিল্টার বদলাতে «অন্বেষণ» খুলুন"
+    },
+    "discovery": {
+      "title": "আপনি কোথায় থাকতে চান?"
+    },
+    "neighbourSupport": {
+      "title": "যে প্রতিবেশীদের সহায়তা দরকার",
+      "viewAll": "সব দেখুন"
+    },
+    "mission": {
+      "title": "আমরা আপনার পাশে আছি",
+      "body": "আপনি যে আবাসন সংকটের মধ্য দিয়ে যাচ্ছেন, Homiio সেখান থেকেই জন্মেছে। আমরা ভাড়াটিয়াদের কথা শুনি এবং তাদের সঙ্গে মিলে গড়ি।",
+      "support": "Homiio-কে সমর্থন করুন",
+      "readStory": "Homiio কেন আছে"
+    },
+    "footer": {
+      "madeBy": "Homiio তৈরি করেছে <oxy>Oxy</oxy>।",
+      "privacy": "গোপনীয়তা",
+      "healthPrivacy": "Consumer Health Data Privacy",
+      "terms": "শর্তাবলি",
+      "sourceCode": "সোর্স কোড"
+    },
+    "about": {
+      "heading": "Homiio, আবাসনে আস্থা ও স্বচ্ছতার স্তর",
+      "sections": {
+        "whatIs": {
+          "title": "Homiio কী?",
+          "text": "Homiio হলো Oxy-র তৈরি আবাসনে আস্থা ও স্বচ্ছতার স্তর। একটি জায়গা খুঁজুন, তার ইতিহাস জানুন, আসল খরচ বুঝুন, সেখানে থাকা কেমন ছিল তা জানুন, আর ভাড়াচুক্তি পরিচালনা বা রক্ষা করুন।"
+        },
+        "audience": {
+          "title": "Homiio কাদের জন্য?",
+          "text": "যাঁরা থাকার বা ওঠার জায়গা খুঁজছেন, যেসব বাসিন্দা কোনো ঠিকানা কেমন ছিল তা জানাতে চান, যেসব ভাড়াটিয়া ও বাড়িওয়ালা একসঙ্গে ভাড়া সামলান, আর যেসব প্রতিবেশী উচ্ছেদের মুখে থাকা কারও পাশে দাঁড়াতে চান। ভাড়া দেওয়া, বিক্রি বা অদলবদলের মতো বাড়ি থাকলে তা প্রকাশ করা যায়।"
+        },
+        "homes": {
+          "title": "Homiio-তে কী ধরনের বাড়ি পাওয়া যায়?",
+          "text": "দীর্ঘমেয়াদি ভাড়া, স্বল্পকালীন থাকা, কেনার বাড়ি বা অদলবদলের বাড়ি খুঁজতে পারেন। প্রতিটি খোঁজ জানায় কোন এলাকা দেখা হচ্ছে। অন্য পোর্টাল থেকে সংগ্রহ করা বিজ্ঞাপন বাহ্যিক হিসেবে চিহ্নিত থাকে, উৎসে লিঙ্ক করে, এবং Homiio-র মাধ্যমে তাতে আবেদন বা বুকিং করা যায় না।"
+        },
+        "listing": {
+          "title": "বিজ্ঞাপন আর বাড়ি এক নয় কেন?",
+          "text": "বিজ্ঞাপন কোনো বাড়ির পরিচয় নয়। স্থায়ী হলো একটি জায়গা (রাস্তা, ভবন, ইউনিট), আর বিজ্ঞাপন হলো তার দিকে ইঙ্গিত করা উৎসসহ অস্থায়ী প্রচার। একটি বাড়ি অনেক বিজ্ঞাপনের চেয়ে বেশি দিন টিকে থাকতে পারে।"
+        },
+        "reviews": {
+          "title": "Homiio-তে রিভিউ কারা লেখেন?",
+          "text": "বাসিন্দারা বিজ্ঞাপনের নয়, ঠিকানার রিভিউ দেন, তাই যে বিজ্ঞাপন কাউকে সেখানে এনেছিল তার পরেও রিভিউ থেকে যায়। রিভিউ পরিচালনা করে সম্প্রদায়: মানুষ যা লেখে তার ওপর Homiio-র কোনো অ্যাডমিন প্যানেল বা মডারেটর সারি নেই।"
+        },
+        "tenancy": {
+          "title": "Homiio-তে কি ভাড়া পরিচালনা করা যায়?",
+          "text": "হ্যাঁ। দেখার সময় ঠিক করুন ও আবেদন পাঠান। অনুমোদিত আবেদন এমন চুক্তিতে পরিণত হয় যা স্বাক্ষর, নবায়ন ও বাতিল করা যায়, সঙ্গে থাকে অর্থপ্রদান, নথি ও মেরামতের অনুরোধ, ফলে ভাড়ার নিজস্ব রেকর্ড থাকে।"
+        },
+        "evictions": {
+          "title": "উচ্ছেদ নজরদারি কী?",
+          "text": "এটি আসন্ন উচ্ছেদের একটি উন্মুক্ত সংহতি বোর্ড, যেখানে প্রতিবেশীরা একে অন্যের পাশে দাঁড়িয়ে তা ঠেকাতে পারেন। বোর্ডে প্রকাশিত অবস্থান ইচ্ছাকৃতভাবে আনুমানিক।"
+        },
+        "platforms": {
+          "title": "Homiio কোন কোন প্ল্যাটফর্মে চলে?",
+          "text": "Homiio ফোন ও কম্পিউটারের ব্রাউজারে homiio.com-এ চলে। একই কোডবেস iOS ও Android-কেও লক্ষ্য করে, আর Android-এর প্রিভিউ সংস্করণ GitHub-এর রিলিজের সঙ্গে প্রকাশিত হয়।"
+        },
+        "account": {
+          "title": "Oxy অ্যাকাউন্ট দিয়ে সাইন ইন কীভাবে কাজ করে?",
+          "text": "Homiio-র আলাদা কোনো অ্যাকাউন্ট নেই: Oxy অ্যাপগুলোতে যে অ্যাকাউন্ট চলে, সেই Oxy অ্যাকাউন্ট দিয়েই সাইন ইন করেন। সাইন ইন ছাড়াই বাড়ি খোঁজা, বাসিন্দাদের রিভিউ পড়া ও উচ্ছেদ নজরদারি অনুসরণ করা যায়। বাড়ি সংরক্ষণ, রিভিউ লেখা বা আবেদন করতে সাইন ইন লাগে। অ্যাপের ভেতর থেকে আবাসন সহকারী Sindi-কে প্রশ্ন করা যায়।"
+        },
+        "software": {
+          "title": "অন্য সফটওয়্যার কি Homiio ব্যবহার করতে পারে?",
+          "text": "হ্যাঁ। mcp.homiio.com-এ Homiio-র একটি MCP সার্ভার আছে, যা আপনি সাইন ইন করার পর সহকারীরা ব্যবহার করে, আর উন্মুক্ত উচ্ছেদ মামলার API api.homiio.com-এ একটি OpenAPI নথিতে বর্ণিত।"
+        },
+        "code": {
+          "title": "Homiio-র কোড কোথায়?",
+          "text": "Homiio-র কোড ও নথিপত্র GitHub-এ OxyHQ/Homiio-তে আছে। সোর্স কোড Breathe License 1.0-এর অধীনে পাওয়া যায়: সেই লাইসেন্সের শর্তে যে কেউ তা পড়তে, অধ্যয়ন করতে ও বদলাতে পারে।"
+        }
+      },
+      "links": {
+        "explore": "বাড়ি খুঁজুন",
+        "reviews": "রিভিউ",
+        "evictions": "উচ্ছেদ নজরদারি",
+        "tips": "ভাড়ার পরামর্শ ও গাইড"
+      }
+    }
+  },
+  "agent": {
+    "menu": {
+      "section": "Earn",
+      "title": "Earn with Homiio",
+      "description": "Bring homes to Homiio and earn when they rent or sell."
+    },
+    "hero": {
+      "title": "Anyone can be a real estate agent.",
+      "subtitle": "Bring a home to Homiio. When it rents or sells, you earn.",
+      "trust": "No license needed. Work from your phone."
+    },
+    "cta": {
+      "start": "Start earning",
+      "share": "Share your link"
+    },
+    "how": {
+      "title": "How it works",
+      "steps": {
+        "find": {
+          "title": "Find a home and its owner",
+          "body": "Spot a great place: a friend's flat, a vacancy, anything."
+        },
+        "list": {
+          "title": "They list it with your link",
+          "body": "The owner publishes on Homiio through your referral."
+        },
+        "earn": {
+          "title": "It rents or sells — you get paid",
+          "body": "Earn a reward every time a home you brought rents or sells."
+        }
+      }
+    },
+    "calculator": {
+      "title": "See what you could earn",
+      "monthlyRent": "Monthly rent",
+      "perMonth": "mo",
+      "result": "You earn",
+      "caption": "Paid when the deal closes — no license needed.",
+      "flatNoteSale": "Flat reward per closed sale",
+      "flatNoteExchange": "Flat reward per exchange",
+      "offerings": {
+        "rent": "Rent",
+        "sale": "Sale",
+        "exchange": "Exchange"
+      }
+    },
+    "rewards": {
+      "title": "Level up, get rewarded",
+      "subtitle": "The more you bring in, the more you unlock.",
+      "pointsLabel": "{{count}} pts",
+      "tiers": {
+        "bronze": "Bronze",
+        "silver": "Silver",
+        "gold": "Gold",
+        "platinum": "Platinum"
+      },
+      "perks": {
+        "profile": "Your Homiio agent profile",
+        "brandedPen": "Homiio-branded pen",
+        "prioritySupport": "Priority support",
+        "businessCards": "Personalized business cards",
+        "featuredBadge": "Featured agent badge",
+        "swagBox": "Premium swag box",
+        "higherShare": "Higher commission share"
+      }
+    },
+    "referral": {
+      "title": "Your referral link",
+      "copy": "Copy",
+      "copiedShort": "Copied",
+      "copied": "Link copied",
+      "copyFailed": "Could not copy the link",
+      "share": "Share your link",
+      "shareTitle": "Earn with Homiio",
+      "shareMessage": "List your home on Homiio: {{link}}",
+      "shareFailed": "Could not share the link"
+    },
+    "dashboard": {
+      "title": "Your dashboard",
+      "referrals": "Referrals",
+      "listings": "Listings",
+      "pending": "Pending",
+      "earned": "Earned",
+      "pointsValue": "{{count}} pts",
+      "toNext": "{{points}} pts to {{tier}}",
+      "maxTier": "You've reached the top tier.",
+      "recentReferrals": "Your referrals",
+      "noReferrals": "No referred listings yet — share your link to get started.",
+      "recentEarnings": "Recent earnings",
+      "noEarnings": "No earnings yet — you'll see payouts here when a referred deal closes.",
+      "status": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "paid": "Paid",
+        "cancelled": "Cancelled"
+      }
+    },
+    "banner": {
+      "title": "Start today. No license needed.",
+      "subtitle": "Turn the homes around you into income.",
+      "cta": "Become an agent",
+      "trust": "No license needed. Work from your phone."
+    },
+    "join": {
+      "error": "Could not start earning right now. Please try again."
+    }
+  },
+  "tips": {
+    "article": "Article",
+    "all": "All",
+    "loadError": "Couldn't load tips",
+    "tryAgain": "Please try again.",
+    "emptyTitle": "No tips yet",
+    "emptyDescription": "Check back soon for new rental guides and advice.",
+    "unavailable": "Article unavailable",
+    "missingSlug": "This tip could not be loaded.",
+    "loadFailed": "This tip could not be loaded.",
+    "related": "Related tips"
+  },
+  "search": {
+    "error": {
+      "title": "Could not load properties"
+    },
+    "deleteSearch": "Delete Search",
+    "deleteSearchConfirm": "Are you sure you want to delete the search \"{{name}}\"?",
+    "duplicateName": "A search with this name already exists",
+    "duplicateExact": "You already saved this exact search",
+    "tryDifferentName": "Please choose a different name",
+    "filters": {
+      "propertyType": "Property Type",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "addDate": "Add date",
+      "guests": "Guests",
+      "instantBook": "Instant book",
+      "amenities": "Amenities",
+      "propertyTypeVacation": {
+        "wholeHouses": "Whole houses",
+        "privateRooms": "Private rooms"
+      },
+      "fairPrice": "Fair price only",
+      "options": "বিকল্প",
+      "rooms": "ঘর",
+      "show": "বাসা দেখান",
+      "showMore": "আরও দেখান",
+      "showLess": "কম দেখান",
+      "showResults_one": "{{count}}টি বাসা দেখান",
+      "showResults_other": "{{count}}টি বাসা দেখান",
+      "area": "আয়তন",
+      "availability": "প্রাপ্যতা",
+      "availableNow": "এখনই উপলব্ধ",
+      "availableNowHint": "আজই বসবাসের জন্য প্রস্তুত",
+      "availableFrom": "এই তারিখ থেকে উপলব্ধ",
+      "floor": "তলা",
+      "floorGround": "নিচতলা",
+      "floorElevator": "লিফট সহ",
+      "floorPublishedOnly": "যেসব বিজ্ঞাপনের মালিক তলা প্রকাশ করেন কেবল সেগুলোই খুঁজে পাওয়া যায়।",
+      "placeKind": "আবাসনের ধরন",
+      "placeKindAny": "যেকোনো",
+      "placeKindWholeHome": "পুরো বাসা",
+      "placeKindRoom": "একটি ঘর",
+      "features": "সুবিধা"
+    },
+    "mode": {
+      "label": "Browse mode",
+      "longTerm": "Long-term",
+      "vacation": "Vacation",
+      "buy": "Buy",
+      "exchange": "Exchange"
+    },
+    "types": {
+      "apartments": "Apartments",
+      "houses": "Houses",
+      "rooms": "Rooms",
+      "studios": "Studios"
+    },
+    "propertyType": {
+      "apartments": "Apartments",
+      "houses": "Houses",
+      "rooms": "Rooms",
+      "studios": "Studios",
+      "coliving": "Co-living",
+      "publicHousing": "Public Housing",
+      "couchsurfing": "Couchsurfing",
+      "roommates": "Roommates",
+      "hostel": "Hostel",
+      "guesthouse": "Guesthouse",
+      "campsite": "Campsite",
+      "boat": "Boat",
+      "treehouse": "Treehouse",
+      "yurt": "Yurt",
+      "other": "Other"
+    },
+    "widgets": {
+      "alerts": {
+        "title": "Property Alerts",
+        "subtitle": "Get notified when new properties match your criteria",
+        "location": "Location",
+        "minPrice": "Min Price",
+        "maxPrice": "Max Price",
+        "locationPlaceholder": "e.g. Barcelona, Berlin",
+        "minPricePlaceholder": "Min €",
+        "maxPricePlaceholder": "Max €",
+        "notify": "Notify me about new matches",
+        "notifyHelper": "We will alert you when new listings match this alert",
+        "create": "Create Alert",
+        "locationOrPriceRequired": "Please specify at least a location or price range",
+        "minOverMax": "Min price cannot be greater than max price",
+        "invalidNumber": "Please enter a valid price"
+      },
+      "savedSearches": {
+        "title": "Saved Searches",
+        "emptyHelper": "Save a search to get quick access and alerts here",
+        "viewAllCount": "View All ({{count}} more)",
+        "nameAndQueryRequired": "Search name and query are required",
+        "loadFailed": "Failed to load saved searches",
+        "loadError": "Could not load your saved searches",
+        "saveSuccess": "Search \"{{name}}\" saved",
+        "saveFailed": "Failed to save search",
+        "updateSuccess": "Search updated",
+        "updateFailed": "Failed to update search",
+        "deleteSuccess": "Search deleted",
+        "deleteSuccessNamed": "Search \"{{name}}\" deleted",
+        "deleteFailed": "Failed to delete search"
+      }
+    },
+    "actions": {
+      "save": "Save",
+      "search": "Search",
+      "clearAll": "Clear all",
+      "searchArea": "Search this area",
+      "sort": "Sort",
+      "filters": "Filters",
+      "saved": "Saved",
+      "decreaseGuests": "Decrease guests",
+      "increaseGuests": "Increase guests",
+      "backToSearchedArea": "অনুসন্ধান করা এলাকায় ফিরে যান"
+    },
+    "summary": {
+      "edit": "Edit search",
+      "anyPrice": "Any price",
+      "addDates": "Add dates",
+      "anyType": "Any type",
+      "anywhere": "Anywhere",
+      "mapArea": "Map area",
+      "typeCount": "{{count}} types",
+      "anyWeek": "Any week",
+      "addGuests": "Add guests",
+      "guestCount_one": "{{count}} guest",
+      "guestCount_other": "{{count}} guests"
+    },
+    "step": {
+      "dates": {
+        "title": "When?"
+      },
+      "guests": {
+        "title": "How many guests?"
+      },
+      "type": {
+        "title": "What type of place?"
+      },
+      "price": {
+        "max": "Maximum",
+        "any": "Any",
+        "min": "Minimum",
+        "title": "Price range",
+        "perMonth": "per month",
+        "perNight": "per night",
+        "inCurrency": "{{currency}}-এ দাম",
+        "otherCurrency_one": "এই এলাকার {{count}} বাসার দাম অন্য মুদ্রায় দেওয়া আছে এবং উপরে দেখানো হয়নি",
+        "otherCurrency_other": "এই এলাকার {{count}} বাসার দাম অন্য মুদ্রায় দেওয়া আছে এবং উপরে দেখানো হয়নি",
+        "currencyChoice": "এই দাম কোন মুদ্রায়"
+      }
+    },
+    "header": {
+      "geocoding": "Looking up location...",
+      "noResults": "No properties match this search",
+      "loading": "Searching properties...",
+      "count_one": "{{count}} property",
+      "count_other": "{{count}} properties",
+      "unresolvedLocation": "আমরা সেই জায়গাটি খুঁজে পাইনি",
+      "withoutMapLocation_one": "এর মধ্যে {{count}}টির মানচিত্রে অবস্থান নেই",
+      "withoutMapLocation_other": "এর মধ্যে {{count}}টির মানচিত্রে অবস্থান নেই"
+    },
+    "recent": {
+      "title": "Recent searches"
+    },
+    "input": {
+      "placeholder": "Search cities, neighborhoods, or addresses"
+    },
+    "panel": {
+      "title": "Search"
+    },
+    "fab": {
+      "map": "Map",
+      "list": "List"
+    },
+    "empty": {
+      "action": "Edit search",
+      "description": "Try widening your area or relaxing your filters.",
+      "title": "No properties match this search"
+    },
+    "sort": {
+      "title": "Sort by",
+      "recommended": "Recommended",
+      "priceAsc": "Price: Low to high",
+      "priceDesc": "Price: High to low",
+      "newest": "Newest first",
+      "fairness": "Best value"
+    },
+    "save": {
+      "title": "Save this search",
+      "namePlaceholder": "Give your search a name",
+      "enableNotifications": "Enable notifications"
+    },
+    "where": {
+      "noResults": "সেই অনুসন্ধানের সঙ্গে কোনো জায়গা মেলেনি।",
+      "offline": "Homiio-তে সংযোগ করা যাচ্ছে না। আপনার সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+      "rateLimited": "এই মুহূর্তে অনেক বেশি অনুসন্ধান হচ্ছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+      "providerUnavailable": "জায়গা অনুসন্ধান সাময়িকভাবে বন্ধ আছে। একটু পরে আবার চেষ্টা করুন।",
+      "failed": "এখন জায়গা খোঁজা যায়নি।",
+      "degraded": "বিকল্প উৎস থেকে ফলাফল দেখানো হচ্ছে; কিছু জায়গা বাদ পড়তে পারে।"
+    },
+    "area": {
+      "stillShowing": "এখনও {{place}}-এর ফলাফল দেখানো হচ্ছে"
+    },
+    "category": {
+      "previous": "আগের বিভাগ",
+      "next": "পরের বিভাগ"
+    },
+    "guests": {
+      "adults": "প্রাপ্তবয়স্ক",
+      "adultsDescription": "১৩ বছর বা তার বেশি",
+      "children": "শিশু",
+      "childrenDescription": "২–১২ বছর",
+      "pets": "পোষা প্রাণী",
+      "petsDescription": "শুধু পোষা প্রাণী রাখা যায় এমন বাসা"
+    },
+    "features": {
+      "elevator": "লিফট",
+      "parking": "পার্কিং",
+      "terrace": "ছাদবারান্দা",
+      "garden": "বাগান",
+      "pool": "সুইমিং পুল",
+      "furnished": "সাজানো",
+      "pets": "পোষা প্রাণী চলবে",
+      "airConditioning": "এয়ার কন্ডিশনিং",
+      "heating": "হিটিং",
+      "accessible": "ধাপবিহীন প্রবেশ",
+      "storage": "স্টোর রুম"
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "signInRequired": "Sign in required",
+    "signInMessage": "Please sign in to view your profile",
+    "sections": {
+      "account": "Account",
+      "activity": "Activity"
+    },
+    "stats": {
+      "stays": "Stays",
+      "applications": "Applications",
+      "applicationsApproved": "{{count}} approved",
+      "saved": "Saved"
+    },
+    "actions": {
+      "editProfile": "Edit Profile"
+    },
+    "exchanges": "Exchanges",
+    "exchangesDescription": "Your home swaps and hosting requests.",
+    "edit": {
+      "noProfile": "No profile found to update.",
+      "updateSuccess": "Profile updated successfully!",
+      "sections": {
+        "personalInformation": "Personal Information",
+        "propertyPreferences": "Property Preferences",
+        "references": "References",
+        "rentalHistory": "Rental History",
+        "settings": "Settings"
+      },
+      "labels": {
+        "notifications": "Notifications",
+        "bio": "Bio",
+        "occupation": "Occupation",
+        "employer": "Employer",
+        "annualIncome": "Annual Income ($)",
+        "employmentStatus": "Employment Status",
+        "moveInDate": "Move-in Date",
+        "leaseDuration": "Lease Duration",
+        "maxRent": "Maximum Rent ($)",
+        "rentPeriod": "Rent Period",
+        "minBedrooms": "Min Bedrooms",
+        "minBathrooms": "Min Bathrooms",
+        "propertyTypes": "Property Types",
+        "preferredAmenities": "Preferred Amenities",
+        "additionalPreferences": "Additional Preferences",
+        "name": "Name",
+        "relationship": "Relationship",
+        "phone": "Phone",
+        "email": "Email",
+        "address": "Address",
+        "startDate": "Start Date",
+        "endDate": "End Date",
+        "monthlyRent": "Monthly Rent ($)",
+        "reasonForLeaving": "Reason for Leaving",
+        "landlordContact": "Landlord Contact",
+        "privacy": "Privacy"
+      },
+      "placeholders": {
+        "bio": "Tell us about yourself...",
+        "occupation": "e.g., Software Engineer",
+        "employer": "e.g., Tech Corp",
+        "annualIncome": "e.g., 75000",
+        "maxRent": "Enter maximum rent",
+        "fullName": "Full name",
+        "phoneNumber": "Phone number",
+        "emailAddress": "Email address",
+        "fullAddress": "Full address",
+        "landlordName": "Landlord name",
+        "phone": "Phone",
+        "email": "Email",
+        "monthlyRent": "e.g., 1500"
+      },
+      "options": {
+        "employmentStatus": {
+          "employed": "Employed",
+          "self_employed": "Self Employed",
+          "student": "Student",
+          "retired": "Retired",
+          "unemployed": "Unemployed",
+          "other": "Other"
+        },
+        "leaseDuration": {
+          "monthly": "Monthly",
+          "3_months": "3 Months",
+          "6_months": "6 Months",
+          "yearly": "Yearly",
+          "flexible": "Flexible"
+        },
+        "priceUnit": {
+          "day": "Day",
+          "night": "Night",
+          "week": "Week",
+          "month": "Month",
+          "year": "Year"
+        },
+        "propertyType": {
+          "apartment": "Apartment",
+          "house": "House",
+          "room": "Room",
+          "studio": "Studio"
+        },
+        "amenity": {
+          "parking": "Parking",
+          "gym": "Gym",
+          "pool": "Pool",
+          "washer": "Washer",
+          "dishwasher": "Dishwasher",
+          "balcony": "Balcony",
+          "elevator": "Elevator",
+          "ac": "Ac",
+          "heating": "Heating",
+          "internet": "Internet"
+        },
+        "referenceRelationship": {
+          "landlord": "Landlord",
+          "employer": "Employer",
+          "personal": "Personal",
+          "other": "Other"
+        },
+        "reasonForLeaving": {
+          "lease_ended": "Lease Ended",
+          "bought_home": "Bought Home",
+          "job_relocation": "Job Relocation",
+          "family_reasons": "Family Reasons",
+          "upgrade": "Upgrade",
+          "other": "Other"
+        }
+      },
+      "toggles": {
+        "emailNotifications": "Email Notifications",
+        "pushNotifications": "Push Notifications",
+        "petFriendly": "Pet Friendly",
+        "smokingAllowed": "Smoking Allowed",
+        "furnished": "Furnished",
+        "parkingRequired": "Parking Required",
+        "accessibilityFeatures": "Accessibility Features",
+        "showContactInfo": "Show Contact Info",
+        "showIncome": "Show Income",
+        "showRentalHistory": "Show Rental History",
+        "showReferences": "Show References"
+      },
+      "actions": {
+        "addReference": "+ Add Reference",
+        "addHistory": "+ Add History",
+        "remove": "Remove",
+        "referenceLabel": "Reference {{index}}",
+        "rentalLabel": "Rental {{index}}"
+      }
+    },
+    "subscriptionsDescription": "Manage Homiio Plus or buy one-time file analysis.",
+    "subscriptions": "Subscriptions",
+    "stays": "Stays",
+    "applications": "My applications",
+    "loadFailedHint": "Please try again later.",
+    "loadFailed": "Failed to load profile"
+  },
+  "properties": {
+    "type": {
+      "title": "{{type}}",
+      "subtitle": "{{count}} {{type}} available",
+      "empty": "No {{type}} available at the moment",
+      "filters": {
+        "clear": "Clear All"
+      }
+    },
+    "title": "Properties",
+    "filters": {
+      "priceRange": "Price Range",
+      "bedrooms": "Bedrooms",
+      "bathrooms": "Bathrooms",
+      "amenities": "Amenities",
+      "apply": "Apply Filters"
+    },
+    "contact": "Contact",
+    "bookViewing": "Book Viewing",
+    "my": {
+      "title": "My Properties",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteTitle": "Delete Property",
+      "deleteMessage": "Are you sure you want to delete \"{{title}}\"? This action cannot be undone.",
+      "emptyTitle": "No Properties Yet",
+      "emptyDescription": "You haven't created any properties yet. Start by adding your first property listing.",
+      "createFirst": "Create Your First Property",
+      "errorTitle": "Error Loading Properties",
+      "errorDescription": "There was an error loading your properties. Please try again.",
+      "markRented": "Mark as rented",
+      "markSold": "Mark as sold",
+      "transactMessage": "This closes \"{{title}}\" and removes it from active listings. This cannot be undone.",
+      "markRentedTitle": "Mark as rented?",
+      "markSoldTitle": "Mark as sold?",
+      "transactError": "Could not close this listing",
+      "transactDone": "Listing marked as closed",
+      "transactCommission": "Deal closed — commission recorded",
+      "viewingTimes": "পরিদর্শনের সময়"
+    },
+    "titles": {
+      "forRent": "for rent in",
+      "locationNotSpecified": "Location not specified",
+      "types": {
+        "apartment": "Apartment",
+        "house": "House",
+        "room": "Room",
+        "studio": "Studio",
+        "duplex": "Duplex",
+        "penthouse": "Penthouse",
+        "couchsurfing": "Couchsurfing",
+        "roommates": "Roommates",
+        "coliving": "Co-living",
+        "hostel": "Hostel",
+        "guesthouse": "Guesthouse",
+        "campsite": "Campsite",
+        "boat": "Boat",
+        "treehouse": "Treehouse",
+        "yurt": "Yurt",
+        "other": "Other"
+      }
+    },
+    "actions": {
+      "create": "Add property",
+      "recent": "Recently viewed"
+    },
+    "empty": {
+      "action": "Clear filters",
+      "description": "Try relaxing your filters.",
+      "title": "No homes available"
+    },
+    "error": {
+      "title": "Could not load homes"
+    },
+    "header": {
+      "empty": "No homes available",
+      "loading": "Loading homes…"
+    },
+    "city": {
+      "verifiedOnly": "Verified Only",
+      "ecoFriendlyOnly": "Eco-Friendly Only",
+      "loadingProperties": "Loading properties...",
+      "notFound": "City not found",
+      "properties": "Properties",
+      "population": "Population",
+      "availableProperties": "Available Properties",
+      "propertiesFound": "properties found",
+      "sortBy": "Sort By",
+      "sortNewest": "Newest First",
+      "sortPriceAsc": "Price: Low to High",
+      "sortPriceDesc": "Price: High to Low",
+      "noPropertiesFound": "No properties found",
+      "tryAdjustFilters": "Try adjusting your filters or check back later",
+      "clearFilters": "Clear Filters",
+      "photoCredit": "ছবি: {{author}} · {{license}}",
+      "photoCreditNoAuthor": "ছবি: {{license}}",
+      "photoCreditSource": "ছবির উৎস ও লাইসেন্স দেখুন"
+    }
+  },
+  "payments": {
+    "dueDate": "পরিশোধের তারিখ",
+    "amount": "পরিমাণ",
+    "status": {
+      "paid": "পরিশোধিত",
+      "overdue": "মেয়াদোত্তীর্ণ"
+    }
+  },
+  "contracts": {
+    "actions": {
+      "view": "View"
+    },
+    "list": {
+      "title": "Rental Contracts",
+      "eyebrow": "Agreements",
+      "subtitle": "Track every lease you sign or issue and pull up key terms in seconds.",
+      "filterAll": "All",
+      "filterActive": "Active",
+      "filterPending": "Pending",
+      "filterExpired": "Expired",
+      "filterDrafts": "Drafts",
+      "noRentalPropertiesTitle": "No rental contracts",
+      "noRentalPropertiesDescription": "You don't have any rental properties yet. Start by browsing available properties or listing your own.",
+      "browseProperties": "Browse properties",
+      "loadError": "Couldn't load contracts",
+      "tryAgain": "Please try again.",
+      "emptyTitle": "No contracts found",
+      "emptyAllDescription": "You don't have any rental contracts yet",
+      "emptyFilteredDescription": "No {{filter}} contracts to show",
+      "newContract": "New contract",
+      "createNew": "Create new contract",
+      "columnStatus": "অবস্থা",
+      "filterLabel": "অবস্থা অনুযায়ী ফিল্টার করুন",
+      "searchLabel": "চুক্তি খুঁজুন"
+    },
+    "card": {
+      "start": "Start",
+      "end": "End",
+      "landlord": "Landlord",
+      "tenant": "Tenant",
+      "accessibility": "Contract {{title}}"
+    },
+    "detail": {
+      "title": "Contract",
+      "invalidIdTitle": "Invalid contract id",
+      "invalidIdDescription": "The link is missing the contract reference.",
+      "unavailableTitle": "Contract unavailable",
+      "unavailableDescription": "This contract could not be loaded.",
+      "monthlyRent": "Monthly rent",
+      "securityDeposit": "Security deposit",
+      "landlord": "Landlord",
+      "tenant": "Tenant",
+      "payments": "Payment schedule",
+      "documents": "Documents",
+      "terminate": "Terminate lease",
+      "deleteDraft": "Delete draft",
+      "confirmSignTitle": "Sign this lease?",
+      "confirmDeleteTitle": "Delete this draft?",
+      "toastSigned": "Lease signed",
+      "toastSignFailed": "Could not sign the lease",
+      "toastTerminated": "Lease terminated",
+      "toastTerminateFailed": "Could not terminate the lease",
+      "toastDeleted": "Draft deleted",
+      "toastDeleteFailed": "Could not delete the draft",
+      "toastDocumentAdded": "Document added",
+      "toastDocumentFailed": "Could not add the document",
+      "toastOpenDocumentFailed": "Could not open the document.",
+      "documentTooLarge": "{{name}} ১০ MB-এর বেশি, তাই সংযুক্ত করা যাবে না।",
+      "propertyFallback": "Property",
+      "goBack": "Go back",
+      "emptyDocuments": "No documents attached.",
+      "addShort": "Add",
+      "signLease": "Sign lease",
+      "signAccountUnavailable": "এই কাজের জন্য অ্যাকাউন্ট যাচাই করা যাচ্ছে না। আপনার অ্যাকাউন্ট আবার সংযুক্ত করে চেষ্টা করুন।",
+      "confirmSignExtended": "By signing you agree to the lease terms. Once both parties sign, the lease becomes active.",
+      "confirmSignAction": "Sign",
+      "confirmTerminateShortTitle": "Terminate lease?",
+      "confirmTerminateExtended": "This records a termination notice and ends the lease. This cannot be undone.",
+      "confirmDeleteExtended": "This permanently removes the draft lease.",
+      "confirmDeleteAction": "Delete",
+      "openDocument": "Open document {{name}}"
+    },
+    "documentType": {
+      "lease_agreement": "Lease agreement",
+      "addendum": "Addendum",
+      "inspection_report": "Inspection report",
+      "insurance": "Insurance",
+      "other": "Other"
+    },
+    "new": {
+      "title": "New contract",
+      "noApplicationTitle": "Start from an application",
+      "noApplicationDescription": "Leases are created from an approved tenant application. Open an approved application and choose \"Create lease\".",
+      "viewApplications": "View applications",
+      "applicationUnavailableTitle": "Application unavailable",
+      "loadFailedDescription": "This application could not be loaded.",
+      "goBack": "Go back",
+      "subtitle": "Create a draft lease from this application. You can edit the terms and sign it on the next screen.",
+      "seededTerms": "Seeded terms",
+      "moveIn": "Move-in",
+      "leaseTerm": "Lease term",
+      "leaseTermMonths": "{{count}} months",
+      "notApprovedWarning": "This application is not approved yet. Approve it first to create a lease.",
+      "createButton": "Create draft lease",
+      "toastCreated": "Draft lease created",
+      "toastCreateFailed": "Could not create the lease",
+      "propertyFallback": "Property"
+    },
+    "tenancy": {
+      "coTenant": "সহ-ভাড়াটিয়া",
+      "period": "চুক্তির মেয়াদ",
+      "remaining": "{{duration}} বাকি",
+      "nextPayment": "পরবর্তী পেমেন্ট",
+      "history": "চুক্তির ইতিহাস",
+      "created": "খসড়া তৈরি হয়েছে",
+      "landlordSigned": "বাড়িওয়ালা স্বাক্ষর করেছেন",
+      "landlordPending": "বাড়িওয়ালার স্বাক্ষরের অপেক্ষায়",
+      "tenantSigned": "ভাড়াটিয়া স্বাক্ষর করেছেন",
+      "tenantPending": "ভাড়াটিয়ার স্বাক্ষরের অপেক্ষায়",
+      "starts": "চুক্তি শুরু",
+      "ends": "চুক্তি শেষ",
+      "stateCurrent": "চলমান",
+      "stateUpcoming": "এখনও নয়",
+      "paidThisYear": "এ বছর পরিশোধিত",
+      "outstanding": "বকেয়া",
+      "dueOn": "পরিশোধের তারিখ {{date}}",
+      "partialAmount": "{{total}}-এর মধ্যে {{paid}}",
+      "paymentType": {
+        "fee": "ফি",
+        "utility": "ইউটিলিটি"
+      },
+      "paymentStatus": {
+        "partial": "আংশিক পরিশোধিত"
+      },
+      "column": {
+        "payment": "পেমেন্ট",
+        "method": "পদ্ধতি"
+      },
+      "coTenantPending": "সহ-ভাড়াটের স্বাক্ষরের অপেক্ষায়",
+      "signedDocument": "“{{name}}” ও দেখানো শর্তে স্বাক্ষর করেছেন",
+      "signedDocumentUnhashed": "“{{name}}”-এ স্বাক্ষর করেছেন — এর বিষয়বস্তু নথিভুক্ত হয়নি",
+      "signedTermsOnly": "শর্তে স্বাক্ষর করেছেন; কোনো চুক্তিপত্র সংযুক্ত ছিল না",
+      "signatureStale": "সর্বশেষ পরিবর্তনের আগে স্বাক্ষরিত",
+      "amendedInvalidates": "এর আগের স্বাক্ষরগুলো আর শর্তের সঙ্গে মেলে না",
+      "documentSigned": "স্বাক্ষরিত",
+      "signingDocument": "আপনি “{{name}}” এবং উপরের শর্তে স্বাক্ষর করছেন।",
+      "signingTermsOnly": "কোনো চুক্তিপত্র সংযুক্ত নেই, তাই আপনি উপরের শর্তে স্বাক্ষর করছেন।",
+      "event": {
+        "created": "খসড়া তৈরি হয়েছে",
+        "amended": "শর্ত পরিবর্তিত হয়েছে",
+        "signed": "স্বাক্ষরিত",
+        "activated": "চুক্তি সক্রিয়",
+        "document_added": "নথি যোগ করা হয়েছে",
+        "terminated": "সমাপ্তির নোটিশ দেওয়া হয়েছে",
+        "renewed": "নবায়ন করা হয়েছে"
+      }
+    }
+  },
+  "roommates": {
+    "rooms": {
+      "filtersTitle": "রুম ফিল্টার করুন",
+      "location": "অবস্থান",
+      "city": "শহর",
+      "state": "বিভাগ / অঞ্চল",
+      "cityPlaceholder": "একটি শহর লিখুন",
+      "statePlaceholder": "একটি বিভাগ বা অঞ্চল লিখুন",
+      "sort": {
+        "price": "মূল্য",
+        "newest": "সবচেয়ে নতুন"
+      },
+      "searchPlaceholder": "রুম খুঁজুন…",
+      "emptyTitle": "কোনো রুম পাওয়া যায়নি",
+      "emptyDescription": "আরও রুম দেখতে ফিল্টার পরিবর্তন করে দেখুন",
+      "capacity_one": "সর্বোচ্চ {{count}} জন অতিথি",
+      "capacity_other": "সর্বোচ্চ {{count}} জন অতিথি",
+      "available": "উপলব্ধ",
+      "unavailable": "অনুপলব্ধ",
+      "match": "{{score}}% মিল",
+      "selectedCount": "{{count}}টি নির্বাচিত",
+      "roomType": "রুম"
+    },
+    "preferences": "Preferences",
+    "compatibility": "Compatibility Score",
+    "actions": {
+      "viewProfile": "View Profile"
+    },
+    "tabs": {
+      "discover": "Discover",
+      "requests": "Requests",
+      "matches": "Matches",
+      "rooms": "Rooms"
+    },
+    "alert": {
+      "requestSent": "Roommate request sent successfully!",
+      "requestFailed": "Failed to send roommate request",
+      "accepted": "Roommate request accepted!",
+      "acceptFailed": "Failed to accept roommate request",
+      "declined": "Roommate request declined",
+      "declineFailed": "Failed to decline roommate request",
+      "relationshipEnded": "Roommate relationship ended",
+      "relationshipEndFailed": "Failed to end roommate relationship",
+      "toggleFailed": "Failed to toggle roommate matching",
+      "preferencesSaved": "Your roommate preferences were updated.",
+      "preferencesFailed": "Failed to save roommate preferences. Please try again."
+    },
+    "screen": {
+      "title": "Roommates",
+      "eyebrow": "Together",
+      "loadError": "Couldn't load roommates",
+      "loadRequestsError": "Couldn't load requests",
+      "loadRelationshipsError": "Couldn't load relationships",
+      "personalProfileRequired": "Personal profile required",
+      "personalProfileDescription": "Roommate matching is only available for personal profiles. Switch to your personal profile to use this feature.",
+      "roomSearchPersonalOnly": "Room search is only available for personal profiles. Switch to your personal profile to use this feature.",
+      "switchToPersonal": "Switch to personal profile",
+      "emptyDiscoverTitle": "No roommates found",
+      "emptyDiscoverDescription": "We couldn't find anyone matching your preferences. Try adjusting your settings.",
+      "enableMatchingTitle": "Enable roommate matching",
+      "enableMatchingDescription": "Turn on roommate matching to discover potential roommates based on your preferences.",
+      "enabling": "Enabling…",
+      "emptyRequestsTitle": "No requests yet",
+      "emptyRequestsDescription": "When you send or receive roommate requests, they'll appear here.",
+      "discoverRoommates": "Discover roommates",
+      "emptyRelationshipsTitle": "No active relationships",
+      "emptyRelationshipsDescription": "When you accept roommate requests, your relationships will appear here.",
+      "enableMatching": "Enable matching",
+      "updatePreferences": "Update preferences",
+      "matchingEnabled": "Roommate matching enabled",
+      "matchingDisabled": "Roommate matching disabled",
+      "fallbackName": "Roommate"
+    },
+    "profileDetail": {
+      "title": "Roommate",
+      "loadError": "Couldn't load profile",
+      "loadErrorDescription": "We couldn't load this roommate profile. Please try again.",
+      "about": "About",
+      "preferencesTitle": "Roommate preferences",
+      "budget": "Budget",
+      "moveIn": "Move-in",
+      "leaseLength": "Lease length",
+      "notSpecified": "Not specified",
+      "trust": "Trust",
+      "verified": "Verified",
+      "references": "References",
+      "rentalHistory": "Rental history",
+      "sending": "Sending…",
+      "sendRequest": "Send roommate request",
+      "requestSentTitle": "Request sent",
+      "requestSentBody": "Your roommate request was sent.",
+      "requestFailedTitle": "Could not send request",
+      "requestFailedBody": "We could not send your request. Please try again.",
+      "followers": "{{count}} followers",
+      "following": "{{count}} following"
+    },
+    "preferencesPage": {
+      "remoteConflict": "অন্য কোথাও সেটিংস বদলেছে। আপনার পরিবর্তন রাখা আছে; নতুন মান লোড করতে সেগুলো বাদ দিন।",
+      "discardAndReload": "পরিবর্তন বাদ দিয়ে রিলোড করুন",
+      "refreshToSave": "সংরক্ষণের আগে সেটিংস রিফ্রেশ করুন। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+      "title": "Roommate preferences",
+      "eyebrow": "Sharing a place",
+      "subtitle": "Let other Homiio users find you when their preferences and yours line up.",
+      "enableTitle": "Enable roommate matching",
+      "enableDescription": "Allow other users to discover your profile for matching.",
+      "budgetTimeline": "Budget & timeline",
+      "monthlyBudget": "Monthly budget (€)",
+      "min": "Min",
+      "max": "Max",
+      "moveInDate": "Move-in date",
+      "leaseLength": "Lease length",
+      "roommateSection": "Roommate",
+      "preferredGender": "Preferred gender",
+      "ageRange": "Age range",
+      "lifestyle": "Lifestyle",
+      "smoking": "Smoking",
+      "pets": "Pets",
+      "partying": "Partying",
+      "cleanliness": "Cleanliness",
+      "schedule": "Schedule",
+      "saving": "Saving…",
+      "save": "Save preferences",
+      "personalProfileRequired": "Personal profile required",
+      "personalProfileDescription": "Roommate preferences are only available for personal profiles. Please switch to your personal profile to manage your roommate settings.",
+      "switchToPersonal": "Switch to personal profile",
+      "options": {
+        "gender": {
+          "any": "Any",
+          "male": "Male",
+          "female": "Female"
+        },
+        "lifestyle": {
+          "yes": "Yes",
+          "no": "No",
+          "prefer_not": "No pref."
+        },
+        "cleanliness": {
+          "very_clean": "Very clean",
+          "clean": "Clean",
+          "average": "Average",
+          "relaxed": "Relaxed"
+        },
+        "schedule": {
+          "early_bird": "Early bird",
+          "night_owl": "Night owl",
+          "flexible": "Flexible"
+        },
+        "lease": {
+          "monthly": "Monthly",
+          "3_months": "3 months",
+          "6_months": "6 months",
+          "yearly": "Yearly",
+          "flexible": "Flexible"
+        }
+      }
+    },
+    "request": {
+      "accept": "Accept",
+      "decline": "Decline",
+      "viewProfile": "View profile",
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "responsePlaceholder": "Add an optional message...",
+      "expired": "মেয়াদোত্তীর্ণ",
+      "yourMessage": "আপনার বার্তা",
+      "responseLabel": "একটি উত্তর যোগ করুন (ঐচ্ছিক)",
+      "waiting": "উত্তরের অপেক্ষায়…"
+    },
+    "relationship": {
+      "title": "Roommate Relationship",
+      "duration": "Duration: {{duration}}",
+      "started": "Started: {{date}}",
+      "endedOn": "Ended on {{date}}",
+      "statusActive": "Active",
+      "statusInactive": "Inactive",
+      "statusEnded": "Ended",
+      "statusUnknown": "Unknown",
+      "durationDays": "{{count}} days",
+      "durationMonth": "{{count}} month",
+      "durationMonths": "{{count}} months",
+      "durationYear": "{{count}} year",
+      "durationYears": "{{count}} years",
+      "percentMatch": "{{score}}% Match",
+      "roommatesSection": "Roommates",
+      "endRelationship": "End Relationship",
+      "confirmEndTitle": "End Relationship",
+      "confirmEndBody": "Are you sure you want to end this roommate relationship? This action cannot be undone.",
+      "confirmEndAction": "End Relationship",
+      "message": "Message"
+    },
+    "match": {
+      "compatibility": "{{score}}% match",
+      "excellent": "Excellent Match",
+      "good": "Good Match",
+      "fair": "Fair Match",
+      "preferences": "Preferences",
+      "flexible": "Flexible",
+      "messageLabel": "Add a message (optional):",
+      "messagePlaceholder": "Hi! I think we'd be great roommates...",
+      "viewProfile": "View Profile",
+      "sendRequest": "Send Request",
+      "fallbackName": "Roommate"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "signOut": "Sign Out",
+    "signOutMessage": "Are you sure you want to sign out?",
+    "signOutDesc": "Sign out of your account",
+    "sections": {
+      "account": "Account",
+      "aboutHomiio": "About Homiio",
+      "supportFeedback": "Support & Feedback",
+      "preferences": "App Preferences",
+      "data": "Data Management",
+      "notifications": "Notifications"
+    },
+    "aboutHomiio": {
+      "appName": "Homiio",
+      "version": "Version {{version}}",
+      "build": "Build",
+      "buildVersion": "Development Build",
+      "platform": "Platform",
+      "oxySDK": "Oxy SDK"
+    },
+    "supportFeedback": {
+      "helpSupport": "Help & Support",
+      "helpSupportDesc": "Get help and contact support",
+      "helpSupportMessage": "Contact our support team for assistance with any issues you may be experiencing.",
+      "sendFeedback": "Send Feedback",
+      "sendFeedbackDesc": "Share your thoughts with us",
+      "sendFeedbackMessage": "We'd love to hear your feedback! Share your thoughts to help us improve Homiio.",
+      "rateApp": "Rate App",
+      "rateAppDesc": "Rate Homiio on the app store",
+      "rateAppMessage": "Enjoying Homiio? Please take a moment to rate us on the app store!"
+    },
+    "preferences": {
+      "notifications": "Notifications",
+      "notificationsDesc": "Manage push notifications",
+      "autoSync": "Auto Sync",
+      "autoSyncDesc": "Automatically sync data in the background",
+      "offlineMode": "Offline Mode",
+      "offlineModeDesc": "Use app without internet connection",
+      "currency": "Currency"
+    },
+    "data": {
+      "exportData": "Export Data",
+      "exportDataDesc": "Download your data as a file",
+      "exportDataMessage": "This will export all your data including properties, preferences, and settings.",
+      "exportDataSuccess": "Your data has been exported successfully!",
+      "clearCache": "Clear Cache",
+      "clearCacheDesc": "Free up storage space",
+      "clearCacheMessage": "This will clear all cached data. The app may take longer to load next time.",
+      "clearCacheSuccess": "Cache cleared successfully!"
+    },
+    "currency": {
+      "title": "Currency",
+      "selectCurrency": "Select your preferred currency",
+      "description": "This will be used to display prices throughout the app",
+      "currencyChanged": "Currency changed successfully",
+      "errorChanging": "Failed to change currency. Please try again."
+    },
+    "language": {
+      "title": "Language",
+      "choose": "Choose a language",
+      "subtitle": "Select your preferred language"
+    },
+    "notifications": {
+      "detailDesc": "Choose which alerts you receive",
+      "detail": "Notification categories"
+    },
+    "account": {
+      "filesDescription": "Manage uploaded documents",
+      "files": "Files"
+    },
+    "signOutFailed": "Failed to sign out",
+    "signOutSuccess": "Signed out",
+    "appearance": {
+      "title": "চেহারা",
+      "system": "সিস্টেম",
+      "light": "লাইট",
+      "dark": "ডার্ক"
+    }
+  },
+  "common": {
+    "cancel": "Cancel",
+    "clear": "Clear",
+    "export": "Export",
+    "error": "Error",
+    "loading": "Loading...",
+    "retry": "Retry",
+    "save": "Save",
+    "saving": "Saving...",
+    "name": "Name",
+    "emoji": "Emoji",
+    "color": "Color",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "yes": "Yes",
+    "no": "No",
+    "confirm": "Confirm",
+    "share": "Share",
+    "search": "Search",
+    "filter": "Filter",
+    "create": "Create",
+    "add": "Add",
+    "remove": "Remove",
+    "all": "All",
+    "noResults": "No results found",
+    "tryAgain": "Try again",
+    "goBack": "Go back",
+    "signIn": "Sign in",
+    "month": "month",
+    "decreaseItem": "{{title}} কমান",
+    "increaseItem": "{{title}} বাড়ান"
+  },
+  "sindi": {
+    "panel": {
+      "newChat": "New chat"
+    },
+    "auth": {
+      "required": "Authentication Required",
+      "message": "Please sign in to access Sindi, your AI-powered housing justice advocate"
+    },
+    "chat": {
+      "placeholder": "{{name}}-কে জিজ্ঞাসা করুন…",
+      "field": "বার্তা",
+      "attach": "ফাইল সংযুক্ত করুন",
+      "send": "বার্তা পাঠান",
+      "stop": "উত্তর তৈরি থামান",
+      "addMenu": "চ্যাটে যোগ করুন",
+      "addGroup": "যোগ করুন",
+      "voice": "ভয়েস ইনপুট",
+      "removeAttachment": "সরান"
+    },
+    "share": {
+      "text": "Check out this conversation with Sindi, your AI housing justice advocate",
+      "success": {
+        "title": "Conversation Shared",
+        "copied": "Share link copied to clipboard!"
+      },
+      "error": {
+        "title": "Cannot Share Conversation",
+        "failed": "Failed to generate share link. Please try again."
+      }
+    },
+    "settings": {
+      "actions": "Actions"
+    },
+    "voice": {
+      "unsupportedDevice": "এই ডিভাইসে ভয়েস ইনপুট উপলভ্য নয়",
+      "deniedMessage": "বার্তা বলে লিখতে সেটিংসে মাইক্রোফোন ও স্পিচ রিকগনিশনের অনুমতি দিন।",
+      "failed": "ভয়েস ইনপুট অপ্রত্যাশিতভাবে বন্ধ হয়ে গেছে"
+    },
+    "saved": {
+      "loading": "আপনার সংরক্ষিত বাসা দেখছি…",
+      "failed": "আপনার সংরক্ষিত বাসা লোড করা যায়নি।",
+      "empty": "আপনি এখনও কোনো বাসা সংরক্ষণ করেননি।",
+      "more": "এবং আরও {{count}}টি"
+    },
+    "place": {
+      "ambiguous": "আপনি কোন “{{place}}”-এর কথা বলছেন বুঝতে পারিনি — এই নামে একাধিক জায়গা আছে। এটি কোন অঞ্চলে?",
+      "notFound": "“{{place}}” নামে আমার কাছে কোনো জায়গা নেই, তাই অনুসন্ধানটি আগের মতোই রয়েছে।"
+    },
+    "property": {
+      "title": "এই বাড়ি সম্পর্কে সিন্ডিকে জিজ্ঞাসা করুন",
+      "subtitle": "আপনার ২৪/৭ ভাড়া সহকারী। বাড়ি, এলাকা, আপনার অধিকার বা লুকানো খরচ সম্পর্কে যেকোনো কিছু জিজ্ঞাসা করুন।",
+      "subtitleVerified": "সিন্ডি এই বিজ্ঞাপনের সত্যতা যাচাই করেছে। বাড়ি, এলাকা, আপনার অধিকার বা লুকানো খরচ সম্পর্কে যেকোনো কিছু জিজ্ঞাসা করুন।",
+      "verified": "সিন্ডি দ্বারা যাচাইকৃত",
+      "askAccessible": "এই বাড়ি সম্পর্কে সিন্ডিকে জিজ্ঞাসা করুন",
+      "askHint": "এই বাড়ি নিয়ে সিন্ডির সঙ্গে একটি চ্যাট খোলে",
+      "defaultQuestion": "এই বাড়ি এবং ভাড়াটে হিসেবে আমার অধিকার বুঝতে আমাকে সাহায্য করবেন?",
+      "context": "এই বাড়ি সম্পর্কে: {{title}} (Homiio বিজ্ঞাপন {{id}})।",
+      "prompts": {
+        "budget": "আমার কত বাজেট রাখা উচিত?",
+        "costs": "কোনো লুকানো খরচ আছে কি?",
+        "area": "এই এলাকা সম্পর্কে বলুন",
+        "rights": "আমার অধিকারগুলো কী?"
+      }
+    }
+  },
+  "sidebar": {
+    "navigation": {
+      "home": "Home",
+      "explore": "Explore",
+      "saved": "Saved",
+      "inbox": "Inbox",
+      "sindi": "Sindi",
+      "profile": "Profile",
+      "roommates": "Roommates",
+      "settings": "Settings",
+      "applications": "My applications",
+      "stays": "Stays",
+      "tips": "Tips",
+      "hostCalendar": "Host calendar",
+      "evictions": "Eviction watch",
+      "reviews": "Reviews",
+      "myHome": "আমার বাড়ি",
+      "askAlia": "Alia-কে জিজ্ঞাসা করুন"
+    },
+    "actions": {
+      "signIn": "Sign In"
+    },
+    "mode": {
+      "longTerm": "Long-term",
+      "vacation": "Vacation",
+      "buy": "Buy",
+      "exchange": "Exchange"
+    },
+    "savedProperties": {
+      "title": "Saved folders"
+    },
+    "recent": {
+      "title": "Recently viewed",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlier": "Earlier"
+    },
+    "menu": {
+      "account": "Account",
+      "terms": "Terms of service",
+      "privacy": "Privacy policy",
+      "healthPrivacy": "Consumer Health Data Privacy"
+    },
+    "open": "Open menu"
+  },
+  "saved": {
+    "toast": {
+      "loadFoldersFailed": "Failed to load folders",
+      "folderCreated": "Folder created successfully",
+      "folderCreateFailed": "Failed to create folder",
+      "folderUpdated": "Folder updated successfully",
+      "folderUpdateFailed": "Failed to update folder",
+      "folderDeleted": "Folder deleted successfully",
+      "folderDeleteFailed": "Failed to delete folder",
+      "propertySaved": "Property saved successfully",
+      "propertySaveFailed": "Failed to save property",
+      "propertyRemoved": "Property removed from saved",
+      "propertyUnsaveFailed": "Failed to unsave property",
+      "propertySavedToFolder": "Property saved to folder",
+      "saveToFolderFailed": "Failed to save to folder"
+    },
+    "folder": {
+      "title": "Save to Folder",
+      "createNew": "Create New Folder",
+      "folderNamePlaceholder": "Folder name",
+      "chooseColor": "Choose Color",
+      "chooseEmoji": "Choose Emoji",
+      "createAndSave": "Create & Save",
+      "propertyCount_one": "{{count}} property",
+      "propertyCount_other": "{{count}} properties",
+      "alertFolderNameRequired": "Please enter a folder name",
+      "alertDefaultFolderRename": "Default folder cannot be renamed."
+    },
+    "folderNamePlaceholder": "Folder name",
+    "editFolder": "Edit Folder",
+    "defaultFolder": "Default Folder",
+    "exploreCta": "Explore properties",
+    "noFolderItemsDescription": "Save properties to add them to this folder.",
+    "noFolderItems": "This folder is empty",
+    "noFolderDescription": "This folder might have been removed.",
+    "noFolder": "Folder not found",
+    "title": "Folder",
+    "loadFailed": "We couldn't load this folder",
+    "noPropertiesDescription": "Save properties to see them here.",
+    "adjustFilters": "Try a different filter or clear your search.",
+    "createFolder": "Create folder",
+    "noFoldersDescription": "Create folders to organise the places you like.",
+    "searchPlaceholder": "Search saved properties",
+    "header": "Saved",
+    "notes": {
+      "title": "Notes",
+      "placeholder": "এই প্রপার্টি সম্পর্কে নোট যোগ করুন...",
+      "filters": {
+        "active": "সক্রিয়",
+        "pinned": "পিন করা",
+        "archived": "আর্কাইভ করা"
+      },
+      "emptyTitle": "এখনও কোনো নোট নেই",
+      "emptyDescription": "সংরক্ষিত প্রপার্টিতে আপনি যে নোট যোগ করবেন সেগুলো এখানে দেখা যাবে।",
+      "deleteTitle": "এই নোটটি মুছবেন?",
+      "deleteMessage": "এটি আর ফেরানো যাবে না।",
+      "saved": "নোট সংরক্ষিত হয়েছে",
+      "deleted": "নোট মুছে ফেলা হয়েছে",
+      "pin": "নোট পিন করুন",
+      "unpin": "নোট আনপিন করুন",
+      "archive": "নোট আর্কাইভ করুন",
+      "unarchive": "নোট আর্কাইভ থেকে সরান"
+    },
+    "actions": {
+      "editNotes": "নোট সম্পাদনা করুন"
+    },
+    "errors": {
+      "updateNotesFailed": "নোট হালনাগাদ করা যায়নি"
+    },
+    "filters": {
+      "thisWeek": "এই সপ্তাহ",
+      "withNotes": "নোটসহ"
+    },
+    "openFolder": "{{name}} ফোল্ডার খুলুন",
+    "sections": {
+      "searches": "সংরক্ষিত অনুসন্ধান",
+      "searchesDescription": "আবার চালাতে একটি অনুসন্ধান খুলুন, বা এটি কীভাবে সতর্ক করে তা বদলান।",
+      "trips": "আসন্ন থাকা ও বিনিময়",
+      "folders": "ফোল্ডার",
+      "homes": "সংরক্ষিত বাড়ি"
+    },
+    "groups": {
+      "long_term": "ভাড়ার জন্য",
+      "short_term": "ছুটির ভাড়া",
+      "sale": "বিক্রির জন্য",
+      "exchange": "বিনিময়"
+    },
+    "search": {
+      "alertsCadence": "সতর্কতা: {{cadence}}",
+      "alertsOff": "সতর্কতা বন্ধ",
+      "alertsPaused": "সতর্কতা বিরত",
+      "alertsInactive": "সতর্কতা এখনো চালু হতে পারে না",
+      "needsPlaceTitle": "আপনি কোন জায়গা বোঝাতে চেয়েছিলেন?",
+      "needsPlaceDescription": "“{{name}}” জায়গাগুলো সঠিকভাবে সংরক্ষণ শুরুর আগে সংরক্ষিত হয়েছিল, তাই এটি যেমন আছে তেমন আবার খোলা যায় না। জায়গাটি আবার বেছে নিন এবং অনুসন্ধানটি সংরক্ষণ করুন।",
+      "choosePlace": "একটি জায়গা বেছে নিন",
+      "unshareableTitle": "এই অনুসন্ধান এখানে খোলা যায় না",
+      "unshareableDescription": "“{{name}}” একটি আঁকা এলাকা জুড়ে, যা এখনো লিংক থেকে আবার খোলা যায় না।"
+    },
+    "trips": {
+      "allStays": "সব থাকা",
+      "allSwaps": "সব বিনিময়ের অনুরোধ"
+    },
+    "folders": {
+      "deleteTitle": "ফোল্ডার মুছুন",
+      "deleteMessage": "“{{name}}” মুছবেন? এর ভেতরের বাড়িগুলো সংরক্ষিতই থাকবে।"
+    }
+  },
+  "imageUpload": {
+    "permissionTitle": "Permission Required",
+    "permissionMessage": "Sorry, we need camera roll permissions to upload images.",
+    "maxImagesTitle": "Maximum Images Reached",
+    "maxImagesMessage": "You can upload a maximum of {{max}} images.",
+    "selectFailed": "Failed to select images. Please try again.",
+    "photoFailed": "Failed to take photo. Please try again.",
+    "uploadFailed": "Failed to upload some images. Please try again.",
+    "deleteTitle": "Delete Image",
+    "deleteMessage": "Are you sure you want to delete this image?",
+    "takePhoto": "Take Photo",
+    "imageCount": "{{current}} of {{max}} images uploaded",
+    "helperText": "Upload high-quality images of your property. Include photos of all rooms, exterior, and any special features.",
+    "grid": {
+      "label": "ছবি",
+      "photo": "{{total}}টির মধ্যে ছবি {{position}}",
+      "cover": "কভার",
+      "moveEarlier": "ছবি {{position}} আগে সরান",
+      "moveLater": "ছবি {{position}} পরে সরান",
+      "remove": "ছবি {{position}} সরান",
+      "retry": "ছবি {{position}} আবার আপলোড করুন",
+      "retryAction": "আবার চেষ্টা করুন",
+      "uploading": "ছবি {{position}} আপলোড হচ্ছে",
+      "failed": "আপলোড ব্যর্থ হয়েছে",
+      "add": "ছবি যোগ করুন",
+      "moved": "{{total}}টির মধ্যে {{position}} নম্বর অবস্থানে সরানো হয়েছে"
+    }
+  },
+  "property": {
+    "loading": "Loading property details...",
+    "error": "Error",
+    "notFound": "Property not found",
+    "pricingReviewNeeded": "এই দামটি পর্যালোচনা করুন",
+    "bedrooms": "Number of Bedrooms",
+    "bathrooms": "Number of Bathrooms",
+    "suggestedRent": "প্রস্তাবিত: মাসে {{amount}}",
+    "maxEthicalRent": "নৈতিক সর্বোচ্চ: মাসে {{amount}}",
+    "ethicalPricingWarning": "আপনার দাম এমন বাড়ির নৈতিক সর্বোচ্চ সীমার চেয়ে বেশি। আবাসন সাশ্রয়ী রাখতে দাম কমানোর কথা ভাবুন।",
+    "warningBullet": "• {{warning}}",
+    "ethicalPricing": "নৈতিক মূল্য নির্ধারণ",
+    "amenities": {
+      "title": "What this place offers",
+      "showAll": "Show all {{count}} amenities"
+    },
+    "communityNotes": {
+      "title": "Community Notes",
+      "subtitle": "Community-verified notes about the building. Experiences may vary by unit.",
+      "count_one": "{{count}} note",
+      "count_other": "{{count}} notes",
+      "distributionLabel": "Rating breakdown",
+      "sort": {
+        "label": "Sort",
+        "recent": "Most recent",
+        "highest": "Highest rated",
+        "helpful": "Most helpful"
+      },
+      "readMore": "Read more",
+      "readLess": "Read less",
+      "helpful": "Helpful ({{count}})",
+      "recommends": "Recommends",
+      "doesNotRecommend": "Does not recommend",
+      "anonymous": "Anonymous",
+      "verifiedResident": "Verified Resident",
+      "verifiedBadge": "Verified",
+      "underReview": "Under review",
+      "livedMonths_one": "Lived {{count}} month",
+      "livedMonths_other": "Lived {{count}} months",
+      "liked": "What I liked",
+      "disliked": "What I disliked",
+      "addAction": "Add a note",
+      "showAll": "Show all {{count}} notes",
+      "showMore": "Show more",
+      "errorTitle": "Could not load community notes",
+      "emptyTitle": "No community notes yet",
+      "emptyDescription": "Be the first to share what it was like to live here."
+    },
+    "areaInsights": {
+      "title": "Prices in this area",
+      "subtitleRadius_one": "{{count}}-bed home within {{radiusKm}} km",
+      "subtitleRadius_other": "{{count}}-bed homes within {{radiusKm}} km",
+      "subtitleStudioRadius": "Studios within {{radiusKm}} km",
+      "subtitleCity_one": "{{count}}-bed home in {{areaLabel}}",
+      "subtitleCity_other": "{{count}}-bed homes in {{areaLabel}}",
+      "subtitleStudioCity": "Studios in {{areaLabel}}",
+      "neighborhoodPricier": "{{neighborhood}} is ~{{percent}}% pricier than {{city}}",
+      "neighborhoodCheaper": "{{neighborhood}} is ~{{percent}}% cheaper than {{city}}",
+      "neighborhoodSame": "{{neighborhood}} is priced in line with {{city}}",
+      "distributionLabel": "Price distribution of nearby homes",
+      "lowDataNote": "Not enough nearby listings to compare yet.",
+      "homesMetric": "বাসা",
+      "rangeTitle": "একই রকম বাড়ির চাওয়া দাম",
+      "thisHome": "এই বাড়ি",
+      "placement": {
+        "within": "স্থানীয় সীমার মধ্যে",
+        "above": "স্থানীয় সীমার চেয়ে {{percent}}% বেশি",
+        "below": "স্থানীয় সীমার চেয়ে {{percent}}% কম"
+      },
+      "confidence": {
+        "low": "কম নির্ভরযোগ্যতা",
+        "medium": "মাঝারি নির্ভরযোগ্যতা",
+        "high": "উচ্চ নির্ভরযোগ্যতা"
+      },
+      "tooFewToPlace": "এই দামের তুলনা করার মতো যথেষ্ট একই রকম বাড়ি নেই",
+      "askingPricesNote": "এগুলো চাওয়া দাম, চূড়ান্ত ভাড়া বা বিক্রয়মূল্য নয়।",
+      "reasonsLabel": "এই সীমা কীভাবে তৈরি",
+      "reason": {
+        "radiusBasis": "{{radiusKm}} কিমির মধ্যে একই ধরনের অফার এবং এক শোবার ঘর কম বা বেশি থাকা বিজ্ঞাপন",
+        "cityBasis": "{{radiusKm}} কিমির মধ্যে একই রকম বিজ্ঞাপন খুব কম, তাই পুরো {{areaLabel}}-এর বাড়ির তুলনা করা হয়েছে",
+        "middle": "মধ্যমা দাম {{median}}, গড় {{avg}}",
+        "range": "তুলনা করা বাড়িগুলোর মধ্যে {{min}} থেকে {{max}}"
+      },
+      "method": "বিজ্ঞাপনের স্থানীয় তুলনা",
+      "perSqmTitle": "প্রতি বর্গমিটার দাম",
+      "perSqmValue": "{{price}}/বর্গমি",
+      "areaAverage": "{{areaLabel}} গড়",
+      "comparables_one": "{{count}}টি একই রকম বিজ্ঞাপনের ভিত্তিতে",
+      "comparables_other": "{{count}}টি একই রকম বিজ্ঞাপনের ভিত্তিতে",
+      "insufficient_one": "কাছাকাছি মাত্র {{count}}টি একই রকম বিজ্ঞাপন আছে — এই দামের তুলনার জন্য খুবই কম।",
+      "insufficient_other": "কাছাকাছি মাত্র {{count}}টি একই রকম বিজ্ঞাপন আছে — এই দামের তুলনার জন্য খুবই কম।"
+    },
+    "nearbyServices": {
+      "title": "What's nearby",
+      "within": "Within {{distance}}",
+      "partialNote": "Some nearby data may be unavailable.",
+      "labels": {
+        "pharmacy": "Pharmacy",
+        "school": "School",
+        "hospital": "Hospital",
+        "police": "Police",
+        "fire_station": "Fire station",
+        "supermarket": "Supermarket",
+        "transit": "Public transit",
+        "park": "Park",
+        "bank": "Bank",
+        "restaurant": "Restaurant",
+        "gym": "Gym",
+        "spa": "Spa"
+      }
+    },
+    "similarHomes": {
+      "title": "Similar homes nearby"
+    },
+    "moveInCost": {
+      "title": "Cost to move in",
+      "rent": "Rent",
+      "deposit": "Deposit",
+      "fees": "Fees",
+      "cleaningFee": "Cleaning fee",
+      "serviceFee": "Service fee",
+      "taxes": "Taxes",
+      "total": "Total to move in",
+      "totalUpfront": "Upfront total",
+      "note": "Estimated upfront cost. Final amounts are confirmed by the host."
+    },
+    "demand": {
+      "listedToday": "Listed today",
+      "listedYesterday": "Listed yesterday",
+      "listedDaysAgo_one": "Listed {{count}} day ago",
+      "listedDaysAgo_other": "Listed {{count}} days ago",
+      "saved_one": "{{count}} saved",
+      "saved_other": "{{count}} saved"
+    },
+    "toast": {
+      "createSuccess": "Property created successfully",
+      "updateSuccess": "Property updated successfully",
+      "deleteSuccess": "Property deleted successfully",
+      "createFailed": "Failed to create property",
+      "updateFailed": "Failed to update property",
+      "deleteFailed": "Failed to delete property"
+    },
+    "drafts": {
+      "title": "Drafts",
+      "emptyTitle": "No drafts found",
+      "emptyDescription": "You don't have any saved property drafts yet. Start creating a property to save drafts automatically.",
+      "createFirst": "Create new property",
+      "deleteTitle": "Delete draft",
+      "deleteMessage": "Are you sure you want to delete this draft? This action cannot be undone.",
+      "toastDeleted": "Draft deleted successfully",
+      "toastDeleteFailed": "Failed to delete draft",
+      "toastLoadFailed": "Failed to load draft"
+    },
+    "description": {
+      "showMore": "Show more",
+      "showLess": "Show less"
+    },
+    "external": {
+      "contactTitle": "Contact on listing"
+    },
+    "location": {
+      "title": "Where you'll be"
+    },
+    "cta": {
+      "apply": "Apply",
+      "reserve": "Reserve"
+    },
+    "host": {
+      "verified": "Verified",
+      "hostingSince": "Hosting since",
+      "openProfile": "Open host profile",
+      "publicSubtitle": "Government-managed affordable housing",
+      "publicAuthority": "Public Housing Authority",
+      "superHost": "Super host",
+      "regionAuthority": "{{region}} আবাসন কর্তৃপক্ষ"
+    },
+    "report": {
+      "reason": {
+        "inaccurate": "Inaccurate information",
+        "scam": "Suspected scam or fraud",
+        "inappropriate": "Inappropriate content",
+        "unavailable": "Already rented or unavailable",
+        "privacy": "Exposes someone’s home or personal details",
+        "unsafe": "Unsafe or uninhabitable home",
+        "other": "Something else"
+      },
+      "actions": {
+        "submit": "Submit report"
+      },
+      "notice": "False or abusive reports may affect your account. Only report genuine problems.",
+      "section": {
+        "contactHelp": "Share an email if you’re happy for us to follow up about this report.",
+        "contact": "Contact email (optional)",
+        "detailsHelp": "Add anything that helps us understand the problem.",
+        "details": "Details (optional)",
+        "detailsRequired": "Details",
+        "reason": "Why are you reporting this?"
+      },
+      "field": {
+        "detailsPlaceholder": "Describe what’s inaccurate, suspicious or inappropriate…"
+      },
+      "intro": "Tell us what’s wrong with this listing. Reports are confidential and reviewed by our team — they are never shared with the host.",
+      "title": "Report this listing",
+      "success": "Thanks — your report has been submitted.",
+      "error": {
+        "invalidForm": "Please choose a reason before submitting.",
+        "generic": "Something went wrong. Please try again.",
+        "notFound": "This listing no longer exists.",
+        "auth": "Please sign in to report a listing.",
+        "detailsRequired": "Please add a few details about the problem.",
+        "invalidReason": "Please choose a reason for your report."
+      }
+    },
+    "about": {
+      "title": "About this property"
+    },
+    "sleep": {
+      "title": "Where you'll sleep",
+      "oneBed": "1 bed",
+      "mainBedroom": "Main bedroom",
+      "bedroomN": "শোবার ঘর {{n}}"
+    },
+    "reviews": {
+      "writeAction": "Write a review",
+      "emptyDescription": "Be the first to share what it was like to live here.",
+      "errorTitle": "Could not load reviews",
+      "disclaimer": "Community-verified reviews about the building. Experiences may vary by unit.",
+      "title": "Reviews",
+      "showAll": "Show all {{count}} reviews",
+      "total_one": "{{count}}টি রিভিউ",
+      "total_other": "{{count}}টি রিভিউ"
+    },
+    "notFoundHelp": "It may have been removed or the link is broken.",
+    "sections": {
+      "features": "Property Features",
+      "furnished": "Furnished",
+      "partiallyFurnished": "Partially Furnished",
+      "unfurnished": "Unfurnished",
+      "balcony": "Balcony",
+      "garden": "Garden",
+      "elevator": "Elevator",
+      "overview": "Property Overview",
+      "bedrooms": "Bedrooms",
+      "bathrooms": "Bathrooms",
+      "size": "Size",
+      "floor": "Floor",
+      "details": "Property Details",
+      "notSpecified": "Not specified",
+      "yearBuilt": "Year Built",
+      "parkingSpaces": "Parking Spaces",
+      "pricingAndCosts": "Pricing & Costs",
+      "rent": "Rent",
+      "deposit": "Deposit",
+      "utilitiesIncluded": "Utilities Included",
+      "nightlyRent": "Nightly Rent",
+      "monthlyRent": "Monthly Rent",
+      "sourcedFrom": "Sourced from",
+      "availability": "Availability",
+      "availableFrom": "Available From",
+      "leaseTerm": "Lease Term",
+      "propertyType": "সম্পত্তির ধরন"
+    },
+    "neighborhood": {
+      "title": "Neighborhood",
+      "listings": "Listings",
+      "avgRentPerMonth": "Avg. rent / mo",
+      "onParWithCity": "On par with the city average",
+      "pctVsCity": "{{pct}}% {{dir}} than the city average",
+      "cheaper": "cheaper",
+      "pricier": "pricier"
+    },
+    "fraudWarning": "Never pay or transfer funds outside the Homio platform",
+    "photos": {
+      "showAll": "সব ছবি দেখুন",
+      "label": "বিজ্ঞাপনের ছবি",
+      "photoOf": "{{total}}টির মধ্যে ছবি {{position}}",
+      "namedPhotoOf": "{{name}}, {{total}}টির মধ্যে ছবি {{position}}"
+    },
+    "ethicalPricingPublishWarning": "এই দামেও প্রকাশ করতে পারবেন, তবে লিস্টিংটি ন্যায্য দাম হিসেবে চিহ্নিত হবে না।"
+  },
+  "viewings": {
+    "title": "Viewings",
+    "success": {
+      "created": "Viewing request submitted successfully!",
+      "cancelled": "Viewing request cancelled successfully!",
+      "modified": "Viewing request modified successfully!"
+    },
+    "validation": {
+      "selectDateTime": "Please select a date and time",
+      "invalidProperty": "Invalid property",
+      "timeFormat": "সময় HH:mm আকারে লিখুন, যেমন 17:30।"
+    },
+    "error": {
+      "generic": "Failed to submit viewing request. Please try again.",
+      "alreadyRequested": "You already have an active viewing request for this property.",
+      "timeConflict": "That time slot is no longer available. Please pick another.",
+      "timeInPast": "Scheduled time must be in the future.",
+      "authRequired": "Please sign in to request a viewing.",
+      "notFound": "Viewing request not found.",
+      "cannotCancel": "Cannot cancel this viewing request.",
+      "externalProperty": "Cannot book viewings for external properties",
+      "slotNotOffered": "ওই সময়টি দেওয়া হয়নি। উপলব্ধ সময়গুলির একটি বেছে নিন।",
+      "invalidDateTime": "ওই তারিখ ও সময় পড়া যায়নি। ফরম্যাট (HH:mm) দেখে নিন।"
+    },
+    "selectDate": "Select Date",
+    "availableTimeSlots": "Available Time Slots",
+    "additionalNotes": "Additional Notes",
+    "notesPlaceholder": "Any questions for the landlord? (optional)",
+    "policy": "Please be on time for your appointment. If you need to cancel, please do so at least 2 hours in advance.",
+    "empty": {
+      "title": "No Viewing Requests",
+      "description": "You haven't requested any property viewings yet. Start browsing properties to schedule your first viewing!"
+    },
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "declined": "Declined",
+      "cancelled": "Cancelled"
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "modify": "Modify"
+    },
+    "cancel": {
+      "confirmMessage": "Are you sure you want to cancel this viewing request?"
+    },
+    "banner": {
+      "viewDetails": "View details",
+      "hasViewing": "You have a viewing scheduled"
+    },
+    "loadingSlots": "উপলব্ধ সময় লোড হচ্ছে…",
+    "timezoneNotice": "সময়গুলি {{zone}} অনুযায়ী দেখানো হচ্ছে, অর্থাৎ বাড়িটির নিজস্ব সময় অঞ্চল।",
+    "timezoneUnknown": "এই বাড়ির সময় অঞ্চল কেউ জানায়নি, তাই সময়গুলি {{zone}} অনুযায়ী দেখানো হচ্ছে।",
+    "noPublishedSlots": "মালিক এখনও পরিদর্শনের সময় প্রকাশ করেননি। নিচে একটি সময় প্রস্তাব করুন, তিনি সেটি গ্রহণ করতে বা অন্য সময় প্রস্তাব করতে পারবেন।",
+    "proposeTime": "একটি সময় প্রস্তাব করুন",
+    "noSlotsThatDay": "ওই দিনে কোনো সময় দেওয়া হয়নি।",
+    "pickADay": "উপলব্ধ সময় দেখতে একটি দিন বেছে নিন।",
+    "slotLabel": "{{time}}, {{minutes}} মিনিট",
+    "durationMinutes": "{{minutes}} মিনিট",
+    "ownerResponse": "মালিক বলেছেন",
+    "modality": {
+      "title": "আপনি কীভাবে দেখতে চান?",
+      "in_person": "সশরীরে",
+      "video": "ভিডিও কল"
+    },
+    "schedule": {
+      "title": "পরিদর্শনের সময়",
+      "explainer": "কখন আপনি এই বাড়িটি দেখাতে পারবেন তা জানান। এখানে প্রকাশ করা সময়গুলিই কেবল চাওয়া যাবে, এবং একই সাপ্তাহিক ছক আপনি না বদলানো পর্যন্ত চলতে থাকবে।",
+      "timezone": "সময় অঞ্চল",
+      "timezoneUnset": "এই বাড়ির কোনো সময় অঞ্চল নেই, তাই সময়গুলি UTC হিসেবে পড়া হচ্ছে। একটি নির্ধারণ করুন যাতে \"17:00\" আপনার বোঝানো সময়ই বোঝায়।",
+      "saved": "পরিদর্শনের সময় সংরক্ষিত হয়েছে।",
+      "invalidTimezone": "এটি সময় অঞ্চলের নাম নয়। Europe/Madrid চেষ্টা করুন।",
+      "tooManyWindows": "সর্বোচ্চ {{max}}টি সময়সীমা।",
+      "rowTimeFormat": "সময়সীমা {{row}}: সময় HH:mm আকারে লিখুন।",
+      "rowOrder": "সময়সীমা {{row}}: শেষ সময় শুরুর পরে হতে হবে।",
+      "rowLength": "সময়সীমা {{row}}: একটি পরিদর্শন {{min}} থেকে {{max}} মিনিট স্থায়ী হয়।",
+      "rowTooShort": "সময়সীমা {{row}}: সময়সীমাটি একটি পরিদর্শনের চেয়েও ছোট।",
+      "rowTitle": "সময়সীমা {{row}}",
+      "from": "থেকে",
+      "to": "পর্যন্ত",
+      "slotMinutes": "প্রতি পরিদর্শনে মিনিট",
+      "addWindow": "একটি সময়সীমা যোগ করুন",
+      "removeWindow": "সরান",
+      "save": "পরিদর্শনের সময় সংরক্ষণ করুন",
+      "emptyTitle": "এখনও কোনো পরিদর্শনের সময় নেই",
+      "emptyDescription": "একটি সময়সীমা যোগ করুন, তাহলে মানুষ তার ভিতরে পরিদর্শনের অনুরোধ করতে পারবে।",
+      "notYours": "বিজ্ঞাপন পাওয়া যায়নি",
+      "notYoursDescription": "আপনি কেবল নিজের বিজ্ঞাপনে পরিদর্শনের সময় নির্ধারণ করতে পারেন।",
+      "weekday": {
+        "sun": "রবি",
+        "mon": "সোম",
+        "tue": "মঙ্গল",
+        "wed": "বুধ",
+        "thu": "বৃহঃ",
+        "fri": "শুক্র",
+        "sat": "শনি"
+      }
+    }
+  },
+  "donations": {
+    "page": {
+      "title": "Donate to Homiio",
+      "subtitle": "Support the future of ethical housing",
+      "description": "Your contribution helps us build a transparent, fair, and ethical housing platform that benefits everyone in the rental ecosystem.",
+      "chooseContribution": "Choose Your Contribution",
+      "frequency": {
+        "label": "Donation frequency",
+        "monthly": "Monthly",
+        "oneTime": "One-time",
+        "perMonth": "/mo"
+      },
+      "error": {
+        "title": "Something went wrong",
+        "generic": "Unable to process your donation. Please try again later."
+      },
+      "tiers": {
+        "supporter": {
+          "title": "One-time donation",
+          "subtitle": "Help with a small contribution",
+          "button": "Donate Now"
+        },
+        "monthly": {
+          "title": "Monthly supporter",
+          "subtitle": "Become a regular supporter",
+          "button": "Start Supporting"
+        },
+        "founder": {
+          "title": "Founder supporter",
+          "subtitle": "Join our founding supporters",
+          "button": "Become a Founder"
+        }
+      },
+      "impact": {
+        "title": "What Your Support Enables",
+        "areas": {
+          "development": {
+            "title": "Platform Development",
+            "description": "Continuous improvement of our housing platform"
+          },
+          "safety": {
+            "title": "Trust & Safety",
+            "description": "Enhanced verification and fraud prevention"
+          },
+          "legal": {
+            "title": "Legal Integration",
+            "description": "Sindi legal support and transparent contracts"
+          },
+          "innovation": {
+            "title": "Innovation",
+            "description": "FairCoin payments and energy monitoring"
+          },
+          "community": {
+            "title": "Community Building",
+            "description": "Growing the ethical housing movement"
+          }
+        }
+      },
+      "mission": {
+        "title": "Why Support Homiio?",
+        "description": "We're building more than just a rental platform—we're creating a complete ecosystem for ethical housing. Your support helps us:",
+        "goals": [
+          "Fight against rental abuse and hidden fees",
+          "Create transparent processes for tenants and landlords",
+          "Integrate innovative payment methods like FairCoin",
+          "Provide legal support through our Sindi integration",
+          "Build sustainable, community-driven solutions"
+        ]
+      }
+    }
+  },
+  "listing": {
+    "exchange": {
+      "free": "Free",
+      "sectionTitle": "Home exchange",
+      "requestCta": "Request exchange",
+      "stepTitle": "Exchange settings",
+      "stepHelp": "Tell guests how your home swap or hosting works.",
+      "modeLabel": "How do you want to exchange?",
+      "modeLabelShort": "Type",
+      "mode": {
+        "swap": "Home swap",
+        "swapHelp": "Each party stays in the other’s home.",
+        "host": "Free hosting",
+        "hostHelp": "Welcome a guest with no stay in return.",
+        "both": "Either",
+        "bothHelp": "Open to a swap or to hosting a guest."
+      },
+      "availabilityLabel": "When are you available?",
+      "availabilityTitle": "Availability",
+      "addWindow": "Add availability",
+      "removeWindow": "Remove window",
+      "noWindows": "No windows yet. Add the dates your home is free.",
+      "moreWindows": "+{{count}} more",
+      "welcomeNote": "Welcome note",
+      "welcomeNotePlaceholder": "Share what makes staying in your home special.",
+      "languages": "Languages you speak",
+      "languagesValue": "Speaks {{languages}}",
+      "mealsIncluded": "Meals included",
+      "mealsIncludedFact": "Meals included",
+      "requiresReciprocity": "Requires a return stay",
+      "requiresReciprocityHelp": "On means a true swap; off allows one-way hosting.",
+      "reciprocityRequired": "Return stay expected",
+      "reciprocityOptional": "No return stay required",
+      "minStay": "Min {{count}} nights",
+      "maxStay": "Max {{count}} nights",
+      "stayRange": "{{min}}–{{max}} nights",
+      "requestTitle": "Request exchange",
+      "requestModeLabel": "What are you proposing?",
+      "requestedWindow": "Dates you want to stay",
+      "offeredWindow": "Dates you’re offering",
+      "offeredProperty": "Home you’re offering",
+      "offeredHome": "Offered home",
+      "offeredStay": "Offered stay",
+      "requestedStay": "Requested stay",
+      "addDates": "Add dates",
+      "noExchangeProperties": "You have no exchange-enabled homes yet. List one to propose a swap.",
+      "messageLabel": "Message to the host",
+      "messagePlaceholder": "Introduce yourself and your trip.",
+      "messageHeading": "Message",
+      "sendRequest": "Send request",
+      "requestSent": "Exchange request sent",
+      "requestsTitle": "Exchanges",
+      "detailTitle": "Exchange",
+      "detailsLabel": "Exchange details",
+      "cardFallback": "Home",
+      "asGuest": "My requests",
+      "asHost": "For my homes",
+      "signInTitle": "Sign in to see your exchanges",
+      "signInBody": "Your home swaps and hosting requests live here.",
+      "emptyGuestTitle": "No exchange requests yet",
+      "emptyGuestBody": "When you request a swap or hosting stay it shows up here.",
+      "emptyHostTitle": "No requests for your homes yet",
+      "emptyHostBody": "When someone proposes an exchange with your home it shows up here.",
+      "loadErrorTitle": "Couldn’t load exchanges",
+      "unavailable": "Exchange unavailable",
+      "unavailableBody": "This exchange could not be loaded.",
+      "invalidId": "Invalid exchange id",
+      "invalidIdBody": "The link is missing the exchange reference.",
+      "status": {
+        "pending": "Pending",
+        "confirmed": "Confirmed",
+        "declined": "Declined",
+        "cancelled": "Cancelled",
+        "completed": "Completed"
+      },
+      "actions": {
+        "approve": "Approve",
+        "decline": "Decline",
+        "cancel": "Cancel request",
+        "complete": "Mark completed"
+      },
+      "confirm": {
+        "approveTitle": "Approve exchange?",
+        "approveBody": "The requester will be notified and the dates will be marked confirmed.",
+        "declineTitle": "Decline exchange?",
+        "declineBody": "The requester will be notified that this request was declined.",
+        "cancelTitle": "Cancel request?",
+        "cancelBody": "This will withdraw your exchange request.",
+        "cancelConfirm": "Yes, cancel",
+        "completeTitle": "Mark as completed?",
+        "completeBody": "Confirm the stay happened. You’ll then be able to leave a review."
+      },
+      "toasts": {
+        "confirmed": "Exchange confirmed",
+        "declined": "Exchange declined",
+        "cancelled": "Exchange cancelled",
+        "completed": "Exchange completed",
+        "updated": "Exchange updated"
+      },
+      "errors": {
+        "pickDates": "Pick the dates you want to stay",
+        "pickProperty": "Choose the home you’re offering",
+        "pickOfferedDates": "Pick the dates you’re offering",
+        "failed": "Could not send request"
+      },
+      "review": {
+        "title": "Leave a review",
+        "subtitle": "Rate your exchange — your feedback builds trust for everyone.",
+        "placeholder": "Share how the stay went (optional).",
+        "submit": "Submit review",
+        "pickRating": "Pick a star rating first",
+        "thanks": "Thanks for your review",
+        "failed": "Could not submit review",
+        "ratingLabel": "সামগ্রিক রেটিং",
+        "starLabel": "{{count}} stars",
+        "alreadyLeft": "You’ve already reviewed this exchange."
+      }
+    },
+    "badge": {
+      "verified": "Verified",
+      "instantBook": "Instant book",
+      "fairPrice": "Fair price",
+      "new": "New"
+    },
+    "offering": {
+      "stepTitle": "How are you offering this?",
+      "stepHelp": "Choose one or more. You can rent and sell the same place.",
+      "currency": "Currency",
+      "alsoAvailable": "Also available",
+      "perMonthUnit": "month",
+      "perNightUnit": "night",
+      "longTerm": "Rent monthly",
+      "longTermHelp": "Traditional long-term lease, priced per month.",
+      "longTermStepTitle": "Monthly rent",
+      "nightly": "Rent by night",
+      "nightlyHelp": "Vacation / short stays, priced per night.",
+      "nightlyStepTitle": "Nightly rate",
+      "sell": "Sell",
+      "sellHelp": "List the property for sale.",
+      "exchange": "Exchange",
+      "exchangeHelp": "Home swap or free hosting.",
+      "summary": {
+        "longTerm": "Monthly",
+        "nightly": "By night",
+        "sale": "For sale",
+        "exchange": "Exchange"
+      }
+    },
+    "pricing": {
+      "monthlyRent": "Monthly Rent",
+      "securityDeposit": "Security Deposit",
+      "applicationFee": "Application Fee",
+      "lateFee": "Late Fee"
+    },
+    "nightly": {
+      "nightlyRate": "Nightly rate",
+      "cleaningFee": "Cleaning fee",
+      "serviceFee": "Service fee",
+      "taxesPercent": "Taxes (%)",
+      "minNights": "Min nights",
+      "maxNights": "Max nights",
+      "noMax": "No max",
+      "instantBook": "Instant book",
+      "previewTitle": "Example {{count}}-night total"
+    },
+    "sale": {
+      "stepTitle": "Sale details",
+      "sectionTitle": "For sale",
+      "askingPrice": "Asking price",
+      "currency": "Currency",
+      "pricePerSqm": "Price per m²",
+      "estimatedYield": "Estimated yield",
+      "priceReduced": "Price reduced",
+      "requestViewing": "Request viewing",
+      "chainStatus": {
+        "label": "Chain status",
+        "noChain": "No chain",
+        "chain": "In a chain",
+        "unknown": "Unknown"
+      }
+    },
+    "mortgage": {
+      "title": "Mortgage calculator",
+      "downPayment": "Down payment",
+      "interestRate": "Interest rate",
+      "term": "Term",
+      "principal": "Principal",
+      "interest": "Interest",
+      "loanAmount": "Loan amount",
+      "totalInterest": "Total interest",
+      "price": "সম্পত্তির দাম",
+      "downPaymentPercent": "ডাউন পেমেন্টের শতাংশ",
+      "percent": "শতাংশ",
+      "yearsUnit": "বছর",
+      "monthlyPayment": "মাসিক কিস্তি",
+      "totalCost": "মোট খরচ",
+      "disclaimer": "এটি একটি আনুমানিক হিসাব, বন্ধকী প্রস্তাব নয়। এতে ফি, কর ও বিমা ধরা হয়নি, এবং পুরো মেয়াদে স্থির সুদের হার ধরা হয়েছে।",
+      "estimate": "আনুমানিক {{amount}}/মাস"
+    },
+    "cta": {
+      "housingAuthority": "Housing Authority",
+      "landlord": "Landlord",
+      "applyOnOfficialWebsite": "অফিসিয়াল ওয়েবসাইটে আবেদন করুন",
+      "viewOnSourceWebsite": "View on Source Website",
+      "callNow": "Call Now",
+      "moreByOwner": "More properties by this owner"
+    },
+    "card": {
+      "beds_one": "{{count}}টি শয়নকক্ষ",
+      "beds_other": "{{count}}টি শয়নকক্ষ",
+      "baths_one": "{{count}}টি বাথরুম",
+      "baths_other": "{{count}}টি বাথরুম",
+      "previousPhoto": "আগের ছবি",
+      "nextPhoto": "পরের ছবি",
+      "save": "সংরক্ষণ করুন",
+      "unsave": "সংরক্ষিত থেকে সরান"
+    },
+    "actions": {
+      "bills": {
+        "included": "বিল অন্তর্ভুক্ত",
+        "excluded": "বিল অন্তর্ভুক্ত নয়",
+        "partial": "কিছু বিল অন্তর্ভুক্ত"
+      },
+      "status": {
+        "reserved": "সংরক্ষিত",
+        "rented": "ভাড়া দেওয়া হয়েছে",
+        "sold": "বিক্রি হয়েছে",
+        "reservedMessage": "এই বাড়িটি আপাতত সংরক্ষিত এবং নতুন অনুরোধ নিচ্ছে না।",
+        "rentedMessage": "এই বাড়িটি ভাড়া হয়ে গেছে এবং আর অনুরোধ নেয় না।",
+        "soldMessage": "এই বাড়িটি বিক্রি হয়ে গেছে।"
+      }
+    }
+  },
+  "notFound": {
+    "title": "Page Not Found",
+    "message": "The page you are looking for does not exist.",
+    "goBack": "Go Back"
+  },
+  "statusBadge": {
+    "draft": "Draft",
+    "pending": "Pending",
+    "pendingSignatures": "Pending signatures",
+    "active": "Active",
+    "expired": "Expired",
+    "terminated": "Terminated",
+    "cancelled": "Cancelled",
+    "processing": "Processing",
+    "completed": "Completed",
+    "failed": "Failed",
+    "refunded": "Refunded",
+    "success": "Success",
+    "warning": "Warning",
+    "error": "Error",
+    "info": "Info",
+    "investigating": "Investigating",
+    "resolved": "Resolved",
+    "online": "Online",
+    "offline": "Offline",
+    "unknown": "Unknown",
+    "application": {
+      "submitted": "Submitted",
+      "reviewing": "Reviewing",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "reservation": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "declined": "Declined",
+      "cancelled": "Cancelled",
+      "completed": "Completed"
+    }
+  },
+  "applications": {
+    "list": {
+      "title": "My applications",
+      "filterAll": "All",
+      "filterActive": "Active",
+      "filterDecided": "Decided",
+      "filterWithdrawn": "Withdrawn",
+      "signInTitle": "Sign in to see your applications",
+      "signInDescription": "Track tenant applications you've sent to landlords.",
+      "signIn": "Sign in",
+      "loadError": "Couldn't load your applications",
+      "tryAgain": "Please try again.",
+      "retry": "Retry",
+      "emptyAllTitle": "No applications yet.",
+      "emptyFilteredTitle": "Nothing in this view.",
+      "emptyAllDescription": "Browse listings and submit an application to a long-term rental.",
+      "emptyFilteredDescription": "Try a different filter or submit a new application.",
+      "exploreStays": "Explore stays",
+      "today": "Today",
+      "thisWeek": "This week",
+      "earlier": "Earlier"
+    },
+    "card": {
+      "propertyFallback": "Property",
+      "applicantFallback": "Applicant",
+      "monthLease": "{{count}}-month lease",
+      "moveIn": "Move-in",
+      "submitted": "Submitted {{date}}",
+      "perMonth": "/ month",
+      "accessibility": "Application {{id}}"
+    },
+    "toast": {
+      "withdrawn": "Application withdrawn",
+      "withdrawFailed": "Could not withdraw application"
+    },
+    "documentType": {
+      "id": "ID",
+      "income": "Income",
+      "reference": "Reference",
+      "other": "Other"
+    },
+    "landlord": {
+      "toastOpenDocumentFailed": "Could not open the document.",
+      "toastUpdateFailed": "Could not update application",
+      "review": {
+        "reviewing": {
+          "title": "Mark as reviewing?",
+          "message": "Lets the applicant know you have their application open. You can still approve or reject afterwards.",
+          "confirm": "Mark as reviewing",
+          "successToast": "Application moved to reviewing"
+        },
+        "approve": {
+          "title": "Approve application?",
+          "message": "The applicant will be notified and can move forward to sign the lease.",
+          "confirm": "Approve",
+          "successToast": "Application approved"
+        },
+        "reject": {
+          "title": "Reject application?",
+          "message": "The applicant will be notified. This cannot be undone — but they can submit a new application later.",
+          "confirm": "Reject",
+          "successToast": "Application rejected"
+        }
+      },
+      "inboxTitle": "আবেদনকারীদের ইনবক্স",
+      "inboxEyebrow": "ইনবক্স",
+      "title": "আবেদনকারী",
+      "subtitle": "সম্ভাব্য ভাড়াটিয়াদের পর্যালোচনা করুন এবং প্রতিটি আবেদনের বিষয়ে সিদ্ধান্ত নিন।",
+      "searchLabel": "আবেদনকারীর নাম দিয়ে খুঁজুন",
+      "filterLabel": "অবস্থা অনুযায়ী ফিল্টার করুন",
+      "columnStatus": "অবস্থা",
+      "openApplication": "আবেদন খুলুন",
+      "createLease": "লিজ তৈরি করুন",
+      "emptyTitle": "এখনও কোনো আবেদনকারী নেই",
+      "emptyDescription": "সম্ভাব্য ভাড়াটিয়াদের আবেদন এখানে দেখা যাবে।",
+      "signInTitle": "আবেদনকারীদের পর্যালোচনা করতে সাইন ইন করুন",
+      "signInDescription": "কারা আপনার জায়গা ভাড়া নিতে চান, সব এক জায়গায় দেখুন।",
+      "hostsOnlyTitle": "শুধু হোস্টদের জন্য",
+      "hostsOnlyDescription": "ভাড়াটিয়াদের আবেদন পেতে একটি প্রপার্টি তালিকাভুক্ত করুন।",
+      "loadError": "আবেদনকারীদের লোড করা যায়নি",
+      "openDocument": "{{filename}} নথি খুলুন",
+      "invalidTitle": "অবৈধ আবেদন",
+      "invalidDescription": "আমরা এই আবেদনের আইডি খুঁজে পাইনি।",
+      "unavailableTitle": "আবেদন পাওয়া যাচ্ছে না",
+      "unavailableDescription": "এই আবেদনটি লোড করা যায়নি।",
+      "notAuthorisedTitle": "অনুমতি নেই",
+      "notAuthorisedDescription": "শুধু এই প্রপার্টির জন্য নির্ধারিত বাড়িওয়ালা আবেদনটি পর্যালোচনা করতে পারেন।",
+      "sectionTenancy": "ভাড়াটিয়া-চুক্তি",
+      "submittedLabel": "জমা দেওয়া হয়েছে",
+      "decidedLabel": "সিদ্ধান্ত নেওয়া হয়েছে",
+      "noReferences": "কোনো রেফারেন্স দেওয়া হয়নি।",
+      "sectionDocuments": "নথিপত্র",
+      "noDocuments": "কোনো নথি সংযুক্ত নেই।",
+      "sectionNotes": "নোট",
+      "notesLabel": "আবেদনকারীর জন্য নোট (ঐচ্ছিক)",
+      "notesPlaceholder": "পরবর্তী পদক্ষেপ বা আপনার সিদ্ধান্তের কারণ জানান।"
+    },
+    "field": {
+      "moveInDate": "Move-in date",
+      "notesPlaceholder": "Anything else the landlord should know about you?",
+      "removeDocument": "Remove document",
+      "pickDocuments": "Add documents",
+      "addReference": "Add another reference",
+      "email": "Email",
+      "phone": "Phone number",
+      "relationship": "Relationship",
+      "namePlaceholder": "Jane Doe",
+      "name": "Full name",
+      "removeReference": "Remove reference",
+      "referenceIndex": "Reference {{index}}",
+      "employment": "Employment status",
+      "monthlyIncomePlaceholder": "e.g. 2400",
+      "monthlyIncome": "Gross monthly income",
+      "leaseTermCustomPlaceholder": "Number of months",
+      "leaseTermCustom": "Other",
+      "leaseTerm": "লিজের মেয়াদ",
+      "leaseTermMonths": "{{count}} মাস",
+      "moveInHelper": "Within the next 6 months."
+    },
+    "employment": {
+      "employed": "Employed",
+      "selfEmployed": "Self-employed",
+      "student": "Student",
+      "retired": "Retired",
+      "unemployed": "Unemployed",
+      "other": "Other"
+    },
+    "relationship": {
+      "landlord": "Previous landlord",
+      "employer": "Employer",
+      "personal": "Personal",
+      "other": "Other"
+    },
+    "docType": {
+      "id": "ID",
+      "income": "Income proof",
+      "reference": "Reference letter",
+      "other": "Other"
+    },
+    "cta": {
+      "apply": "Apply to rent",
+      "addMoveIn": "Add move-in date"
+    },
+    "detail": {
+      "viewStatus": "View status",
+      "alreadySubmitted": "Application submitted"
+    },
+    "actions": {
+      "submit": "Submit application"
+    },
+    "section": {
+      "notes": "Notes to landlord (optional)",
+      "documentsHelp": "Upload up to {{max}} PDFs or images (10 MB each). Pick a category per file.",
+      "documents": "Documents (optional)",
+      "referencesHelp": "Add 1 to 3 contacts the landlord can call to vouch for you.",
+      "references": "রেফারেন্স",
+      "finances": "Income & employment",
+      "timing": "Move-in & lease term"
+    },
+    "apply": {
+      "title": "Apply to rent"
+    },
+    "success": {
+      "submitted": "Application submitted"
+    },
+    "error": {
+      "invalidForm": "Please complete every required field.",
+      "generic": "Something went wrong. Please try again.",
+      "auth": "Please sign in to apply.",
+      "notApplicable": "This property does not accept long-term applications.",
+      "external": "External listings cannot be applied to from Homiio.",
+      "alreadyApplied": "You already have an active application for this property."
+    },
+    "documents": {
+      "pickFailed": "Could not pick documents",
+      "tooLarge": "{{name}} is over 10 MB and was skipped.",
+      "limit": "You can upload up to {{max}} documents per application."
+    },
+    "checklist": {
+      "required": "আবশ্যক",
+      "verify": "যাচাই করুন",
+      "verifyAccessible": "এই নথিটি যাচাইকৃত হিসেবে চিহ্নিত করুন",
+      "reject": "প্রত্যাখ্যান",
+      "rejectAccessible": "এই নথিটি প্রত্যাখ্যান করুন",
+      "defaultReason": "এটি চাওয়া নথি নয়।",
+      "decisionFailed": "সিদ্ধান্তটি সংরক্ষণ করা যায়নি।",
+      "rejectedBecause": "প্রত্যাখ্যাত: {{reason}}",
+      "status": {
+        "missing": "এখনও আপলোড হয়নি",
+        "awaiting_review": "বাড়িওয়ালার যাচাইয়ের অপেক্ষায়",
+        "verified": "বাড়িওয়ালা যাচাই করেছেন",
+        "rejected": "বাড়িওয়ালা প্রত্যাখ্যান করেছেন"
+      }
+    }
+  },
+  "reservations": {
+    "card": {
+      "propertyFallback": "Property",
+      "night": "night",
+      "nights": "nights",
+      "guest": "guest",
+      "guests": "guests",
+      "hostGuestSuffix": "(guest)",
+      "accessibility": "Reservation {{id}}"
+    },
+    "detail": {
+      "title": "Reservation",
+      "invalidId": "Invalid reservation id",
+      "invalidIdDescription": "The link is missing the reservation reference.",
+      "unavailable": "Reservation unavailable",
+      "unavailableDescription": "This reservation could not be loaded.",
+      "goBack": "Go back",
+      "tripDetails": "Trip details",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "guests": "Guests",
+      "nights": "Nights",
+      "price": "Price",
+      "approve": "Approve",
+      "decline": "Decline",
+      "cancelReservation": "Cancel reservation",
+      "cancelPolicyNote": "Cancellation is no longer possible under the {{policy}} policy. Contact your host if you need to make changes.",
+      "confirmCancelTitle": "Cancel reservation?",
+      "confirmCancelBody": "This will release the dates back to the host and end the booking.",
+      "confirmCancelAction": "Yes, cancel",
+      "confirmApproveTitle": "Approve reservation?",
+      "confirmApproveBody": "The guest will be notified and the dates will be marked confirmed on your calendar.",
+      "confirmDeclineTitle": "Decline reservation?",
+      "confirmDeclineBody": "The guest will be notified that this request was declined.",
+      "toastConfirmed": "Reservation confirmed",
+      "toastDeclined": "Reservation declined",
+      "toastCancelled": "Reservation cancelled",
+      "toastUpdateFailed": "Update failed"
+    }
+  },
+  "reviews": {
+    "card": {
+      "anonymous": "Anonymous",
+      "verified": "Verified",
+      "livedMonths": "Lived {{count}} months",
+      "perMonth": "{{price}} {{currency}}/month",
+      "helpful": "Helpful ({{count}})",
+      "report": "Report",
+      "recommends": "✓ Recommends",
+      "doesNotRecommend": "✗ Does not recommend",
+      "underReview": "Under Review",
+      "pros": "What went well",
+      "cons": "What could be better",
+      "adviceToLandlord": "Advice to the landlord",
+      "adviceToAgency": "Advice to the agency",
+      "managedBy": "Managed by {{name}}",
+      "sections": {
+        "apartment": "Apartment",
+        "management": "Management",
+        "building": "Building",
+        "area": "Area"
+      },
+      "reportTitle": "Report this review",
+      "reportSubtitle": "Tell us what's wrong with this review.",
+      "reportDetails": "Details",
+      "reportDetailsPlaceholder": "Add any details that help us review this.",
+      "reportSubmit": "Submit report",
+      "reportReasons": {
+        "fake": "Fake or fraudulent",
+        "offensive": "Offensive or abusive",
+        "personal_data": "Contains personal data",
+        "spam": "Spam",
+        "other": "Other"
+      },
+      "pseudonymousAuthor": "বাসিন্দা {{reference}}",
+      "anonymousResident": "একজন বাসিন্দা",
+      "perMonthBand": "{{range}}/মাস",
+      "perMonthFrom": "{{price}} বা তার বেশি/মাস",
+      "tenancyRange": "{{from}} – {{to}}"
+    },
+    "write": {
+      "submitFailed": "Failed to submit review",
+      "loadAddressFailed": "Couldn't load address",
+      "title": "Write review",
+      "stepCounter": "Step {{current}} of {{total}}",
+      "submit": "Submit review",
+      "mapHint": "Tap the map to drop a pin and auto-fill the address.",
+      "listCount": "{{current}}/{{max}}",
+      "addItem": "Add",
+      "removeItem": "Remove",
+      "rateStar": "Rate {{star}} of 5",
+      "ratingValue": "{{rating}} of 5",
+      "ratingNone": "No rating yet",
+      "steps": {
+        "address": {
+          "title": "Where did you live?",
+          "subtitle": "Enter the address you're reviewing. Tap the map to auto-fill it."
+        },
+        "apartment": {
+          "title": "The apartment",
+          "subtitle": "Optional — how the home itself felt to live in."
+        },
+        "management": {
+          "title": "Landlord & agency",
+          "subtitle": "Optional — who managed the tenancy and how it went."
+        },
+        "building": {
+          "title": "The building",
+          "subtitle": "Optional — neighbours, shared spaces and services."
+        },
+        "area": {
+          "title": "The area",
+          "subtitle": "Optional — the neighbourhood around the building."
+        },
+        "priceDates": {
+          "title": "Rent & dates",
+          "subtitle": "What you paid and when you lived there."
+        },
+        "texts": {
+          "title": "Your review",
+          "subtitle": "A title, your honest opinion, and the highs and lows."
+        },
+        "photos": {
+          "title": "Photos & rating",
+          "subtitle": "Add photos, rate your stay, and submit."
+        }
+      },
+      "fields": {
+        "street": "Street address",
+        "number": "Building number",
+        "buildingName": "Building name",
+        "floor": "Floor",
+        "unit": "Unit / Apt",
+        "city": "City",
+        "state": "State / Province",
+        "postalCode": "Postal code",
+        "country": "Country",
+        "neighborhood": "Neighborhood",
+        "summerTemperature": "Summer temperature",
+        "winterTemperature": "Winter temperature",
+        "noise": "Noise",
+        "light": "Natural light",
+        "conditionAndMaintenance": "Condition & maintenance",
+        "agencyName": "Agency",
+        "landlordTreatment": "Landlord treatment",
+        "problemResponse": "Response to problems",
+        "depositReturned": "Deposit returned",
+        "adviceToAgency": "Advice to the agency",
+        "adviceToLandlord": "Advice to the landlord",
+        "staircaseNeighbors": "Staircase neighbours",
+        "touristApartments": "Tourist apartments in the building",
+        "neighborRelations": "Neighbour relations",
+        "cleaning": "Common-area cleaning",
+        "services": "Building services",
+        "areaTourists": "Tourists in the area",
+        "areaNoise": "Area noise",
+        "areaCleanliness": "Area cleanliness",
+        "areaSecurity": "Area safety",
+        "price": "Monthly rent",
+        "currency": "Currency",
+        "livedFrom": "Lived from",
+        "livedTo": "Lived to",
+        "reviewTitle": "Title",
+        "opinion": "Your opinion",
+        "pros": "What went well",
+        "cons": "What could be better",
+        "photos": "Photos",
+        "rating": "Overall rating",
+        "recommendation": "Would you recommend this address?",
+        "authorIdentity": "আপনি কীভাবে দেখাবেন"
+      },
+      "placeholders": {
+        "street": "e.g. 123 Main Street",
+        "number": "e.g. 123A",
+        "buildingName": "e.g. Sunset Apartments",
+        "floor": "e.g. 3",
+        "unit": "e.g. 3B",
+        "city": "e.g. Barcelona",
+        "state": "e.g. Catalonia",
+        "postalCode": "e.g. 08001",
+        "country": "e.g. Spain",
+        "neighborhood": "e.g. Eixample",
+        "agencyName": "Start typing the agency name",
+        "adviceToAgency": "What should the agency improve?",
+        "adviceToLandlord": "What should the landlord know?",
+        "price": "0.00",
+        "reviewTitle": "Sum up your experience",
+        "opinion": "Share your experience (10+ characters)",
+        "pros": "Add something you liked",
+        "cons": "Add something to improve",
+        "selectDate": "একটি তারিখ বেছে নিন"
+      },
+      "currencies": {
+        "EUR": "EUR (€)",
+        "USD": "USD ($)",
+        "GBP": "GBP (£)",
+        "CAD": "CAD ($)"
+      },
+      "authorIdentity": {
+        "hint": "Homiio সবসময় জানে কে রিভিউ লিখেছে, যাতে সেটি সংশোধন বা আপিল করা যায়। এটি শুধু অন্যরা কী দেখবে তা বদলায়।",
+        "verified_anonymous_resident": {
+          "title": "একজন বাসিন্দা",
+          "description": "আপনার সম্পর্কে কিছুই দেখানো হয় না। এই ভবনের দুটি বেনামি রিভিউ একইরকম দেখায়।"
+        },
+        "pseudonymous": {
+          "title": "এই ভবনের জন্য একটি রেফারেন্স",
+          "description": "একটি ছোট কোড, এই ভবনের আপনার সব রিভিউতে একই থাকে এবং অন্য যেকোনো ঠিকানায় আলাদা হয়।"
+        },
+        "identified": {
+          "title": "আমার Oxy নাম",
+          "description": "রিভিউয়ের পাশে আপনার নাম ও ছবি দেখানো হয়।"
+        }
+      }
+    },
+    "explore": {
+      "title": "Reviews",
+      "heroTitle": "Explore honest home reviews",
+      "heroSubtitle": "Real reviews of real addresses, from the people who lived there.",
+      "writeCta": "Write a review",
+      "citiesTitle": "Cities with reviews",
+      "neighborhoodsTitle": "Neighborhoods",
+      "buildingsTitle": "Buildings",
+      "reviewCount": "{{count}} reviews",
+      "buildingMeta": "{{count}} reviews · {{recommend}}% recommend",
+      "errorTitle": "Couldn't load",
+      "errorDescription": "Please try again.",
+      "emptyCitiesTitle": "No reviews yet",
+      "emptyCitiesDescription": "Be the first to review an address in your city.",
+      "emptyNeighborhoodsTitle": "No neighborhoods yet",
+      "emptyNeighborhoodsDescription": "No reviewed neighborhoods in this city yet.",
+      "emptyBuildingsTitle": "No buildings yet",
+      "emptyBuildingsDescription": "No reviewed buildings in this neighborhood yet."
+    },
+    "enums": {
+      "temperature": {
+        "very_cold": "Very cold",
+        "cold": "Cold",
+        "moderate": "Moderate",
+        "warm": "Warm",
+        "very_warm": "Very warm"
+      },
+      "noise": {
+        "very_quiet": "Very quiet",
+        "quiet": "Quiet",
+        "moderate": "Moderate",
+        "noisy": "Noisy",
+        "very_noisy": "Very noisy"
+      },
+      "light": {
+        "very_dark": "Very dark",
+        "dark": "Dark",
+        "moderate": "Moderate",
+        "bright": "Bright",
+        "very_bright": "Very bright"
+      },
+      "condition": {
+        "poor": "Poor",
+        "fair": "Fair",
+        "good": "Good",
+        "very_good": "Very good",
+        "excellent": "Excellent"
+      },
+      "landlordTreatment": {
+        "very_poor": "Very poor",
+        "poor": "Poor",
+        "fair": "Fair",
+        "good": "Good",
+        "excellent": "Excellent"
+      },
+      "problemResponse": {
+        "never_responded": "Never responded",
+        "very_slow": "Very slow",
+        "slow": "Slow",
+        "reasonable": "Reasonable",
+        "fast": "Fast",
+        "very_fast": "Very fast"
+      },
+      "depositReturned": {
+        "full": "Returned in full",
+        "partial": "Partially returned",
+        "no": "Not returned"
+      },
+      "staircaseNeighbors": {
+        "very_unfriendly": "Very unfriendly",
+        "unfriendly": "Unfriendly",
+        "neutral": "Neutral",
+        "friendly": "Friendly",
+        "very_friendly": "Very friendly"
+      },
+      "neighborRelations": {
+        "very_poor": "Very poor",
+        "poor": "Poor",
+        "fair": "Fair",
+        "good": "Good",
+        "excellent": "Excellent"
+      },
+      "cleaning": {
+        "very_dirty": "Very dirty",
+        "dirty": "Dirty",
+        "acceptable": "Acceptable",
+        "clean": "Clean",
+        "very_clean": "Very clean"
+      },
+      "areaTourists": {
+        "none": "None",
+        "few": "Few",
+        "moderate": "Moderate",
+        "many": "Many",
+        "overwhelming": "Overwhelming"
+      },
+      "areaSecurity": {
+        "very_unsafe": "Very unsafe",
+        "unsafe": "Unsafe",
+        "neutral": "Neutral",
+        "safe": "Safe",
+        "very_safe": "Very safe"
+      },
+      "services": {
+        "internet": "Internet",
+        "cable_tv": "Cable TV",
+        "parking": "Parking",
+        "laundry": "Laundry",
+        "gym": "Gym",
+        "pool": "Pool",
+        "concierge": "Concierge",
+        "security": "Security",
+        "maintenance": "Maintenance",
+        "cleaning": "Cleaning"
+      }
+    },
+    "ratingA11y": "৫-এর মধ্যে {{rating}} রেটিং",
+    "summary": {
+      "title": "বাসিন্দাদের রেটিং",
+      "recommend": "{{percent}}% এখানে থাকার সুপারিশ করবেন",
+      "depositReturned": "{{percent}}% ভাড়ায় জামানত পুরোপুরি ফেরত দেওয়া হয়েছে"
+    },
+    "prompt": {
+      "title": "আপনি কি এখানে থেকেছেন?",
+      "description": "{{place}}-এর পরবর্তী বাসিন্দাদের সাহায্য করুন: সেখানে থাকা আসলে কেমন ছিল তা জানান।"
+    }
+  },
+  "subscriptions": {
+    "title": "Subscriptions",
+    "authRequired": "Authentication required",
+    "loadFailed": "আপনার সাবস্ক্রিপশন লোড করা যায়নি",
+    "checkoutFailed": "Failed to start checkout",
+    "portalFailed": "Failed to open subscription management",
+    "syncSuccess": "Subscription status synced from Stripe",
+    "syncFailed": "Failed to sync subscription",
+    "cancelImmediateSuccess": "Subscription canceled immediately",
+    "cancelFailed": "Failed to cancel subscription",
+    "cancelEndOfPeriodSuccess": "Subscription will be canceled at the end of the current period",
+    "debugFailed": "Failed to debug subscription",
+    "page": {
+      "headerTitle": "Homiio+",
+      "headerSubtitle": "Your ethical housing ally",
+      "introText": "Your subscription gives you access to Sindi, the legal assistant that scans your rental contracts and flags abusive clauses. No ads, no speculation, no data selling.",
+      "payPerContract": {
+        "title": "Pay per contract",
+        "price": "5 € per contract review",
+        "description": "Perfect for one-time use.",
+        "reviewButton": "Review Contract"
+      },
+      "plus": {
+        "title": "Homiio+ Subscription",
+        "price": "9.99 €/month",
+        "description": "Includes up to 10 contracts per month free. From the 11th contract onwards: 2.50 € each.",
+        "activeBadge": "Active subscription",
+        "canceledBadge": "Canceled on {{date}}",
+        "featureHistory": "Unlimited contract history",
+        "featureAlerts": "Legal alerts & notifications",
+        "featureSupport": "Priority support",
+        "manage": "Manage subscription",
+        "resubscribe": "Resubscribe",
+        "subscribeNow": "Subscribe now"
+      },
+      "founder": {
+        "title": "Founder supporter",
+        "price": "Contribution from 10 €/month",
+        "description": "Support Homiio's independence. Get recognition in the app + early access to features.",
+        "becomeSupporter": "Become a Supporter"
+      },
+      "footer": "Every euro keeps Homiio ethical, independent, and community-driven.",
+      "notAvailable": "N/A",
+      "cancelImmediateTitle": "Cancel Immediately",
+      "cancelImmediateBody": "This will immediately cancel your subscription and you will lose access to Homiio+ features. Are you sure?",
+      "no": "No",
+      "yesCancelNow": "Yes, Cancel Now"
+    }
+  },
+  "recentlyViewed": {
+    "clearSuccess": "Recently viewed properties cleared",
+    "clearFailed": "Failed to clear recently viewed properties"
+  },
+  "host": {
+    "calendar": {
+      "title": "Host calendar",
+      "signInTitle": "Sign in to manage your calendar",
+      "signInDescription": "Block dates and track bookings from one place.",
+      "signIn": "Sign in",
+      "loadPropertiesError": "Couldn't load your properties",
+      "tryAgain": "Please try again.",
+      "emptyTitle": "Add your first property",
+      "emptyDescription": "List a place so guests can request dates here.",
+      "createListing": "Create listing",
+      "chooseProperty": "Choose property",
+      "legendConfirmed": "Confirmed",
+      "legendPending": "Pending",
+      "legendBlocked": "Blocked",
+      "availabilityError": "Couldn't load availability",
+      "blockTitle": "Block these dates",
+      "blockBodyRange": "Block from {{start}} to {{end}}.",
+      "blockBodySingle": "Choose how long these dates are unavailable.",
+      "blockConfirm": "Block",
+      "blockReasonLabel": "Reason (optional)",
+      "blockReasonPlaceholder": "Maintenance, personal use, ...",
+      "toastBlocked": "Dates blocked",
+      "toastBlockFailed": "Block failed",
+      "propertyNotFound": "Property not found",
+      "property": "Property",
+      "blockDates": "তারিখ ব্লক করুন",
+      "legendExchange": "বিনিময় নিশ্চিত",
+      "legendExchangePending": "বিনিময়ের অনুরোধ করা হয়েছে",
+      "bookingsError": "বুকিং লোড করা যায়নি"
+    },
+    "reservations": {
+      "title": "Reservations",
+      "allReservations": "All reservations",
+      "signInTitle": "Sign in to manage reservations",
+      "signInDescription": "Approve or decline guest requests from one place.",
+      "signIn": "Sign in",
+      "filterAll": "All",
+      "loadError": "Couldn't load reservations",
+      "tryAgain": "Please try again.",
+      "emptyTitle": "No reservations yet",
+      "emptyDescription": "Guest requests will appear here once someone books.",
+      "toastConfirmed": "Reservation confirmed",
+      "toastDeclined": "Reservation declined",
+      "toastUpdateFailed": "Update failed",
+      "decline": "Decline",
+      "approve": "Approve",
+      "view": "View",
+      "filterPending": "Pending",
+      "filterConfirmed": "Confirmed",
+      "filterDeclined": "Declined",
+      "filterCancelled": "Cancelled",
+      "filterCompleted": "Completed"
+    }
+  },
+  "stays": {
+    "list": {
+      "title": "Stays",
+      "filterAll": "All",
+      "filterUpcoming": "Upcoming",
+      "filterPast": "Past",
+      "filterCancelled": "Cancelled",
+      "groupUpcoming": "Upcoming",
+      "groupPast": "Past",
+      "groupCancelled": "Cancelled",
+      "signInTitle": "Sign in to see your stays",
+      "signInDescription": "Track short-term bookings you've made.",
+      "signIn": "Sign in",
+      "loadError": "Couldn't load stays",
+      "tryAgain": "Please try again.",
+      "emptyAllTitle": "No stays yet",
+      "emptyFilteredTitle": "Nothing in this view.",
+      "emptyAllDescription": "Once you book a place it will show up here.",
+      "emptyFilteredDescription": "Try a different filter or explore new stays.",
+      "exploreStays": "Explore stays"
+    }
+  },
+  "booking": {
+    "toast": {
+      "minStay": "Minimum stay is {{count}} {{unit}}",
+      "maxStay": "Maximum stay is {{count}} {{unit}}",
+      "night": "night",
+      "nights": "nights",
+      "failed": "Booking failed"
+    },
+    "accessibility": {
+      "selectDates": "Select dates"
+    },
+    "guests": {
+      "adults": "প্রাপ্তবয়স্ক",
+      "adultsHint": "১৩ বছর বা তার বেশি",
+      "children": "শিশু",
+      "childrenHint": "২–১২ বছর",
+      "infants": "নবজাতক",
+      "infantsHint": "২ বছরের কম",
+      "maxNote": "এই জায়গায় সর্বোচ্চ {{count}} জন অতিথি থাকতে পারবেন, নবজাতক বাদে।",
+      "count_one": "{{count}} জন অতিথি",
+      "count_other": "{{count}} জন অতিথি",
+      "infantCount_one": "{{count}}টি নবজাতক",
+      "infantCount_other": "{{count}}টি নবজাতক"
+    },
+    "widget": {
+      "requestToBook": "বুকিংয়ের অনুরোধ করুন",
+      "requestNote": "এখনই আপনার কাছ থেকে কোনো অর্থ কাটা হবে না। হোস্টের উত্তর দেওয়ার জন্য ২৪ ঘণ্টা সময় আছে।",
+      "checkAvailability": "প্রাপ্যতা দেখুন"
+    },
+    "policy": {
+      "flexible": "নমনীয় বাতিলকরণ — চেক-ইনের আগে যেকোনো সময় সম্পূর্ণ ফেরত।",
+      "moderate": "মাঝারি বাতিলকরণ — চেক-ইনের ৫ দিন আগ পর্যন্ত সম্পূর্ণ ফেরত।",
+      "strict": "কঠোর বাতিলকরণ — চেক-ইনের ৭ দিন আগ পর্যন্ত সম্পূর্ণ ফেরত।",
+      "superStrict": "অতি কঠোর বাতিলকরণ — চেক-ইনের ৩০ দিন আগ পর্যন্ত সম্পূর্ণ ফেরত।"
+    },
+    "calendar": {
+      "selectRange": "চেক-ইন ও চেক-আউট বেছে নিন",
+      "apply": "প্রয়োগ করুন",
+      "unavailable": "আমরা এই বাড়ির ক্যালেন্ডার লোড করতে পারিনি, তাই এই তারিখগুলো ফাঁকা নাও থাকতে পারে।"
+    },
+    "breakdown": {
+      "nights_one": "{{price}} × {{count}} রাত",
+      "nights_other": "{{price}} × {{count}} রাত",
+      "total": "মোট",
+      "selectDates": "মোট মূল্য দেখতে তারিখ বেছে নিন।"
+    }
+  },
+  "addresses": {
+    "detail": {
+      "title": "Address",
+      "propertiesSection": "Properties",
+      "reviewsSection": "Reviews",
+      "emptyPropertiesTitle": "No properties here yet",
+      "emptyPropertiesDescription": "Listings at this address will appear here.",
+      "emptyReviewsTitle": "No reviews yet",
+      "emptyReviewsDescription": "Be the first to share your experience at this address.",
+      "writeReview": "Write a review",
+      "notFound": "Address not found",
+      "notFoundDescription": "We couldn't find any details for this address.",
+      "storiesTitle": "Stories from residents",
+      "tabOverall": "Overall",
+      "tabArea": "Area",
+      "tabProperties": "Properties ({{count}})",
+      "tabReviews": "Reviews ({{count}})",
+      "tabApartment": "Apartment",
+      "tabManagement": "Management",
+      "tabBuilding": "Building"
+    },
+    "display": {
+      "copySuccess": "Address copied to clipboard",
+      "copyFailed": "Failed to copy address",
+      "mapsFailed": "Failed to open maps"
+    }
+  },
+  "propertyCreate": {
+    "location": {
+      "country": "Country or Region",
+      "state": "State / Province / Region",
+      "street": "Street",
+      "number": "Number",
+      "floor": "Floor",
+      "selectCountry": "Select country or region",
+      "streetPlaceholder": "Street name",
+      "unitOptional": "Unit/Apartment Number (optional)",
+      "unitPlaceholder": "Apartment, suite, etc. (optional)",
+      "buildingNameOptional": "Building Name (optional)",
+      "buildingNamePlaceholder": "e.g., Torre Barcelona",
+      "blockOptional": "Block (optional)",
+      "blockPlaceholder": "e.g., Block A",
+      "entranceOptional": "Entrance/Door (optional)",
+      "entrancePlaceholder": "e.g., Door 1, Entrance B",
+      "subunitOptional": "Sub-unit (optional)",
+      "subunitPlaceholder": "e.g., Room A",
+      "numberPlaceholder": "Enter number",
+      "floorPlaceholder": "Enter floor",
+      "floorPublic": "Floor and door public",
+      "floorPrivate": "Floor and door private",
+      "floorPrivacyHint": "Only you see the floor and door. Visitors see the street and number.",
+      "neighborhoodOptional": "Neighborhood (optional)",
+      "neighborhoodPlaceholder": "e.g., Gràcia, Sant Andreu, Eixample",
+      "districtOptional": "District (optional)",
+      "districtPlaceholder": "e.g., Administrative district",
+      "poBoxOptional": "PO Box (optional)",
+      "poBoxPlaceholder": "e.g., PO Box 123",
+      "referenceOptional": "Reference (optional)",
+      "referencePlaceholder": "e.g., Near Metro Station",
+      "cityDistrict": "City/District",
+      "cityDistrictPlaceholder": "City or district",
+      "selectState": "Select state/province/region",
+      "zipPostalCode": "ZIP/Postal Code",
+      "zipPlaceholder": "ZIP or postal code",
+      "availableFrom": "Available From",
+      "availableFromPlaceholder": "Available from date",
+      "leaseTerm": "Lease Term",
+      "leaseTermPlaceholder": "Lease term",
+      "openFullscreenMap": "পূর্ণ স্ক্রিনে ম্যাপ খুলুন",
+      "mapPickerTitle": "অবস্থান নির্বাচন করুন"
+    },
+    "amenities": {
+      "title": "Amenities",
+      "rulesTitle": "Amenities & Rules",
+      "houseRules": "House Rules",
+      "petsAllowed": "Pets Allowed",
+      "smokingAllowed": "Smoking Allowed",
+      "partiesAllowed": "Parties Allowed",
+      "guestsAllowed": "Guests Allowed",
+      "maxGuests": "Maximum Number of Guests",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "title": {
+      "create": "লিস্টিং তৈরি করুন",
+      "edit": "লিস্টিং সম্পাদনা করুন"
+    },
+    "loading": "লিস্টিং লোড হচ্ছে…",
+    "loadError": "এই লিস্টিং লোড করা যায়নি: {{error}}",
+    "submitError": "লিস্টিং সংরক্ষণ করা যায়নি: {{error}}",
+    "saveDraft": "খসড়া সংরক্ষণ করুন",
+    "draftSaved": "খসড়া সংরক্ষিত",
+    "draftSaveFailed": "খসড়া সংরক্ষণ করা যায়নি",
+    "publish": "প্রকাশ করুন",
+    "saveChanges": "পরিবর্তন সংরক্ষণ করুন",
+    "steps": {
+      "propertyType": {
+        "title": "এটি কোন ধরনের বাড়ি?"
+      },
+      "location": {
+        "title": "এটি কোথায়?",
+        "description": "মানচিত্রে পিন করুন, তারপর ঠিকানার ঘরগুলো যাচাই করুন।"
+      },
+      "basicInfo": {
+        "title": "মৌলিক তথ্য"
+      },
+      "coliving": {
+        "title": "কো-লিভিং বৈশিষ্ট্য"
+      },
+      "media": {
+        "title": "ছবি যোগ করুন",
+        "description": "অন্তত পাঁচটি যোগ করুন। প্রথমটি কভার; ক্রম বদলাতে টেনে আনুন বা তীর ব্যবহার করুন।"
+      },
+      "description": {
+        "title": "আপনার বাড়ির বর্ণনা দিন"
+      },
+      "preview": {
+        "title": "প্রকাশের জন্য প্রস্তুত",
+        "description": "প্রিভিউ দেখে নিন। প্রকাশের পরে যেকোনো সময় লিস্টিং সম্পাদনা করতে পারবেন।"
+      }
+    },
+    "basicInfo": {
+      "propertyType": "প্রপার্টির ধরন",
+      "propertyTypeRequired": "প্রপার্টির ধরন বেছে নিন",
+      "area": "আয়তন (m²)",
+      "yearBuilt": "নির্মাণের বছর (ঐচ্ছিক)",
+      "description": "বর্ণনা",
+      "descriptionPlaceholder": "বাড়ি ও এলাকাটি কেন ভালো?"
+    },
+    "preview": {
+      "title": "প্রিভিউ",
+      "description": "অন্যরা আপনার লিস্টিং এভাবে দেখবে।",
+      "card": "কার্ড",
+      "page": "পেজ",
+      "toggle": "যেভাবে দেখবেন"
+    },
+    "quality": {
+      "title": "লিস্টিংয়ের মান",
+      "needsWork": "আরও কাজ দরকার",
+      "good": "ভালো",
+      "excellent": "চমৎকার",
+      "done": "সম্পন্ন",
+      "todo": "বাকি",
+      "type": "প্রপার্টির ধরন বেছে নিন",
+      "location": "মানচিত্রে অবস্থান পিন করুন",
+      "pricing": "প্রতিটি অফারের জন্য দাম ঠিক করুন",
+      "photos": "অন্তত {{count}}টি ছবি যোগ করুন",
+      "description": "বাড়ি সম্পর্কে অন্তত {{count}} অক্ষর লিখুন",
+      "area": "আয়তন যোগ করুন",
+      "amenities": "সুবিধাগুলো তালিকাভুক্ত করুন"
+    },
+    "coliving": {
+      "sharedSpaces": "যৌথ স্থান",
+      "communityEvents": "কমিউনিটি ইভেন্ট",
+      "whichSharedSpaces": "কোন কোন যৌথ স্থান?",
+      "otherFeatures": "অন্যান্য যৌথ স্থান বা বৈশিষ্ট্য",
+      "otherFeaturesPlaceholder": "যেমন ছাদ, সিনেমা রুম, সুইমিং পুল"
+    }
+  },
+  "searchBar": {
+    "long": {
+      "propertyType": "Property type",
+      "where": "Where"
+    },
+    "vacation": {
+      "when": "When",
+      "who": "Who"
+    }
+  },
+  "error": {
+    "auth": {
+      "required": "Please sign in to call the owner"
+    },
+    "contact": {
+      "noPhone": "No phone number available for this listing",
+      "openFailed": "Could not open contact link"
+    },
+    "source": {
+      "openFailed": "Could not open the source website",
+      "noUrl": "Source website URL not available"
+    },
+    "boundary": {
+      "title": "Something went wrong",
+      "message": "An unexpected issue interrupted what you were doing. You can try again, or send us a quick report so we can investigate.",
+      "retry": "Try again",
+      "reportIssue": "Report issue",
+      "errorId": "Error ID",
+      "copyIdHint": "Tap to copy ID",
+      "copiedToClipboard": "Copied to clipboard",
+      "showDetails": "Show technical details",
+      "hideDetails": "Hide technical details",
+      "technicalDetails": "Technical details",
+      "maxRetriesTitle": "Still not working",
+      "maxRetriesMessage": "You've reached the retry limit. Please report the issue so we can take a look.",
+      "forceRetry": "Force retry",
+      "reportCopiedTitle": "Report copied",
+      "reportCopiedMessage": "The error report has been copied to your clipboard.",
+      "reportFailedTitle": "Couldn't copy",
+      "reportFailedMessage": "We couldn't copy the report to your clipboard. Please try again.",
+      "errorMessage": "Error message",
+      "errorType": "Error type",
+      "stackTrace": "Stack trace",
+      "componentStack": "Component stack",
+      "deviceInformation": "Device information"
+    },
+    "loadNotifications": "Error loading notifications"
+  },
+  "notification": {
+    "settings": {
+      "android": {
+        "openSettings": "Open system settings",
+        "title": "Android Settings",
+        "description": "You can manage notification channels and advanced settings in your device's Settings app under Apps > Homiio > Notifications."
+      },
+      "ios": {
+        "openSettings": "Open system settings",
+        "title": "iOS Settings",
+        "description": "For more granular control, you can also manage notification settings in your device's Settings app under Notifications > Homiio."
+      },
+      "test": {
+        "title": "Test Notifications",
+        "description": "Send test notifications to verify your settings are working correctly."
+      },
+      "property": {
+        "title": "Property Notifications",
+        "description": "New properties, price changes, and viewing reminders"
+      },
+      "message": {
+        "title": "Message Notifications",
+        "description": "New messages from agents, landlords, and other users"
+      },
+      "contract": {
+        "title": "Contract Notifications",
+        "description": "Contract updates, signatures, and important deadlines"
+      },
+      "payment": {
+        "title": "Payment Notifications",
+        "description": "Payment confirmations, reminders, and receipts"
+      },
+      "reminder": {
+        "title": "Reminder Notifications",
+        "description": "Viewing reminders, application deadlines, and follow-ups"
+      },
+      "system": {
+        "title": "System Notifications",
+        "description": "App updates, maintenance, and important announcements"
+      },
+      "marketing": {
+        "title": "Marketing Notifications",
+        "description": "Promotional offers, newsletters, and special deals"
+      },
+      "sound": {
+        "title": "Sound",
+        "description": "Play sound when notifications arrive"
+      },
+      "badge": {
+        "title": "Badge Count",
+        "description": "Show unread count on app icon"
+      },
+      "push": {
+        "title": "Push Notifications",
+        "description": "Receive notifications even when app is closed"
+      },
+      "title": "Notification Settings",
+      "categories": "Notification Categories",
+      "behavior": "Notification Behavior",
+      "manage": "Manage Notifications",
+      "clearAll": "Clear All Notifications",
+      "updated": "Settings updated",
+      "error": "Failed to update settings"
+    },
+    "test": {
+      "success": "Test notification sent",
+      "property": "Test Property",
+      "message": "Test Message",
+      "reminder": "Test Reminder",
+      "repeating": "Test Repeating",
+      "error": "Failed to send test notification"
+    },
+    "empty": {
+      "filteredTitle": "No matches",
+      "title": "No notifications",
+      "message": "You're all caught up! New notifications will appear here.",
+      "filtered": "No notifications match your current filter"
+    },
+    "filter": {
+      "label": "Filter notifications",
+      "all": "All",
+      "unread": "Unread"
+    },
+    "scheduled": {
+      "label": "Scheduled notification",
+      "title": "Scheduled Notifications",
+      "clearAll": "Clear All"
+    },
+    "markAllRead": {
+      "action": "Mark all as read",
+      "success": "All notifications marked as read",
+      "error": "Failed to mark all as read"
+    },
+    "permissions": {
+      "enabled": {
+        "title": "Notifications Enabled",
+        "description": "You will receive notifications for enabled categories."
+      },
+      "disabled": {
+        "title": "Notifications Disabled",
+        "description": "Enable notifications to receive updates about properties, messages, and more."
+      },
+      "title": "Enable Notifications",
+      "message": "Get notified about new properties, messages, and important updates.",
+      "enable": "Enable Notifications",
+      "granted": "Notification permissions granted",
+      "denied": "Notification permissions denied",
+      "error": "Failed to request permissions"
+    },
+    "welcome": {
+      "title": "Welcome to Homiio! 👋",
+      "body": "Thanks for trying out our app. Start exploring now!"
+    },
+    "search": {
+      "placeholder": "Search notifications..."
+    },
+    "delete": {
+      "title": "Delete Notification",
+      "message": "Are you sure you want to delete this notification?",
+      "success": "Notification deleted",
+      "error": "Failed to delete notification"
+    },
+    "clearAll": {
+      "title": "Clear All Notifications",
+      "message": "This will clear all notifications and reset the badge count. This action cannot be undone.",
+      "success": "All notifications cleared",
+      "error": "Failed to clear notifications"
+    }
+  },
+  "address": {
+    "display": {
+      "mapPlaceholder": "Map view available",
+      "copy": "Copy",
+      "openInMaps": "Open in Maps"
+    }
+  },
+  "inbox": {
+    "title": "Inbox"
+  },
+  "parkingType": {
+    "street": "Street Parking",
+    "assigned": "Assigned Parking",
+    "garage": "Garage"
+  },
+  "petPolicy": {
+    "allowed": "Pets Allowed",
+    "not_allowed": "No Pets",
+    "case_by_case": "Pets Case by Case"
+  },
+  "evictions": {
+    "title": "Eviction watch",
+    "subtitle": "Show up for your neighbours. Track upcoming evictions and stand together to stop them.",
+    "eyebrow": "Solidarity board",
+    "publishCta": "Post",
+    "showMap": "Map",
+    "showList": "List",
+    "loadError": "Couldn't load the eviction board",
+    "attend": "I'll show up",
+    "attending": "I'm going",
+    "attendeesCount_one": "{{count}} neighbour",
+    "attendeesCount_other": "{{count}} neighbours",
+    "filter": {
+      "upcoming": "Upcoming",
+      "stopped": "Stopped",
+      "postponed": "Postponed",
+      "executed": "Carried out",
+      "cancelled": "Cancelled"
+    },
+    "status": {
+      "upcoming": "Upcoming",
+      "stopped": "Stopped",
+      "postponed": "Postponed",
+      "executed": "Carried out",
+      "cancelled": "Cancelled"
+    },
+    "empty": {
+      "title": "No evictions here yet",
+      "scoped": "Nothing reported in this area yet. Widen the area, or post a case so neighbours can organise."
+    },
+    "detail": {
+      "title": "Eviction",
+      "reportedBy": "Reported by",
+      "anonymous": "A neighbour",
+      "howToHelp": "How to help",
+      "where": "Where",
+      "timeline": "Updates",
+      "comments": "Comments",
+      "share": "Share",
+      "shareCopied": "Link copied to clipboard",
+      "shareFailed": "Couldn't share this case",
+      "instructions": "Instructions",
+      "contactFailed": "Couldn't open that link",
+      "noContact": "No contact details were shared for this case.",
+      "contact": {
+        "phone": "Call",
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "email": "Email"
+      },
+      "localResources": "Local resources",
+      "organization": "Organised by",
+      "organizationVerified": "{{when}} তারিখে {{source}} অনুযায়ী যোগাযোগের মাধ্যম যাচাই করা হয়েছে।",
+      "organizationUnverified": "ঘটনার লেখক নির্বাচন করেছেন। যোগাযোগের মাধ্যম যাচাই করা হয়নি।",
+      "descriptionWithheld": "The description is hidden while a privacy report is reviewed by the organiser.",
+      "contactLocked": {
+        "not_attending": "Say you'll show up to see the meeting point and how to reach the organisers.",
+        "not_confirmed": "Organiser contact opens once your account has been on Homiio for a few days, or once another confirmed supporter vouches for you. This protects organisers from being harvested.",
+        "revoked": "The organiser has withdrawn your access to their contact details for this case."
+      },
+      "shareInMention": "Mention-এ শেয়ার করুন"
+    },
+    "owner": {
+      "title": "Manage this case",
+      "edit": "Edit case",
+      "cancelCase": "Cancel case"
+    },
+    "update": {
+      "messageLabel": "Update",
+      "messagePlaceholder": "Share what's happening…",
+      "newDateLabel": "New date",
+      "newTimeLabel": "New time",
+      "newStatusLabel": "Change status",
+      "post": "Post update",
+      "success": "Update posted",
+      "error": "Couldn't post the update"
+    },
+    "cancel": {
+      "confirmTitle": "Cancel this case?",
+      "confirmMessage": "It will be marked as cancelled and attendees will be notified.",
+      "confirm": "Cancel case",
+      "success": "Case cancelled",
+      "error": "Couldn't cancel the case"
+    },
+    "comments": {
+      "empty": "No comments yet. Start the conversation.",
+      "placeholder": "Write a comment…",
+      "send": "Send",
+      "signInToComment": "Sign in to comment",
+      "postError": "Couldn't post your comment",
+      "deleteTitle": "Delete comment?",
+      "deleteMessage": "This can't be undone.",
+      "deleteError": "Couldn't delete the comment"
+    },
+    "report": {
+      "title": "Report this case",
+      "intro": "Flag a case that looks fake, abusive or inappropriate. Our team reviews every report.",
+      "reason": {
+        "false_information": "False information",
+        "personal_data_exposed": "Exposes personal data",
+        "location_too_precise": "Location is too precise",
+        "outdated": "Out of date",
+        "harassment": "Harassment or incitement",
+        "spam": "Spam",
+        "dangerous_contact": "Dangerous contact"
+      },
+      "details": "Details (optional)",
+      "detailsRequired": "Details (required)",
+      "detailsPlaceholder": "Tell us what's wrong…",
+      "submit": "Submit report",
+      "success": "Report submitted",
+      "error": "Couldn't submit the report",
+      "holdNotice": "This reason hides the location and the description straight away until the organiser responds. The case itself is not deleted."
+    },
+    "form": {
+      "title": "Post an eviction",
+      "editTitle": "Edit case",
+      "subtitle": "Give neighbours what they need to show up and help.",
+      "whatSection": "What's happening",
+      "titleLabel": "Title",
+      "titlePlaceholder": "e.g. Eviction at Carrer de Sants 20",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "What's going on, and what kind of support is needed?",
+      "whereSection": "Where",
+      "mapHint": "Tap the map to drop a pin and auto-fill the area.",
+      "labelLabel": "Location",
+      "labelPlaceholder": "Street or area (no unit number)",
+      "cityLabel": "City",
+      "cityPlaceholder": "e.g. Barcelona",
+      "whenSection": "When",
+      "dateLabel": "Date",
+      "timeLabel": "Time",
+      "helpSection": "How to help",
+      "instructionsLabel": "Instructions",
+      "instructionsPlaceholder": "e.g. Gather at 7am, bring banners…",
+      "agencySection": "Agency or fund (optional)",
+      "agencyLabel": "Agency / landlord",
+      "agencyPlaceholder": "e.g. Blackstone, Cerberus…",
+      "photoSection": "Photo (optional)",
+      "photoAdd": "Add photo",
+      "photoChange": "Change photo",
+      "photoPermission": "Photo library permission is required",
+      "photoFailed": "Couldn't upload the photo",
+      "titleRequired": "Add a title",
+      "descriptionRequired": "Add a description",
+      "locationRequired": "Drop a pin on the map",
+      "labelRequired": "Add a location label",
+      "dateRequired": "Add a valid date and time",
+      "invalidDate": "That date isn't valid",
+      "publish": "Publish",
+      "saveChanges": "Save changes",
+      "createSuccess": "Case published",
+      "updateSuccess": "Changes saved",
+      "submitError": "Couldn't save the case",
+      "householdAuthorizedLabel": "The household asked to be able to share the exact address",
+      "householdAuthorizedHint": "Only turn this on if the affected household asked for it. It lets you later give one named person — a lawyer, an accompanier — time-limited access you can revoke.",
+      "approximateAlwaysNotice": "The public map always shows an approximate area, never the building. That cannot be turned off.",
+      "removedForPrivacy": "Posted. We removed some details for privacy: {{rules}}.",
+      "removed": {
+        "building_number": "a building number",
+        "unit_designator": "a floor or door",
+        "phone": "a phone number",
+        "email": "an email address"
+      }
+    },
+    "countInScope": "{{count}} case in this area",
+    "countInScope_other": "{{count}} cases in this area",
+    "follow": "Follow",
+    "following": "Following",
+    "unfollow": "Stop following",
+    "scope": {
+      "title": "Where are you looking?",
+      "subtitle": "This board is local. Pick an area so you see the evictions you can actually get to — or browse everywhere on purpose.",
+      "browseGlobal": "Browse everywhere"
+    },
+    "sort": {
+      "soonest": "Soonest",
+      "distance": "Nearest",
+      "recently_updated": "Recently updated",
+      "newest": "Newest"
+    },
+    "precision": {
+      "radius": "The exact address is not published. The true location is somewhere within {{distance}} of this pin.",
+      "noPoint": "No map location is published for this case.",
+      "held": "Somebody reported this location as too precise or as exposing personal data, so it is hidden until the organiser responds."
+    },
+    "timeline": {
+      "empty": "Nothing has changed yet.",
+      "systemActor": "Homiio",
+      "organizerActor": "The organiser",
+      "event": {
+        "case_created": "Case published",
+        "date_changed": "Date changed",
+        "location_precision_changed": "Location updated",
+        "instructions_updated": "Contact details updated",
+        "postponed": "Postponed",
+        "stopped": "Stopped",
+        "executed": "Carried out",
+        "cancelled": "Cancelled",
+        "legal_resource_added": "Legal resource added",
+        "organization_verified": "Organisation verified",
+        "correction_published": "Correction published",
+        "precautionary_hold_applied": "Put on hold",
+        "note": "Update"
+      }
+    },
+    "help": {
+      "empty": "The organiser has not listed what they need yet.",
+      "noteLine": "{{need}}: {{note}}",
+      "need": {
+        "presence": "People on the day",
+        "legal_support": "Legal support",
+        "translation": "Translation",
+        "transport": "Transport",
+        "temporary_housing": "Temporary housing",
+        "outreach": "Spread the word",
+        "organization_contact": "Contact an organisation"
+      }
+    },
+    "resources": {
+      "loading": "Loading local resources…",
+      "error": "Couldn't load local resources.",
+      "empty": "Nothing verified for this area yet.",
+      "meta": "{{source}} · checked {{verified}}",
+      "openLabel": "Open {{title}}",
+      "fallbackDisclaimer": "Homiio does not provide legal advice and does not represent these organisations.",
+      "type": {
+        "legal_aid": "Legal aid",
+        "tenant_union": "Tenant union",
+        "emergency_housing": "Emergency housing",
+        "official_info": "Official information"
+      }
+    },
+    "privacyNote": "পরিবারকে সুরক্ষিত রাখতে, কেসে শুধু নম্বরবিহীন রাস্তা, এলাকা বা আনুমানিক অঞ্চল দেখানো হয়।",
+    "team": {
+      "title": "Case team",
+      "personal": "This case belongs to its creator. Collaborators can edit it and post updates.",
+      "account": "Oxy username",
+      "addTitle": "Add collaborator",
+      "warning": "{{account}} will be able to edit this case, publish updates and read the exact address authorized by the household. Only you can manage collaborators or delete the case.",
+      "add": "Add collaborator",
+      "remove": "Remove collaborator",
+      "failed": "The change could not be saved. Check your access and try again.",
+      "location": "Read exact location",
+      "locationDenied": "The exact location is unavailable or your access has ended.",
+      "exactAddress": "Exact address (private)",
+      "saveAddress": "Save exact address",
+      "hide": "Hide exact location",
+      "chat": "দলের চ্যাট"
+    }
+  },
+  "agency": {
+    "title": "Agency",
+    "viewAddress": "View address",
+    "notFound": "Agency not found",
+    "notFoundDescription": "We couldn't find this agency.",
+    "stats": {
+      "listings": "Listings"
+    },
+    "tabs": {
+      "reviews": "Reviews",
+      "listings": "Listings"
+    },
+    "emptyReviewsTitle": "No reviews yet",
+    "emptyReviewsDescription": "This agency has no reviews yet.",
+    "emptyListingsTitle": "No listings",
+    "emptyListingsDescription": "This agency has no active listings."
+  },
+  "format": {
+    "priceUnit": {
+      "night": {
+        "short": "night",
+        "spoken": "per night"
+      },
+      "day": {
+        "short": "day",
+        "spoken": "per day"
+      },
+      "week": {
+        "short": "week",
+        "spoken": "per week"
+      },
+      "month": {
+        "short": "month",
+        "spoken": "per month"
+      },
+      "year": {
+        "short": "year",
+        "spoken": "per year"
+      },
+      "total": {
+        "spoken": "in total"
+      }
+    },
+    "areaUnit": {
+      "sqm": {
+        "spoken": "square metres"
+      },
+      "sqft": {
+        "spoken": "square feet"
+      }
+    },
+    "range": {
+      "upTo": "Up to {{value}}",
+      "from": "From {{value}}"
+    }
+  },
+  "location": {
+    "scope": {
+      "announce": "{{scope}}-এ খোঁজা হচ্ছে",
+      "changeAccessible": "আপনি যে এলাকায় খুঁজছেন তা বদলান",
+      "everywhere": "সব জায়গায়",
+      "nearYou": "আপনার কাছে · {{distance}}",
+      "nearPlace": "{{place}}-এর কাছে · {{distance}}",
+      "resolving": "আপনি কোথায় আছেন খোঁজা হচ্ছে…",
+      "useCurrent": "আমার লোকেশন ব্যবহার করুন",
+      "exploreGlobal": "সব জায়গায় দেখুন",
+      "exploreGlobalAccessible": "এলাকার ফিল্টার ছাড়াই সব জায়গার বাসা দেখুন",
+      "pickerTitle": "আপনি কোথায় বাসা খুঁজছেন?",
+      "showingCached": "{{when}}-এর সংরক্ষিত কপি। এটি হালনাগাদ নয়।",
+      "chooseArea": "এলাকা বাছাই করুন",
+      "useCurrentHint": "আপনি যেখানে আছেন তার {{distance}} এর মধ্যে",
+      "locationOff": "সেটিংসে লোকেশন বন্ধ আছে",
+      "positionRetry": "আপনার অবস্থান পাওয়া যায়নি। আবার চেষ্টা করুন",
+      "everywhereHint": "সব এলাকা, লোকেশন ফিল্টার ছাড়া",
+      "lastArea": "আপনার শেষ বাছাই করা এলাকা",
+      "approximateArea": "{{place}} · আনুমানিক এলাকা",
+      "approximateLead": "এই এলাকাটি একটি অনুমান, আপনার বেছে নেওয়া নয়।",
+      "provenance": {
+        "toggle": "এই এলাকা কেন?",
+        "toggleAccessible": "এই এলাকাটি কোথা থেকে এসেছে তা দেখান",
+        "device": "আপনার ডিভাইসের অবস্থান থেকে নেওয়া, আপনি আগেই দেওয়া অনুমতি ব্যবহার করে।",
+        "ipCity": "আপনার ইন্টারনেট সংযোগ থেকে অনুমান করা। এটি আপনার ঠিকানা নয়।",
+        "ipRegion": "আপনার সংযোগ থেকে কেবল অঞ্চল পর্যন্ত নির্ধারণ করা গেছে, তাই সেই এলাকাই দেখানো হয়েছে।",
+        "ipCountry": "আপনার সংযোগ থেকে কেবল দেশ পর্যন্ত নির্ধারণ করা গেছে, তাই সেই এলাকাই দেখানো হয়েছে।",
+        "attribution": "IP অবস্থানের তথ্য DB-IP থেকে, CC BY 4.0 লাইসেন্সে।"
+      },
+      "upgrade": "এর বদলে আমার সঠিক অবস্থান ব্যবহার করুন",
+      "upgradeAccessible": "আনুমানিক এলাকাটি আপনার ডিভাইসের অবস্থান দিয়ে প্রতিস্থাপন করুন"
+    }
+  },
+  "alerts": {
+    "history": {
+      "title": "সতর্কতা",
+      "emptyTitle": "এখনও কোনো সতর্কতা নেই",
+      "emptyDescription": "আপনি যে এলাকা অনুসরণ করছেন সেখানে কিছু বদলালে তা মিলে যাওয়ার কারণসহ এখানে দেখা যাবে।",
+      "pending": "আপনার পরবর্তী সারসংক্ষেপের অপেক্ষায়",
+      "openReason": "কেন এটি পেলেন দেখুন",
+      "suppressed": {
+        "muted": "আটকে রাখা: এই এলাকা বিরতিতে আছে",
+        "cadence_off": "আটকে রাখা: এই এলাকার সতর্কতা বন্ধ",
+        "channel_unavailable": "আটকে রাখা: এখনও কোনো ডেলিভারি চ্যানেল নেই",
+        "rate_limited": "আটকে রাখা: আপনি দৈনিক সীমায় পৌঁছে গিয়েছিলেন"
+      }
+    },
+    "reason": {
+      "title": "কেন এটি পেলেন",
+      "whatChanged": "কী বদলেছে",
+      "whyYou": "কেন আপনি",
+      "matchedWatch": "এটি আপনার সংরক্ষিত এলাকা “{{name}}”-এর সঙ্গে মিলেছে।",
+      "rule": "নিয়ম: {{rule}}",
+      "ruleVersion": "নিয়ম সংস্করণ {{version}}",
+      "detectedAt": "{{when}} সময়ে শনাক্ত",
+      "evidenceExpired": "মূল রেকর্ডের মেয়াদ শেষ হয়ে গেছে; উপরের ব্যাখ্যাটি তখন যা সংরক্ষণ করা হয়েছিল তা-ই।",
+      "openArea": "এই এলাকা খুলুন",
+      "adjustRules": "এই এলাকার সতর্কতা বদলান",
+      "missingTitle": "সতর্কতা পাওয়া যায়নি",
+      "missingDescription": "এই সতর্কতা আর নেই, অথবা এটি অন্য অ্যাকাউন্টের।"
+    },
+    "settings": {
+      "title": "সতর্কতার সেটিংস",
+      "cadence": "কত ঘন ঘন",
+      "cadenceHint": "“তৎক্ষণাৎ” বদল হওয়া মাত্র জানায়। সারসংক্ষেপ সব একসঙ্গে জড়ো করে।",
+      "rules": "কী নিয়ে জানতে চাই",
+      "pause": "বিরতি",
+      "pauseHint": "বিরতিতে সতর্কতা রেকর্ড হয়, কিন্তু পাঠানো হয় না।",
+      "pauseAction": "এক সপ্তাহের বিরতি",
+      "primaryArea": "প্রধান এলাকা",
+      "primaryAreaHint": "হোম আপনার প্রধান এলাকায় খোলে। একসঙ্গে একটিই রাখা যায়।",
+      "primaryAreaAction": "এটিকে আমার প্রধান এলাকা করুন",
+      "primaryAreaCurrent": "এটিই আপনার প্রধান এলাকা",
+      "primaryAreaSet": "প্রধান এলাকা হালনাগাদ হয়েছে",
+      "viewHistory": "এই এলাকার সতর্কতা দেখুন",
+      "updated": "সতর্কতার সেটিংস হালনাগাদ হয়েছে",
+      "updateFailed": "সতর্কতার সেটিংস হালনাগাদ করা যায়নি",
+      "ruleUnavailable": "এই সতর্কতা এখনও চালু করা যাবে না: এর পেছনের তথ্য নির্ভরযোগ্য নয়।",
+      "ruleUnavailableShort": "এখনও নেই",
+      "missingTitle": "সংরক্ষিত এলাকা পাওয়া যায়নি",
+      "missingDescription": "এই সংরক্ষিত এলাকা আর নেই, অথবা এটি অন্য অ্যাকাউন্টের।",
+      "inactive": {
+        "muted": "এই এলাকা বিরতিতে আছে, তাই কিছু পাঠানো হচ্ছে না।",
+        "legacy_query_version": "এলাকা চালু হওয়ার আগে এই খোঁজ সংরক্ষিত হয়েছিল। সতর্কতা চালু করতে এটি কোথায় খোঁজে তা নিশ্চিত করুন।",
+        "location_needs_confirmation": "সতর্কতা চালু করতে এই খোঁজ কোথায় খোঁজে তা নিশ্চিত করুন।",
+        "no_area": "এই জায়গার এমন কোনো সীমানা নেই যা নজরে রাখা যায়। বরং মানচিত্রে একটি এলাকা বেছে নিন।",
+        "no_rules_enabled": "এই এলাকার জন্য এখনও কোনো সতর্কতা চালু নেই।"
+      }
+    },
+    "cadence": {
+      "instant": "তৎক্ষণাৎ",
+      "daily": "দৈনিক সারসংক্ষেপ",
+      "weekly": "সাপ্তাহিক সারসংক্ষেপ",
+      "off": "বন্ধ"
+    },
+    "rules": {
+      "new_listing": {
+        "name": "নতুন বাসা",
+        "description": "আপনার এলাকায় একটি বাসার বিজ্ঞাপন এসেছে।"
+      },
+      "price_decrease": {
+        "name": "দাম কমা",
+        "description": "চাওয়া দাম কমে।"
+      },
+      "price_increase": {
+        "name": "দাম বাড়া",
+        "description": "চাওয়া দাম বাড়ে।"
+      },
+      "cost_terms_changed": {
+        "name": "খরচের বদল",
+        "description": "জামানত বা বিল বদলায়।"
+      },
+      "listing_removed": {
+        "name": "সরে যাওয়া বাসা",
+        "description": "বাসাটি আর বিজ্ঞাপিত নয়।"
+      },
+      "listing_reappeared": {
+        "name": "ফিরে আসা বাসা",
+        "description": "বাসাটি আবার বিজ্ঞাপিত হয়েছে।"
+      },
+      "new_review": {
+        "name": "নতুন রিভিউ",
+        "description": "কাছাকাছি একটি যাচাই করা রিভিউ প্রকাশিত হয়েছে।"
+      },
+      "eviction_nearby": {
+        "name": "কাছেই উচ্ছেদ",
+        "description": "আপনার এলাকার কাছে একটি উচ্ছেদ নির্ধারিত আছে।"
+      },
+      "source_conflict": {
+        "name": "একই বিজ্ঞাপন একাধিকবার",
+        "description": "একই বাসা কয়েকটি পোর্টালে দেখা যাচ্ছে।"
+      }
+    },
+    "explanation": {
+      "matched": "{{change}} এটি আপনার সংরক্ষিত এলাকা “{{watchName}}”-এর সঙ্গে মিলেছে।",
+      "newListing": "নতুন বিজ্ঞাপন: {{title}}।",
+      "priceDecrease": "{{title}}-এর দাম {{from}} থেকে কমে {{to}} হয়েছে।",
+      "priceIncrease": "{{title}}-এর দাম {{from}} থেকে বেড়ে {{to}} হয়েছে।",
+      "costTermsChanged": "{{title}}-এ {{terms}} বদলেছে।",
+      "listingRemoved": "{{title}} আর বিজ্ঞাপিত নয়।",
+      "listingReappeared": "{{title}} আবার বিজ্ঞাপিত হয়েছে, {{source}}-এ।",
+      "newReview": "{{building}}-এর জন্য একটি নতুন যাচাই করা রিভিউ প্রকাশিত হয়েছে।",
+      "evictionNearby": "{{area}} থেকে প্রায় {{radius}} মিটারের মধ্যে একটি উচ্ছেদ নির্ধারিত আছে।",
+      "sourceConflict": "{{title}} এখন {{count}}টি উৎসে দেখা যাচ্ছে।"
+    }
+  },
+  "map": {
+    "clusterLabel": "মানচিত্রে গুচ্ছ: {{count}}। প্রতিটি পিন দেখতে জুম ইন করুন।"
+  },
+  "myHome": {
+    "signInTitle": "আপনার বাড়ি দেখতে সাইন ইন করুন",
+    "signInDescription": "সাইন ইন করলে আপনার চুক্তি, ভাড়া ও নথি এখানে দেখা যাবে।",
+    "emptyTitle": "কোনো সক্রিয় ভাড়া নেই",
+    "emptyDescription": "আপনার ভাড়ার চুক্তি সক্রিয় হলে এখানে দেখা যাবে।",
+    "viewContract": "চুক্তি দেখুন"
+  },
+  "maintenance": {
+    "section": {
+      "title": "মেরামত"
+    },
+    "action": {
+      "report": "মেরামতের খবর দিন",
+      "reportAccessible": "এই বাড়ির জন্য মেরামতের খবর দিন",
+      "acknowledge": "আমি দেখছি",
+      "schedule": "পরিদর্শনের সময় ঠিক করুন",
+      "markResolved": "ঠিক হয়েছে বলে চিহ্নিত করুন",
+      "close": "বন্ধ করুন",
+      "reopen": "এখনও ঠিক হয়নি",
+      "decline": "প্রত্যাখ্যান করুন",
+      "open": "খুলুন",
+      "openAccessible": "এই মেরামতের অনুরোধটি খুলুন"
+    },
+    "category": {
+      "plumbing": "প্লাম্বিং",
+      "electrical": "বৈদ্যুতিক",
+      "heating": "হিটিং",
+      "appliance": "যন্ত্রপাতি",
+      "structural": "কাঠামোগত",
+      "pest": "কীটপতঙ্গ",
+      "security": "নিরাপত্তা",
+      "other": "অন্য কিছু"
+    },
+    "urgency": {
+      "low": "জরুরি নয়",
+      "normal": "স্বাভাবিক",
+      "high": "জরুরি",
+      "emergency": "জরুরি অবস্থা",
+      "emergencyHint": "বাড়িটি এই মুহূর্তে অনিরাপদ বা বসবাসের অযোগ্য।"
+    },
+    "status": {
+      "open": "জানানো হয়েছে",
+      "acknowledged": "পর্যালোচনায়",
+      "scheduled": "পরিদর্শন নির্ধারিত",
+      "resolved": "ঠিক বলে জানানো হয়েছে",
+      "closed": "বন্ধ",
+      "declined": "প্রত্যাখ্যাত"
+    },
+    "role": {
+      "tenant": "ভাড়াটে",
+      "landlord": "বাড়িওয়ালা"
+    },
+    "field": {
+      "title": "কী সমস্যা?",
+      "titlePlaceholder": "রান্নাঘরের কল বন্ধ হচ্ছে না",
+      "description": "আরও বিস্তারিত বলুন",
+      "descriptionHint": "কখন শুরু হয়েছে, আপনি কী চেষ্টা করেছেন, এবং এটি খারাপ হচ্ছে কি না।",
+      "descriptionPlaceholder": "মঙ্গলবার থেকে পড়ছে…",
+      "category": "কোন ধরনের সমস্যা?",
+      "urgency": "কতটা জরুরি?"
+    },
+    "report": {
+      "title": "মেরামতের খবর দিন",
+      "submit": "পাঠান",
+      "submitAccessible": "এই মেরামতের অনুরোধ বাড়িওয়ালাকে পাঠান",
+      "sent": "পাঠানো হয়েছে। বাড়িওয়ালাকে জানানো হয়েছে।",
+      "noLeaseTitle": "যুক্ত করার মতো কোনো ভাড়াচুক্তি নেই",
+      "noLeaseBody": "মেরামত একটি সক্রিয় ভাড়াচুক্তির অধীনে জানানো হয়। আমার বাড়ি খুলে একটি বেছে নিন।",
+      "goToMyHome": "আমার বাড়িতে যান"
+    },
+    "comments": {
+      "add": "একটি বার্তা যোগ করুন",
+      "placeholder": "একটি বার্তা লিখুন…",
+      "send": "পাঠান",
+      "sendAccessible": "মেরামতের আলোচনায় এই বার্তা পাঠান",
+      "empty": "এখনও কিছু বলা হয়নি।",
+      "count": "{{count}} বার্তা"
+    },
+    "empty": {
+      "title": "ঠিক করার কিছু নেই",
+      "body": "কিছু নষ্ট হলে এখানে জানান, বাড়িওয়ালাকে খবর দেওয়া হবে।"
+    },
+    "history": {
+      "title": "ইতিহাস"
+    },
+    "errors": {
+      "loadFailed": "আমরা মেরামতের তালিকা লোড করতে পারিনি। কিছু লুকানো হয়নি — অনুরোধ ব্যর্থ হয়েছে।",
+      "reportFailed": "আমরা এটি পাঠাতে পারিনি। আবার চেষ্টা করুন।",
+      "transitionFailed": "আমরা এটি পরিবর্তন করতে পারিনি। আবার চেষ্টা করুন।",
+      "commentFailed": "আপনার বার্তা পাঠানো যায়নি। আবার চেষ্টা করুন।",
+      "conflict": "আপনি দেখার পর এই অনুরোধটি বদলে গেছে। এখন এটি এই অবস্থায় আছে।"
+    },
+    "photos": {
+      "title": "ছবি ({{count}})",
+      "empty": "এখনও কোনো ছবি নেই।",
+      "add": "একটি ছবি যোগ করুন",
+      "addAccessible": "এই মেরামতের অনুরোধে একটি ছবি যুক্ত করুন",
+      "row": "{{role}} · {{date}}",
+      "openAccessible": "{{date}} তারিখে {{role}} যে ছবিটি যোগ করেছেন সেটি খুলুন",
+      "full": "একটি অনুরোধে {{count}}টি ছবি রাখা যায়।",
+      "permission": "একটি ছবি যুক্ত করতে Homiio-র আপনার ছবিতে প্রবেশাধিকার প্রয়োজন।",
+      "uploadFailed": "ছবিটি যুক্ত করা যায়নি। আবার চেষ্টা করুন।",
+      "openFailed": "ছবিটি খোলা যায়নি।"
+    }
+  },
+  "ledger": {
+    "section": {
+      "title": "ভাড়া ও পেমেন্ট",
+      "outstanding": "এখনও {{amount}} বাকি",
+      "noProcessor": "Homiio এখনও নিজে টাকা নিতে পারে না। যেভাবে ঠিক হয়েছে সেভাবে বাড়িওয়ালাকে দিন, তারপর এখানে জানান।"
+    },
+    "state": {
+      "settled": "সম্পূর্ণ পরিশোধিত — {{amount}}",
+      "outstanding": "{{total}}-এর মধ্যে {{outstanding}} বাকি",
+      "declared": "আপনি বলেছেন {{amount}} পাঠিয়েছেন। বাড়িওয়ালা এখনও নিশ্চিত করেননি।"
+    },
+    "action": {
+      "declare": "আমি এটি দিয়েছি",
+      "declareAccessible": "বাড়িওয়ালাকে জানান আপনি দিয়েছেন",
+      "confirm": "প্রাপ্তি নিশ্চিত করুন",
+      "confirmAccessible": "এই পেমেন্ট নিশ্চিত করে ব্যালেন্স হালনাগাদ করুন",
+      "reject": "কখনও আসেনি",
+      "rejectAccessible": "ভাড়াটেকে জানান এই পেমেন্ট আসেনি",
+      "rejectReason": "অ্যাকাউন্টে কিছুই আসেনি",
+      "receipt": "রসিদ ডাউনলোড করুন",
+      "receiptAccessible": "এই নিশ্চিত হওয়া পেমেন্টের রসিদ ডাউনলোড করুন"
+    },
+    "errors": {
+      "loadFailed": "আমরা ব্যালেন্স লোড করতে পারিনি। কিছু লুকানো হয়নি — অনুরোধ ব্যর্থ হয়েছে।",
+      "declareFailed": "আমরা এটি রেকর্ড করতে পারিনি। আবার চেষ্টা করুন।",
+      "confirmFailed": "আমরা নিশ্চিত করতে পারিনি। আবার চেষ্টা করুন।",
+      "rejectFailed": "আমরা এটি রেকর্ড করতে পারিনি। আবার চেষ্টা করুন।",
+      "receiptFailed": "রসিদটি খোলা যায়নি।"
+    }
+  },
+  "guestPoints": {
+    "title": "গেস্ট পয়েন্ট",
+    "available": "খরচ করার মতো {{count}} পয়েন্ট",
+    "reserved": "উত্তরের অপেক্ষায় থাকা সফরের জন্য {{count}} পয়েন্ট আটকানো",
+    "breakdown": "আতিথেয়তা থেকে {{earned}} অর্জিত · থাকার জন্য {{spent}} খরচ",
+    "needToHost": "থাকার আগে আপনাকে কাউকে আতিথেয়তা দিতে হবে।",
+    "rule": "এক রাত আতিথেয়তা দিলে এক পয়েন্ট মেলে; এক রাত থাকলে এক পয়েন্ট লাগে। পয়েন্ট কেনা যায় না, উপহার দেওয়া যায় না, টাকায় বদলানোও যায় না।",
+    "empty": {
+      "body": "এখনও আপনার কোনো গেস্ট পয়েন্ট নেই। কাউকে এক রাত থাকতে দিন, একটি পয়েন্ট পেয়ে যাবেন।"
+    },
+    "errors": {
+      "loadFailed": "আপনার গেস্ট পয়েন্ট আনা যায়নি। কিছু লুকানো হয়নি — অনুরোধটি ব্যর্থ হয়েছে।"
+    },
+    "payWith": {
+      "label": "গেস্ট পয়েন্ট দিয়ে পরিশোধ করুন",
+      "needDates": "এই সফরের খরচ দেখতে তারিখ বেছে নিন।",
+      "cost": "এই রাতগুলোর জন্য {{count}} পয়েন্ট। আপনার আছে {{available}}।",
+      "short": "এই সফরের জন্য {{count}} পয়েন্ট লাগে, আপনার আছে {{available}}।"
+    }
+  },
+  "bookings": {
+    "kind": {
+      "stay": "থাকা",
+      "swap": "বিনিময়",
+      "viewing": "পরিদর্শন"
+    },
+    "upcoming": {
+      "title": "আসন্ন",
+      "emptyTitle": "এখনও কোনো বুকিং নেই",
+      "emptyDescription": "নিশ্চিত হওয়া থাকা, বিনিময় ও পরিদর্শন তারিখসহ এখানে দেখা যাবে।",
+      "loadError": "আপনার বুকিং লোড করা যায়নি",
+      "loadErrorPartial": "আপনার কিছু বুকিং লোড করা যায়নি",
+      "allStays": "সব থাকা",
+      "allSwaps": "সব বিনিময়ের অনুরোধ",
+      "allViewings": "সব পরিদর্শন"
+    }
+  },
+  "alia": {
+    "clientContext": "ব্যবহারকারী Homiio ব্যবহার করছেন, এটি একটি আবাসন অ্যাপ, যা ভাড়া নেওয়া, কেনা বা থাকার জায়গা খুঁজতে, কোনো বাড়ির ইতিহাস ও প্রকৃত খরচ জানতে এবং ভাড়া ব্যবস্থাপনা বা অধিকার রক্ষা করতে সাহায্য করে।",
+    "suggestion": {
+      "find": "থাকার জায়গা খুঁজতে আমাকে সাহায্য করুন",
+      "costs": "এই বাড়ির আসল খরচ কত হবে?",
+      "rights": "ভাড়াটিয়া হিসেবে আমার অধিকারগুলো কী?"
+    }
+  }
+}

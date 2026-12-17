@@ -1,0 +1,8 @@
+# The headers the Expo app's Worker gave its files (packages/frontend/public/_headers on main), and the App Links file's type
+# and hour of cache (worker/appAssociation.js).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600

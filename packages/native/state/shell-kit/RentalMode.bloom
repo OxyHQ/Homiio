@@ -1,0 +1,87 @@
+// The rental experience the person browses in (the Expo app's `context/RentalModeContext.tsx`): one of four browse modes, picked in
+// the sidebar's mode switcher (⌥⌃1…4) and in Home's search, kept between launches. Each mode is one offering
+// (`BROWSE_MODE_OFFERING`), the one axis the feed and the price surfaces filter and price on; `mode` collapses the four to the rent
+// axis the price surfaces care about: `vacation` for the short-term offering, `longTerm` for every other.
+
+/// What the person is browsing (`BrowseMode`): the stored value is the Expo app's (`long_term`, `vacation`, `buy`, `exchange`).
+public enum BrowseMode: String, Equatable, CaseIterable {
+  case longTerm = "long_term"
+  case vacation = "vacation"
+  case buy = "buy"
+  case exchange = "exchange"
+}
+
+/// The offering a browse mode shows (`OfferingType`), as the API names it.
+public enum Offering: String, Equatable, CaseIterable, Codable {
+  case longTermRent = "long_term_rent"
+  case shortTermRent = "short_term_rent"
+  case sale = "sale"
+  case exchange = "exchange"
+}
+
+/// The rent axis of the price surfaces (`RentalMode`).
+public enum RentalMode: Equatable {
+  case longTerm
+  case vacation
+}
+
+/// `BROWSE_MODE_OFFERING`: every browse mode's offering.
+public func offeringOf(_ mode: BrowseMode) -> Offering {
+  switch mode {
+  case .longTerm: return .longTermRent
+  case .vacation: return .shortTermRent
+  case .buy: return .sale
+  case .exchange: return .exchange
+  }
+}
+
+/// `browseModeFromOffering`: the browse mode an offering belongs to.
+public func browseModeOf(_ offering: Offering) -> BrowseMode {
+  switch offering {
+  case .longTermRent: return .longTerm
+  case .shortTermRent: return .vacation
+  case .sale: return .buy
+  case .exchange: return .exchange
+  }
+}
+
+/// Where the choice is kept. On the web the Expo app kept it raw in `localStorage` under `@homiio/browse-mode`: read once, so a
+/// returning visitor lands on the mode they last browsed.
+let rentalStore = KeyValueStore(name: "homiio.rental")
+let BROWSE_MODE_KEY = "browseMode"
+let LEGACY_BROWSE_MODE_KEY = "@homiio/browse-mode"
+
+/// The kept browse mode, else the Expo app's, else long-term rent (`DEFAULT_BROWSE_MODE`).
+func storedBrowseMode() -> BrowseMode {
+  if let kept = rentalStore.string(BROWSE_MODE_KEY), let mode = BrowseMode(rawValue: kept) { return mode }
+  if let legacy = RawLocalStorage.string(LEGACY_BROWSE_MODE_KEY), let mode = BrowseMode(rawValue: legacy) { return mode }
+  return .longTerm
+}
+
+@Observable
+public final class RentalModeStore {
+  /// The app's one choice.
+  public static let shared = RentalModeStore()
+
+  /// The browse mode (`browseMode`).
+  public private(set) var browseMode: BrowseMode = storedBrowseMode()
+
+  public init() {}
+
+  /// The offering the mode shows (`offering`).
+  public var offering: Offering { offeringOf(browseMode) }
+
+  /// The rent axis (`mode`): `vacation` for short-term rent, `longTerm` for every other offering.
+  public var mode: RentalMode { offering == .shortTermRent ? .vacation : .longTerm }
+
+  /// Switches the browse mode and keeps it (`setBrowseMode`). Whoever filters by the offering follows `offering`.
+  public func setBrowseMode(_ next: BrowseMode) {
+    browseMode = next
+    rentalStore.set(next.rawValue, for: BROWSE_MODE_KEY)
+  }
+
+  /// Sets the rent experience (`setMode`): long-term or vacation rent.
+  public func setMode(_ next: RentalMode) {
+    setBrowseMode(next == .vacation ? .vacation : .longTerm)
+  }
+}

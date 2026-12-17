@@ -1,23 +1,181 @@
 name: Android release
 
-# Homiio's signed Android release (AAB + APK), built on Oxy's build
-# machine by OxyHQ/oxy's shared workflow and published as the GitHub release
-# `android-v<version>`. Only a new `version` builds: a push that keeps it ends at
-# "Is this version released?" and ships through publish-update.yml as an OTA
-# update. OxyHQ/oxy docs/engineering/build-and-deploy.md#native-android-releases.
+# Releases Homiio for Android: Bloom's Kotlin/Compose host from the `.bloom` of `packages/native` (docs/bloom-app.md), built and
+# signed on Oxy's build machine by oxy's android-release.yml (Bloom, oxy and Gemies at the app's pins beside the checkout at
+# `Homiio`, `bloom build android --store`), as `com.homiio.app` with the ecosystem key (the Expo app's id and key), on the same Play
+# track the Expo app went to (`internal`) with its APKs on the GitHub release, as before. Its tags are `android-native-v<version>`.
+# A dispatch with `halt` builds nothing and halts the newest release, for an emergency: a fix is a new version.
+# oxy docs/engineering/build-and-deploy.md#native-android-releases.
+#
+# It only runs from `main`: oxy's workflow builds on seldon, whose runner group takes main only. On the `bloom` line this file
+# waits for the bloom → main merge (the cutover), which also retires the Expo app's release, its OTA and its `android-v*` tags.
+#
+# When: at most once a day, plus urgent releases by hand. A push to main that touches the Android app (its Bloom sources, never the
+# backend, a `.web.bloom` file, public/ or docs), a daily cron, or a dispatch starts it. The `plan` job (oxy's
+# .github/scripts/plan-android-beta.mjs) releases a push or the cron only when the last `android-native-v*` release went out 24
+# hours ago or more, and only when the app's paths changed since that tag or Bloom, oxy or Gemies moved on the paths the app
+# reads: everything merged within the day goes out with the first such push after it, and the cron is the backstop for a quiet
+# day. A dispatch is the urgent path: it releases at once. An automatic run never makes the first native release: with no tag
+# yet it stops, and that one is dispatched by hand (the cutover).
+#
+# Version: nobody bumps it. The plan computes the last release's patch plus one (bloom.json's `app.version` when someone set it
+# above the last release; it starts at 3.0.0, above every versionCode the Expo app put on Play) and oxy's workflow writes it with
+# its build (major * 1,000,000 + minor * 1,000 + patch) into the checkout's bloom.json.
 
 on:
   push:
     branches: [main]
-  workflow_dispatch: {}
+    paths:
+      - packages/native/**
+      - '!packages/native/public/**'
+      - '!packages/native/**/*.web.bloom'
+      - '!packages/native/**/*.md'
+  schedule:
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+    inputs:
+      native-track:
+        description: The Play track (an urgent release, at once, with no daily wait), or `none` to build and archive on seldon only.
+        type: choice
+        options: [internal, none]
+        default: internal
+      halt:
+        description: Build nothing and halt the newest release (an emergency; a fix is a new version).
+        type: boolean
+        default: false
+      notes-en:
+        description: What's new on Play, in English (500 characters at most; empty writes it from the merged PRs).
+        type: string
+        default: ''
+      notes-es:
+        description: What's new on Play, in Spanish (500 characters at most; empty writes it from the merged PRs).
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
 jobs:
-  release:
+  plan:
+    name: Plan
+    if: ${{ !inputs.halt }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      bloom-refs: ${{ steps.pin.outputs.bloom-refs }}
+      version: ${{ steps.plan.outputs.version }}
+      notes: ${{ steps.plan.outputs.notes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: OxyHQ/oxy
+          ref: main
+          path: .oxy
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      # The repositories laid out beside the app, at the commits it pins (never a branch head; bloom-pin.yml moves them).
+      - name: The commits the app pins
+        id: pin
+        run: |
+          set -euo pipefail
+          pins="$(bash .github/scripts/sdk-pins.sh .)"
+          echo "$pins" | sed 's/^/pin-/' | tr 'A-Z' 'a-z' >>"$GITHUB_OUTPUT"
+          echo "bloom-refs=$(echo "$pins" | tr '\n' ' ' | sed 's/ $//')" >>"$GITHUB_OUTPUT"
+      - name: Whether, at which version, with which notes
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          TAG_PREFIX: android-native
+          BLOOM_JSON: packages/native/bloom.json
+          # The app's own paths, as the push's: not the web-only files, the docs or the pins (another repository's move is UPSTREAM's).
+          APP_PATHS: >-
+            packages/native
+            :(exclude)packages/native/pins
+            :(exclude)packages/native/public
+            :(exclude,glob)packages/native/**/*.web.bloom
+            :(exclude,glob)packages/native/**/*.md
+          # What the app reads beside Homiio (bloom.json's path dependencies), at its pins.
+          UPSTREAM: >-
+            Bloom@${{ steps.pin.outputs.pin-bloom }}:compiler,runtime,stdlib,ui,Cargo.toml,Cargo.lock
+            oxy@${{ steps.pin.outputs.pin-oxy }}:packages/core,packages/services
+            Gemies@${{ steps.pin.outputs.pin-gemies }}:packages/sdk/bloom
+          NOTES_EN: ${{ inputs.notes-en }}
+          NOTES_ES: ${{ inputs.notes-es }}
+          # The first native release's "What's new" (3.0.0, dispatched by hand at the cutover).
+          FIRST_NOTES_EN: 'The new Homiio, built on Bloom: faster, the same homes, tenancy and community tools, a fresh design.'
+          FIRST_NOTES_ES: 'El nuevo Homiio, hecho con Bloom: más rápido, las mismas casas y herramientas de alquiler y comunidad, nuevo diseño.'
+        run: node .oxy/.github/scripts/plan-android-beta.mjs
+
+  release-native:
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
     permissions:
       contents: write
     uses: OxyHQ/oxy/.github/workflows/android-release.yml@main
     with:
-      app-dir: packages/frontend
+      app-dir: packages/native
+      # Where oxy's workflow checks Homiio out, so bloom.json's `../../../Bloom/ui`, `../../../oxy` and `../../../Gemies` reach the
+      # repositories it lays out beside it.
+      checkout-path: Homiio
+      bloom-refs: ${{ needs.plan.outputs.bloom-refs }}
+      builder: bloom-native
+      tag-prefix: android-native
+      play-track: ${{ inputs.native-track || 'internal' }}
+      expect-package: com.homiio.app
+      # The AAB and APKs as the run's artifact for three days, to install the signed build on a test phone.
+      upload-artifacts: true
+      version: ${{ needs.plan.outputs.version }}
+      release-notes: ${{ needs.plan.outputs.notes }}
+
+  # An emergency: the newest release halted, nothing built.
+  halt:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.halt }}
+    permissions:
+      contents: write
+    uses: OxyHQ/oxy/.github/workflows/android-release.yml@main
+    with:
+      app-dir: packages/native
+      builder: bloom-native
+      tag-prefix: android-native
+      play-track: internal
+      expect-package: com.homiio.app
+      halt: true
+
+  report:
+    name: Report
+    needs: [plan, release-native]
+    if: always() && (needs.plan.result == 'failure' || needs.release-native.result == 'failure' || needs.release-native.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      FAILED: ${{ needs.plan.result == 'failure' || needs.release-native.result == 'failure' }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TITLE: Android release is failing
+    steps:
+      - name: Open, update or close the failure issue
+        run: |
+          set -euo pipefail
+          open="$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")"
+          if [ "$FAILED" = true ]; then
+            body="The Android release ${VERSION:-plan} failed ($GITHUB_EVENT_NAME of $GITHUB_SHA): $RUN_URL"
+            if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "$TITLE" --body "$body"; fi
+            echo "::error::$body"
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "Android $VERSION released: $RUN_URL"
+          fi

@@ -1,0 +1,184 @@
+// Homiio's navigation (the Expo app's `components/SideBar`, the props of Bloom's `Sidebar`): BloomUI's one `Sidebar` given what is
+// Homiio's own. The logo (the house, the wordmark), the browse modes (Long-term, Vacation, Buy, Exchange; ⌥⌃1…4), the destinations
+// (mode-aware and role-gated), the secondary rows (Sign in while signed out; the legal pages on the web), the account's card and
+// Ask Alia as the primary action. Every navigation closes the drawer first. The room around it is the shell's.
+
+import AskAlia
+import OxyClient
+import Session
+import ShellKit
+import Sidebar
+
+/// The logo's side (`LogoIcon size={26}`).
+let LOGO_SIZE: Double = 26.0
+
+/// A row of the sidebar.
+func navRow(_ id: String, _ label: String, _ glyph: Glyph, href: String? = none, onPress: (() -> Void)? = none, secondary: Bool = false) -> SidebarNavItem {
+  SidebarNavItem(id: id, label: label, icon: { _, size in Icon(glyph).size(size) }, onPress: onPress, href: href, secondary: secondary)
+}
+
+/// The destinations, in order, as the session and the person's roles allow (`items`).
+public func sidebarDestinations(signedIn: Bool, mode: RentalMode, roommates: Bool, host: Bool) -> [String] {
+  var ids = ["home", "search"]
+  if signedIn {
+    ids.append(mode == .longTerm ? "applications" : "stays")
+    ids.append("my-home")
+  }
+  ids.append(contentsOf: ["profile", "tips", "evictions", "reviews"])
+  if roommates { ids.append("roommates") }
+  if host { ids.append("host-calendar") }
+  ids.append("saved")
+  return ids
+}
+
+/// The row an address selects (`selected`): the destination whose address it is, and Saved for anything under `/saved`.
+public func selectedDestination(_ pathname: String, _ ids: [String]) -> String? {
+  for id in ids {
+    if destinationHref(id) == pathname { return id }
+  }
+  if pathname.hasPrefix("/saved") { return "saved" }
+  return none
+}
+
+/// A destination's address.
+public func destinationHref(_ id: String) -> String {
+  switch id {
+  case "home": return "/"
+  case "search": return "/explore"
+  case "applications": return "/applications"
+  case "stays": return "/stays"
+  case "my-home": return "/my-home"
+  case "profile": return "/profile"
+  case "tips": return "/tips"
+  case "evictions": return "/evictions"
+  case "reviews": return "/reviews"
+  case "roommates": return "/roommates"
+  case "host-calendar": return "/host/calendar"
+  case "saved": return "/saved"
+  default: return "/"
+  }
+}
+
+func destinationLabel(_ id: String) -> String {
+  switch id {
+  case "home": return String(localized: "sidebar.navigation.home")
+  case "search": return String(localized: "sidebar.navigation.explore")
+  case "applications": return String(localized: "sidebar.navigation.applications")
+  case "stays": return String(localized: "sidebar.navigation.stays")
+  case "my-home": return String(localized: "sidebar.navigation.myHome")
+  case "profile": return String(localized: "sidebar.navigation.profile")
+  case "tips": return String(localized: "sidebar.navigation.tips")
+  case "evictions": return String(localized: "sidebar.navigation.evictions")
+  case "reviews": return String(localized: "sidebar.navigation.reviews")
+  case "roommates": return String(localized: "sidebar.navigation.roommates")
+  case "host-calendar": return String(localized: "sidebar.navigation.hostCalendar")
+  case "saved": return String(localized: "sidebar.navigation.saved")
+  default: return id
+  }
+}
+
+func destinationGlyph(_ id: String) -> Glyph {
+  switch id {
+  case "home": return .home
+  case "search": return .search
+  case "applications": return .fileText
+  case "stays": return .bed
+  case "my-home": return .homeHeart
+  case "profile": return .user
+  case "tips": return .lightbulb
+  case "evictions": return .megaphone
+  case "reviews": return .star
+  case "roommates": return .group
+  case "host-calendar": return .calendarSchedule
+  case "saved": return .bookmark
+  default: return .home
+  }
+}
+
+/// The browse modes, in display order (`MODE_ROWS`).
+func browseModeRows() -> [SidebarMode] {
+  [
+    SidebarMode(id: BrowseMode.longTerm.rawValue, label: String(localized: "sidebar.mode.longTerm"), icon: { size in Icon(.home).size(size) }),
+    SidebarMode(id: BrowseMode.vacation.rawValue, label: String(localized: "sidebar.mode.vacation"), icon: { size in Icon(.calendar).size(size) }),
+    SidebarMode(id: BrowseMode.buy.rawValue, label: String(localized: "sidebar.mode.buy"), icon: { size in Icon(.key2).size(size) }),
+    SidebarMode(id: BrowseMode.exchange.rawValue, label: String(localized: "sidebar.mode.exchange"), icon: { size in Icon(.arrowLeftRight).size(size) }),
+  ]
+}
+
+/// The menu, in the form the shell asks for: docked (beside the page from `lg`, folding to its rail) or the reveal drawer's.
+public struct HomiioSidebar: View {
+  public let form: SidebarForm
+  private let session = Session.shared
+  private let rental = RentalModeStore.shared
+  private let sidebarState = homiioSidebarState
+  private let roles = ShellRoles.shared
+  @Environment(\.pathname) private var pathname
+
+  /// The drawer closes and the address opens, unless it is the one in front.
+  func go(_ href: String) {
+    sidebarState.hide()
+    if pathname != href { push(href: href) }
+  }
+
+  func destinations() -> [String] {
+    sidebarDestinations(signedIn: session.signedIn, mode: rental.mode, roommates: roles.roommates, host: roles.host)
+  }
+
+  func rows() -> [SidebarNavItem] {
+    var rows: [SidebarNavItem] = destinations().map { id in
+      let href = destinationHref(id)
+      return navRow(id, destinationLabel(id), destinationGlyph(id), href: href, onPress: { go(href) })
+    }
+    // Signed out, the account is a "Sign in" row above the legal links; nothing while the session resolves, so a returning person
+    // never sees "Sign in" flash first.
+    if session.resolved && !session.signedIn {
+      rows.append(navRow("sign-in", String(localized: "sidebar.actions.signIn"), .loginBox, onPress: { session.signIn() }, secondary: true))
+    }
+    // The legal links were the web's footer (LegalRows.web.bloom): external pages, so action rows rather than addresses.
+    rows.append(contentsOf: legalRows())
+    return rows
+  }
+
+  /// The signed-in account's card: its picture and name, and a menu to Profile, Settings and Oxy's account dialog.
+  func team() -> SidebarTeam? {
+    guard session.signedIn, let user = session.user else { return none }
+    let name = accountDisplayName(user) ?? ""
+    return SidebarTeam(
+      name: name,
+      avatar: DestinationAvatar(url: oxyImageURL(user.avatar, variant: "thumb"), name: name),
+      person: true,
+      menu: {
+        Section {
+          Item(String(localized: "sidebar.navigation.profile")).icon(.user).onPress { go("/profile") }
+          Item(String(localized: "sidebar.navigation.settings")).icon(.settings).onPress { go("/settings") }
+          Item(String(localized: "sidebar.menu.account")).icon(.accountCircle).onPress { session.openAccountMenu() }
+        }
+      },
+    )
+  }
+
+  public var body: some View {
+    let ids = destinations()
+    Sidebar(
+      state: sidebarState,
+      items: rows(),
+      selected: selectedDestination(pathname, ids),
+      size: .md,
+      logo: SidebarLogo(
+        icon: { Icon(.homiio).frame(width: LOGO_SIZE, height: LOGO_SIZE).foregroundStyle(.primary) },
+        label: "Homiio",
+        onPress: { go("/") },
+        href: "/",
+        wordmark: "Homiio",
+      ),
+      team: team(),
+      modes: browseModeRows(),
+      mode: rental.browseMode.rawValue,
+      onModeChange: { id in if let next = BrowseMode(rawValue: id) { rental.setBrowseMode(next) } },
+      primaryAction: SidebarAction(icon: { GemieAvatarIcon() }, label: String(localized: "sidebar.navigation.askAlia"), onPress: { askAlia() }),
+      onClose: { sidebarState.hide() },
+      messages: SidebarMessages(sidebar: "Homiio", close: String.common(.close)),
+      form: form,
+    )
+  }
+}

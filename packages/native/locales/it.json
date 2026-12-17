@@ -1,0 +1,4086 @@
+{
+  "emptyStates": {
+    "goHome": "Vai alla home",
+    "noSavedHomes": "Non hai ancora salvato immobili",
+    "noMatchingHomes": "Nessun immobile salvato corrisponde ai filtri",
+    "trySpecificPlace": "Prova con una città, un CAP o un altro indirizzo.",
+    "applicationReferences": "Non sono stati indicati contatti di referenza per questa candidatura.",
+    "applicationDocuments": "Qui compariranno i documenti condivisi per questa candidatura."
+  },
+  "agencyDirectory": {
+    "select": "Seleziona un’azienda dai risultati oppure lascia vuoto questo campo facoltativo.",
+    "unavailable": "La directory delle aziende non è disponibile. Riprova.",
+    "unresolved": "L’identità di questo riferimento storico a un’agenzia deve ancora essere determinata."
+  },
+  "amenities": {
+    "categories": {
+      "essential": "Essenziali",
+      "accessibility": "Accessibilità",
+      "comfort": "Riscaldamento e climatizzazione",
+      "kitchen": "Cucina e sala da pranzo",
+      "eco": "Sostenibilità",
+      "outdoor": "Esterni e viste",
+      "wellness": "Salute e benessere",
+      "technology": "Internet e lavoro",
+      "security": "Sicurezza domestica",
+      "storage": "Spazio di archiviazione",
+      "transportation": "Parcheggio e trasporti",
+      "community": "Spazi comuni",
+      "other": "Altro"
+    },
+    "airConditioning": "Aria condizionata",
+    "airPurifier": "Sistema di purificazione dell'aria",
+    "balcony": "Balcone privato",
+    "bbqArea": "Area barbecue",
+    "bikeStorage": "Deposito bici sicuro",
+    "builtInShelving": "Scaffalature integrate",
+    "cableTv": "Predisposizione TV via cavo",
+    "ceilingFans": "Ventilatori a soffitto",
+    "coatCloset": "Guardaroba d'ingresso",
+    "communityRoom": "Sala comune",
+    "conferenceRoom": "Sala riunioni",
+    "coworkingSpace": "Spazio di coworking",
+    "daycare": "Asilo nido in loco",
+    "dimmerSwitches": "Interruttori dimmer",
+    "dishwasher": "Lavastoviglie",
+    "dogPark": "Area attività per animali",
+    "doubleVanity": "Doppio lavabo",
+    "dryer": "Asciugatrice in unità",
+    "electricity": "Elettricità inclusa",
+    "elevator": "Accesso con ascensore",
+    "energyEfficient": "Elettrodomestici efficienti",
+    "evCharging": "Ricarica veicolo elettrico",
+    "familyRoom": "Sala attività familiare",
+    "fiberInternet": "Internet in fibra",
+    "firePit": "Area con fuoco",
+    "fireSafety": "Sistema antincendio",
+    "garbageDisposal": "Tritarifiuti",
+    "gardenAccess": "Accesso al giardino",
+    "gardenSpace": "Orto comunitario",
+    "grabBars": "Maniglie di sicurezza",
+    "graniteCounters": "Piani in granito",
+    "greenRoof": "Tetto verde",
+    "gym": "Palestra",
+    "hardwoodFloors": "Pavimento in legno",
+    "heatedFloors": "Pavimento riscaldato",
+    "heating": "Riscaldamento adeguato",
+    "homeOffice": "Spazio ufficio in casa",
+    "hotTub": "Vasca idromassaggio",
+    "humidifier": "Umidificatore centralizzato",
+    "iceMaker": "Macchina del ghiaccio",
+    "insulation": "Isolamento adeguato",
+    "intercom": "Citofono",
+    "jettedTub": "Vasca idromassaggio",
+    "laundryRoom": "Lavanderia condivisa",
+    "ledLighting": "Illuminazione LED",
+    "linenCloset": "Ripostiglio biancheria",
+    "mailRoom": "Sala pacchi e posta",
+    "microwave": "Microonde",
+    "mobilityAssistance": "Accessibilità e mobilità",
+    "naturalLight": "Luce naturale abbondante",
+    "oven": "Forno",
+    "pantry": "Dispensa",
+    "parkingSpace": "Posto auto",
+    "pendantLighting": "Illuminazione di design",
+    "petFriendly": "Animali ammessi",
+    "printingStation": "Centro stampa e copie",
+    "publicTransitAccess": "Accesso ai trasporti pubblici",
+    "rainwaterCollection": "Raccolta acqua piovana",
+    "rampAccess": "Accesso con rampa",
+    "recyclingProgram": "Programma di riciclaggio completo",
+    "refrigerator": "Frigorifero full-size",
+    "rooftopDeck": "Terrazza sul tetto",
+    "secureEntry": "Accesso controllato",
+    "securityCameras": "Telecamere di sicurezza",
+    "seniorServices": "Servizi di supporto per anziani",
+    "smartDoorbell": "Campanello video",
+    "smartHome": "Casa intelligente",
+    "solarPanels": "Energia solare",
+    "stainlessAppliances": "Elettrodomestici in acciaio",
+    "storageUnit": "Spazio di archiviazione",
+    "stove": "Piano cottura",
+    "studyRoom": "Spazio studio tranquillo",
+    "swimmingPool": "Piscina",
+    "teenRoom": "Sala attività per adolescenti",
+    "tileFloors": "Pavimento in piastrelle",
+    "trashPickup": "Raccolta rifiuti",
+    "usbOutlets": "Prese USB",
+    "walkInCloset": "Cabina armadio",
+    "walkInShower": "Doccia walk-in",
+    "washingMachine": "Lavatrice in unità",
+    "water": "Acqua e fognatura incluse",
+    "waterFilter": "Sistema di filtrazione acqua",
+    "wheelchairAccessible": "Accessibile in sedia a rotelle",
+    "wholeHouseFan": "Ventilatore per tutta la casa",
+    "wideDoorways": "Porte larghe",
+    "wifi": "Internet ad alta velocità",
+    "wineFridge": "Frigo per vini",
+    "terrace": "Terrazza",
+    "sauna": "Sauna",
+    "attic": "Mansarda"
+  },
+  "settings": {
+    "title": "Impostazioni",
+    "signOut": "Esci",
+    "signOutMessage": "Sei sicuro di voler uscire?",
+    "signOutDesc": "Esci dal tuo account",
+    "sections": {
+      "account": "Account",
+      "aboutHomiio": "Informazioni su Homiio",
+      "supportFeedback": "Supporto e Feedback",
+      "preferences": "Preferenze App",
+      "data": "Gestione Dati",
+      "notifications": "Notifications"
+    },
+    "aboutHomiio": {
+      "appName": "Homiio",
+      "version": "Versione {{version}}",
+      "build": "Build",
+      "buildVersion": "Build di Sviluppo",
+      "platform": "Piattaforma",
+      "oxySDK": "SDK Oxy"
+    },
+    "supportFeedback": {
+      "helpSupport": "Aiuto e Supporto",
+      "helpSupportDesc": "Ottieni aiuto e contatta il supporto",
+      "helpSupportMessage": "Contatta il nostro team di supporto per assistenza con qualsiasi problema che potresti riscontrare.",
+      "sendFeedback": "Invia Feedback",
+      "sendFeedbackDesc": "Condividi i tuoi pensieri con noi",
+      "sendFeedbackMessage": "Ci piacerebbe sentire il tuo feedback! Condividi i tuoi pensieri per aiutarci a migliorare Homiio.",
+      "rateApp": "Valuta App",
+      "rateAppDesc": "Valuta Homiio sullo store",
+      "rateAppMessage": "Ti piace Homiio? Prenditi un momento per valutarci sullo store!"
+    },
+    "preferences": {
+      "notifications": "Notifiche",
+      "notificationsDesc": "Gestisci notifiche push",
+      "autoSync": "Sincronizzazione Automatica",
+      "autoSyncDesc": "Sincronizza automaticamente i dati in background",
+      "offlineMode": "Modalità Offline",
+      "offlineModeDesc": "Usa l'app senza connessione internet",
+      "currency": "Valuta"
+    },
+    "data": {
+      "exportData": "Esporta Dati",
+      "exportDataDesc": "Scarica i tuoi dati come file",
+      "exportDataMessage": "Questo esporterà tutti i tuoi dati inclusi proprietà, preferenze e impostazioni.",
+      "exportDataSuccess": "I tuoi dati sono stati esportati con successo!",
+      "clearCache": "Cancella Cache",
+      "clearCacheDesc": "Libera spazio di archiviazione",
+      "clearCacheMessage": "Questo cancellerà tutti i dati in cache. L'app potrebbe impiegare più tempo a caricare la prossima volta.",
+      "clearCacheSuccess": "Cache cancellata con successo!"
+    },
+    "currency": {
+      "title": "Valuta",
+      "selectCurrency": "Seleziona la tua valuta preferita",
+      "description": "Questo verrà utilizzato per visualizzare i prezzi in tutta l'app",
+      "currencyChanged": "Valuta cambiata con successo",
+      "errorChanging": "Failed to change currency. Please try again."
+    },
+    "language": {
+      "title": "Language",
+      "choose": "Scegli una lingua",
+      "subtitle": "Select your preferred language"
+    },
+    "notifications": {
+      "detailDesc": "Choose which alerts you receive",
+      "detail": "Notification categories"
+    },
+    "account": {
+      "filesDescription": "Manage uploaded documents",
+      "files": "Files"
+    },
+    "signOutFailed": "Failed to sign out",
+    "signOutSuccess": "Signed out",
+    "appearance": {
+      "title": "Aspetto",
+      "system": "Sistema",
+      "light": "Chiaro",
+      "dark": "Scuro"
+    }
+  },
+  "common": {
+    "cancel": "Annulla",
+    "clear": "Cancella",
+    "export": "Esporta",
+    "error": "Error",
+    "loading": "Caricamento...",
+    "retry": "Riprova",
+    "save": "Salva",
+    "delete": "Elimina",
+    "edit": "Modifica",
+    "close": "Chiudi",
+    "back": "Indietro",
+    "next": "Avanti",
+    "yes": "Sì",
+    "no": "No",
+    "confirm": "Conferma",
+    "share": "Condividi",
+    "search": "Cerca",
+    "filter": "Filtra",
+    "create": "Crea",
+    "add": "Aggiungi",
+    "remove": "Rimuovi",
+    "all": "Tutto",
+    "noResults": "Nessun risultato trovato",
+    "tryAgain": "Riprova",
+    "goBack": "Indietro",
+    "signIn": "Accedi",
+    "saving": "Saving...",
+    "name": "Name",
+    "emoji": "Emoji",
+    "color": "Colore",
+    "month": "month",
+    "decreaseItem": "Diminuisci {{title}}",
+    "increaseItem": "Aumenta {{title}}"
+  },
+  "home": {
+    "hero": {
+      "title": {
+        "long_term": "Trova la tua casa etica",
+        "vacation": "Trova il tuo prossimo soggiorno",
+        "buy": "Trova una casa da comprare",
+        "exchange": "Scambia casa, viaggia in modo diverso"
+      }
+    },
+    "featured": {
+      "title": "Proprietà in Evidenza",
+      "titleIn": "In evidenza a {{area}}"
+    },
+    "recentlyViewed": {
+      "title": "Visualizzate di Recente",
+      "noProperties": "Nessuna proprietà visualizzata di recente",
+      "noPropertiesDescription": "Inizia a navigare per vedere la tua attività recente qui",
+      "browseProperties": "Sfoglia Proprietà",
+      "errorTitle": "Errore nel Caricamento delle Visualizzate di Recente",
+      "retry": "Riprova",
+      "results": "Risultati",
+      "continue": "Continua a esplorare"
+    },
+    "saved": {
+      "title": "Proprietà Salvate"
+    },
+    "viewAll": "Visualizza Tutto",
+    "tips": {
+      "title": "Consigli e Guide per l'Affitto",
+      "subtitle": "Guide pratiche di inquilini del posto, esperti legali e della redazione di Homiio.",
+      "eyebrow": "Affittare meglio"
+    },
+    "insights": {
+      "screenTitle": "Statistiche",
+      "subtitle": "Panoramica del mercato degli affitti",
+      "loadError": "Impossibile caricare le statistiche",
+      "kpi": {
+        "properties": "Immobili",
+        "cities": "Città",
+        "saves": "Salvataggi",
+        "uniqueSavers": "Utenti unici",
+        "perCity": "{{value}} / città",
+        "perListing": "{{value}} / annuncio",
+        "savesEach": "{{value}} salvataggi ciascuno"
+      },
+      "averageRent": "Affitto medio",
+      "min": "Min",
+      "max": "Max",
+      "priceDistribution": "Distribuzione dei prezzi",
+      "listings": "Annunci",
+      "topCities": "Città principali",
+      "rent": "Affitto",
+      "topProperties": "Immobili in evidenza"
+    },
+    "recommended": {
+      "title": "Case consigliate",
+      "eyebrow": "Per te"
+    },
+    "hostCta": {
+      "long_term": {
+        "title": "Pubblica il tuo spazio e trova un buon inquilino",
+        "subtitle": "Raggiungi inquilini verificati in tutta la Spagna: pubblicare è gratis, le commissioni sono eque e dietro ci sono persone vere.",
+        "cta": "Diventa host"
+      },
+      "vacation": {
+        "title": "Ospita viaggiatori a casa tua",
+        "subtitle": "Condividi il tuo spazio per soggiorni brevi — prezzi chiari, nessun costo nascosto.",
+        "cta": "Diventa host"
+      },
+      "buy": {
+        "title": "Vendi casa?",
+        "subtitle": "Pubblicala gratis e raggiungi acquirenti che ne vedono tutta la storia.",
+        "cta": "Pubblica la tua casa"
+      },
+      "exchange": {
+        "title": "Scambia la tua casa",
+        "subtitle": "Scambia casa con persone di fiducia e viaggia spendendo meno.",
+        "cta": "Proponi uno scambio"
+      }
+    },
+    "category": {
+      "petFriendly": "Animali ammessi"
+    },
+    "sections": {
+      "error": "Non è stato possibile caricare questa zona. Non stiamo nascondendo nulla: la richiesta non è riuscita.",
+      "new_in_area": {
+        "title": "Novità nella tua zona",
+        "reason": "Pubblicati più di recente all'interno della zona in cui stai cercando"
+      },
+      "price_reduced": {
+        "title": "Prezzo richiesto ribassato",
+        "reason": "Il venditore ha pubblicato un ribasso di prezzo. Homiio non conserva lo storico dei canoni d'affitto, quindi qui ci sono solo immobili in vendita"
+      },
+      "no_longer_available": {
+        "title": "Non più disponibili",
+        "reason": "Segnate come affittate o vendute dal proprietario, dalla più recente: cosa se n'è andato davvero, e a che prezzo"
+      },
+      "no_agency_fee": {
+        "title": "Senza spese di agenzia",
+        "reason": "L'annuncio dichiara che non sono dovute spese di agenzia. Gli annunci che non dicono nulla non sono inclusi"
+      },
+      "transparent_total_cost": {
+        "title": "Costo totale dichiarato",
+        "reason": "Tutti i costi ricorrenti sono nell'annuncio: l'affitto con le utenze incluse e la caparra, oppure il prezzo a notte con pulizie e spese di servizio"
+      },
+      "with_resident_reviews": {
+        "title": "Recensite da chi ci ha abitato",
+        "reason": "Qualcuno che ha abitato a questo indirizzo ha scritto una recensione"
+      },
+      "verified": {
+        "title": "Indirizzo o inserzionista verificati",
+        "reason": "Homiio ha verificato l'indirizzo o la persona che pubblica l'annuncio"
+      },
+      "public_housing": {
+        "title": "Edilizia pubblica",
+        "reason": "Pubblicati come edilizia pubblica. Homiio non ha ancora un campo per l'edilizia cooperativa o comunitaria, quindi quelle non sono incluse"
+      },
+      "loadFailedToast": "Non è stato possibile caricare le case di questa zona. Non stiamo nascondendo nulla: la richiesta non è riuscita."
+    },
+    "empty": {
+      "title": "Ancora niente da mostrare per questa zona",
+      "body": "Nessun annuncio qui corrisponde a ciò che Homiio è in grado di spiegare. Allarga la zona, scegli un altro posto oppure apri Esplora e cambia i filtri.",
+      "changeFilters": "Apri Esplora",
+      "changeFiltersAccessible": "Apri Esplora per cambiare i filtri di questa zona"
+    },
+    "discovery": {
+      "title": "Dove ti piacerebbe vivere?"
+    },
+    "neighbourSupport": {
+      "title": "Vicini che hanno bisogno di supporto",
+      "viewAll": "Vedi tutte"
+    },
+    "mission": {
+      "title": "Siamo dalla tua parte",
+      "body": "Homiio è nato dalla stessa crisi abitativa che stai vivendo. Ascoltiamo chi vive in affitto e costruiamo insieme a loro.",
+      "support": "Sostieni Homiio",
+      "readStory": "Perché esiste Homiio"
+    },
+    "footer": {
+      "madeBy": "Homiio è realizzato da <oxy>Oxy</oxy>.",
+      "privacy": "Privacy",
+      "healthPrivacy": "Consumer Health Data Privacy",
+      "terms": "Termini",
+      "sourceCode": "Codice sorgente"
+    },
+    "about": {
+      "heading": "Homiio, il livello di fiducia e trasparenza per la casa",
+      "sections": {
+        "whatIs": {
+          "title": "Che cos’è Homiio?",
+          "text": "Homiio è il livello di fiducia e trasparenza per la casa, di Oxy. Trova un posto, ricostruiscine la storia, scopri quanto costa davvero, capisci com’era viverci e gestisci o difendi l’affitto."
+        },
+        "audience": {
+          "title": "A chi serve Homiio?",
+          "text": "A chi cerca un posto dove vivere o soggiornare, ai residenti che vogliono raccontare com’era un indirizzo, a inquilini e proprietari che gestiscono insieme un affitto e ai vicini che vogliono stare accanto a chi rischia lo sfratto. Chi ha una casa da affittare, vendere o scambiare può pubblicarla."
+        },
+        "homes": {
+          "title": "Che case si trovano su Homiio?",
+          "text": "Puoi cercare un affitto a lungo termine, un soggiorno breve, una casa da comprare o da scambiare. Ogni ricerca dice quale zona sta guardando. Gli annunci raccolti da altri portali sono segnalati come esterni, rimandano alla fonte e non permettono di candidarsi o prenotare tramite Homiio."
+        },
+        "listing": {
+          "title": "Perché un annuncio non è una casa?",
+          "text": "Un annuncio non è l’identità di una casa. Ciò che resta è un luogo (una strada, un edificio, un appartamento), e un annuncio è una pubblicità temporanea, con una fonte, che lo indica. Una casa può sopravvivere a molti annunci."
+        },
+        "reviews": {
+          "title": "Chi scrive le recensioni su Homiio?",
+          "text": "I residenti recensiscono un indirizzo, non un annuncio, quindi la recensione dura più dell’annuncio che ha portato qualcuno lì. Le recensioni sono moderate dalla comunità: Homiio non ha un pannello di amministrazione né una coda di moderazione su ciò che le persone scrivono."
+        },
+        "tenancy": {
+          "title": "Si può gestire un affitto su Homiio?",
+          "text": "Sì. Organizza visite e invia candidature. Una candidatura approvata diventa un contratto che si può firmare, rinnovare e risolvere, con pagamenti, documenti e richieste di riparazione, così l’affitto conserva la propria storia."
+        },
+        "evictions": {
+          "title": "Che cos’è Allerta sfratti?",
+          "text": "È una bacheca pubblica di solidarietà sugli sfratti in arrivo, dove i vicini possono presentarsi gli uni per gli altri e unirsi per fermarli. Le posizioni pubblicate sono volutamente approssimative."
+        },
+        "platforms": {
+          "title": "Su quali piattaforme funziona Homiio?",
+          "text": "Homiio funziona nel browser su homiio.com, su telefoni e computer. Lo stesso codice è pensato anche per iOS e Android, e le versioni di anteprima per Android sono pubblicate con le release su GitHub."
+        },
+        "account": {
+          "title": "Come funziona l’accesso con un account Oxy?",
+          "text": "Non esiste un account Homiio separato: accedi con il tuo account Oxy, lo stesso delle app Oxy. Puoi esplorare le case, leggere le recensioni dei residenti e seguire Allerta sfratti senza accedere. Per salvare una casa, scrivere una recensione o candidarti devi aver effettuato l’accesso. Puoi chiedere a Sindi, l’agente per la casa, dall’app."
+        },
+        "software": {
+          "title": "Altri software possono usare Homiio?",
+          "text": "Sì. Homiio ha un server MCP su mcp.homiio.com, che gli assistenti usano dopo il tuo accesso, e l’API dei casi di sfratto pubblici è descritta in un documento OpenAPI su api.homiio.com."
+        },
+        "code": {
+          "title": "Dov’è il codice di Homiio?",
+          "text": "Il codice e la documentazione di Homiio sono su GitHub, in OxyHQ/Homiio. Il codice sorgente è disponibile con la Breathe License 1.0: chiunque può leggerlo, studiarlo e modificarlo secondo i termini di quella licenza."
+        }
+      },
+      "links": {
+        "explore": "Esplora le case",
+        "reviews": "Recensioni",
+        "evictions": "Allerta sfratti",
+        "tips": "Consigli e guide per l’affitto"
+      }
+    }
+  },
+  "agent": {
+    "menu": {
+      "section": "Guadagna",
+      "title": "Guadagna con Homiio",
+      "description": "Porta case su Homiio e guadagna quando vengono affittate o vendute."
+    },
+    "hero": {
+      "title": "Chiunque può fare l'agente immobiliare.",
+      "subtitle": "Porta una casa su Homiio. Quando viene affittata o venduta, guadagni.",
+      "trust": "Nessuna licenza. Lavora dal telefono."
+    },
+    "cta": {
+      "start": "Inizia a guadagnare",
+      "share": "Condividi il tuo link"
+    },
+    "how": {
+      "title": "Come funziona",
+      "steps": {
+        "find": {
+          "title": "Trova una casa e il suo proprietario",
+          "body": "Individua un bel posto: l'appartamento di un amico, uno sfitto, qualsiasi cosa."
+        },
+        "list": {
+          "title": "La pubblicano con il tuo link",
+          "body": "Il proprietario pubblica su Homiio tramite il tuo referral."
+        },
+        "earn": {
+          "title": "Si affitta o si vende: vieni pagato",
+          "body": "Guadagna una ricompensa ogni volta che una casa che hai portato viene affittata o venduta."
+        }
+      }
+    },
+    "calculator": {
+      "title": "Scopri quanto potresti guadagnare",
+      "monthlyRent": "Affitto mensile",
+      "perMonth": "mese",
+      "result": "Guadagni",
+      "caption": "Pagato alla chiusura dell'affare, senza licenza.",
+      "flatNoteSale": "Ricompensa fissa per ogni vendita conclusa",
+      "flatNoteExchange": "Ricompensa fissa per ogni scambio",
+      "offerings": {
+        "rent": "Affitto",
+        "sale": "Vendita",
+        "exchange": "Scambio"
+      }
+    },
+    "rewards": {
+      "title": "Sali di livello e vieni premiato",
+      "subtitle": "Più porti, più sblocchi.",
+      "pointsLabel": "{{count}} pt",
+      "tiers": {
+        "bronze": "Bronzo",
+        "silver": "Argento",
+        "gold": "Oro",
+        "platinum": "Platino"
+      },
+      "perks": {
+        "profile": "Il tuo profilo agente Homiio",
+        "brandedPen": "Penna con marchio Homiio",
+        "prioritySupport": "Supporto prioritario",
+        "businessCards": "Biglietti da visita personalizzati",
+        "featuredBadge": "Badge agente in evidenza",
+        "swagBox": "Box gadget premium",
+        "higherShare": "Quota di commissione più alta"
+      }
+    },
+    "referral": {
+      "title": "Il tuo link di referral",
+      "copy": "Copia",
+      "copiedShort": "Copiato",
+      "copied": "Link copiato",
+      "copyFailed": "Impossibile copiare il link",
+      "share": "Condividi il tuo link",
+      "shareTitle": "Guadagna con Homiio",
+      "shareMessage": "Pubblica la tua casa su Homiio: {{link}}",
+      "shareFailed": "Impossibile condividere il link"
+    },
+    "dashboard": {
+      "title": "La tua dashboard",
+      "referrals": "Referral",
+      "listings": "Annunci",
+      "pending": "In sospeso",
+      "earned": "Guadagnato",
+      "pointsValue": "{{count}} pt",
+      "toNext": "{{points}} pt per {{tier}}",
+      "maxTier": "Hai raggiunto il livello massimo.",
+      "recentReferrals": "I tuoi referral",
+      "noReferrals": "Ancora nessun annuncio referral: condividi il tuo link per iniziare.",
+      "recentEarnings": "Guadagni recenti",
+      "noEarnings": "Ancora nessun guadagno: vedrai i pagamenti qui quando un affare referral si chiude.",
+      "status": {
+        "pending": "In sospeso",
+        "approved": "Approvato",
+        "paid": "Pagato",
+        "cancelled": "Annullato"
+      }
+    },
+    "banner": {
+      "title": "Inizia oggi. Senza licenza.",
+      "subtitle": "Trasforma le case intorno a te in reddito.",
+      "cta": "Diventa agente",
+      "trust": "Nessuna licenza. Lavora dal telefono."
+    },
+    "join": {
+      "error": "Could not start earning right now. Please try again."
+    }
+  },
+  "tips": {
+    "article": "Articolo",
+    "all": "All",
+    "loadError": "Couldn't load tips",
+    "tryAgain": "Please try again.",
+    "emptyTitle": "No tips yet",
+    "emptyDescription": "Check back soon for new rental guides and advice.",
+    "unavailable": "Article unavailable",
+    "missingSlug": "This tip could not be loaded.",
+    "loadFailed": "This tip could not be loaded.",
+    "related": "Related tips"
+  },
+  "search": {
+    "types": {
+      "apartments": "Appartamenti",
+      "houses": "Case",
+      "rooms": "Camere",
+      "studios": "Monolocali"
+    },
+    "propertyType": {
+      "apartments": "Appartamenti",
+      "houses": "Case",
+      "rooms": "Camere",
+      "studios": "Monolocali",
+      "coliving": "Co-living",
+      "publicHousing": "Edilizia Popolare",
+      "couchsurfing": "Couchsurfing",
+      "roommates": "Roommates",
+      "hostel": "Hostel",
+      "guesthouse": "Guesthouse",
+      "campsite": "Campsite",
+      "boat": "Boat",
+      "treehouse": "Treehouse",
+      "yurt": "Yurt",
+      "other": "Other"
+    },
+    "filters": {
+      "propertyType": "Tipo di immobile",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "addDate": "Aggiungi data",
+      "guests": "Ospiti",
+      "instantBook": "Prenotazione immediata",
+      "amenities": "Servizi",
+      "propertyTypeVacation": {
+        "wholeHouses": "Case intere",
+        "privateRooms": "Stanze private"
+      },
+      "fairPrice": "Solo prezzo giusto",
+      "options": "Opzioni",
+      "rooms": "Stanze",
+      "show": "Mostra alloggi",
+      "showMore": "Mostra altro",
+      "showLess": "Mostra meno",
+      "showResults_one": "Mostra {{count}} alloggio",
+      "showResults_other": "Mostra {{count}} alloggi",
+      "area": "Superficie",
+      "availability": "Disponibilità",
+      "availableNow": "Disponibile ora",
+      "availableNowHint": "Pronto per entrare oggi",
+      "availableFrom": "Disponibile dal",
+      "floor": "Piano",
+      "floorGround": "Piano terra",
+      "floorElevator": "Con ascensore",
+      "floorPublishedOnly": "Si possono trovare solo gli annunci il cui proprietario pubblica il piano.",
+      "placeKind": "Tipo di alloggio",
+      "placeKindAny": "Qualsiasi",
+      "placeKindWholeHome": "Alloggio intero",
+      "placeKindRoom": "Una stanza",
+      "features": "Caratteristiche"
+    },
+    "mode": {
+      "label": "Modalità di ricerca",
+      "longTerm": "Lunga durata",
+      "vacation": "Vacanza",
+      "buy": "Acquista",
+      "exchange": "Scambio"
+    },
+    "widgets": {
+      "alerts": {
+        "title": "Avvisi immobili",
+        "subtitle": "Ricevi una notifica quando nuovi immobili corrispondono ai tuoi criteri",
+        "location": "Località",
+        "minPrice": "Prezzo minimo",
+        "maxPrice": "Prezzo massimo",
+        "locationPlaceholder": "es. Barcellona, Berlino",
+        "minPricePlaceholder": "Min €",
+        "maxPricePlaceholder": "Max €",
+        "notify": "Avvisami sui nuovi risultati",
+        "notifyHelper": "Ti avviseremo quando nuovi annunci corrispondono a questo avviso",
+        "create": "Crea avviso",
+        "locationOrPriceRequired": "Specifica almeno una località o una fascia di prezzo",
+        "minOverMax": "Il prezzo minimo non può essere maggiore del massimo",
+        "invalidNumber": "Inserisci un prezzo valido"
+      },
+      "savedSearches": {
+        "title": "Ricerche Salvate",
+        "emptyHelper": "Salva una ricerca per accedervi rapidamente e ricevere avvisi qui",
+        "viewAllCount": "Mostra tutto ({{count}} in più)",
+        "nameAndQueryRequired": "Il nome e la query di ricerca sono obbligatori",
+        "loadFailed": "Impossibile caricare le ricerche salvate",
+        "loadError": "Impossibile caricare le tue ricerche salvate",
+        "saveSuccess": "Ricerca «{{name}}» salvata",
+        "saveFailed": "Impossibile salvare la ricerca",
+        "updateSuccess": "Ricerca aggiornata",
+        "updateFailed": "Impossibile aggiornare la ricerca",
+        "deleteSuccess": "Ricerca eliminata",
+        "deleteSuccessNamed": "Ricerca «{{name}}» eliminata",
+        "deleteFailed": "Impossibile eliminare la ricerca"
+      }
+    },
+    "error": {
+      "title": "Impossibile caricare gli immobili"
+    },
+    "deleteSearch": "Delete Search",
+    "deleteSearchConfirm": "Are you sure you want to delete the search \"{{name}}\"?",
+    "duplicateName": "A search with this name already exists",
+    "duplicateExact": "You already saved this exact search",
+    "tryDifferentName": "Please choose a different name",
+    "actions": {
+      "save": "Save",
+      "search": "Search",
+      "clearAll": "Clear all",
+      "searchArea": "Search this area",
+      "sort": "Sort",
+      "filters": "Filters",
+      "saved": "Saved",
+      "decreaseGuests": "Riduci ospiti",
+      "increaseGuests": "Aumenta ospiti",
+      "backToSearchedArea": "Torna all'area cercata"
+    },
+    "summary": {
+      "edit": "Modifica ricerca",
+      "anyPrice": "Qualsiasi prezzo",
+      "addDates": "Aggiungi date",
+      "anyType": "Qualsiasi tipo",
+      "anywhere": "Ovunque",
+      "mapArea": "Area della mappa",
+      "typeCount": "{{count}} tipi",
+      "anyWeek": "Qualsiasi settimana",
+      "addGuests": "Aggiungi ospiti",
+      "guestCount_one": "{{count}} ospite",
+      "guestCount_other": "{{count}} ospiti"
+    },
+    "step": {
+      "dates": {
+        "title": "When?"
+      },
+      "guests": {
+        "title": "Quanti ospiti?"
+      },
+      "type": {
+        "title": "What type of place?"
+      },
+      "price": {
+        "max": "Maximum",
+        "any": "Any",
+        "min": "Minimum",
+        "title": "Price range",
+        "perMonth": "per month",
+        "perNight": "per night",
+        "inCurrency": "Prezzi in {{currency}}",
+        "otherCurrency_one": "{{count}} casa in questa zona ha il prezzo in un’altra valuta e non compare qui sopra",
+        "otherCurrency_other": "{{count}} case in questa zona hanno il prezzo in un’altra valuta e non compaiono qui sopra",
+        "currencyChoice": "In quale valuta è questo prezzo"
+      }
+    },
+    "header": {
+      "geocoding": "Looking up location...",
+      "noResults": "Nessun immobile corrisponde a questa ricerca",
+      "loading": "Ricerca immobili...",
+      "count_one": "{{count}} immobile",
+      "count_other": "{{count}} immobili",
+      "unresolvedLocation": "Non abbiamo trovato quel luogo",
+      "withoutMapLocation_one": "{{count}} di questi non ha una posizione sulla mappa",
+      "withoutMapLocation_other": "{{count}} di questi non hanno una posizione sulla mappa"
+    },
+    "recent": {
+      "title": "Recent searches"
+    },
+    "input": {
+      "placeholder": "Search cities, neighborhoods, or addresses"
+    },
+    "panel": {
+      "title": "Search"
+    },
+    "fab": {
+      "map": "Map",
+      "list": "List"
+    },
+    "empty": {
+      "action": "Edit search",
+      "description": "Try widening your area or relaxing your filters.",
+      "title": "Nessun immobile corrisponde a questa ricerca"
+    },
+    "sort": {
+      "title": "Ordina per",
+      "recommended": "Consigliati",
+      "priceAsc": "Prezzo: dal più basso",
+      "priceDesc": "Prezzo: dal più alto",
+      "newest": "Più recenti",
+      "fairness": "Miglior valore"
+    },
+    "save": {
+      "title": "Save this search",
+      "namePlaceholder": "Give your search a name",
+      "enableNotifications": "Enable notifications"
+    },
+    "where": {
+      "noResults": "Nessun luogo corrisponde a questa ricerca.",
+      "offline": "Impossibile raggiungere Homiio. Controlla la connessione e riprova.",
+      "rateLimited": "Troppe ricerche in questo momento. Riprova tra poco.",
+      "providerUnavailable": "La ricerca dei luoghi non è momentaneamente disponibile. Riprova a breve.",
+      "failed": "Non è stato possibile cercare luoghi in questo momento.",
+      "degraded": "Risultati da una fonte alternativa; alcuni luoghi potrebbero mancare."
+    },
+    "area": {
+      "stillShowing": "Stiamo ancora mostrando i risultati di {{place}}"
+    },
+    "category": {
+      "previous": "Categorie precedenti",
+      "next": "Categorie successive"
+    },
+    "guests": {
+      "adults": "Adulti",
+      "adultsDescription": "Dai 13 anni in su",
+      "children": "Bambini",
+      "childrenDescription": "Da 2 a 12 anni",
+      "pets": "Animali",
+      "petsDescription": "Solo alloggi che accettano animali"
+    },
+    "features": {
+      "elevator": "Ascensore",
+      "parking": "Parcheggio",
+      "terrace": "Terrazza",
+      "garden": "Giardino",
+      "pool": "Piscina",
+      "furnished": "Arredato",
+      "pets": "Animali ammessi",
+      "airConditioning": "Aria condizionata",
+      "heating": "Riscaldamento",
+      "accessible": "Accesso senza gradini",
+      "storage": "Ripostiglio"
+    }
+  },
+  "profile": {
+    "exchanges": "Scambi",
+    "exchangesDescription": "I tuoi scambi casa e le richieste di ospitalità.",
+    "title": "Profile",
+    "signInRequired": "Sign in required",
+    "signInMessage": "Please sign in to view your profile",
+    "sections": {
+      "account": "Account",
+      "activity": "Activity"
+    },
+    "stats": {
+      "stays": "Stays",
+      "applications": "Applications",
+      "saved": "Saved",
+      "applicationsApproved": "{{count}} approvate"
+    },
+    "actions": {
+      "editProfile": "Edit Profile"
+    },
+    "edit": {
+      "noProfile": "Nessun profilo trovato da aggiornare.",
+      "updateSuccess": "Profilo aggiornato con successo!",
+      "sections": {
+        "personalInformation": "Informazioni personali",
+        "propertyPreferences": "Property Preferences",
+        "references": "References",
+        "rentalHistory": "Rental History",
+        "settings": "Settings"
+      },
+      "labels": {
+        "notifications": "Notifications",
+        "bio": "Biografia",
+        "occupation": "Occupation",
+        "employer": "Employer",
+        "annualIncome": "Annual Income ($)",
+        "employmentStatus": "Employment Status",
+        "moveInDate": "Move-in Date",
+        "leaseDuration": "Lease Duration",
+        "maxRent": "Maximum Rent ($)",
+        "rentPeriod": "Rent Period",
+        "minBedrooms": "Min Bedrooms",
+        "minBathrooms": "Min Bathrooms",
+        "propertyTypes": "Property Types",
+        "preferredAmenities": "Preferred Amenities",
+        "additionalPreferences": "Additional Preferences",
+        "name": "Name",
+        "relationship": "Relationship",
+        "phone": "Phone",
+        "email": "Email",
+        "address": "Address",
+        "startDate": "Start Date",
+        "endDate": "End Date",
+        "monthlyRent": "Monthly Rent ($)",
+        "reasonForLeaving": "Reason for Leaving",
+        "landlordContact": "Landlord Contact",
+        "privacy": "Privacy"
+      },
+      "placeholders": {
+        "bio": "Raccontaci di te...",
+        "occupation": "es., Ingegnere software",
+        "employer": "es., Tech Corp",
+        "annualIncome": "es., 75000",
+        "maxRent": "Inserisci l'affitto massimo",
+        "fullName": "Nome completo",
+        "phoneNumber": "Numero di telefono",
+        "emailAddress": "Indirizzo email",
+        "fullAddress": "Indirizzo completo",
+        "landlordName": "Nome del proprietario",
+        "phone": "Telefono",
+        "email": "Email",
+        "monthlyRent": "es., 1500"
+      },
+      "options": {
+        "employmentStatus": {
+          "employed": "Dipendente",
+          "self_employed": "Autonomo",
+          "student": "Studente",
+          "retired": "Pensionato",
+          "unemployed": "Disoccupato",
+          "other": "Altro"
+        },
+        "leaseDuration": {
+          "monthly": "Mensile",
+          "3_months": "3 mesi",
+          "6_months": "6 mesi",
+          "yearly": "Annuale",
+          "flexible": "Flessibile"
+        },
+        "priceUnit": {
+          "day": "Giorno",
+          "night": "Notte",
+          "week": "Settimana",
+          "month": "Mese",
+          "year": "Anno"
+        },
+        "propertyType": {
+          "apartment": "Appartamento",
+          "house": "Casa",
+          "room": "Stanza",
+          "studio": "Monolocale"
+        },
+        "amenity": {
+          "parking": "Parcheggio",
+          "gym": "Palestra",
+          "pool": "Piscina",
+          "washer": "Lavatrice",
+          "dishwasher": "Lavastoviglie",
+          "balcony": "Balcone",
+          "elevator": "Ascensore",
+          "ac": "Aria condizionata",
+          "heating": "Riscaldamento",
+          "internet": "Internet"
+        },
+        "referenceRelationship": {
+          "landlord": "Proprietario",
+          "employer": "Datore di lavoro",
+          "personal": "Personale",
+          "other": "Altro"
+        },
+        "reasonForLeaving": {
+          "lease_ended": "Contratto terminato",
+          "bought_home": "Ha comprato casa",
+          "job_relocation": "Trasferimento lavoro",
+          "family_reasons": "Motivi familiari",
+          "upgrade": "Miglioramento",
+          "other": "Altro"
+        }
+      },
+      "toggles": {
+        "emailNotifications": "Notifiche email",
+        "pushNotifications": "Notifiche push",
+        "petFriendly": "Animali ammessi",
+        "smokingAllowed": "Fumo consentito",
+        "furnished": "Arredato",
+        "parkingRequired": "Parcheggio richiesto",
+        "accessibilityFeatures": "Accessibilità",
+        "showContactInfo": "Mostra contatti",
+        "showIncome": "Mostra reddito",
+        "showRentalHistory": "Mostra storico affitti",
+        "showReferences": "Mostra referenze"
+      },
+      "actions": {
+        "addReference": "+ Aggiungi referenza",
+        "addHistory": "+ Aggiungi storico",
+        "remove": "Rimuovi",
+        "referenceLabel": "Referenza {{index}}",
+        "rentalLabel": "Affitto {{index}}"
+      }
+    },
+    "subscriptionsDescription": "Manage Homiio Plus or buy one-time file analysis.",
+    "subscriptions": "Subscriptions",
+    "stays": "Stays",
+    "applications": "My applications",
+    "loadFailedHint": "Please try again later.",
+    "loadFailed": "Failed to load profile"
+  },
+  "properties": {
+    "title": "Proprietà",
+    "filters": {
+      "priceRange": "Fascia di Prezzo",
+      "bedrooms": "Camere da letto",
+      "bathrooms": "Bagni",
+      "amenities": "Servizi",
+      "apply": "Applica Filtri"
+    },
+    "contact": "Contatta",
+    "bookViewing": "Prenota Visita",
+    "my": {
+      "title": "Le Mie Proprietà",
+      "edit": "Modifica",
+      "delete": "Elimina",
+      "deleteTitle": "Elimina Proprietà",
+      "deleteMessage": "Sei sicuro di voler eliminare \"{{title}}\"? Questa azione non può essere annullata.",
+      "emptyTitle": "Nessuna Proprietà Ancora",
+      "emptyDescription": "Non hai ancora creato nessuna proprietà. Inizia aggiungendo la tua prima lista di proprietà.",
+      "createFirst": "Crea la Tua Prima Proprietà",
+      "errorTitle": "Errore nel Caricamento delle Proprietà",
+      "errorDescription": "Si è verificato un errore nel caricamento delle tue proprietà. Riprova.",
+      "markRented": "Mark as rented",
+      "markSold": "Mark as sold",
+      "transactMessage": "This closes \"{{title}}\" and removes it from active listings. This cannot be undone.",
+      "markRentedTitle": "Mark as rented?",
+      "markSoldTitle": "Mark as sold?",
+      "transactError": "Could not close this listing",
+      "transactDone": "Listing marked as closed",
+      "transactCommission": "Deal closed — commission recorded",
+      "viewingTimes": "Orari di visita"
+    },
+    "titles": {
+      "forRent": "in affitto a",
+      "locationNotSpecified": "Posizione non specificata",
+      "types": {
+        "apartment": "Appartamento",
+        "house": "Casa",
+        "room": "Stanza",
+        "studio": "Monolocale",
+        "duplex": "Duplex",
+        "penthouse": "Attico",
+        "couchsurfing": "Couchsurfing",
+        "roommates": "Coinquilini",
+        "coliving": "Coliving",
+        "hostel": "Ostello",
+        "guesthouse": "Pensione",
+        "campsite": "Campeggio",
+        "boat": "Barca",
+        "treehouse": "Casa sull'albero",
+        "yurt": "Yurta",
+        "other": "Altro"
+      }
+    },
+    "type": {
+      "title": "{{type}}",
+      "subtitle": "{{count}} {{type}} available",
+      "empty": "No {{type}} available at the moment",
+      "filters": {
+        "clear": "Clear All"
+      }
+    },
+    "actions": {
+      "create": "Add property",
+      "recent": "Recently viewed"
+    },
+    "empty": {
+      "action": "Clear filters",
+      "description": "Try relaxing your filters.",
+      "title": "No homes available"
+    },
+    "error": {
+      "title": "Could not load homes"
+    },
+    "header": {
+      "empty": "No homes available",
+      "loading": "Loading homes…"
+    },
+    "city": {
+      "verifiedOnly": "Verified Only",
+      "ecoFriendlyOnly": "Eco-Friendly Only",
+      "loadingProperties": "Loading properties...",
+      "notFound": "City not found",
+      "properties": "Properties",
+      "population": "Population",
+      "availableProperties": "Available Properties",
+      "propertiesFound": "properties found",
+      "sortBy": "Sort By",
+      "sortNewest": "Newest First",
+      "sortPriceAsc": "Price: Low to High",
+      "sortPriceDesc": "Price: High to Low",
+      "noPropertiesFound": "No properties found",
+      "tryAdjustFilters": "Try adjusting your filters or check back later",
+      "clearFilters": "Clear Filters",
+      "photoCredit": "Foto: {{author}} · {{license}}",
+      "photoCreditNoAuthor": "Foto: {{license}}",
+      "photoCreditSource": "Vedi la fonte e la licenza della foto"
+    }
+  },
+  "property": {
+    "amenities": {
+      "title": "Cosa offre questo alloggio",
+      "showAll": "Mostra tutti i {{count}} servizi"
+    },
+    "communityNotes": {
+      "title": "Note della community",
+      "subtitle": "Note verificate dalla community sull'edificio. L'esperienza può variare da unità a unità.",
+      "count_one": "{{count}} nota",
+      "count_other": "{{count}} note",
+      "distributionLabel": "Distribuzione delle valutazioni",
+      "sort": {
+        "label": "Ordina",
+        "recent": "Più recenti",
+        "highest": "Più votate",
+        "helpful": "Più utili"
+      },
+      "readMore": "Leggi di più",
+      "readLess": "Leggi di meno",
+      "helpful": "Utile ({{count}})",
+      "recommends": "Consiglia",
+      "doesNotRecommend": "Non consiglia",
+      "anonymous": "Anonimo",
+      "verifiedResident": "Residente verificato",
+      "verifiedBadge": "Verificata",
+      "underReview": "In revisione",
+      "livedMonths_one": "Ha vissuto {{count}} mese",
+      "livedMonths_other": "Ha vissuto {{count}} mesi",
+      "liked": "Cosa mi è piaciuto",
+      "disliked": "Cosa non mi è piaciuto",
+      "addAction": "Aggiungi una nota",
+      "showAll": "Mostra tutte le {{count}} note",
+      "showMore": "Mostra altro",
+      "errorTitle": "Impossibile caricare le note della community",
+      "emptyTitle": "Ancora nessuna nota della community",
+      "emptyDescription": "Sii il primo a raccontare com'è stato vivere qui."
+    },
+    "areaInsights": {
+      "title": "Prezzi in questa zona",
+      "subtitleRadius_one": "Casa con {{count}} camera entro {{radiusKm}} km",
+      "subtitleRadius_other": "Case con {{count}} camere entro {{radiusKm}} km",
+      "subtitleStudioRadius": "Monolocali entro {{radiusKm}} km",
+      "subtitleCity_one": "Casa con {{count}} camera a {{areaLabel}}",
+      "subtitleCity_other": "Case con {{count}} camere a {{areaLabel}}",
+      "subtitleStudioCity": "Monolocali a {{areaLabel}}",
+      "neighborhoodPricier": "{{neighborhood}} è ~{{percent}}% più caro di {{city}}",
+      "neighborhoodCheaper": "{{neighborhood}} è ~{{percent}}% più economico di {{city}}",
+      "neighborhoodSame": "{{neighborhood}} ha prezzi in linea con {{city}}",
+      "distributionLabel": "Distribuzione dei prezzi delle case vicine",
+      "lowDataNote": "Non ci sono ancora abbastanza annunci vicini per confrontare.",
+      "homesMetric": "Abitazioni",
+      "rangeTitle": "Prezzi richiesti per case simili",
+      "thisHome": "Questa casa",
+      "placement": {
+        "within": "Nella fascia della zona",
+        "above": "{{percent}}% sopra la fascia della zona",
+        "below": "{{percent}}% sotto la fascia della zona"
+      },
+      "confidence": {
+        "low": "Affidabilità bassa",
+        "medium": "Affidabilità media",
+        "high": "Affidabilità alta"
+      },
+      "tooFewToPlace": "Troppo poche case simili per collocare questo prezzo",
+      "askingPricesNote": "Sono prezzi richiesti, non canoni o prezzi di vendita concordati.",
+      "reasonsLabel": "Come è costruita questa fascia",
+      "reason": {
+        "radiusBasis": "Annunci entro {{radiusKm}} km con lo stesso tipo di offerta e una camera in più o in meno",
+        "cityBasis": "Troppo pochi annunci simili entro {{radiusKm}} km: si confrontano le case in tutto il territorio di {{areaLabel}}",
+        "middle": "Prezzo mediano {{median}}, media {{avg}}",
+        "range": "Da {{min}} a {{max}} tra le case confrontate"
+      },
+      "method": "Confronto locale degli annunci",
+      "perSqmTitle": "Prezzo al m²",
+      "perSqmValue": "{{price}}/m²",
+      "areaAverage": "Media di {{areaLabel}}",
+      "comparables_one": "In base a {{count}} annuncio simile",
+      "comparables_other": "In base a {{count}} annunci simili",
+      "insufficient_one": "Solo {{count}} annuncio simile nei dintorni: troppo pochi per confrontare questo prezzo.",
+      "insufficient_other": "Solo {{count}} annunci simili nei dintorni: troppo pochi per confrontare questo prezzo."
+    },
+    "nearbyServices": {
+      "title": "Cosa c'è nei dintorni",
+      "within": "Entro {{distance}}",
+      "partialNote": "Alcuni dati nelle vicinanze potrebbero non essere disponibili.",
+      "labels": {
+        "pharmacy": "Farmacia",
+        "school": "Scuola",
+        "hospital": "Ospedale",
+        "police": "Polizia",
+        "fire_station": "Caserma dei pompieri",
+        "supermarket": "Supermercato",
+        "transit": "Trasporto pubblico",
+        "park": "Parco",
+        "bank": "Banca",
+        "restaurant": "Ristorante",
+        "gym": "Palestra",
+        "spa": "Spa"
+      }
+    },
+    "similarHomes": {
+      "title": "Case simili nelle vicinanze"
+    },
+    "moveInCost": {
+      "title": "Costo per entrare",
+      "rent": "Affitto",
+      "deposit": "Cauzione",
+      "fees": "Spese",
+      "cleaningFee": "Spese di pulizia",
+      "serviceFee": "Spese di servizio",
+      "taxes": "Tasse",
+      "total": "Totale per entrare",
+      "totalUpfront": "Totale iniziale",
+      "note": "Costo iniziale stimato. Gli importi finali sono confermati dall'host."
+    },
+    "demand": {
+      "listedToday": "Pubblicato oggi",
+      "listedYesterday": "Pubblicato ieri",
+      "listedDaysAgo_one": "Pubblicato {{count}} giorno fa",
+      "listedDaysAgo_other": "Pubblicato {{count}} giorni fa",
+      "saved_one": "{{count}} salvato",
+      "saved_other": "{{count}} salvati"
+    },
+    "loading": "Loading property details...",
+    "error": "Errore",
+    "notFound": "Property not found",
+    "pricingReviewNeeded": "Rivedi questo prezzo",
+    "bedrooms": "Number of Bedrooms",
+    "bathrooms": "Number of Bathrooms",
+    "suggestedRent": "Consigliato: {{amount}} al mese",
+    "maxEthicalRent": "Massimo etico: {{amount}} al mese",
+    "ethicalPricingWarning": "Il tuo prezzo supera il massimo etico per una casa come questa. Valuta di abbassarlo per mantenere l'abitazione accessibile.",
+    "warningBullet": "• {{warning}}",
+    "ethicalPricing": "Prezzo etico",
+    "toast": {
+      "createSuccess": "Proprietà creata con successo",
+      "updateSuccess": "Proprietà aggiornata con successo",
+      "deleteSuccess": "Proprietà eliminata con successo",
+      "createFailed": "Impossibile creare la proprietà",
+      "updateFailed": "Impossibile aggiornare la proprietà",
+      "deleteFailed": "Impossibile eliminare la proprietà"
+    },
+    "drafts": {
+      "title": "Bozze",
+      "emptyTitle": "Nessuna bozza",
+      "emptyDescription": "Non hai ancora bozze salvate. Inizia a creare una proprietà per salvarle automaticamente.",
+      "createFirst": "Crea nuova proprietà",
+      "deleteTitle": "Elimina bozza",
+      "deleteMessage": "Sei sicuro di voler eliminare questa bozza? Questa azione non può essere annullata.",
+      "toastDeleted": "Bozza eliminata con successo",
+      "toastDeleteFailed": "Impossibile eliminare la bozza",
+      "toastLoadFailed": "Impossibile caricare la bozza"
+    },
+    "description": {
+      "showMore": "Show more",
+      "showLess": "Show less"
+    },
+    "external": {
+      "contactTitle": "Contact on listing"
+    },
+    "location": {
+      "title": "Where you'll be"
+    },
+    "cta": {
+      "apply": "Apply",
+      "reserve": "Reserve"
+    },
+    "host": {
+      "verified": "Verified",
+      "hostingSince": "Hosting since",
+      "openProfile": "Open host profile",
+      "publicSubtitle": "Government-managed affordable housing",
+      "publicAuthority": "Public Housing Authority",
+      "superHost": "Super host",
+      "regionAuthority": "Autorità per la casa di {{region}}"
+    },
+    "report": {
+      "actions": {
+        "submit": "Invia segnalazione"
+      },
+      "notice": "Segnalazioni false o abusive possono influire sul tuo account. Segnala solo problemi reali.",
+      "section": {
+        "contactHelp": "Condividi un'email se vuoi che ti contattiamo riguardo a questa segnalazione.",
+        "contact": "Email di contatto (opzionale)",
+        "detailsHelp": "Aggiungi qualsiasi dettaglio che ci aiuti a capire il problema.",
+        "details": "Dettagli (opzionale)",
+        "detailsRequired": "Dettagli",
+        "reason": "Perché stai segnalando questo annuncio?"
+      },
+      "field": {
+        "detailsPlaceholder": "Descrivi cosa è impreciso, sospetto o inappropriato…"
+      },
+      "intro": "Dicci cosa non va in questo annuncio. Le segnalazioni sono riservate e vengono esaminate dal nostro team — non vengono mai condivise con l'host.",
+      "title": "Segnala questo annuncio",
+      "success": "Grazie — la tua segnalazione è stata inviata.",
+      "error": {
+        "invalidForm": "Scegli un motivo prima di inviare.",
+        "generic": "Qualcosa è andato storto. Riprova.",
+        "notFound": "Questo annuncio non esiste più.",
+        "auth": "Accedi per segnalare un annuncio.",
+        "detailsRequired": "Aggiungi alcuni dettagli sul problema.",
+        "invalidReason": "Scegli un motivo per la tua segnalazione."
+      },
+      "reason": {
+        "inaccurate": "Informazioni inesatte",
+        "scam": "Possibile truffa o frode",
+        "inappropriate": "Contenuto inappropriato",
+        "unavailable": "Già affittato o non disponibile",
+        "privacy": "Espone l'abitazione o i dati personali di qualcuno",
+        "unsafe": "Abitazione non sicura o inabitabile",
+        "other": "Altro motivo"
+      }
+    },
+    "about": {
+      "title": "About this property"
+    },
+    "sleep": {
+      "title": "Where you'll sleep",
+      "oneBed": "1 bed",
+      "mainBedroom": "Main bedroom",
+      "bedroomN": "Camera da letto {{n}}"
+    },
+    "reviews": {
+      "writeAction": "Write a review",
+      "emptyDescription": "Be the first to share what it was like to live here.",
+      "errorTitle": "Could not load reviews",
+      "disclaimer": "Community-verified reviews about the building. Experiences may vary by unit.",
+      "title": "Reviews",
+      "showAll": "Mostra tutte le {{count}} recensioni",
+      "total_one": "{{count}} recensione",
+      "total_other": "{{count}} recensioni"
+    },
+    "notFoundHelp": "It may have been removed or the link is broken.",
+    "sections": {
+      "features": "Caratteristiche",
+      "furnished": "Arredato",
+      "partiallyFurnished": "Parzialmente arredato",
+      "unfurnished": "Non arredato",
+      "balcony": "Balcone",
+      "garden": "Giardino",
+      "elevator": "Ascensore",
+      "overview": "Panoramica",
+      "bedrooms": "Camere da letto",
+      "bathrooms": "Bagni",
+      "size": "Dimensioni",
+      "floor": "Piano",
+      "details": "Dettagli",
+      "notSpecified": "Non specificato",
+      "yearBuilt": "Anno di costruzione",
+      "parkingSpaces": "Posti auto",
+      "pricingAndCosts": "Prezzo e costi",
+      "rent": "Affitto",
+      "deposit": "Deposito",
+      "utilitiesIncluded": "Utenze incluse",
+      "nightlyRent": "Affitto a notte",
+      "monthlyRent": "Affitto mensile",
+      "sourcedFrom": "Fonte",
+      "availability": "Disponibilità",
+      "availableFrom": "Disponibile dal",
+      "leaseTerm": "Durata del contratto",
+      "propertyType": "Tipo di immobile"
+    },
+    "neighborhood": {
+      "title": "Neighborhood",
+      "listings": "Listings",
+      "avgRentPerMonth": "Avg. rent / mo",
+      "onParWithCity": "On par with the city average",
+      "pctVsCity": "{{pct}}% {{dir}} than the city average",
+      "cheaper": "cheaper",
+      "pricier": "pricier"
+    },
+    "fraudWarning": "Never pay or transfer funds outside the Homio platform",
+    "photos": {
+      "showAll": "Mostra tutte le foto",
+      "label": "Foto dell'annuncio",
+      "photoOf": "Foto {{position}} di {{total}}",
+      "namedPhotoOf": "{{name}}, foto {{position}} di {{total}}"
+    },
+    "ethicalPricingPublishWarning": "Puoi pubblicarlo a questo prezzo, ma l'annuncio non sarà segnato come prezzo equo."
+  },
+  "viewings": {
+    "title": "Visite",
+    "success": {
+      "created": "Richiesta di visita inviata con successo!",
+      "cancelled": "Richiesta di visita cancellata con successo!",
+      "modified": "Richiesta di visita modificata con successo!"
+    },
+    "validation": {
+      "selectDateTime": "Seleziona una data e un orario",
+      "invalidProperty": "Proprietà non valida",
+      "timeFormat": "Inserisci l'ora come HH:mm, per esempio 17:30."
+    },
+    "error": {
+      "generic": "Invio della richiesta di visita non riuscito. Riprova.",
+      "alreadyRequested": "Hai già una richiesta di visita attiva per questa proprietà.",
+      "timeConflict": "Quella fascia oraria non è più disponibile. Scegline un'altra.",
+      "timeInPast": "L'orario programmato deve essere nel futuro.",
+      "authRequired": "Accedi per richiedere una visita.",
+      "notFound": "Richiesta di visita non trovata.",
+      "cannotCancel": "Impossibile cancellare questa richiesta di visita.",
+      "externalProperty": "Cannot book viewings for external properties",
+      "slotNotOffered": "Quell'orario non è offerto. Scegline uno tra quelli disponibili.",
+      "invalidDateTime": "Non è stato possibile leggere quella data e ora. Controlla il formato (HH:mm)."
+    },
+    "selectDate": "Seleziona data",
+    "availableTimeSlots": "Fasce orarie disponibili",
+    "additionalNotes": "Note aggiuntive",
+    "notesPlaceholder": "Domande per il proprietario? (opzionale)",
+    "policy": "Arriva puntuale all'appuntamento. Se devi annullare, fallo almeno 2 ore prima.",
+    "empty": {
+      "title": "Nessuna Richiesta di Visita",
+      "description": "Non hai ancora richiesto visite per proprietà. Inizia a esplorare le proprietà per programmare la tua prima visita!"
+    },
+    "status": {
+      "pending": "In Attesa",
+      "approved": "Approvata",
+      "declined": "Rifiutata",
+      "cancelled": "Cancellata"
+    },
+    "actions": {
+      "cancel": "Cancella",
+      "modify": "Modifica"
+    },
+    "cancel": {
+      "confirmMessage": "Sei sicuro di voler cancellare questa richiesta di visita?"
+    },
+    "banner": {
+      "viewDetails": "View details",
+      "hasViewing": "You have a viewing scheduled"
+    },
+    "loadingSlots": "Caricamento degli orari disponibili…",
+    "timezoneNotice": "Gli orari sono mostrati in {{zone}}, il fuso orario dell'immobile.",
+    "timezoneUnknown": "Nessuno ha indicato il fuso orario di questo immobile, quindi gli orari sono mostrati in {{zone}}.",
+    "noPublishedSlots": "Il proprietario non ha ancora pubblicato orari di visita. Proponine uno e potrà accettarlo o suggerirne un altro.",
+    "proposeTime": "Proponi un orario",
+    "noSlotsThatDay": "Nessun orario offerto in quel giorno.",
+    "pickADay": "Scegli un giorno per vedere gli orari disponibili.",
+    "slotLabel": "{{time}}, {{minutes}} minuti",
+    "durationMinutes": "{{minutes}} min",
+    "ownerResponse": "Il proprietario ha risposto",
+    "modality": {
+      "title": "Come vuoi visitarlo?",
+      "in_person": "Di persona",
+      "video": "Videochiamata"
+    },
+    "schedule": {
+      "title": "Orari di visita",
+      "explainer": "Indica quando puoi mostrare questo immobile. Si potranno richiedere solo gli orari che pubblichi qui, e lo stesso schema settimanale si ripete finché non lo cambi.",
+      "timezone": "Fuso orario",
+      "timezoneUnset": "Questo immobile non ha un fuso orario, quindi gli orari sono letti come UTC. Impostane uno perché «17:00» significhi ciò che intendi.",
+      "saved": "Orari di visita salvati.",
+      "invalidTimezone": "Questo non è il nome di un fuso orario. Prova Europe/Madrid.",
+      "tooManyWindows": "Al massimo {{max}} fasce orarie.",
+      "rowTimeFormat": "Fascia {{row}}: inserisci gli orari come HH:mm.",
+      "rowOrder": "Fascia {{row}}: la fine deve venire dopo l'inizio.",
+      "rowLength": "Fascia {{row}}: una visita dura tra {{min}} e {{max}} minuti.",
+      "rowTooShort": "Fascia {{row}}: la fascia è più corta di una visita.",
+      "rowTitle": "Fascia {{row}}",
+      "from": "Dalle",
+      "to": "Alle",
+      "slotMinutes": "Minuti per visita",
+      "addWindow": "Aggiungi una fascia",
+      "removeWindow": "Rimuovi",
+      "save": "Salva gli orari di visita",
+      "emptyTitle": "Ancora nessun orario di visita",
+      "emptyDescription": "Aggiungi una fascia e le persone potranno chiedere una visita al suo interno.",
+      "notYours": "Annuncio non trovato",
+      "notYoursDescription": "Puoi impostare gli orari di visita solo sui tuoi annunci.",
+      "weekday": {
+        "sun": "Dom",
+        "mon": "Lun",
+        "tue": "Mar",
+        "wed": "Mer",
+        "thu": "Gio",
+        "fri": "Ven",
+        "sat": "Sab"
+      }
+    }
+  },
+  "payments": {
+    "dueDate": "Scadenza",
+    "amount": "Importo",
+    "status": {
+      "paid": "Pagato",
+      "overdue": "Scaduto"
+    }
+  },
+  "contracts": {
+    "actions": {
+      "view": "Visualizza"
+    },
+    "list": {
+      "title": "Contratti di affitto",
+      "eyebrow": "Accordi",
+      "subtitle": "Tieni traccia di ogni contratto che firmi o emetti e consulta i termini chiave in pochi secondi.",
+      "filterAll": "Tutti",
+      "filterActive": "Attivi",
+      "filterPending": "In attesa",
+      "filterExpired": "Scaduti",
+      "filterDrafts": "Bozze",
+      "noRentalPropertiesTitle": "Nessun contratto di affitto",
+      "noRentalPropertiesDescription": "Non hai ancora proprietà in affitto. Inizia esplorando gli annunci disponibili o pubblicando la tua.",
+      "browseProperties": "Esplora proprietà",
+      "loadError": "Impossibile caricare i contratti",
+      "tryAgain": "Riprova.",
+      "emptyTitle": "Nessun contratto trovato",
+      "emptyAllDescription": "Non hai ancora contratti di affitto",
+      "emptyFilteredDescription": "Nessun contratto {{filter}} da mostrare",
+      "newContract": "Nuovo contratto",
+      "createNew": "Crea nuovo contratto",
+      "columnStatus": "Stato",
+      "filterLabel": "Filtra per stato",
+      "searchLabel": "Cerca contratti"
+    },
+    "card": {
+      "start": "Inizio",
+      "end": "Fine",
+      "landlord": "Proprietario",
+      "tenant": "Inquilino",
+      "accessibility": "Contratto {{title}}"
+    },
+    "detail": {
+      "title": "Contratto",
+      "invalidIdTitle": "ID contratto non valido",
+      "invalidIdDescription": "Il link non include il riferimento del contratto.",
+      "unavailableTitle": "Contratto non disponibile",
+      "unavailableDescription": "Impossibile caricare questo contratto.",
+      "monthlyRent": "Affitto mensile",
+      "securityDeposit": "Deposito cauzionale",
+      "landlord": "Proprietario",
+      "tenant": "Inquilino",
+      "payments": "Calendario pagamenti",
+      "documents": "Documenti",
+      "terminate": "Risolvi contratto",
+      "deleteDraft": "Elimina bozza",
+      "confirmSignTitle": "Firmare questo contratto?",
+      "confirmDeleteTitle": "Eliminare questa bozza?",
+      "toastSigned": "Contratto firmato",
+      "toastSignFailed": "Impossibile firmare il contratto",
+      "toastTerminated": "Contratto risolto",
+      "toastTerminateFailed": "Impossibile risolvere il contratto",
+      "toastDeleted": "Bozza eliminata",
+      "toastDeleteFailed": "Impossibile eliminare la bozza",
+      "toastDocumentAdded": "Documento aggiunto",
+      "toastDocumentFailed": "Impossibile aggiungere il documento",
+      "toastOpenDocumentFailed": "Impossibile aprire il documento.",
+      "documentTooLarge": "{{name}} supera i 10 MB e non può essere allegato.",
+      "propertyFallback": "Proprietà",
+      "goBack": "Go back",
+      "emptyDocuments": "No documents attached.",
+      "addShort": "Add",
+      "signLease": "Sign lease",
+      "signAccountUnavailable": "Non possiamo verificare l’account per questa azione. Ricollega il tuo account e riprova.",
+      "confirmSignExtended": "By signing you agree to the lease terms. Once both parties sign, the lease becomes active.",
+      "confirmSignAction": "Sign",
+      "confirmTerminateShortTitle": "Terminate lease?",
+      "confirmTerminateExtended": "This records a termination notice and ends the lease. This cannot be undone.",
+      "confirmDeleteExtended": "This permanently removes the draft lease.",
+      "confirmDeleteAction": "Delete",
+      "openDocument": "Open document {{name}}"
+    },
+    "new": {
+      "title": "Nuovo contratto",
+      "noApplicationTitle": "Inizia da una candidatura",
+      "noApplicationDescription": "I contratti si creano da una domanda di inquilino approvata. Apri una domanda approvata e scegli \"Crea contratto\".",
+      "viewApplications": "Vedi candidature",
+      "applicationUnavailableTitle": "Domanda non disponibile",
+      "loadFailedDescription": "Impossibile caricare questa domanda.",
+      "goBack": "Indietro",
+      "subtitle": "Crea una bozza di contratto da questa domanda. Puoi modificare i termini e firmarlo nella schermata successiva.",
+      "seededTerms": "Termini iniziali",
+      "moveIn": "Ingresso",
+      "leaseTerm": "Durata contratto",
+      "leaseTermMonths": "{{count}} mesi",
+      "notApprovedWarning": "Questa domanda non è ancora approvata. Approvala prima di creare un contratto.",
+      "createButton": "Crea bozza contratto",
+      "toastCreated": "Bozza contratto creata",
+      "toastCreateFailed": "Impossibile creare il contratto",
+      "propertyFallback": "Proprietà"
+    },
+    "documentType": {
+      "lease_agreement": "Contratto di locazione",
+      "addendum": "Addendum",
+      "inspection_report": "Verbale di ispezione",
+      "insurance": "Assicurazione",
+      "other": "Altro"
+    },
+    "tenancy": {
+      "coTenant": "Coinquilino",
+      "period": "Durata del contratto",
+      "remaining": "Mancano {{duration}}",
+      "nextPayment": "Prossimo pagamento",
+      "history": "Storico del contratto",
+      "created": "Bozza creata",
+      "landlordSigned": "Firmato dal locatore",
+      "landlordPending": "In attesa della firma del locatore",
+      "tenantSigned": "Firmato dall'inquilino",
+      "tenantPending": "In attesa della firma dell'inquilino",
+      "starts": "Inizio del contratto",
+      "ends": "Fine del contratto",
+      "stateCurrent": "In corso",
+      "stateUpcoming": "Non ancora",
+      "paidThisYear": "Pagato quest'anno",
+      "outstanding": "Da saldare",
+      "dueOn": "Scade il {{date}}",
+      "partialAmount": "{{paid}} di {{total}}",
+      "paymentType": {
+        "fee": "Commissione",
+        "utility": "Utenze"
+      },
+      "paymentStatus": {
+        "partial": "Pagato in parte"
+      },
+      "column": {
+        "payment": "Pagamento",
+        "method": "Metodo"
+      },
+      "coTenantPending": "Manca la firma di un co-inquilino",
+      "signedDocument": "Ha firmato «{{name}}» e le condizioni mostrate",
+      "signedDocumentUnhashed": "Ha firmato «{{name}}»: il contenuto non è stato registrato",
+      "signedTermsOnly": "Ha firmato le condizioni; non era allegato alcun documento",
+      "signatureStale": "Firmato prima dell'ultima modifica",
+      "amendedInvalidates": "Le firme precedenti non corrispondono più alle condizioni",
+      "documentSigned": "Firmato",
+      "signingDocument": "Stai per firmare «{{name}}» insieme alle condizioni qui sopra.",
+      "signingTermsOnly": "Non è allegato alcun documento, quindi firmerai le condizioni qui sopra.",
+      "event": {
+        "created": "Bozza creata",
+        "amended": "Condizioni modificate",
+        "signed": "Firmato",
+        "activated": "Contratto attivo",
+        "document_added": "Documento aggiunto",
+        "terminated": "Disdetta notificata",
+        "renewed": "Rinnovato"
+      }
+    }
+  },
+  "roommates": {
+    "rooms": {
+      "filtersTitle": "Filtra stanze",
+      "location": "Posizione",
+      "city": "Città",
+      "state": "Provincia / regione",
+      "cityPlaceholder": "Inserisci una città",
+      "statePlaceholder": "Inserisci una provincia o regione",
+      "sort": {
+        "price": "Prezzo",
+        "newest": "Più recenti"
+      },
+      "searchPlaceholder": "Cerca stanze…",
+      "emptyTitle": "Nessuna stanza trovata",
+      "emptyDescription": "Modifica i filtri per vedere più stanze",
+      "capacity_one": "Fino a {{count}} ospite",
+      "capacity_other": "Fino a {{count}} ospiti",
+      "available": "Disponibile",
+      "unavailable": "Non disponibile",
+      "match": "Compatibilità {{score}}%",
+      "selectedCount": "{{count}} selezionati",
+      "roomType": "Stanza"
+    },
+    "preferences": "Preferenze",
+    "compatibility": "Punteggio Compatibilità",
+    "actions": {
+      "viewProfile": "Visualizza Profilo"
+    },
+    "tabs": {
+      "discover": "Scopri",
+      "requests": "Richieste",
+      "matches": "Corrispondenze",
+      "rooms": "Stanze"
+    },
+    "alert": {
+      "requestSent": "Richiesta di coinquilino inviata con successo!",
+      "requestFailed": "Impossibile inviare la richiesta di coinquilino",
+      "accepted": "Richiesta di coinquilino accettata!",
+      "acceptFailed": "Impossibile accettare la richiesta di coinquilino",
+      "declined": "Richiesta di coinquilino rifiutata",
+      "declineFailed": "Impossibile rifiutare la richiesta di coinquilino",
+      "relationshipEnded": "Relazione di coinquilini terminata",
+      "relationshipEndFailed": "Impossibile terminare la relazione di coinquilini",
+      "toggleFailed": "Impossibile attivare/disattivare la ricerca coinquilini",
+      "preferencesSaved": "Le tue preferenze coinquilino sono state aggiornate.",
+      "preferencesFailed": "Impossibile salvare le preferenze coinquilino. Riprova."
+    },
+    "screen": {
+      "title": "Coinquilini",
+      "loadError": "Couldn't load roommates",
+      "emptyDiscoverTitle": "No matches yet",
+      "emptyDiscoverDescription": "Complete your roommate profile to start discovering matches.",
+      "emptyRequestsTitle": "No requests",
+      "emptyRequestsDescription": "Incoming and outgoing roommate requests will appear here.",
+      "emptyRelationshipsTitle": "No matches yet",
+      "emptyRelationshipsDescription": "Accepted roommate requests become matches here.",
+      "enableMatching": "Enable roommate matching",
+      "fallbackName": "Coinquilino",
+      "eyebrow": "Insieme",
+      "loadRequestsError": "Couldn't load requests",
+      "loadRelationshipsError": "Couldn't load relationships",
+      "personalProfileRequired": "Profilo personale richiesto",
+      "personalProfileDescription": "La ricerca coinquilini è disponibile solo per i profili personali. Passa al tuo profilo personale per usare questa funzione.",
+      "roomSearchPersonalOnly": "Room search is only available for personal profiles. Switch to your personal profile to use this feature.",
+      "switchToPersonal": "Passa al profilo personale",
+      "enableMatchingTitle": "Attiva ricerca coinquilini",
+      "enableMatchingDescription": "Turn on roommate matching to discover potential roommates based on your preferences.",
+      "enabling": "Enabling…",
+      "discoverRoommates": "Scopri coinquilini",
+      "updatePreferences": "Update preferences",
+      "matchingEnabled": "Roommate matching enabled",
+      "matchingDisabled": "Roommate matching disabled"
+    },
+    "request": {
+      "accept": "Accept",
+      "decline": "Decline",
+      "viewProfile": "View profile",
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "responsePlaceholder": "Add an optional message...",
+      "expired": "Scaduta",
+      "yourMessage": "Il tuo messaggio",
+      "responseLabel": "Aggiungi una risposta (facoltativo)",
+      "waiting": "In attesa di risposta…"
+    },
+    "relationship": {
+      "endRelationship": "End relationship",
+      "confirmEndTitle": "End roommate relationship?",
+      "confirmEndBody": "You will no longer appear as roommates.",
+      "message": "Message",
+      "title": "Roommate Relationship",
+      "duration": "Duration: {{duration}}",
+      "started": "Started: {{date}}",
+      "endedOn": "Ended on {{date}}",
+      "statusActive": "Active",
+      "statusInactive": "Inactive",
+      "statusEnded": "Ended",
+      "statusUnknown": "Unknown",
+      "durationDays": "{{count}} days",
+      "durationMonth": "{{count}} month",
+      "durationMonths": "{{count}} months",
+      "durationYear": "{{count}} year",
+      "durationYears": "{{count}} years",
+      "percentMatch": "{{score}}% Match",
+      "roommatesSection": "Roommates",
+      "confirmEndAction": "End Relationship"
+    },
+    "match": {
+      "compatibility": "{{score}}% match",
+      "viewProfile": "View profile",
+      "excellent": "Excellent Match",
+      "good": "Good Match",
+      "fair": "Fair Match",
+      "preferences": "Preferences",
+      "flexible": "Flexible",
+      "messageLabel": "Add a message (optional):",
+      "messagePlaceholder": "Hi! I think we'd be great roommates...",
+      "sendRequest": "Send Request",
+      "fallbackName": "Roommate"
+    },
+    "profileDetail": {
+      "title": "Coinquilino",
+      "loadError": "Couldn't load profile",
+      "loadErrorDescription": "We couldn't load this roommate profile. Please try again.",
+      "about": "About",
+      "preferencesTitle": "Roommate preferences",
+      "budget": "Budget",
+      "moveIn": "Move-in",
+      "leaseLength": "Lease length",
+      "notSpecified": "Not specified",
+      "trust": "Trust",
+      "verified": "Verified",
+      "references": "References",
+      "rentalHistory": "Rental history",
+      "sending": "Sending…",
+      "sendRequest": "Invia richiesta coinquilino",
+      "requestSentTitle": "Request sent",
+      "requestSentBody": "Your roommate request was sent.",
+      "requestFailedTitle": "Could not send request",
+      "requestFailedBody": "We could not send your request. Please try again.",
+      "followers": "{{count}} followers",
+      "following": "{{count}} following"
+    },
+    "preferencesPage": {
+      "remoteConflict": "Le preferenze sono cambiate altrove. Le modifiche sono conservate; scartale per caricare i valori attuali.",
+      "discardAndReload": "Scarta modifiche e aggiorna",
+      "refreshToSave": "Aggiorna le preferenze prima di salvare. Controlla la connessione e riprova.",
+      "title": "Preferenze coinquilino",
+      "eyebrow": "Sharing a place",
+      "subtitle": "Let other Homiio users find you when their preferences and yours line up.",
+      "enableTitle": "Enable roommate matching",
+      "enableDescription": "Allow other users to discover your profile for matching.",
+      "budgetTimeline": "Budget & timeline",
+      "monthlyBudget": "Monthly budget (€)",
+      "min": "Min",
+      "max": "Max",
+      "moveInDate": "Move-in date",
+      "leaseLength": "Lease length",
+      "roommateSection": "Roommate",
+      "preferredGender": "Preferred gender",
+      "ageRange": "Age range",
+      "lifestyle": "Lifestyle",
+      "smoking": "Smoking",
+      "pets": "Pets",
+      "partying": "Partying",
+      "cleanliness": "Cleanliness",
+      "schedule": "Schedule",
+      "saving": "Saving…",
+      "save": "Salva preferenze",
+      "personalProfileRequired": "Personal profile required",
+      "personalProfileDescription": "Roommate preferences are only available for personal profiles. Please switch to your personal profile to manage your roommate settings.",
+      "switchToPersonal": "Switch to personal profile",
+      "options": {
+        "gender": {
+          "any": "Any",
+          "male": "Male",
+          "female": "Female"
+        },
+        "lifestyle": {
+          "yes": "Yes",
+          "no": "No",
+          "prefer_not": "No pref."
+        },
+        "cleanliness": {
+          "very_clean": "Very clean",
+          "clean": "Clean",
+          "average": "Average",
+          "relaxed": "Relaxed"
+        },
+        "schedule": {
+          "early_bird": "Early bird",
+          "night_owl": "Night owl",
+          "flexible": "Flexible"
+        },
+        "lease": {
+          "monthly": "Monthly",
+          "3_months": "3 months",
+          "6_months": "6 months",
+          "yearly": "Yearly",
+          "flexible": "Flexible"
+        }
+      }
+    }
+  },
+  "sindi": {
+    "panel": {
+      "newChat": "Nuova chat"
+    },
+    "auth": {
+      "required": "Autenticazione Richiesta",
+      "message": "Accedi per utilizzare Sindi, il tuo difensore della giustizia abitativa alimentato dall'IA"
+    },
+    "chat": {
+      "placeholder": "Chiedi a {{name}}…",
+      "field": "Messaggio",
+      "attach": "Allega un file",
+      "send": "Invia messaggio",
+      "stop": "Interrompi la risposta",
+      "addMenu": "Aggiungi alla chat",
+      "addGroup": "Aggiungi",
+      "voice": "Input vocale",
+      "removeAttachment": "Rimuovi"
+    },
+    "share": {
+      "text": "Check out this conversation with Sindi, your AI housing justice advocate",
+      "success": {
+        "title": "Conversation Shared",
+        "copied": "Share link copied to clipboard!"
+      },
+      "error": {
+        "title": "Cannot Share Conversation",
+        "failed": "Failed to generate share link. Please try again."
+      }
+    },
+    "settings": {
+      "actions": "Actions"
+    },
+    "voice": {
+      "unsupportedDevice": "L'input vocale non è disponibile su questo dispositivo",
+      "deniedMessage": "Consenti l'accesso al microfono e al riconoscimento vocale nelle impostazioni per dettare i messaggi.",
+      "failed": "L'input vocale si è interrotto inaspettatamente"
+    },
+    "saved": {
+      "loading": "Sto guardando le case che hai salvato…",
+      "failed": "Non è stato possibile caricare le case salvate.",
+      "empty": "Non hai ancora salvato nessuna casa.",
+      "more": "e altre {{count}}"
+    },
+    "place": {
+      "ambiguous": "Non ho capito a quale “{{place}}” ti riferisci: ce n’è più di uno. In quale regione si trova?",
+      "notFound": "Non ho nessun luogo chiamato “{{place}}”, quindi la ricerca è rimasta com’era."
+    },
+    "property": {
+      "title": "Chiedi a Sindi di questa casa",
+      "subtitle": "La tua assistente per l'affitto, 24 ore su 24. Chiedi qualsiasi cosa sulla casa, la zona, i tuoi diritti o i costi nascosti.",
+      "subtitleVerified": "Sindi ha verificato l'autenticità di questo annuncio. Chiedi qualsiasi cosa sulla casa, la zona, i tuoi diritti o i costi nascosti.",
+      "verified": "Verificato da Sindi",
+      "askAccessible": "Chiedi a Sindi di questa casa",
+      "askHint": "Apre una chat con Sindi su questa casa",
+      "defaultQuestion": "Mi aiuti a capire questa casa e i miei diritti da inquilino?",
+      "context": "Su questa casa: {{title}} (annuncio Homiio {{id}}).",
+      "prompts": {
+        "budget": "Quanto dovrei mettere in budget?",
+        "costs": "Ci sono costi nascosti?",
+        "area": "Parlami di questa zona",
+        "rights": "Quali sono i miei diritti?"
+      }
+    }
+  },
+  "sidebar": {
+    "navigation": {
+      "home": "Home",
+      "explore": "Esplora",
+      "saved": "Salvati",
+      "inbox": "Posta",
+      "sindi": "Sindi",
+      "profile": "Profilo",
+      "roommates": "Coinquilini",
+      "settings": "Impostazioni",
+      "applications": "Le mie candidature",
+      "stays": "Soggiorni",
+      "tips": "Consigli",
+      "hostCalendar": "Calendario host",
+      "evictions": "Sfratti",
+      "reviews": "Recensioni",
+      "myHome": "La mia casa",
+      "askAlia": "Chiedi ad Alia"
+    },
+    "actions": {
+      "signIn": "Accedi"
+    },
+    "mode": {
+      "longTerm": "Lunga durata",
+      "vacation": "Vacanza",
+      "buy": "Acquista",
+      "exchange": "Scambio"
+    },
+    "savedProperties": {
+      "title": "Cartelle salvate"
+    },
+    "recent": {
+      "title": "Visti di recente",
+      "today": "Oggi",
+      "yesterday": "Ieri",
+      "earlier": "Prima"
+    },
+    "menu": {
+      "account": "Account",
+      "terms": "Termini del servizio",
+      "privacy": "Politica sulla privacy",
+      "healthPrivacy": "Consumer Health Data Privacy"
+    },
+    "open": "Apri menu"
+  },
+  "saved": {
+    "title": "Proprietà Salvate",
+    "notes": {
+      "title": "Note Proprietà",
+      "placeholder": "Aggiungi note su questa proprietà...",
+      "filters": {
+        "active": "Attive",
+        "pinned": "Fissate",
+        "archived": "Archiviate"
+      },
+      "emptyTitle": "Ancora nessuna nota",
+      "emptyDescription": "Le note che aggiungi agli immobili salvati appariranno qui.",
+      "deleteTitle": "Eliminare questa nota?",
+      "deleteMessage": "L'operazione non può essere annullata.",
+      "saved": "Nota salvata",
+      "deleted": "Nota eliminata",
+      "pin": "Fissa la nota",
+      "unpin": "Non fissare più la nota",
+      "archive": "Archivia la nota",
+      "unarchive": "Ripristina la nota"
+    },
+    "actions": {
+      "editNotes": "Modifica Note"
+    },
+    "errors": {
+      "updateNotesFailed": "Errore nell'aggiornare le note"
+    },
+    "filters": {
+      "thisWeek": "Questa settimana",
+      "withNotes": "Con note"
+    },
+    "openFolder": "Apri la cartella {{name}}",
+    "header": "Saved",
+    "searchPlaceholder": "Search your saved items...",
+    "adjustFilters": "Try adjusting your search or filter criteria",
+    "editFolder": "Edit Folder",
+    "defaultFolder": "Default Folder",
+    "folderNamePlaceholder": "Folder name",
+    "noFolder": "Folder not found",
+    "noFolderDescription": "This folder may have been removed",
+    "noFolderItems": "No properties in this folder",
+    "noFolderItemsDescription": "Save properties to this folder to see them here",
+    "toast": {
+      "loadFoldersFailed": "Failed to load folders",
+      "folderCreated": "Folder created successfully",
+      "folderCreateFailed": "Failed to create folder",
+      "folderUpdated": "Folder updated successfully",
+      "folderUpdateFailed": "Failed to update folder",
+      "folderDeleted": "Folder deleted successfully",
+      "folderDeleteFailed": "Failed to delete folder",
+      "propertySaved": "Proprietà salvata correttamente",
+      "propertySaveFailed": "Failed to save property",
+      "propertyRemoved": "Property removed from saved",
+      "propertyUnsaveFailed": "Failed to unsave property",
+      "propertySavedToFolder": "Proprietà salvata nella cartella",
+      "saveToFolderFailed": "Impossibile salvare nella cartella"
+    },
+    "folder": {
+      "title": "Salva in cartella",
+      "createNew": "Crea nuova cartella",
+      "folderNamePlaceholder": "Nome cartella",
+      "chooseColor": "Scegli colore",
+      "chooseEmoji": "Scegli emoji",
+      "createAndSave": "Crea e salva",
+      "propertyCount_one": "{{count}} proprietà",
+      "propertyCount_other": "{{count}} proprietà",
+      "alertFolderNameRequired": "Inserisci un nome per la cartella",
+      "alertDefaultFolderRename": "La cartella predefinita non può essere rinominata."
+    },
+    "exploreCta": "Explore properties",
+    "loadFailed": "We couldn't load this folder",
+    "noPropertiesDescription": "Save properties to see them here.",
+    "createFolder": "Create folder",
+    "noFoldersDescription": "Create folders to organise the places you like.",
+    "sections": {
+      "searches": "Ricerche salvate",
+      "searchesDescription": "Apri una ricerca per ripeterla o modifica come ti avvisa.",
+      "trips": "Prossimi soggiorni e scambi",
+      "folders": "Cartelle",
+      "homes": "Case salvate"
+    },
+    "groups": {
+      "long_term": "In affitto",
+      "short_term": "Affitti per vacanze",
+      "sale": "In vendita",
+      "exchange": "Scambi"
+    },
+    "search": {
+      "alertsCadence": "Avvisi: {{cadence}}",
+      "alertsOff": "Avvisi disattivati",
+      "alertsPaused": "Avvisi in pausa",
+      "alertsInactive": "Gli avvisi non possono ancora funzionare",
+      "needsPlaceTitle": "Quale luogo intendevi?",
+      "needsPlaceDescription": "«{{name}}» è stata salvata prima che i luoghi venissero memorizzati con precisione, quindi non può essere riaperta così com'è. Scegli di nuovo il luogo e salva la ricerca.",
+      "choosePlace": "Scegli un luogo",
+      "unshareableTitle": "Questa ricerca non può essere aperta qui",
+      "unshareableDescription": "«{{name}}» copre un'area disegnata che non può ancora essere riaperta da un link."
+    },
+    "trips": {
+      "allStays": "Tutti i soggiorni",
+      "allSwaps": "Tutte le richieste di scambio"
+    },
+    "folders": {
+      "deleteTitle": "Elimina cartella",
+      "deleteMessage": "Eliminare «{{name}}»? Le case al suo interno resteranno salvate."
+    }
+  },
+  "imageUpload": {
+    "permissionTitle": "Permesso richiesto",
+    "permissionMessage": "Serve l'accesso alla galleria per caricare le immagini.",
+    "maxImagesTitle": "Numero massimo di immagini raggiunto",
+    "maxImagesMessage": "Puoi caricare al massimo {{max}} immagini.",
+    "selectFailed": "Impossibile selezionare le immagini. Riprova.",
+    "photoFailed": "Impossibile scattare la foto. Riprova.",
+    "uploadFailed": "Impossibile caricare alcune immagini. Riprova.",
+    "deleteTitle": "Elimina immagine",
+    "deleteMessage": "Eliminare questa immagine?",
+    "takePhoto": "Take Photo",
+    "imageCount": "{{current}} of {{max}} images uploaded",
+    "helperText": "Upload high-quality images of your property. Include photos of all rooms, exterior, and any special features.",
+    "grid": {
+      "label": "Foto",
+      "photo": "Foto {{position}} di {{total}}",
+      "cover": "Copertina",
+      "moveEarlier": "Sposta la foto {{position}} prima",
+      "moveLater": "Sposta la foto {{position}} dopo",
+      "remove": "Rimuovi la foto {{position}}",
+      "retry": "Riprova a caricare la foto {{position}}",
+      "retryAction": "Riprova",
+      "uploading": "Caricamento della foto {{position}}",
+      "failed": "Caricamento non riuscito",
+      "add": "Aggiungi foto",
+      "moved": "Spostata alla posizione {{position}} di {{total}}"
+    }
+  },
+  "listing": {
+    "exchange": {
+      "free": "Gratis",
+      "sectionTitle": "Scambio casa",
+      "requestCta": "Richiedi scambio",
+      "stepTitle": "Impostazioni scambio",
+      "stepHelp": "Spiega agli ospiti come funziona il tuo scambio o ospitalità.",
+      "modeLabel": "Come vuoi scambiare?",
+      "modeLabelShort": "Tipo",
+      "mode": {
+        "swap": "Scambio casa",
+        "swapHelp": "Ognuno soggiorna nella casa dell’altro.",
+        "host": "Ospitalità gratuita",
+        "hostHelp": "Accogli un ospite senza soggiorno in cambio.",
+        "both": "Entrambi",
+        "bothHelp": "Aperto a uno scambio o a ospitare un ospite."
+      },
+      "availabilityLabel": "Quando sei disponibile?",
+      "availabilityTitle": "Disponibilità",
+      "addWindow": "Aggiungi disponibilità",
+      "removeWindow": "Rimuovi periodo",
+      "noWindows": "Ancora nessun periodo. Aggiungi le date in cui la tua casa è libera.",
+      "moreWindows": "+{{count}} altri",
+      "welcomeNote": "Nota di benvenuto",
+      "welcomeNotePlaceholder": "Racconta cosa rende speciale soggiornare a casa tua.",
+      "languages": "Lingue che parli",
+      "languagesValue": "Parla {{languages}}",
+      "mealsIncluded": "Pasti inclusi",
+      "mealsIncludedFact": "Pasti inclusi",
+      "requiresReciprocity": "Richiede un soggiorno reciproco",
+      "requiresReciprocityHelp": "Attivo è uno scambio vero; disattivo consente l’ospitalità a senso unico.",
+      "reciprocityRequired": "Soggiorno reciproco previsto",
+      "reciprocityOptional": "Nessun soggiorno reciproco richiesto",
+      "minStay": "Min {{count}} notti",
+      "maxStay": "Max {{count}} notti",
+      "stayRange": "{{min}}–{{max}} notti",
+      "requestTitle": "Richiedi scambio",
+      "requestModeLabel": "Cosa proponi?",
+      "requestedWindow": "Date in cui vuoi soggiornare",
+      "offeredWindow": "Date che offri",
+      "offeredProperty": "Casa che offri",
+      "offeredHome": "Casa offerta",
+      "offeredStay": "Soggiorno offerto",
+      "requestedStay": "Soggiorno richiesto",
+      "addDates": "Aggiungi date",
+      "noExchangeProperties": "Non hai ancora case abilitate allo scambio. Pubblicane una per proporre uno scambio.",
+      "messageLabel": "Messaggio all’host",
+      "messagePlaceholder": "Presentati e racconta il tuo viaggio.",
+      "messageHeading": "Messaggio",
+      "sendRequest": "Invia richiesta",
+      "requestSent": "Richiesta di scambio inviata",
+      "requestsTitle": "Scambi",
+      "detailTitle": "Scambio",
+      "detailsLabel": "Dettagli scambio",
+      "cardFallback": "Casa",
+      "asGuest": "Le mie richieste",
+      "asHost": "Per le mie case",
+      "signInTitle": "Accedi per vedere i tuoi scambi",
+      "signInBody": "Qui trovi i tuoi scambi casa e le richieste di ospitalità.",
+      "emptyGuestTitle": "Ancora nessuna richiesta di scambio",
+      "emptyGuestBody": "Quando richiedi uno scambio o un soggiorno comparirà qui.",
+      "emptyHostTitle": "Ancora nessuna richiesta per le tue case",
+      "emptyHostBody": "Quando qualcuno propone uno scambio con la tua casa comparirà qui.",
+      "loadErrorTitle": "Impossibile caricare gli scambi",
+      "unavailable": "Scambio non disponibile",
+      "unavailableBody": "Impossibile caricare questo scambio.",
+      "invalidId": "Id scambio non valido",
+      "invalidIdBody": "Manca il riferimento dello scambio nel link.",
+      "status": {
+        "pending": "In attesa",
+        "confirmed": "Confermato",
+        "declined": "Rifiutato",
+        "cancelled": "Annullato",
+        "completed": "Completato"
+      },
+      "actions": {
+        "approve": "Accetta",
+        "decline": "Rifiuta",
+        "cancel": "Annulla richiesta",
+        "complete": "Segna come completato"
+      },
+      "confirm": {
+        "approveTitle": "Accettare lo scambio?",
+        "approveBody": "Il richiedente sarà avvisato e le date saranno segnate come confermate.",
+        "declineTitle": "Rifiutare lo scambio?",
+        "declineBody": "Il richiedente sarà avvisato che la richiesta è stata rifiutata.",
+        "cancelTitle": "Annullare la richiesta?",
+        "cancelBody": "Questo ritirerà la tua richiesta di scambio.",
+        "cancelConfirm": "Sì, annulla",
+        "completeTitle": "Segnare come completato?",
+        "completeBody": "Conferma che il soggiorno è avvenuto. Poi potrai lasciare una recensione."
+      },
+      "toasts": {
+        "confirmed": "Scambio confermato",
+        "declined": "Scambio rifiutato",
+        "cancelled": "Scambio annullato",
+        "completed": "Scambio completato",
+        "updated": "Scambio aggiornato"
+      },
+      "errors": {
+        "pickDates": "Scegli le date in cui vuoi soggiornare",
+        "pickProperty": "Scegli la casa che offri",
+        "pickOfferedDates": "Scegli le date che offri",
+        "failed": "Impossibile inviare la richiesta"
+      },
+      "review": {
+        "title": "Lascia una recensione",
+        "subtitle": "Valuta il tuo scambio: il tuo feedback crea fiducia per tutti.",
+        "placeholder": "Racconta com’è andato il soggiorno (facoltativo).",
+        "submit": "Invia recensione",
+        "pickRating": "Scegli prima una valutazione",
+        "thanks": "Grazie per la recensione",
+        "failed": "Impossibile inviare la recensione",
+        "ratingLabel": "Valutazione complessiva",
+        "starLabel": "{{count}} stelle",
+        "alreadyLeft": "Hai già recensito questo scambio."
+      }
+    },
+    "badge": {
+      "verified": "Verificato",
+      "instantBook": "Prenotazione immediata",
+      "fairPrice": "Prezzo giusto",
+      "new": "Nuovo"
+    },
+    "offering": {
+      "stepTitle": "Come lo offri?",
+      "stepHelp": "Scegli una o più opzioni. Puoi affittare e vendere lo stesso immobile.",
+      "currency": "Valuta",
+      "alsoAvailable": "Disponibile anche",
+      "perMonthUnit": "mese",
+      "perNightUnit": "notte",
+      "longTerm": "Affitto mensile",
+      "longTermHelp": "Contratto a lungo termine, prezzo al mese.",
+      "longTermStepTitle": "Affitto mensile",
+      "nightly": "Affitto a notte",
+      "nightlyHelp": "Vacanze / soggiorni brevi, prezzo a notte.",
+      "nightlyStepTitle": "Tariffa a notte",
+      "sell": "Vendi",
+      "sellHelp": "Metti l'immobile in vendita.",
+      "exchange": "Scambio",
+      "exchangeHelp": "Scambio casa o ospitalità gratuita.",
+      "summary": {
+        "longTerm": "Mensile",
+        "nightly": "A notte",
+        "sale": "In vendita",
+        "exchange": "Scambio"
+      }
+    },
+    "pricing": {
+      "monthlyRent": "Affitto mensile",
+      "securityDeposit": "Cauzione",
+      "applicationFee": "Costi di candidatura",
+      "lateFee": "Mora per ritardo"
+    },
+    "nightly": {
+      "nightlyRate": "Tariffa a notte",
+      "cleaningFee": "Costi di pulizia",
+      "serviceFee": "Costi di servizio",
+      "taxesPercent": "Tasse (%)",
+      "minNights": "Notti min.",
+      "maxNights": "Notti max.",
+      "noMax": "Nessun max.",
+      "instantBook": "Prenotazione immediata",
+      "previewTitle": "Totale di esempio per {{count}} notti"
+    },
+    "sale": {
+      "stepTitle": "Dettagli della vendita",
+      "sectionTitle": "In vendita",
+      "askingPrice": "Prezzo richiesto",
+      "currency": "Valuta",
+      "pricePerSqm": "Prezzo al m²",
+      "estimatedYield": "Rendimento stimato",
+      "priceReduced": "Prezzo ridotto",
+      "requestViewing": "Richiedi una visita",
+      "chainStatus": {
+        "label": "Stato della catena",
+        "noChain": "Nessuna catena",
+        "chain": "In catena",
+        "unknown": "Sconosciuto"
+      }
+    },
+    "mortgage": {
+      "title": "Calcolatore del mutuo",
+      "downPayment": "Anticipo",
+      "interestRate": "Tasso d'interesse",
+      "term": "Durata",
+      "principal": "Capitale",
+      "interest": "Interessi",
+      "loanAmount": "Importo del prestito",
+      "totalInterest": "Interessi totali",
+      "price": "Prezzo dell'immobile",
+      "downPaymentPercent": "Percentuale dell'anticipo",
+      "percent": "Percentuale",
+      "yearsUnit": "anni",
+      "monthlyPayment": "Rata mensile",
+      "totalCost": "Costo totale",
+      "disclaimer": "Una stima, non un'offerta di mutuo. Esclude commissioni, imposte e assicurazioni e presuppone un tasso fisso per tutta la durata.",
+      "estimate": "Circa {{amount}}/mese"
+    },
+    "cta": {
+      "housingAuthority": "Ente per l'abitazione",
+      "landlord": "Proprietario",
+      "applyOnOfficialWebsite": "Candidati sul sito ufficiale",
+      "viewOnSourceWebsite": "Vedi sul portale di origine",
+      "callNow": "Chiama ora",
+      "moreByOwner": "Altri immobili di questo proprietario"
+    },
+    "card": {
+      "beds_one": "{{count}} camera",
+      "beds_other": "{{count}} camere",
+      "baths_one": "{{count}} bagno",
+      "baths_other": "{{count}} bagni",
+      "previousPhoto": "Foto precedente",
+      "nextPhoto": "Foto successiva",
+      "save": "Salva",
+      "unsave": "Rimuovi dai salvati"
+    },
+    "actions": {
+      "bills": {
+        "included": "Utenze incluse",
+        "excluded": "Utenze escluse",
+        "partial": "Alcune utenze incluse"
+      },
+      "status": {
+        "reserved": "Riservato",
+        "rented": "Affittato",
+        "sold": "Venduto",
+        "reservedMessage": "Questa casa è al momento riservata e non accetta nuove richieste.",
+        "rentedMessage": "Questa casa è già stata affittata e non accetta più richieste.",
+        "soldMessage": "Questa casa è stata venduta."
+      }
+    }
+  },
+  "app": {
+    "loading": "Loading..."
+  },
+  "donations": {
+    "page": {
+      "title": "Donate to Homiio",
+      "subtitle": "Support the future of ethical housing",
+      "description": "Your contribution helps us build a transparent, fair, and ethical housing platform that benefits everyone in the rental ecosystem.",
+      "chooseContribution": "Choose Your Contribution",
+      "frequency": {
+        "label": "Donation frequency",
+        "monthly": "Monthly",
+        "oneTime": "One-time",
+        "perMonth": "/mo"
+      },
+      "error": {
+        "title": "Something went wrong",
+        "generic": "Unable to process your donation. Please try again later."
+      },
+      "tiers": {
+        "supporter": {
+          "title": "One-time donation",
+          "subtitle": "Help with a small contribution",
+          "button": "Donate Now"
+        },
+        "monthly": {
+          "title": "Monthly supporter",
+          "subtitle": "Become a regular supporter",
+          "button": "Start Supporting"
+        },
+        "founder": {
+          "title": "Founder supporter",
+          "subtitle": "Join our founding supporters",
+          "button": "Become a Founder"
+        }
+      },
+      "impact": {
+        "title": "What Your Support Enables",
+        "areas": {
+          "development": {
+            "title": "Platform Development",
+            "description": "Continuous improvement of our housing platform"
+          },
+          "safety": {
+            "title": "Trust & Safety",
+            "description": "Enhanced verification and fraud prevention"
+          },
+          "legal": {
+            "title": "Legal Integration",
+            "description": "Sindi legal support and transparent contracts"
+          },
+          "innovation": {
+            "title": "Innovation",
+            "description": "FairCoin payments and energy monitoring"
+          },
+          "community": {
+            "title": "Community Building",
+            "description": "Growing the ethical housing movement"
+          }
+        }
+      },
+      "mission": {
+        "title": "Why Support Homiio?",
+        "description": "We're building more than just a rental platform—we're creating a complete ecosystem for ethical housing. Your support helps us:",
+        "goals": [
+          "Fight against rental abuse and hidden fees",
+          "Create transparent processes for tenants and landlords",
+          "Integrate innovative payment methods like FairCoin",
+          "Provide legal support through our Sindi integration",
+          "Build sustainable, community-driven solutions"
+        ]
+      }
+    }
+  },
+  "notFound": {
+    "title": "Pagina non trovata",
+    "message": "La pagina che cerchi non esiste.",
+    "goBack": "Torna indietro"
+  },
+  "statusBadge": {
+    "draft": "Bozza",
+    "pending": "In attesa",
+    "pendingSignatures": "Firme in attesa",
+    "active": "Attivo",
+    "expired": "Scaduto",
+    "terminated": "Risolto",
+    "cancelled": "Annullato",
+    "processing": "In elaborazione",
+    "completed": "Completato",
+    "failed": "Fallito",
+    "refunded": "Rimborsato",
+    "success": "Successo",
+    "warning": "Avviso",
+    "error": "Errore",
+    "info": "Info",
+    "investigating": "In indagine",
+    "resolved": "Risolto",
+    "online": "Online",
+    "offline": "Offline",
+    "unknown": "Sconosciuto",
+    "application": {
+      "submitted": "Inviata",
+      "reviewing": "In revisione",
+      "approved": "Approvata",
+      "rejected": "Rifiutata",
+      "withdrawn": "Ritirata"
+    },
+    "reservation": {
+      "pending": "In attesa",
+      "confirmed": "Confermata",
+      "declined": "Rifiutata",
+      "cancelled": "Annullata",
+      "completed": "Completata"
+    }
+  },
+  "applications": {
+    "list": {
+      "title": "Le mie candidature",
+      "filterAll": "Tutte",
+      "filterActive": "Attive",
+      "filterDecided": "Decise",
+      "filterWithdrawn": "Ritirate",
+      "signInTitle": "Accedi per vedere le tue candidature",
+      "signInDescription": "Tieni traccia delle candidature inquilino inviate ai proprietari.",
+      "signIn": "Accedi",
+      "loadError": "Impossibile caricare le tue candidature",
+      "tryAgain": "Riprova.",
+      "retry": "Riprova",
+      "emptyAllTitle": "Nessuna candidatura ancora.",
+      "emptyFilteredTitle": "Niente in questa vista.",
+      "emptyAllDescription": "Sfoglia gli annunci e invia una candidatura per un affitto a lungo termine.",
+      "emptyFilteredDescription": "Prova un filtro diverso o invia una nuova candidatura.",
+      "exploreStays": "Esplora soggiorni",
+      "today": "Oggi",
+      "thisWeek": "Questa settimana",
+      "earlier": "Precedenti"
+    },
+    "card": {
+      "propertyFallback": "Proprietà",
+      "applicantFallback": "Candidato",
+      "monthLease": "Contratto di {{count}} mesi",
+      "moveIn": "Ingresso",
+      "submitted": "Inviata il {{date}}",
+      "perMonth": "/ mese",
+      "accessibility": "Candidatura {{id}}"
+    },
+    "toast": {
+      "withdrawn": "Candidatura ritirata",
+      "withdrawFailed": "Impossibile ritirare la candidatura"
+    },
+    "documentType": {
+      "id": "Documento d'identità",
+      "income": "Reddito",
+      "reference": "Referenza",
+      "other": "Altro"
+    },
+    "landlord": {
+      "toastOpenDocumentFailed": "Impossibile aprire il documento.",
+      "review": {
+        "reviewing": {
+          "title": "Segnare come in revisione?",
+          "message": "Il candidato saprà che hai aperto la sua domanda. Potrai ancora approvare o rifiutare in seguito.",
+          "confirm": "Segna come in revisione",
+          "successToast": "Domanda segnata come in revisione"
+        },
+        "approve": {
+          "title": "Approvare la domanda?",
+          "message": "Il candidato verrà notificato e potrà procedere alla firma del contratto.",
+          "confirm": "Approva",
+          "successToast": "Domanda approvata"
+        },
+        "reject": {
+          "title": "Rifiutare la domanda?",
+          "message": "Il candidato verrà notificato. Non può essere annullato, ma potrà inviare una nuova domanda in seguito.",
+          "confirm": "Rifiuta",
+          "successToast": "Domanda rifiutata"
+        }
+      },
+      "toastUpdateFailed": "Impossibile aggiornare la domanda",
+      "inboxTitle": "Candidature ricevute",
+      "inboxEyebrow": "Posta in arrivo",
+      "title": "Candidati",
+      "subtitle": "Valuta i potenziali inquilini e decidi su ogni candidatura.",
+      "searchLabel": "Cerca per nome del candidato",
+      "filterLabel": "Filtra per stato",
+      "columnStatus": "Stato",
+      "openApplication": "Apri candidatura",
+      "createLease": "Crea contratto",
+      "emptyTitle": "Ancora nessun candidato",
+      "emptyDescription": "Le candidature dei potenziali inquilini appariranno qui.",
+      "signInTitle": "Accedi per valutare i candidati",
+      "signInDescription": "Scopri chi vuole affittare i tuoi immobili, tutto in un unico posto.",
+      "hostsOnlyTitle": "Solo per host",
+      "hostsOnlyDescription": "Pubblica un immobile per iniziare a ricevere candidature dagli inquilini.",
+      "loadError": "Impossibile caricare i candidati",
+      "openDocument": "Apri il documento {{filename}}",
+      "invalidTitle": "Candidatura non valida",
+      "invalidDescription": "Non abbiamo trovato l'ID di questa candidatura.",
+      "unavailableTitle": "Candidatura non disponibile",
+      "unavailableDescription": "Impossibile caricare questa candidatura.",
+      "notAuthorisedTitle": "Non autorizzato",
+      "notAuthorisedDescription": "Solo il proprietario assegnato a questo immobile può valutare la candidatura.",
+      "sectionTenancy": "Locazione",
+      "submittedLabel": "Inviata",
+      "decidedLabel": "Decisa",
+      "noReferences": "Nessuna referenza fornita.",
+      "sectionDocuments": "Documenti",
+      "noDocuments": "Nessun documento allegato.",
+      "sectionNotes": "Note",
+      "notesLabel": "Note per il candidato (facoltativo)",
+      "notesPlaceholder": "Indica i prossimi passi o il motivo della tua decisione."
+    },
+    "field": {
+      "moveInDate": "Move-in date",
+      "notesPlaceholder": "Anything else the landlord should know about you?",
+      "removeDocument": "Remove document",
+      "pickDocuments": "Add documents",
+      "addReference": "Add another reference",
+      "email": "Email",
+      "phone": "Phone number",
+      "relationship": "Relationship",
+      "namePlaceholder": "Jane Doe",
+      "name": "Full name",
+      "removeReference": "Remove reference",
+      "referenceIndex": "Reference {{index}}",
+      "employment": "Employment status",
+      "monthlyIncomePlaceholder": "e.g. 2400",
+      "monthlyIncome": "Gross monthly income",
+      "leaseTermCustomPlaceholder": "Number of months",
+      "leaseTermCustom": "Other",
+      "leaseTerm": "Durata del contratto",
+      "moveInHelper": "Within the next 6 months.",
+      "leaseTermMonths": "{{count}} mesi"
+    },
+    "cta": {
+      "apply": "Apply to rent",
+      "addMoveIn": "Add move-in date"
+    },
+    "detail": {
+      "viewStatus": "View status",
+      "alreadySubmitted": "Application submitted"
+    },
+    "actions": {
+      "submit": "Submit application"
+    },
+    "section": {
+      "notes": "Notes to landlord (optional)",
+      "documentsHelp": "Upload up to {{max}} PDFs or images (10 MB each). Pick a category per file.",
+      "documents": "Documents (optional)",
+      "referencesHelp": "Add 1 to 3 contacts the landlord can call to vouch for you.",
+      "references": "Referenze",
+      "finances": "Income & employment",
+      "timing": "Move-in & lease term"
+    },
+    "apply": {
+      "title": "Apply to rent"
+    },
+    "success": {
+      "submitted": "Application submitted"
+    },
+    "error": {
+      "invalidForm": "Please complete every required field.",
+      "generic": "Something went wrong. Please try again.",
+      "auth": "Please sign in to apply.",
+      "notApplicable": "This property does not accept long-term applications.",
+      "external": "External listings cannot be applied to from Homiio.",
+      "alreadyApplied": "You already have an active application for this property."
+    },
+    "documents": {
+      "pickFailed": "Could not pick documents",
+      "tooLarge": "{{name}} supera i 10 MB ed è stato ignorato.",
+      "limit": "Puoi caricare fino a {{max}} documenti per candidatura."
+    },
+    "employment": {
+      "employed": "Employed",
+      "selfEmployed": "Self-employed",
+      "student": "Student",
+      "retired": "Retired",
+      "unemployed": "Unemployed",
+      "other": "Other"
+    },
+    "relationship": {
+      "landlord": "Previous landlord",
+      "employer": "Employer",
+      "personal": "Personal",
+      "other": "Other"
+    },
+    "docType": {
+      "id": "ID",
+      "income": "Income proof",
+      "reference": "Reference letter",
+      "other": "Other"
+    },
+    "checklist": {
+      "required": "Obbligatorio",
+      "verify": "Verifica",
+      "verifyAccessible": "Segna questo documento come verificato",
+      "reject": "Rifiuta",
+      "rejectAccessible": "Rifiuta questo documento",
+      "defaultReason": "Non è il documento richiesto.",
+      "decisionFailed": "Non è stato possibile salvare la decisione.",
+      "rejectedBecause": "Rifiutato: {{reason}}",
+      "status": {
+        "missing": "Non ancora caricato",
+        "awaiting_review": "In attesa del controllo del proprietario",
+        "verified": "Verificato dal proprietario",
+        "rejected": "Rifiutato dal proprietario"
+      }
+    }
+  },
+  "reservations": {
+    "card": {
+      "propertyFallback": "Proprietà",
+      "night": "notte",
+      "nights": "notti",
+      "guest": "ospite",
+      "guests": "ospiti",
+      "hostGuestSuffix": "(ospite)",
+      "accessibility": "Prenotazione {{id}}"
+    },
+    "detail": {
+      "title": "Prenotazione",
+      "invalidId": "ID prenotazione non valido",
+      "invalidIdDescription": "Il link non include il riferimento della prenotazione.",
+      "unavailable": "Prenotazione non disponibile",
+      "unavailableDescription": "Impossibile caricare questa prenotazione.",
+      "goBack": "Indietro",
+      "tripDetails": "Dettagli del soggiorno",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "guests": "Ospiti",
+      "nights": "Notti",
+      "price": "Prezzo",
+      "approve": "Approva",
+      "decline": "Rifiuta",
+      "cancelReservation": "Cancel reservation",
+      "cancelPolicyNote": "Cancellation is no longer possible under the {{policy}} policy. Contact your host if you need to make changes.",
+      "confirmCancelTitle": "Cancel reservation?",
+      "confirmCancelBody": "This will release the dates back to the host and end the booking.",
+      "confirmCancelAction": "Yes, cancel",
+      "confirmApproveTitle": "Approve reservation?",
+      "confirmApproveBody": "The guest will be notified and the dates will be marked confirmed on your calendar.",
+      "confirmDeclineTitle": "Decline reservation?",
+      "confirmDeclineBody": "The guest will be notified that this request was declined.",
+      "toastConfirmed": "Reservation confirmed",
+      "toastDeclined": "Reservation declined",
+      "toastCancelled": "Reservation cancelled",
+      "toastUpdateFailed": "Update failed"
+    }
+  },
+  "reviews": {
+    "card": {
+      "anonymous": "Anonimo",
+      "verified": "Verificato",
+      "livedMonths": "Ha vissuto {{count}} mesi",
+      "perMonth": "{{price}} {{currency}}/mese",
+      "helpful": "Utile ({{count}})",
+      "report": "Segnala",
+      "recommends": "✓ Consiglia",
+      "doesNotRecommend": "✗ Non consiglia",
+      "underReview": "In revisione",
+      "pros": "Cosa è andato bene",
+      "cons": "Cosa si può migliorare",
+      "adviceToLandlord": "Consiglio per il proprietario",
+      "adviceToAgency": "Consiglio per l'agenzia",
+      "managedBy": "Gestito da {{name}}",
+      "sections": {
+        "apartment": "Appartamento",
+        "management": "Gestione",
+        "building": "Edificio",
+        "area": "Zona"
+      },
+      "reportTitle": "Segnala questa recensione",
+      "reportSubtitle": "Dicci cosa c'è che non va in questa recensione.",
+      "reportDetails": "Dettagli",
+      "reportDetailsPlaceholder": "Aggiungi dettagli utili per la verifica.",
+      "reportSubmit": "Invia segnalazione",
+      "reportReasons": {
+        "fake": "Falsa o fraudolenta",
+        "offensive": "Offensiva o abusiva",
+        "personal_data": "Contiene dati personali",
+        "spam": "Spam",
+        "other": "Altro"
+      },
+      "pseudonymousAuthor": "Residente {{reference}}",
+      "anonymousResident": "Una persona residente",
+      "perMonthBand": "{{range}}/mese",
+      "perMonthFrom": "{{price}} o più/mese",
+      "tenancyRange": "{{from}} – {{to}}"
+    },
+    "write": {
+      "submitFailed": "Impossibile inviare la recensione",
+      "loadAddressFailed": "Couldn't load address",
+      "title": "Write review",
+      "stepCounter": "Passo {{current}} di {{total}}",
+      "submit": "Invia recensione",
+      "mapHint": "Tocca la mappa per posizionare un segnaposto e compilare l'indirizzo.",
+      "listCount": "{{current}}/{{max}}",
+      "addItem": "Aggiungi",
+      "removeItem": "Rimuovi",
+      "rateStar": "Vota {{star}} su 5",
+      "ratingValue": "{{rating}} su 5",
+      "ratingNone": "Nessun voto",
+      "steps": {
+        "address": {
+          "title": "Dove hai vissuto?",
+          "subtitle": "Inserisci l'indirizzo da recensire. Tocca la mappa per compilarlo."
+        },
+        "apartment": {
+          "title": "L'appartamento",
+          "subtitle": "Facoltativo: com'era vivere nella casa."
+        },
+        "management": {
+          "title": "Proprietario e agenzia",
+          "subtitle": "Facoltativo: chi ha gestito l'affitto e com'è andata."
+        },
+        "building": {
+          "title": "L'edificio",
+          "subtitle": "Facoltativo: vicini, spazi comuni e servizi."
+        },
+        "area": {
+          "title": "La zona",
+          "subtitle": "Facoltativo: il quartiere intorno all'edificio."
+        },
+        "priceDates": {
+          "title": "Affitto e date",
+          "subtitle": "Quanto pagavi e quando ci hai vissuto."
+        },
+        "texts": {
+          "title": "La tua recensione",
+          "subtitle": "Un titolo, la tua opinione sincera e i pro e i contro."
+        },
+        "photos": {
+          "title": "Foto e voto",
+          "subtitle": "Aggiungi foto, vota il soggiorno e invia."
+        }
+      },
+      "fields": {
+        "street": "Via",
+        "number": "Civico",
+        "buildingName": "Nome dell'edificio",
+        "floor": "Piano",
+        "unit": "Interno / Appartamento",
+        "city": "Città",
+        "state": "Provincia",
+        "postalCode": "CAP",
+        "country": "Paese",
+        "neighborhood": "Quartiere",
+        "summerTemperature": "Temperatura in estate",
+        "winterTemperature": "Temperatura in inverno",
+        "noise": "Rumore",
+        "light": "Luce naturale",
+        "conditionAndMaintenance": "Stato e manutenzione",
+        "agencyName": "Agenzia",
+        "landlordTreatment": "Trattamento del proprietario",
+        "problemResponse": "Risposta ai problemi",
+        "depositReturned": "Restituzione della cauzione",
+        "adviceToAgency": "Consiglio per l'agenzia",
+        "adviceToLandlord": "Consiglio per il proprietario",
+        "staircaseNeighbors": "Vicini di pianerottolo",
+        "touristApartments": "Case vacanza nell'edificio",
+        "neighborRelations": "Rapporti con i vicini",
+        "cleaning": "Pulizia delle aree comuni",
+        "services": "Servizi dell'edificio",
+        "areaTourists": "Turisti nella zona",
+        "areaNoise": "Rumore della zona",
+        "areaCleanliness": "Pulizia della zona",
+        "areaSecurity": "Sicurezza della zona",
+        "price": "Affitto mensile",
+        "currency": "Valuta",
+        "livedFrom": "Dal",
+        "livedTo": "Al",
+        "reviewTitle": "Titolo",
+        "opinion": "La tua opinione",
+        "pros": "Cosa è andato bene",
+        "cons": "Cosa si può migliorare",
+        "photos": "Foto",
+        "rating": "Voto complessivo",
+        "recommendation": "Consiglieresti questo indirizzo?",
+        "authorIdentity": "Come appari"
+      },
+      "placeholders": {
+        "street": "es. Via Roma 123",
+        "number": "es. 123A",
+        "buildingName": "es. Residenza Sole",
+        "floor": "es. 3",
+        "unit": "es. 3B",
+        "city": "es. Barcellona",
+        "state": "es. Catalogna",
+        "postalCode": "es. 08001",
+        "country": "es. Spagna",
+        "neighborhood": "es. Eixample",
+        "agencyName": "Inizia a digitare il nome dell'agenzia",
+        "adviceToAgency": "Cosa dovrebbe migliorare l'agenzia?",
+        "adviceToLandlord": "Cosa dovrebbe sapere il proprietario?",
+        "price": "0,00",
+        "reviewTitle": "Riassumi la tua esperienza",
+        "opinion": "Condividi la tua esperienza (più di 10 caratteri)",
+        "pros": "Aggiungi qualcosa che ti è piaciuto",
+        "cons": "Aggiungi qualcosa da migliorare",
+        "selectDate": "Seleziona una data"
+      },
+      "currencies": {
+        "EUR": "EUR (€)",
+        "USD": "USD ($)",
+        "GBP": "GBP (£)",
+        "CAD": "CAD ($)"
+      },
+      "authorIdentity": {
+        "hint": "Homiio sa sempre chi ha scritto una recensione, così può essere corretta o contestata. Questo cambia solo ciò che vedono gli altri.",
+        "verified_anonymous_resident": {
+          "title": "Una persona residente",
+          "description": "Non viene mostrato nulla su di te. Due recensioni anonime di questo edificio sono identiche."
+        },
+        "pseudonymous": {
+          "title": "Un riferimento per questo edificio",
+          "description": "Un codice breve, lo stesso in tutte le tue recensioni su questo edificio e diverso a ogni altro indirizzo."
+        },
+        "identified": {
+          "title": "Il mio nome Oxy",
+          "description": "Il tuo nome e la tua foto compaiono accanto alla recensione."
+        }
+      }
+    },
+    "explore": {
+      "title": "Recensioni",
+      "heroTitle": "Esplora recensioni sincere sulle case",
+      "heroSubtitle": "Recensioni reali di indirizzi reali, da chi ci ha vissuto.",
+      "writeCta": "Scrivi una recensione",
+      "citiesTitle": "Città con recensioni",
+      "neighborhoodsTitle": "Quartieri",
+      "buildingsTitle": "Edifici",
+      "reviewCount": "{{count}} recensioni",
+      "buildingMeta": "{{count}} recensioni · {{recommend}}% consigliano",
+      "errorTitle": "Impossibile caricare",
+      "errorDescription": "Riprova.",
+      "emptyCitiesTitle": "Ancora nessuna recensione",
+      "emptyCitiesDescription": "Sii il primo a recensire un indirizzo nella tua città.",
+      "emptyNeighborhoodsTitle": "Ancora nessun quartiere",
+      "emptyNeighborhoodsDescription": "Ancora nessun quartiere recensito in questa città.",
+      "emptyBuildingsTitle": "Ancora nessun edificio",
+      "emptyBuildingsDescription": "Ancora nessun edificio recensito in questo quartiere."
+    },
+    "enums": {
+      "temperature": {
+        "very_cold": "Molto fredda",
+        "cold": "Fredda",
+        "moderate": "Moderata",
+        "warm": "Calda",
+        "very_warm": "Molto calda"
+      },
+      "noise": {
+        "very_quiet": "Molto silenzioso",
+        "quiet": "Silenzioso",
+        "moderate": "Moderato",
+        "noisy": "Rumoroso",
+        "very_noisy": "Molto rumoroso"
+      },
+      "light": {
+        "very_dark": "Molto buia",
+        "dark": "Buia",
+        "moderate": "Moderata",
+        "bright": "Luminosa",
+        "very_bright": "Molto luminosa"
+      },
+      "condition": {
+        "poor": "Scarso",
+        "fair": "Discreto",
+        "good": "Buono",
+        "very_good": "Molto buono",
+        "excellent": "Eccellente"
+      },
+      "landlordTreatment": {
+        "very_poor": "Pessimo",
+        "poor": "Scarso",
+        "fair": "Discreto",
+        "good": "Buono",
+        "excellent": "Eccellente"
+      },
+      "problemResponse": {
+        "never_responded": "Non ha mai risposto",
+        "very_slow": "Molto lenta",
+        "slow": "Lenta",
+        "reasonable": "Ragionevole",
+        "fast": "Rapida",
+        "very_fast": "Molto rapida"
+      },
+      "depositReturned": {
+        "full": "Resa per intero",
+        "partial": "Resa in parte",
+        "no": "Non resa"
+      },
+      "staircaseNeighbors": {
+        "very_unfriendly": "Molto scortesi",
+        "unfriendly": "Scortesi",
+        "neutral": "Neutrali",
+        "friendly": "Cordiali",
+        "very_friendly": "Molto cordiali"
+      },
+      "neighborRelations": {
+        "very_poor": "Pessimi",
+        "poor": "Scarsi",
+        "fair": "Discreti",
+        "good": "Buoni",
+        "excellent": "Eccellenti"
+      },
+      "cleaning": {
+        "very_dirty": "Molto sporca",
+        "dirty": "Sporca",
+        "acceptable": "Accettabile",
+        "clean": "Pulita",
+        "very_clean": "Molto pulita"
+      },
+      "areaTourists": {
+        "none": "Nessuno",
+        "few": "Pochi",
+        "moderate": "Moderato",
+        "many": "Molti",
+        "overwhelming": "Eccessivo"
+      },
+      "areaSecurity": {
+        "very_unsafe": "Molto insicura",
+        "unsafe": "Insicura",
+        "neutral": "Neutrale",
+        "safe": "Sicura",
+        "very_safe": "Molto sicura"
+      },
+      "services": {
+        "internet": "Internet",
+        "cable_tv": "TV via cavo",
+        "parking": "Parcheggio",
+        "laundry": "Lavanderia",
+        "gym": "Palestra",
+        "pool": "Piscina",
+        "concierge": "Portineria",
+        "security": "Sicurezza",
+        "maintenance": "Manutenzione",
+        "cleaning": "Pulizia"
+      }
+    },
+    "ratingA11y": "Valutazione {{rating}} su 5",
+    "summary": {
+      "title": "Valutato dai residenti",
+      "recommend": "Il {{percent}}% consiglierebbe di viverci",
+      "depositReturned": "Deposito restituito per intero nel {{percent}}% delle locazioni"
+    },
+    "prompt": {
+      "title": "Hai vissuto qui?",
+      "description": "Aiuta i prossimi residenti di {{place}}: racconta com'era davvero viverci."
+    }
+  },
+  "subscriptions": {
+    "title": "Abbonamenti",
+    "authRequired": "Autenticazione richiesta",
+    "loadFailed": "Impossibile caricare il tuo abbonamento",
+    "checkoutFailed": "Impossibile avviare il pagamento",
+    "portalFailed": "Impossibile aprire la gestione abbonamenti",
+    "syncSuccess": "Stato abbonamento sincronizzato da Stripe",
+    "syncFailed": "Impossibile sincronizzare l'abbonamento",
+    "cancelImmediateSuccess": "Abbonamento annullato immediatamente",
+    "cancelFailed": "Impossibile annullare l'abbonamento",
+    "cancelEndOfPeriodSuccess": "L'abbonamento verrà annullato alla fine del periodo corrente",
+    "debugFailed": "Impossibile eseguire il debug dell'abbonamento",
+    "page": {
+      "headerTitle": "Homiio+",
+      "headerSubtitle": "Il tuo alleato per un'abitazione etica",
+      "introText": "Your subscription gives you access to Sindi, the legal assistant that scans your rental contracts and flags abusive clauses. No ads, no speculation, no data selling.",
+      "payPerContract": {
+        "title": "Pay per contract",
+        "price": "5 € per contract review",
+        "description": "Perfect for one-time use.",
+        "reviewButton": "Review Contract"
+      },
+      "plus": {
+        "title": "Homiio+ Subscription",
+        "price": "9.99 €/month",
+        "description": "Includes up to 10 contracts per month free. From the 11th contract onwards: 2.50 € each.",
+        "activeBadge": "Active subscription",
+        "canceledBadge": "Canceled on {{date}}",
+        "featureHistory": "Unlimited contract history",
+        "featureAlerts": "Legal alerts & notifications",
+        "featureSupport": "Priority support",
+        "manage": "Manage subscription",
+        "resubscribe": "Resubscribe",
+        "subscribeNow": "Subscribe now"
+      },
+      "founder": {
+        "title": "Founder supporter",
+        "price": "Contribution from 10 €/month",
+        "description": "Support Homiio's independence. Get recognition in the app + early access to features.",
+        "becomeSupporter": "Become a Supporter"
+      },
+      "footer": "Every euro keeps Homiio ethical, independent, and community-driven.",
+      "notAvailable": "N/A",
+      "cancelImmediateTitle": "Cancel Immediately",
+      "cancelImmediateBody": "This will immediately cancel your subscription and you will lose access to Homiio+ features. Are you sure?",
+      "no": "No",
+      "yesCancelNow": "Yes, Cancel Now"
+    }
+  },
+  "recentlyViewed": {
+    "clearSuccess": "Proprietà visualizzate di recente cancellate",
+    "clearFailed": "Impossibile cancellare le proprietà visualizzate di recente"
+  },
+  "host": {
+    "calendar": {
+      "title": "Calendario host",
+      "signInTitle": "Accedi per gestire il calendario",
+      "signInDescription": "Blocca date e monitora le prenotazioni da un unico posto.",
+      "signIn": "Accedi",
+      "loadPropertiesError": "Impossibile caricare le tue proprietà",
+      "tryAgain": "Riprova.",
+      "emptyTitle": "Aggiungi la tua prima proprietà",
+      "emptyDescription": "Pubblica un alloggio così gli ospiti possono richiedere date qui.",
+      "createListing": "Crea annuncio",
+      "chooseProperty": "Scegli proprietà",
+      "legendConfirmed": "Confermata",
+      "legendPending": "In attesa",
+      "legendBlocked": "Bloccata",
+      "availabilityError": "Impossibile caricare la disponibilità",
+      "blockTitle": "Blocca queste date",
+      "blockBodyRange": "Block from {{start}} to {{end}}.",
+      "blockBodySingle": "Choose how long these dates are unavailable.",
+      "blockConfirm": "Blocca",
+      "blockReasonLabel": "Reason (optional)",
+      "blockReasonPlaceholder": "Maintenance, personal use, ...",
+      "toastBlocked": "Date bloccate",
+      "toastBlockFailed": "Impossibile bloccare",
+      "propertyNotFound": "Proprietà non trovata",
+      "property": "Proprietà",
+      "blockDates": "Blocca date",
+      "legendExchange": "Scambio confermato",
+      "legendExchangePending": "Scambio richiesto",
+      "bookingsError": "Non è stato possibile caricare le prenotazioni"
+    },
+    "reservations": {
+      "title": "Prenotazioni",
+      "allReservations": "All reservations",
+      "signInTitle": "Sign in to manage reservations",
+      "signInDescription": "Approve or decline guest requests from one place.",
+      "signIn": "Sign in",
+      "filterAll": "All",
+      "loadError": "Couldn't load reservations",
+      "tryAgain": "Please try again.",
+      "emptyTitle": "No reservations yet",
+      "emptyDescription": "Guest requests will appear here once someone books.",
+      "toastConfirmed": "Reservation confirmed",
+      "toastDeclined": "Reservation declined",
+      "toastUpdateFailed": "Update failed",
+      "decline": "Decline",
+      "approve": "Approva",
+      "view": "Vedi",
+      "filterPending": "Pending",
+      "filterConfirmed": "Confirmed",
+      "filterDeclined": "Declined",
+      "filterCancelled": "Cancelled",
+      "filterCompleted": "Completed"
+    }
+  },
+  "stays": {
+    "list": {
+      "title": "Soggiorni",
+      "filterAll": "Tutti",
+      "filterUpcoming": "In arrivo",
+      "filterPast": "Passati",
+      "filterCancelled": "Annullati",
+      "groupUpcoming": "Upcoming",
+      "groupPast": "Past",
+      "groupCancelled": "Cancelled",
+      "signInTitle": "Sign in to see your stays",
+      "signInDescription": "Track short-term bookings you've made.",
+      "signIn": "Sign in",
+      "loadError": "Couldn't load stays",
+      "tryAgain": "Please try again.",
+      "emptyAllTitle": "No stays yet",
+      "emptyFilteredTitle": "Nothing in this view.",
+      "emptyAllDescription": "Once you book a place it will show up here.",
+      "emptyFilteredDescription": "Try a different filter or explore new stays.",
+      "exploreStays": "Esplora soggiorni"
+    }
+  },
+  "addresses": {
+    "detail": {
+      "title": "Address",
+      "propertiesSection": "Proprietà",
+      "reviewsSection": "Recensioni",
+      "emptyPropertiesTitle": "Nessuna proprietà qui ancora",
+      "emptyPropertiesDescription": "Gli annunci a questo indirizzo appariranno qui.",
+      "emptyReviewsTitle": "Nessuna recensione ancora",
+      "emptyReviewsDescription": "Sii il primo a condividere la tua esperienza a questo indirizzo.",
+      "writeReview": "Scrivi una recensione",
+      "notFound": "Indirizzo non trovato",
+      "notFoundDescription": "We couldn't find any details for this address.",
+      "storiesTitle": "Storie dei residenti",
+      "tabOverall": "Generale",
+      "tabArea": "Zona",
+      "tabProperties": "Proprietà ({{count}})",
+      "tabReviews": "Recensioni ({{count}})",
+      "tabApartment": "Appartamento",
+      "tabManagement": "Gestione",
+      "tabBuilding": "Edificio"
+    },
+    "display": {
+      "copySuccess": "Indirizzo copiato negli appunti",
+      "copyFailed": "Impossibile copiare l'indirizzo",
+      "mapsFailed": "Impossibile aprire le mappe"
+    }
+  },
+  "propertyCreate": {
+    "location": {
+      "country": "Country or Region",
+      "state": "State / Province / Region",
+      "street": "Street",
+      "number": "Number",
+      "floor": "Floor",
+      "selectCountry": "Select country or region",
+      "streetPlaceholder": "Street name",
+      "unitOptional": "Unit/Apartment Number (optional)",
+      "unitPlaceholder": "Apartment, suite, etc. (optional)",
+      "buildingNameOptional": "Nome edificio (opzionale)",
+      "buildingNamePlaceholder": "es., Torre Barcelona",
+      "blockOptional": "Blocco (opzionale)",
+      "blockPlaceholder": "es., Blocco A",
+      "entranceOptional": "Ingresso/Porta (opzionale)",
+      "entrancePlaceholder": "es., Porta 1, Ingresso B",
+      "subunitOptional": "Subunità (opzionale)",
+      "subunitPlaceholder": "es., Stanza A",
+      "numberPlaceholder": "Inserisci il numero",
+      "floorPlaceholder": "Inserisci il piano",
+      "floorPublic": "Piano e porta pubblici",
+      "floorPrivate": "Piano e porta privati",
+      "floorPrivacyHint": "Solo tu vedi il piano e la porta. I visitatori vedono la via e il numero civico.",
+      "neighborhoodOptional": "Quartiere (opzionale)",
+      "neighborhoodPlaceholder": "es., Gràcia, Sant Andreu, Eixample",
+      "districtOptional": "Distretto (opzionale)",
+      "districtPlaceholder": "es., Distretto amministrativo",
+      "poBoxOptional": "Casella postale (opzionale)",
+      "poBoxPlaceholder": "es., Casella 123",
+      "referenceOptional": "Riferimento (opzionale)",
+      "referencePlaceholder": "es., Vicino alla metro",
+      "cityDistrict": "Città/Distretto",
+      "cityDistrictPlaceholder": "Città o distretto",
+      "selectState": "Seleziona provincia/regione",
+      "zipPostalCode": "CAP",
+      "zipPlaceholder": "Codice postale",
+      "availableFrom": "Disponibile da",
+      "availableFromPlaceholder": "Data di disponibilità",
+      "leaseTerm": "Durata contratto",
+      "leaseTermPlaceholder": "Durata contratto",
+      "openFullscreenMap": "Apri la mappa a schermo intero",
+      "mapPickerTitle": "Seleziona la posizione"
+    },
+    "amenities": {
+      "title": "Amenities",
+      "rulesTitle": "Servizi e regole",
+      "houseRules": "House Rules",
+      "petsAllowed": "Pets Allowed",
+      "smokingAllowed": "Smoking Allowed",
+      "partiesAllowed": "Parties Allowed",
+      "guestsAllowed": "Guests Allowed",
+      "maxGuests": "Maximum Number of Guests",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "title": {
+      "create": "Crea annuncio",
+      "edit": "Modifica annuncio"
+    },
+    "loading": "Caricamento annuncio…",
+    "loadError": "Impossibile caricare questo annuncio: {{error}}",
+    "submitError": "Impossibile salvare l'annuncio: {{error}}",
+    "saveDraft": "Salva bozza",
+    "draftSaved": "Bozza salvata",
+    "draftSaveFailed": "Impossibile salvare la bozza",
+    "publish": "Pubblica",
+    "saveChanges": "Salva modifiche",
+    "steps": {
+      "propertyType": {
+        "title": "Che tipo di casa è?"
+      },
+      "location": {
+        "title": "Dove si trova?",
+        "description": "Segnalo sulla mappa, poi controlla i campi dell'indirizzo."
+      },
+      "basicInfo": {
+        "title": "Le informazioni di base"
+      },
+      "coliving": {
+        "title": "Caratteristiche del coliving"
+      },
+      "media": {
+        "title": "Aggiungi foto",
+        "description": "Aggiungine almeno cinque. La prima è la copertina; trascina o usa le frecce per riordinare."
+      },
+      "description": {
+        "title": "Descrivi la tua casa"
+      },
+      "preview": {
+        "title": "Pronto per la pubblicazione",
+        "description": "Controlla l'anteprima. Puoi modificare l'annuncio in qualsiasi momento dopo la pubblicazione."
+      }
+    },
+    "basicInfo": {
+      "propertyType": "Tipo di immobile",
+      "propertyTypeRequired": "Scegli un tipo di immobile",
+      "area": "Superficie (m²)",
+      "yearBuilt": "Anno di costruzione (facoltativo)",
+      "description": "Descrizione",
+      "descriptionPlaceholder": "Cosa rende la casa e il quartiere interessanti?"
+    },
+    "preview": {
+      "title": "Anteprima",
+      "description": "Ecco come gli altri vedranno il tuo annuncio.",
+      "card": "Scheda",
+      "page": "Pagina",
+      "toggle": "Visualizza come"
+    },
+    "quality": {
+      "title": "Qualità dell'annuncio",
+      "needsWork": "Da migliorare",
+      "good": "Buono",
+      "excellent": "Eccellente",
+      "done": "Fatto",
+      "todo": "Da fare",
+      "type": "Scegli il tipo di immobile",
+      "location": "Segna la posizione sulla mappa",
+      "pricing": "Imposta un prezzo per ogni modalità",
+      "photos": "Aggiungi almeno {{count}} foto",
+      "description": "Scrivi almeno {{count}} caratteri sulla casa",
+      "area": "Aggiungi la superficie",
+      "amenities": "Indica i servizi"
+    },
+    "coliving": {
+      "sharedSpaces": "Spazi condivisi",
+      "communityEvents": "Eventi della comunità",
+      "whichSharedSpaces": "Quali spazi condivisi?",
+      "otherFeatures": "Altri spazi condivisi o caratteristiche",
+      "otherFeaturesPlaceholder": "es. terrazza sul tetto, sala cinema, piscina"
+    }
+  },
+  "booking": {
+    "toast": {
+      "minStay": "Soggiorno minimo di {{count}} {{unit}}",
+      "maxStay": "Soggiorno massimo di {{count}} {{unit}}",
+      "night": "notte",
+      "nights": "notti",
+      "failed": "Prenotazione non riuscita"
+    },
+    "accessibility": {
+      "selectDates": "Select dates"
+    },
+    "guests": {
+      "adults": "Adulti",
+      "adultsHint": "Dai 13 anni in su",
+      "children": "Bambini",
+      "childrenHint": "Da 2 a 12 anni",
+      "infants": "Neonati",
+      "infantsHint": "Sotto i 2 anni",
+      "maxNote": "Questo alloggio può ospitare al massimo {{count}} ospiti, neonati esclusi.",
+      "count_one": "{{count}} ospite",
+      "count_other": "{{count}} ospiti",
+      "infantCount_one": "{{count}} neonato",
+      "infantCount_other": "{{count}} neonati"
+    },
+    "widget": {
+      "requestToBook": "Richiedi di prenotare",
+      "requestNote": "Non ti verrà ancora addebitato nulla. L'host ha 24 ore per rispondere.",
+      "checkAvailability": "Verifica disponibilità"
+    },
+    "policy": {
+      "flexible": "Cancellazione flessibile — rimborso completo in qualsiasi momento prima del check-in.",
+      "moderate": "Cancellazione moderata — rimborso completo fino a 5 giorni prima del check-in.",
+      "strict": "Cancellazione rigida — rimborso completo fino a 7 giorni prima del check-in.",
+      "superStrict": "Cancellazione molto rigida — rimborso completo fino a 30 giorni prima del check-in."
+    },
+    "calendar": {
+      "selectRange": "Seleziona check-in e check-out",
+      "apply": "Applica",
+      "unavailable": "Non siamo riusciti a caricare il calendario di questa casa, quindi queste date potrebbero non essere libere."
+    },
+    "breakdown": {
+      "nights_one": "{{price}} × {{count}} notte",
+      "nights_other": "{{price}} × {{count}} notti",
+      "total": "Totale",
+      "selectDates": "Seleziona le date per vedere il prezzo totale."
+    }
+  },
+  "searchBar": {
+    "long": {
+      "propertyType": "Tipo di immobile",
+      "where": "Dove"
+    },
+    "vacation": {
+      "when": "Quando",
+      "who": "Chi"
+    }
+  },
+  "error": {
+    "auth": {
+      "required": "Accedi per chiamare il proprietario"
+    },
+    "contact": {
+      "noPhone": "Nessun telefono disponibile per questo annuncio",
+      "openFailed": "Impossibile aprire il link di contatto"
+    },
+    "source": {
+      "openFailed": "Impossibile aprire il sito web di origine",
+      "noUrl": "URL del sito di origine non disponibile"
+    },
+    "boundary": {
+      "title": "Qualcosa è andato storto",
+      "message": "Un problema inatteso ha interrotto quello che stavi facendo. Puoi riprovare o inviarci una segnalazione rapida così possiamo indagare.",
+      "retry": "Riprova",
+      "reportIssue": "Segnala il problema",
+      "errorId": "ID errore",
+      "copyIdHint": "Tocca per copiare l'ID",
+      "copiedToClipboard": "Copiato negli appunti",
+      "showDetails": "Mostra dettagli tecnici",
+      "hideDetails": "Nascondi dettagli tecnici",
+      "technicalDetails": "Dettagli tecnici",
+      "maxRetriesTitle": "Continua a non funzionare",
+      "maxRetriesMessage": "Hai raggiunto il limite di tentativi. Segnala il problema così possiamo dargli un'occhiata.",
+      "forceRetry": "Forza riprova",
+      "reportCopiedTitle": "Segnalazione copiata",
+      "reportCopiedMessage": "La segnalazione dell'errore è stata copiata negli appunti.",
+      "reportFailedTitle": "Non è stato possibile copiare",
+      "reportFailedMessage": "Non siamo riusciti a copiare la segnalazione negli appunti. Riprova.",
+      "errorMessage": "Messaggio di errore",
+      "errorType": "Tipo di errore",
+      "stackTrace": "Stack trace",
+      "componentStack": "Stack dei componenti",
+      "deviceInformation": "Informazioni dispositivo"
+    },
+    "loadNotifications": "Errore nel caricamento delle notifiche"
+  },
+  "notification": {
+    "settings": {
+      "android": {
+        "openSettings": "Apri impostazioni di sistema",
+        "title": "Android Settings",
+        "description": "You can manage notification channels and advanced settings in your device's Settings app under Apps > Homiio > Notifications."
+      },
+      "ios": {
+        "openSettings": "Apri impostazioni di sistema",
+        "title": "iOS Settings",
+        "description": "For more granular control, you can also manage notification settings in your device's Settings app under Notifications > Homiio."
+      },
+      "test": {
+        "title": "Test Notifications",
+        "description": "Invia notifiche di prova per verificare che le impostazioni funzionino correttamente."
+      },
+      "property": {
+        "title": "Property Notifications",
+        "description": "New properties, price changes, and viewing reminders"
+      },
+      "message": {
+        "title": "Message Notifications",
+        "description": "New messages from agents, landlords, and other users"
+      },
+      "contract": {
+        "title": "Contract Notifications",
+        "description": "Contract updates, signatures, and important deadlines"
+      },
+      "payment": {
+        "title": "Payment Notifications",
+        "description": "Payment confirmations, reminders, and receipts"
+      },
+      "reminder": {
+        "title": "Reminder Notifications",
+        "description": "Viewing reminders, application deadlines, and follow-ups"
+      },
+      "system": {
+        "title": "System Notifications",
+        "description": "App updates, maintenance, and important announcements"
+      },
+      "marketing": {
+        "title": "Marketing Notifications",
+        "description": "Promotional offers, newsletters, and special deals"
+      },
+      "sound": {
+        "title": "Sound",
+        "description": "Play sound when notifications arrive"
+      },
+      "badge": {
+        "title": "Badge Count",
+        "description": "Show unread count on app icon"
+      },
+      "push": {
+        "title": "Push Notifications",
+        "description": "Receive notifications even when app is closed"
+      },
+      "title": "Notification Settings",
+      "categories": "Notification Categories",
+      "behavior": "Notification Behavior",
+      "manage": "Manage Notifications",
+      "clearAll": "Clear All Notifications",
+      "updated": "Settings updated",
+      "error": "Failed to update settings"
+    },
+    "test": {
+      "success": "Notifica di prova inviata",
+      "property": "Test Property",
+      "message": "Test Message",
+      "reminder": "Test Reminder",
+      "repeating": "Test Repeating",
+      "error": "Failed to send test notification"
+    },
+    "empty": {
+      "filteredTitle": "Nessuna corrispondenza",
+      "title": "No notifications",
+      "message": "You're all caught up! New notifications will appear here.",
+      "filtered": "No notifications match your current filter"
+    },
+    "filter": {
+      "label": "Filtra notifiche",
+      "all": "All",
+      "unread": "Unread"
+    },
+    "scheduled": {
+      "label": "Notifica programmata",
+      "title": "Scheduled Notifications",
+      "clearAll": "Clear All"
+    },
+    "markAllRead": {
+      "action": "Segna tutto come letto",
+      "success": "All notifications marked as read",
+      "error": "Failed to mark all as read"
+    },
+    "permissions": {
+      "enabled": {
+        "title": "Notifications Enabled",
+        "description": "Riceverai notifiche per le categorie abilitate."
+      },
+      "disabled": {
+        "title": "Notifications Disabled",
+        "description": "Abilita le notifiche per ricevere aggiornamenti su immobili, messaggi e altro."
+      },
+      "title": "Enable Notifications",
+      "message": "Get notified about new properties, messages, and important updates.",
+      "enable": "Enable Notifications",
+      "granted": "Notification permissions granted",
+      "denied": "Notification permissions denied",
+      "error": "Failed to request permissions"
+    },
+    "welcome": {
+      "title": "Benvenuto su Homiio! 👋",
+      "body": "Grazie per aver provato la nostra app. Inizia a esplorare ora!"
+    },
+    "search": {
+      "placeholder": "Search notifications..."
+    },
+    "delete": {
+      "title": "Delete Notification",
+      "message": "Are you sure you want to delete this notification?",
+      "success": "Notification deleted",
+      "error": "Failed to delete notification"
+    },
+    "clearAll": {
+      "title": "Clear All Notifications",
+      "message": "This will clear all notifications and reset the badge count. This action cannot be undone.",
+      "success": "All notifications cleared",
+      "error": "Failed to clear notifications"
+    }
+  },
+  "address": {
+    "display": {
+      "mapPlaceholder": "Map view available",
+      "copy": "Copy",
+      "openInMaps": "Open in Maps"
+    }
+  },
+  "inbox": {
+    "title": "Posta"
+  },
+  "parkingType": {
+    "street": "Parcheggio su strada",
+    "assigned": "Posto auto assegnato",
+    "garage": "Garage"
+  },
+  "petPolicy": {
+    "allowed": "Animali ammessi",
+    "not_allowed": "Animali non ammessi",
+    "case_by_case": "Animali caso per caso"
+  },
+  "evictions": {
+    "title": "Sfratti",
+    "subtitle": "Ci siamo per il quartiere. Segui gli sfratti e organizzati per fermarli.",
+    "eyebrow": "Bacheca di solidarietà",
+    "publishCta": "Pubblica",
+    "showMap": "Mappa",
+    "showList": "Elenco",
+    "loadError": "Impossibile caricare la bacheca degli sfratti",
+    "attend": "Ci sarò",
+    "attending": "Partecipo",
+    "attendeesCount_one": "{{count}} persona",
+    "attendeesCount_other": "{{count}} persone",
+    "filter": {
+      "upcoming": "In arrivo",
+      "stopped": "Fermati",
+      "postponed": "Rinviati",
+      "executed": "Eseguiti",
+      "cancelled": "Cancelled"
+    },
+    "status": {
+      "upcoming": "In arrivo",
+      "stopped": "Fermato!",
+      "postponed": "Rinviato",
+      "executed": "Eseguito",
+      "cancelled": "Annullato"
+    },
+    "empty": {
+      "title": "Ancora nessuno sfratto qui",
+      "scoped": "Nothing reported in this area yet. Widen the area, or post a case so neighbours can organise."
+    },
+    "detail": {
+      "title": "Sfratto",
+      "reportedBy": "Segnalato da",
+      "anonymous": "Una persona del quartiere",
+      "howToHelp": "Come aiutare",
+      "where": "Dove",
+      "timeline": "Aggiornamenti",
+      "comments": "Commenti",
+      "share": "Condividi",
+      "shareCopied": "Link copiato negli appunti",
+      "shareFailed": "Impossibile condividere",
+      "instructions": "Istruzioni",
+      "contactFailed": "Impossibile aprire il link",
+      "noContact": "Nessun contatto è stato condiviso per questo caso.",
+      "contact": {
+        "phone": "Chiama",
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "email": "Email"
+      },
+      "localResources": "Local resources",
+      "organization": "Organised by",
+      "organizationVerified": "Canali di contatto verificati tramite {{source}} il {{when}}.",
+      "organizationUnverified": "Selezionata dall’autore del caso. I canali di contatto non sono stati verificati.",
+      "descriptionWithheld": "The description is hidden while a privacy report is reviewed by the organiser.",
+      "contactLocked": {
+        "not_attending": "Say you'll show up to see the meeting point and how to reach the organisers.",
+        "not_confirmed": "Organiser contact opens once your account has been on Homiio for a few days, or once another confirmed supporter vouches for you. This protects organisers from being harvested.",
+        "revoked": "The organiser has withdrawn your access to their contact details for this case."
+      },
+      "shareInMention": "Condividi su Mention"
+    },
+    "owner": {
+      "title": "Gestisci il caso",
+      "edit": "Modifica caso",
+      "cancelCase": "Annulla caso"
+    },
+    "update": {
+      "messageLabel": "Aggiornamento",
+      "messagePlaceholder": "Racconta cosa sta succedendo…",
+      "newDateLabel": "Nuova data",
+      "newTimeLabel": "Nuova ora",
+      "newStatusLabel": "Cambia stato",
+      "post": "Pubblica aggiornamento",
+      "success": "Aggiornamento pubblicato",
+      "error": "Impossibile pubblicare l'aggiornamento"
+    },
+    "cancel": {
+      "confirmTitle": "Annullare questo caso?",
+      "confirmMessage": "Sarà contrassegnato come annullato e i partecipanti verranno avvisati.",
+      "confirm": "Annulla caso",
+      "success": "Caso annullato",
+      "error": "Impossibile annullare il caso"
+    },
+    "comments": {
+      "empty": "Ancora nessun commento. Inizia la conversazione.",
+      "placeholder": "Scrivi un commento…",
+      "send": "Invia",
+      "signInToComment": "Accedi per commentare",
+      "postError": "Impossibile pubblicare il commento",
+      "deleteTitle": "Eliminare il commento?",
+      "deleteMessage": "Questa azione non può essere annullata.",
+      "deleteError": "Impossibile eliminare il commento"
+    },
+    "report": {
+      "title": "Segnala questo caso",
+      "intro": "Segnala un caso che sembra falso, offensivo o inappropriato. Il nostro team controlla ogni segnalazione.",
+      "reason": {
+        "false_information": "False information",
+        "personal_data_exposed": "Exposes personal data",
+        "location_too_precise": "Location is too precise",
+        "outdated": "Out of date",
+        "harassment": "Harassment or incitement",
+        "spam": "Spam",
+        "dangerous_contact": "Dangerous contact"
+      },
+      "details": "Dettagli (facoltativo)",
+      "detailsRequired": "Dettagli (obbligatorio)",
+      "detailsPlaceholder": "Dicci cosa non va…",
+      "submit": "Invia segnalazione",
+      "success": "Segnalazione inviata",
+      "error": "Impossibile inviare la segnalazione",
+      "holdNotice": "This reason hides the location and the description straight away until the organiser responds. The case itself is not deleted."
+    },
+    "form": {
+      "title": "Pubblica uno sfratto",
+      "editTitle": "Modifica caso",
+      "subtitle": "Dai al quartiere ciò che serve per presentarsi e aiutare.",
+      "whatSection": "Cosa succede",
+      "titleLabel": "Titolo",
+      "titlePlaceholder": "es. Sfratto in Via Sants 20",
+      "descriptionLabel": "Descrizione",
+      "descriptionPlaceholder": "Cosa sta succedendo e che tipo di supporto serve?",
+      "whereSection": "Dove",
+      "mapHint": "Tocca la mappa per posizionare un punto e compilare la zona.",
+      "labelLabel": "Posizione",
+      "labelPlaceholder": "Via o zona (senza numero interno)",
+      "cityLabel": "Città",
+      "cityPlaceholder": "es. Barcellona",
+      "whenSection": "Quando",
+      "dateLabel": "Data",
+      "timeLabel": "Ora",
+      "helpSection": "Come aiutare",
+      "instructionsLabel": "Istruzioni",
+      "instructionsPlaceholder": "es. Ritrovo alle 7, portare striscioni…",
+      "agencySection": "Agenzia o fondo (facoltativo)",
+      "agencyLabel": "Agenzia / proprietario",
+      "agencyPlaceholder": "es. Blackstone, Cerberus…",
+      "photoSection": "Foto (facoltativa)",
+      "photoAdd": "Aggiungi foto",
+      "photoChange": "Cambia foto",
+      "photoPermission": "È richiesto il permesso per la galleria",
+      "photoFailed": "Impossibile caricare la foto",
+      "titleRequired": "Aggiungi un titolo",
+      "descriptionRequired": "Aggiungi una descrizione",
+      "locationRequired": "Posiziona un punto sulla mappa",
+      "labelRequired": "Aggiungi un'etichetta di posizione",
+      "dateRequired": "Aggiungi una data e un’ora valide",
+      "invalidDate": "Questa data non è valida",
+      "publish": "Pubblica",
+      "saveChanges": "Salva le modifiche",
+      "createSuccess": "Caso pubblicato",
+      "updateSuccess": "Modifiche salvate",
+      "submitError": "Impossibile salvare il caso",
+      "householdAuthorizedLabel": "The household asked to be able to share the exact address",
+      "householdAuthorizedHint": "Only turn this on if the affected household asked for it. It lets you later give one named person — a lawyer, an accompanier — time-limited access you can revoke.",
+      "approximateAlwaysNotice": "The public map always shows an approximate area, never the building. That cannot be turned off.",
+      "removedForPrivacy": "Posted. We removed some details for privacy: {{rules}}.",
+      "removed": {
+        "building_number": "a building number",
+        "unit_designator": "a floor or door",
+        "phone": "a phone number",
+        "email": "an email address"
+      }
+    },
+    "countInScope": "{{count}} case in this area",
+    "countInScope_other": "{{count}} cases in this area",
+    "follow": "Follow",
+    "following": "Following",
+    "unfollow": "Stop following",
+    "scope": {
+      "title": "Where are you looking?",
+      "subtitle": "This board is local. Pick an area so you see the evictions you can actually get to — or browse everywhere on purpose.",
+      "browseGlobal": "Browse everywhere"
+    },
+    "sort": {
+      "soonest": "Soonest",
+      "distance": "Nearest",
+      "recently_updated": "Recently updated",
+      "newest": "Newest"
+    },
+    "precision": {
+      "radius": "The exact address is not published. The true location is somewhere within {{distance}} of this pin.",
+      "noPoint": "No map location is published for this case.",
+      "held": "Somebody reported this location as too precise or as exposing personal data, so it is hidden until the organiser responds."
+    },
+    "timeline": {
+      "empty": "Nothing has changed yet.",
+      "systemActor": "Homiio",
+      "organizerActor": "The organiser",
+      "event": {
+        "case_created": "Case published",
+        "date_changed": "Date changed",
+        "location_precision_changed": "Location updated",
+        "instructions_updated": "Contact details updated",
+        "postponed": "Postponed",
+        "stopped": "Stopped",
+        "executed": "Carried out",
+        "cancelled": "Cancelled",
+        "legal_resource_added": "Legal resource added",
+        "organization_verified": "Organisation verified",
+        "correction_published": "Correction published",
+        "precautionary_hold_applied": "Put on hold",
+        "note": "Update"
+      }
+    },
+    "help": {
+      "empty": "The organiser has not listed what they need yet.",
+      "noteLine": "{{need}}: {{note}}",
+      "need": {
+        "presence": "People on the day",
+        "legal_support": "Legal support",
+        "translation": "Translation",
+        "transport": "Transport",
+        "temporary_housing": "Temporary housing",
+        "outreach": "Spread the word",
+        "organization_contact": "Contact an organisation"
+      }
+    },
+    "resources": {
+      "loading": "Loading local resources…",
+      "error": "Couldn't load local resources.",
+      "empty": "Nothing verified for this area yet.",
+      "meta": "{{source}} · checked {{verified}}",
+      "openLabel": "Open {{title}}",
+      "fallbackDisclaimer": "Homiio does not provide legal advice and does not represent these organisations.",
+      "type": {
+        "legal_aid": "Legal aid",
+        "tenant_union": "Tenant union",
+        "emergency_housing": "Emergency housing",
+        "official_info": "Official information"
+      }
+    },
+    "privacyNote": "Per proteggere il nucleo familiare, un caso mostra solo una via senza civico, un quartiere o una zona approssimativa.",
+    "team": {
+      "title": "Case team",
+      "personal": "This case belongs to its creator. Collaborators can edit it and post updates.",
+      "account": "Oxy username",
+      "addTitle": "Add collaborator",
+      "warning": "{{account}} will be able to edit this case, publish updates and read the exact address authorized by the household. Only you can manage collaborators or delete the case.",
+      "add": "Add collaborator",
+      "remove": "Remove collaborator",
+      "failed": "The change could not be saved. Check your access and try again.",
+      "location": "Read exact location",
+      "locationDenied": "The exact location is unavailable or your access has ended.",
+      "exactAddress": "Exact address (private)",
+      "saveAddress": "Save exact address",
+      "hide": "Hide exact location",
+      "chat": "Chat del gruppo"
+    }
+  },
+  "agency": {
+    "title": "Agenzia",
+    "viewAddress": "Vedi indirizzo",
+    "notFound": "Agenzia non trovata",
+    "notFoundDescription": "Non abbiamo trovato questa agenzia.",
+    "stats": {
+      "listings": "Annunci"
+    },
+    "tabs": {
+      "reviews": "Recensioni",
+      "listings": "Annunci"
+    },
+    "emptyReviewsTitle": "Ancora nessuna recensione",
+    "emptyReviewsDescription": "Questa agenzia non ha ancora recensioni.",
+    "emptyListingsTitle": "Nessun annuncio",
+    "emptyListingsDescription": "Questa agenzia non ha annunci attivi."
+  },
+  "format": {
+    "priceUnit": {
+      "night": {
+        "short": "notte",
+        "spoken": "a notte"
+      },
+      "day": {
+        "short": "giorno",
+        "spoken": "al giorno"
+      },
+      "week": {
+        "short": "settimana",
+        "spoken": "a settimana"
+      },
+      "month": {
+        "short": "mese",
+        "spoken": "al mese"
+      },
+      "year": {
+        "short": "anno",
+        "spoken": "all’anno"
+      },
+      "total": {
+        "spoken": "in totale"
+      }
+    },
+    "areaUnit": {
+      "sqm": {
+        "spoken": "metri quadrati"
+      },
+      "sqft": {
+        "spoken": "piedi quadrati"
+      }
+    },
+    "range": {
+      "upTo": "Fino a {{value}}",
+      "from": "Da {{value}}"
+    }
+  },
+  "location": {
+    "scope": {
+      "announce": "Stai cercando a {{scope}}",
+      "changeAccessible": "Cambia la zona in cui stai cercando",
+      "everywhere": "Ovunque",
+      "nearYou": "Vicino a te · {{distance}}",
+      "nearPlace": "Vicino a {{place}} · {{distance}}",
+      "resolving": "Sto cercando dove ti trovi…",
+      "useCurrent": "Usa la mia posizione",
+      "exploreGlobal": "Esplora ovunque",
+      "exploreGlobalAccessible": "Esplora case ovunque, senza filtro di zona",
+      "pickerTitle": "Dove stai cercando casa?",
+      "showingCached": "Copia salvata di {{when}}. Non è aggiornata.",
+      "chooseArea": "Scegli una zona",
+      "useCurrentHint": "Entro {{distance}} da dove ti trovi",
+      "locationOff": "La posizione è disattivata nelle impostazioni",
+      "positionRetry": "Impossibile ottenere la tua posizione. Riprova",
+      "everywhereHint": "Tutte le zone, senza filtro di posizione",
+      "lastArea": "L'ultima zona che hai scelto",
+      "approximateArea": "{{place}} · zona approssimativa",
+      "approximateLead": "Questa zona è una stima, non una tua scelta.",
+      "provenance": {
+        "toggle": "Perché questa zona?",
+        "toggleAccessible": "Mostra da dove proviene questa zona",
+        "device": "Ricavata dalla posizione del tuo dispositivo, con l’autorizzazione che hai già concesso.",
+        "ipCity": "Stimata dalla tua connessione a internet. Non è il tuo indirizzo.",
+        "ipRegion": "La tua connessione ha permesso di individuare soltanto una regione, quindi è quella l’area mostrata.",
+        "ipCountry": "La tua connessione ha permesso di individuare soltanto un paese, quindi è quella l’area mostrata.",
+        "attribution": "Dati di localizzazione IP di DB-IP, con licenza CC BY 4.0."
+      },
+      "upgrade": "Usa invece la mia posizione esatta",
+      "upgradeAccessible": "Sostituisci la zona stimata con la posizione del tuo dispositivo"
+    }
+  },
+  "alerts": {
+    "history": {
+      "title": "Avvisi",
+      "emptyTitle": "Ancora nessun avviso",
+      "emptyDescription": "Quando qualcosa cambia in una zona che segui, comparirà qui con il motivo per cui ha coinciso.",
+      "pending": "In attesa del prossimo riepilogo",
+      "openReason": "Scopri perché lo hai ricevuto",
+      "suppressed": {
+        "muted": "Trattenuto: questa zona è in pausa",
+        "cadence_off": "Trattenuto: gli avvisi sono disattivati per questa zona",
+        "channel_unavailable": "Trattenuto: non è ancora disponibile alcun canale di consegna",
+        "rate_limited": "Trattenuto: avevi raggiunto il limite giornaliero"
+      }
+    },
+    "reason": {
+      "title": "Perché lo hai ricevuto",
+      "whatChanged": "Che cosa è cambiato",
+      "whyYou": "Perché proprio a te",
+      "matchedWatch": "Ha coinciso con la tua zona salvata «{{name}}».",
+      "rule": "Regola: {{rule}}",
+      "ruleVersion": "Versione della regola {{version}}",
+      "detectedAt": "Rilevato il {{when}}",
+      "evidenceExpired": "Il dato originale è nel frattempo scaduto; la spiegazione qui sopra è quella salvata all’epoca.",
+      "openArea": "Apri questa zona",
+      "adjustRules": "Modifica gli avvisi di questa zona",
+      "missingTitle": "Avviso non trovato",
+      "missingDescription": "Questo avviso non è più disponibile oppure appartiene a un altro account."
+    },
+    "settings": {
+      "title": "Impostazioni avvisi",
+      "cadence": "Con quale frequenza",
+      "cadenceHint": "«Immediato» ti avvisa appena qualcosa cambia. Un riepilogo raggruppa tutto.",
+      "rules": "Di cosa voglio essere avvisato",
+      "pause": "Pausa",
+      "pauseHint": "In pausa gli avvisi vengono registrati, ma non consegnati.",
+      "pauseAction": "Metti in pausa per una settimana",
+      "primaryArea": "Zona principale",
+      "primaryAreaHint": "La home si apre sulla tua zona principale. Puoi averne una sola.",
+      "primaryAreaAction": "Imposta come zona principale",
+      "primaryAreaCurrent": "Questa è la tua zona principale",
+      "primaryAreaSet": "Zona principale aggiornata",
+      "viewHistory": "Vedi gli avvisi di questa zona",
+      "updated": "Impostazioni avvisi aggiornate",
+      "updateFailed": "Impossibile aggiornare le impostazioni degli avvisi",
+      "ruleUnavailable": "Questo avviso non può ancora essere attivato: i dati su cui si basa non sono affidabili.",
+      "ruleUnavailableShort": "Non ancora disponibile",
+      "missingTitle": "Zona salvata non trovata",
+      "missingDescription": "Questa zona salvata non è più disponibile oppure appartiene a un altro account.",
+      "inactive": {
+        "muted": "Questa zona è in pausa, quindi non viene consegnato nulla.",
+        "legacy_query_version": "Questa ricerca è stata salvata prima che esistessero le zone. Conferma dove cerca per attivare gli avvisi.",
+        "location_needs_confirmation": "Conferma dove cerca questa ricerca per attivare gli avvisi.",
+        "no_area": "Questo luogo non ha un confine che possiamo sorvegliare. Scegli invece una zona sulla mappa.",
+        "no_rules_enabled": "Nessun avviso è ancora attivo per questa zona."
+      }
+    },
+    "cadence": {
+      "instant": "Immediato",
+      "daily": "Riepilogo giornaliero",
+      "weekly": "Riepilogo settimanale",
+      "off": "Disattivati"
+    },
+    "rules": {
+      "new_listing": {
+        "name": "Nuove case",
+        "description": "Una casa viene pubblicata nella tua zona."
+      },
+      "price_decrease": {
+        "name": "Ribassi di prezzo",
+        "description": "Il prezzo richiesto scende."
+      },
+      "price_increase": {
+        "name": "Rialzi di prezzo",
+        "description": "Il prezzo richiesto sale."
+      },
+      "cost_terms_changed": {
+        "name": "Variazioni di spesa",
+        "description": "Cambiano la caparra o le spese."
+      },
+      "listing_removed": {
+        "name": "Case ritirate",
+        "description": "Una casa non è più in elenco."
+      },
+      "listing_reappeared": {
+        "name": "Case tornate",
+        "description": "Una casa torna in elenco."
+      },
+      "new_review": {
+        "name": "Nuove recensioni",
+        "description": "Viene pubblicata una recensione verificata nelle vicinanze."
+      },
+      "eviction_nearby": {
+        "name": "Sfratti vicini",
+        "description": "È previsto uno sfratto vicino alla tua zona."
+      },
+      "source_conflict": {
+        "name": "Annunci duplicati",
+        "description": "La stessa casa compare su più portali."
+      }
+    },
+    "explanation": {
+      "matched": "{{change}} Ha coinciso con la tua zona salvata «{{watchName}}».",
+      "newListing": "Nuovo annuncio: {{title}}.",
+      "priceDecrease": "Il prezzo è sceso da {{from}} a {{to}} su {{title}}.",
+      "priceIncrease": "Il prezzo è salito da {{from}} a {{to}} su {{title}}.",
+      "costTermsChanged": "È cambiato {{terms}} su {{title}}.",
+      "listingRemoved": "{{title}} non è più in elenco.",
+      "listingReappeared": "{{title}} è di nuovo in elenco, su {{source}}.",
+      "newReview": "È stata pubblicata una nuova recensione verificata per {{building}}.",
+      "evictionNearby": "È previsto uno sfratto entro circa {{radius}} m da {{area}}.",
+      "sourceConflict": "{{title}} ora compare su {{count}} fonti."
+    }
+  },
+  "map": {
+    "clusterLabel": "Gruppo sulla mappa: {{count}}. Ingrandisci per vedere ogni segnaposto."
+  },
+  "myHome": {
+    "signInTitle": "Accedi per vedere la tua casa",
+    "signInDescription": "Il tuo contratto, l'affitto e i documenti compaiono qui dopo l'accesso.",
+    "emptyTitle": "Nessuna locazione attiva",
+    "emptyDescription": "Qui vedrai il contratto in affitto quando è attivo.",
+    "viewContract": "Vedi contratto"
+  },
+  "maintenance": {
+    "section": {
+      "title": "Riparazioni"
+    },
+    "action": {
+      "report": "Segnala una riparazione",
+      "reportAccessible": "Segnala una riparazione per questa casa",
+      "acknowledge": "Me ne occupo",
+      "schedule": "Programma una visita",
+      "markResolved": "Segna come risolto",
+      "close": "Chiudi",
+      "reopen": "Non è ancora risolto",
+      "decline": "Rifiuta",
+      "open": "Apri",
+      "openAccessible": "Apri questa richiesta di riparazione"
+    },
+    "category": {
+      "plumbing": "Idraulica",
+      "electrical": "Impianto elettrico",
+      "heating": "Riscaldamento",
+      "appliance": "Elettrodomestico",
+      "structural": "Struttura",
+      "pest": "Infestazioni",
+      "security": "Sicurezza",
+      "other": "Altro"
+    },
+    "urgency": {
+      "low": "Non urgente",
+      "normal": "Normale",
+      "high": "Urgente",
+      "emergency": "Emergenza",
+      "emergencyHint": "La casa è insicura o inabitabile in questo momento."
+    },
+    "status": {
+      "open": "Segnalato",
+      "acknowledged": "In esame",
+      "scheduled": "Visita programmata",
+      "resolved": "Dichiarato risolto",
+      "closed": "Chiuso",
+      "declined": "Rifiutato"
+    },
+    "role": {
+      "tenant": "Inquilino",
+      "landlord": "Proprietario"
+    },
+    "field": {
+      "title": "Che cosa c’è che non va?",
+      "titlePlaceholder": "Il rubinetto della cucina non si chiude",
+      "description": "Racconta di più",
+      "descriptionHint": "Quando è iniziato, che cosa hai già provato e se sta peggiorando.",
+      "descriptionPlaceholder": "Perde da martedì…",
+      "category": "Che tipo di problema?",
+      "urgency": "Quanto è urgente?"
+    },
+    "report": {
+      "title": "Segnala una riparazione",
+      "submit": "Invia",
+      "submitAccessible": "Invia questa richiesta di riparazione al proprietario",
+      "sent": "Inviato. Il proprietario è stato avvisato.",
+      "noLeaseTitle": "Nessun contratto a cui associarla",
+      "noLeaseBody": "Una riparazione si segnala su un contratto attivo. Apri Casa mia e scegline uno.",
+      "goToMyHome": "Vai a Casa mia"
+    },
+    "comments": {
+      "add": "Aggiungi un messaggio",
+      "placeholder": "Scrivi un messaggio…",
+      "send": "Invia",
+      "sendAccessible": "Invia questo messaggio nella conversazione",
+      "empty": "Ancora nessun messaggio.",
+      "count": "{{count}} messaggio"
+    },
+    "empty": {
+      "title": "Niente da riparare",
+      "body": "Quando qualcosa si rompe, segnalalo qui e il proprietario viene avvisato."
+    },
+    "history": {
+      "title": "Cronologia"
+    },
+    "errors": {
+      "loadFailed": "Non siamo riusciti a caricare le riparazioni. Niente è nascosto: la richiesta è fallita.",
+      "reportFailed": "Non siamo riusciti a inviarla. Riprova.",
+      "transitionFailed": "Non siamo riusciti a modificarla. Riprova.",
+      "commentFailed": "Non siamo riusciti a inviare il messaggio. Riprova.",
+      "conflict": "Questa richiesta è cambiata da quando l’hai vista. Ecco il suo stato attuale."
+    },
+    "photos": {
+      "title": "Foto ({{count}})",
+      "empty": "Ancora nessuna foto.",
+      "add": "Aggiungi una foto",
+      "addAccessible": "Allega una foto a questa segnalazione",
+      "row": "{{role}} · {{date}}",
+      "openAccessible": "Apri la foto aggiunta da {{role}} il {{date}}",
+      "full": "Una segnalazione può contenere {{count}} foto.",
+      "permission": "Homiio ha bisogno di accedere alle tue foto per allegarne una.",
+      "uploadFailed": "Non è stato possibile allegare quella foto. Riprova.",
+      "openFailed": "Non è stato possibile aprire quella foto."
+    }
+  },
+  "ledger": {
+    "section": {
+      "title": "Affitto e pagamenti",
+      "outstanding": "Restano {{amount}} da pagare",
+      "noProcessor": "Homiio non può ancora incassare direttamente. Paga il proprietario come avete concordato e segnalalo qui."
+    },
+    "state": {
+      "settled": "Pagato per intero: {{amount}}",
+      "outstanding": "Restano {{outstanding}} su {{total}}",
+      "declared": "Hai detto di aver inviato {{amount}}. Il proprietario non l’ha ancora confermato."
+    },
+    "action": {
+      "declare": "L’ho già pagato",
+      "declareAccessible": "Comunica al proprietario che l’hai pagato",
+      "confirm": "Conferma che è arrivato",
+      "confirmAccessible": "Conferma questo pagamento e aggiorna il saldo",
+      "reject": "Non è mai arrivato",
+      "rejectAccessible": "Comunica all’inquilino che il pagamento non è arrivato",
+      "rejectReason": "Non è arrivato nulla sul conto",
+      "receipt": "Scarica la ricevuta",
+      "receiptAccessible": "Scarica la ricevuta di questo pagamento confermato"
+    },
+    "errors": {
+      "loadFailed": "Non siamo riusciti a caricare il saldo. Niente è nascosto: la richiesta è fallita.",
+      "declareFailed": "Non siamo riusciti a registrarlo. Riprova.",
+      "confirmFailed": "Non siamo riusciti a confermarlo. Riprova.",
+      "rejectFailed": "Non siamo riusciti a registrarlo. Riprova.",
+      "receiptFailed": "Non è stato possibile aprire quella ricevuta."
+    }
+  },
+  "guestPoints": {
+    "title": "Punti ospite",
+    "available": "{{count}} punti da spendere",
+    "reserved": "{{count}} riservati per soggiorni in attesa di risposta",
+    "breakdown": "{{earned}} guadagnati ospitando · {{spent}} spesi soggiornando",
+    "needToHost": "Devi ospitare qualcuno prima di poter soggiornare.",
+    "rule": "Una notte da ospitante vale un punto; una notte da ospite ne costa uno. I punti non si comprano, non si regalano e non si convertono in denaro.",
+    "empty": {
+      "body": "Non hai ancora punti ospite. Ospita qualcuno per una notte e ne avrai uno."
+    },
+    "errors": {
+      "loadFailed": "Non siamo riusciti a caricare i tuoi punti. Non nascondiamo nulla: la richiesta non è andata a buon fine."
+    },
+    "payWith": {
+      "label": "Paga con i punti ospite",
+      "needDates": "Scegli le date per vedere quanto costa questo soggiorno.",
+      "cost": "{{count}} punti per queste notti. Ne hai {{available}}.",
+      "short": "Questo soggiorno costa {{count}} punti e tu ne hai {{available}}."
+    }
+  },
+  "bookings": {
+    "kind": {
+      "stay": "Soggiorno",
+      "swap": "Scambio",
+      "viewing": "Visita"
+    },
+    "upcoming": {
+      "title": "In arrivo",
+      "emptyTitle": "Ancora nessuna prenotazione",
+      "emptyDescription": "Soggiorni, scambi e visite confermati compaiono qui con le loro date.",
+      "loadError": "Non è stato possibile caricare le tue prenotazioni",
+      "loadErrorPartial": "Non è stato possibile caricare alcune delle tue prenotazioni",
+      "allStays": "Tutti i soggiorni",
+      "allSwaps": "Tutte le richieste di scambio",
+      "allViewings": "Tutte le visite"
+    }
+  },
+  "alia": {
+    "clientContext": "La persona usa Homiio, un'app per la casa che aiuta a trovare un posto in cui affittare, comprare o soggiornare, a ricercare la storia di un immobile e quanto costa davvero, e a gestire o difendere un affitto.",
+    "suggestion": {
+      "find": "Aiutami a trovare un posto dove vivere",
+      "costs": "Quanto mi costerà davvero questa casa?",
+      "rights": "Quali sono i miei diritti da inquilino?"
+    }
+  }
+}

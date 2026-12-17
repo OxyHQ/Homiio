@@ -1,0 +1,108 @@
+name: The Bloom app's sources and compiler
+description: >-
+  Lays out what packages/native/bloom.json reads by path beside the Homiio checkout at `Homiio` (Bloom, oxy and Gemies at the
+  commits packages/native/pins/ names), sets up the bun Homiio pins, and puts on PATH the Bloom compiler built from that Bloom
+  commit (cached by the commit; a hit skips cargo). One place for every workflow that checks, tests, builds or deploys the app.
+
+outputs:
+  bloom:
+    description: The Bloom commit the app is built with.
+    value: ${{ steps.pin.outputs.Bloom }}
+
+runs:
+  using: composite
+  steps:
+    - name: The commits the app pins for the repositories it reads by path
+      id: pin
+      shell: bash
+      run: bash Homiio/.github/scripts/sdk-pins.sh Homiio >>"$GITHUB_OUTPUT"
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        repository: OxyHQ/Bloom
+        ref: ${{ steps.pin.outputs.Bloom }}
+        path: Bloom
+        persist-credentials: false
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        repository: OxyHQ/oxy
+        ref: ${{ steps.pin.outputs.oxy }}
+        path: oxy
+        persist-credentials: false
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        repository: OxyHQ/Gemies
+        ref: ${{ steps.pin.outputs.Gemies }}
+        path: Gemies
+        persist-credentials: false
+    - name: Record what is built
+      shell: bash
+      run: |
+        {
+          echo "### Homiio's Bloom app"
+          echo
+          echo "| repository | from | commit |"
+          echo "| --- | --- | --- |"
+          echo "| OxyHQ/Homiio | this run | \`$(git -C Homiio rev-parse HEAD)\` |"
+          echo "| OxyHQ/Bloom | packages/native/pins/Bloom.pin | \`$(git -C Bloom rev-parse HEAD)\` |"
+          echo "| OxyHQ/oxy | packages/native/pins/oxy.pin | \`$(git -C oxy rev-parse HEAD)\` |"
+          echo "| OxyHQ/Gemies | packages/native/pins/Gemies.pin | \`$(git -C Gemies rev-parse HEAD)\` |"
+        } >>"$GITHUB_STEP_SUMMARY"
+    # The DOM build bundles with bun, and `bloom test` runs on it: the bun Homiio pins (`packageManager`), read from the workspace
+    # root, where setup-bun looks.
+    - name: Expose Homiio's bun pin to setup-bun
+      shell: bash
+      run: ln -sf Homiio/package.json package.json
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      with:
+        bun-version-file: package.json
+    - name: Restore the compiler of this Bloom commit
+      id: bloom-bin
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/bloom-bin
+        key: bloomc-bin-${{ runner.os }}-1.99.0-${{ steps.pin.outputs.Bloom }}
+    - name: Restore cargo's cache
+      id: cargo-cache
+      if: steps.bloom-bin.outputs.cache-hit != 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          Bloom/target
+        key: bloomc-cargo-${{ runner.os }}-1.99.0-${{ hashFiles('Bloom/Cargo.lock') }}
+        restore-keys: bloomc-cargo-${{ runner.os }}-1.99.0-
+    # The compiler's pinned toolchain, as Bloom's own CI pins it (language-compiler-binaries.yml).
+    - name: Build the Bloom compiler from source
+      if: steps.bloom-bin.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: Bloom
+      run: |
+        set -euo pipefail
+        rustup toolchain install 1.99.0 --profile minimal
+        rustup default 1.99.0
+        cargo build -p bloomc --bins --locked --release
+        mkdir -p "$RUNNER_TEMP/bloom-bin"
+        install -m 755 target/release/bloom target/release/bloomc "$RUNNER_TEMP/bloom-bin/"
+    - name: Save cargo's cache
+      if: steps.bloom-bin.outputs.cache-hit != 'true' && steps.cargo-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          Bloom/target
+        key: bloomc-cargo-${{ runner.os }}-1.99.0-${{ hashFiles('Bloom/Cargo.lock') }}
+    - name: Save the compiler of this Bloom commit
+      if: steps.bloom-bin.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/bloom-bin
+        key: bloomc-bin-${{ runner.os }}-1.99.0-${{ steps.pin.outputs.Bloom }}
+    - name: Put the compiler on PATH
+      shell: bash
+      run: |
+        echo "$RUNNER_TEMP/bloom-bin" >>"$GITHUB_PATH"
+        "$RUNNER_TEMP/bloom-bin/bloom" --version || true
