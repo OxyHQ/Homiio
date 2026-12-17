@@ -23,7 +23,5 @@ test("a place is pinned only when asked, with its label") {
   let home = GeoCoordinate(latitude: 41.39, longitude: 2.16)
   #expect(placeMarkers(home, pin: false, label: "Home").isEmpty)
   #expect(placeMarkers(home, pin: true, label: "Home") == [MapMarker(id: "place", coordinate: home, label: "Home")])
-  let compact = placeMarkers(home, pin: true, label: none)
-  #expect(compact.count == 1)
-  #expect(compact[0].id == "place" && compact[0].coordinate == home && compact[0].label == none)
+  #expect(placeMarkers(home, pin: true, label: none) == [MapMarker(id: "place", coordinate: home)])
 }
