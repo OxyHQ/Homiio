@@ -497,3 +497,34 @@ public func myViewingsQuery(_ account: String?, limit: Int = 50) -> QuerySpec<[V
     staleTime: .minutes(1),
   ) { signal in try await listMyViewings(limit: limit, cancellation: signal) }
 }
+
+// MARK: The guest's stays (/stays)
+
+/// Which of the guest's lists a stay belongs to (`bucketReservations`): cancelled (or declined), past (completed, or its checkout
+/// gone), upcoming (pending or confirmed, its check-in no more than a day behind), else past.
+public func stayBucket(_ reservation: Reservation, now: Date) -> String {
+  if reservation.status == "cancelled" || reservation.status == "declined" { return "cancelled" }
+  let checkOut = Date.parse(iso8601: reservation.checkOut)?.timeIntervalSince1970 ?? 0.0
+  let checkIn = Date.parse(iso8601: reservation.checkIn)?.timeIntervalSince1970 ?? 0.0
+  let at = now.timeIntervalSince1970
+  if reservation.status == "completed" || checkOut < at { return "past" }
+  if (reservation.status == "pending" || reservation.status == "confirmed") && checkIn >= at - 86400.0 { return "upcoming" }
+  return "past"
+}
+
+/// The stays under a filter (`all`, `upcoming`, `past`, `cancelled`) as their groups, Upcoming, Past, Cancelled, empty ones left out.
+public func stayGroups(_ reservations: [Reservation], filter: String, now: Date) -> [StayGroup] {
+  let order = filter == "all" ? ["upcoming", "past", "cancelled"] : [filter]
+  var groups: [StayGroup] = []
+  for bucket in order {
+    let items = reservations.filter { stayBucket($0, now: now) == bucket }
+    if !items.isEmpty { groups.append(StayGroup(bucket: bucket, items: items)) }
+  }
+  return groups
+}
+
+/// One group of /stays: its bucket and its stays.
+public struct StayGroup: Equatable {
+  public let bucket: String
+  public let items: [Reservation]
+}
