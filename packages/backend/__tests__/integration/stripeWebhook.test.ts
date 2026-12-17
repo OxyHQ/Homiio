@@ -286,3 +286,139 @@ describe('stripeWebhook signature verification', () => {
     expect(after.plusActive).toBe(true);
   });
 });
+
+/**
+ * Founder supporter is a 25 €/month subscription, and it ENDS like one: a
+ * cancellation, a deleted subscription or a failed renewal turns
+ * `founder_supporter` off. Each case starts from a real Founder checkout through
+ * the webhook, so the subscription id the later event names is the one the
+ * checkout stored — a Founder record that never stored it could not be found.
+ */
+describe('Founder supporter ends with its subscription', () => {
+  async function becomeFounder(app: Express, oxyUserId: string, subscriptionId: string) {
+    constructEvent.mockReturnValue({
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: `cs_${subscriptionId}`,
+          client_reference_id: oxyUserId,
+          subscription: subscriptionId,
+          metadata: { product: 'founder', oxyUserId },
+        },
+      },
+    });
+    expect((await deliver(app, { id: `evt_${subscriptionId}` })).status).toBe(200);
+    const record = await findBillingByOxyUserId(oxyUserId);
+    assertFound(record, 'billing');
+    expect(record.founderSupporter).toBe(true);
+    expect(record.founderStripeSubscriptionId).toBe(subscriptionId);
+  }
+
+  it.each([
+    ['customer.subscription.deleted', { object: 'subscription', id: 'sub_founder_deleted' }],
+    [
+      'invoice.payment_failed',
+      { object: 'invoice', id: 'in_founder', subscription: 'sub_founder_unpaid' },
+    ],
+    [
+      'customer.subscription.updated',
+      {
+        object: 'subscription',
+        id: 'sub_founder_cancelled',
+        cancel_at_period_end: true,
+        canceled_at: 1_800_000_000,
+      },
+    ],
+  ])('%s turns founder_supporter off', async (type, object) => {
+    const app = buildApp();
+    const subscriptionId =
+      (object as { subscription?: string }).subscription ?? (object as { id: string }).id;
+    const oxyUserId = `oxy-founder-${subscriptionId}`;
+    await becomeFounder(app, oxyUserId, subscriptionId);
+
+    constructEvent.mockReturnValue({ type, data: { object } });
+    expect((await deliver(app, { id: `evt_end_${subscriptionId}` })).status).toBe(200);
+
+    const record = await findBillingByOxyUserId(oxyUserId);
+    assertFound(record, 'billing');
+    expect(record.founderSupporter).toBe(false);
+    // Kept, so a later event about the same subscription still finds it.
+    expect(record.founderStripeSubscriptionId).toBe(subscriptionId);
+  });
+
+  it('leaves a Founder alone when another subscription ends, and Plus alone when Founder ends', async () => {
+    const app = buildApp();
+    await becomeFounder(app, 'oxy-founder-both', 'sub_founder_both');
+    constructEvent.mockReturnValue({
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_plus_both',
+          client_reference_id: 'oxy-founder-both',
+          subscription: 'sub_plus_both',
+          metadata: { product: 'plus', oxyUserId: 'oxy-founder-both' },
+        },
+      },
+    });
+    await deliver(app, { id: 'evt_plus_both' });
+
+    // Plus ends: Founder stays.
+    constructEvent.mockReturnValue({
+      type: 'customer.subscription.deleted',
+      data: { object: { object: 'subscription', id: 'sub_plus_both' } },
+    });
+    await deliver(app, { id: 'evt_plus_both_end' });
+    let record = await findBillingByOxyUserId('oxy-founder-both');
+    expect(record?.plusActive).toBe(false);
+    expect(record?.founderSupporter).toBe(true);
+
+    // A plan change on the Founder subscription is not a cancellation.
+    constructEvent.mockReturnValue({
+      type: 'customer.subscription.updated',
+      data: {
+        object: { object: 'subscription', id: 'sub_founder_both', cancel_at_period_end: false },
+      },
+    });
+    await deliver(app, { id: 'evt_founder_both_update' });
+    record = await findBillingByOxyUserId('oxy-founder-both');
+    expect(record?.founderSupporter).toBe(true);
+
+    // Founder ends.
+    constructEvent.mockReturnValue({
+      type: 'customer.subscription.deleted',
+      data: { object: { object: 'subscription', id: 'sub_founder_both' } },
+    });
+    await deliver(app, { id: 'evt_founder_both_end' });
+    record = await findBillingByOxyUserId('oxy-founder-both');
+    expect(record?.founderSupporter).toBe(false);
+  });
+
+  it('stamps a Founder renewal on invoice.payment_succeeded, and never revives an ended one', async () => {
+    const app = buildApp();
+    await becomeFounder(app, 'oxy-founder-renews', 'sub_founder_renews');
+    const before = await findBillingByOxyUserId('oxy-founder-renews');
+    await new Promise((resolve) => setTimeout(resolve, 25));
+
+    constructEvent.mockReturnValue({
+      type: 'invoice.payment_succeeded',
+      data: { object: { object: 'invoice', id: 'in_f1', subscription: 'sub_founder_renews' } },
+    });
+    await deliver(app, { id: 'evt_founder_renew' });
+    const renewed = await findBillingByOxyUserId('oxy-founder-renews');
+    expect(renewed?.lastPaymentAt?.getTime()).toBeGreaterThan(
+      before?.lastPaymentAt?.getTime() ?? 0,
+    );
+
+    constructEvent.mockReturnValue({
+      type: 'customer.subscription.deleted',
+      data: { object: { object: 'subscription', id: 'sub_founder_renews' } },
+    });
+    await deliver(app, { id: 'evt_founder_renew_end' });
+    constructEvent.mockReturnValue({
+      type: 'invoice.payment_succeeded',
+      data: { object: { object: 'invoice', id: 'in_f2', subscription: 'sub_founder_renews' } },
+    });
+    await deliver(app, { id: 'evt_founder_renew_late' });
+    expect((await findBillingByOxyUserId('oxy-founder-renews'))?.founderSupporter).toBe(false);
+  });
+});

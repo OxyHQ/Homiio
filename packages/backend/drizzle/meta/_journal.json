@@ -309,6 +309,13 @@
       "when": 1797493818403,
       "tag": "0043_availability_window_reason",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797513047114,
+      "tag": "0044_founder_subscription",
+      "breakpoints": true
     }
   ]
 }

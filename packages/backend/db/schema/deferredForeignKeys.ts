@@ -414,6 +414,14 @@ export const ID_COLUMNS_WITHOUT_FOREIGN_KEY: readonly IdColumnWithoutForeignKey[
       'indexed column and must never become part of a Homiio key.',
   },
   {
+    table: billing,
+    column: billing.founderStripeSubscriptionId,
+    reason:
+      "Stripe's id for the Founder supporter subscription — the same foreign " +
+      'key space as `billing.plus_stripe_subscription_id`, for the second ' +
+      'subscription an account can hold.',
+  },
+  {
     table: billingProcessedSessions,
     column: billingProcessedSessions.sessionId,
     reason:

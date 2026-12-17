@@ -49,6 +49,15 @@ export const billing = pgTable(
 
     founderSupporter: boolean().notNull().default(false),
     founderSince: timestamptz(),
+    /**
+     * Stripe's id for the Founder supporter subscription (25 € a month).
+     *
+     * What lets a cancellation, a deleted subscription or a failed renewal turn
+     * `founder_supporter` off: the webhook names the subscription, never the
+     * account. Same class of column as `plus_stripe_subscription_id`, and kept
+     * apart from it because one account may hold both subscriptions at once.
+     */
+    founderStripeSubscriptionId: text(),
 
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -70,6 +79,10 @@ export const billing = pgTable(
     uniqueIndex('billing_plus_stripe_subscription_id_key')
       .on(table.plusStripeSubscriptionId)
       .where(sql`${table.plusStripeSubscriptionId} is not null`),
+    // The Founder half of the same webhook lookup.
+    uniqueIndex('billing_founder_stripe_subscription_id_key')
+      .on(table.founderStripeSubscriptionId)
+      .where(sql`${table.founderStripeSubscriptionId} is not null`),
     /**
      * A negative balance is unreachable through the application, so this rejects
      * nothing that exists. It is expressed because `consumeFileCredit` is

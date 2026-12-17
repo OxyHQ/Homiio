@@ -264,12 +264,17 @@ export async function listProcessedSessions(
 }
 
 /**
- * Mark a subscription cancelled, found by STRIPE's id.
+ * Mark a subscription cancelled, found by STRIPE's id — Homiio+ or Founder.
  *
- * The webhook knows the subscription and not the account, and
- * `billing_plus_stripe_subscription_id_key` is unique so this matches at most
- * one row — written as a plain predicate rather than a single-row update, so the
- * statement does not depend on that being true.
+ * The webhook knows the subscription and not the account, and each of
+ * `billing_plus_stripe_subscription_id_key` and
+ * `billing_founder_stripe_subscription_id_key` is unique, so this matches at
+ * most one row per kind — written as plain predicates rather than single-row
+ * updates, so the statements do not depend on that being true.
+ *
+ * A Founder subscription that ends (cancelled, deleted, or a renewal that
+ * failed) turns `founder_supporter` off. Its id is kept, for the same reason as
+ * Plus's below: a later event about the same subscription still finds it.
  *
  * Deliberately NOT {@link setPlusActive}`(…, {active: false})`, which also
  * CLEARS `plus_stripe_subscription_id`: `syncSubscriptionStatus` and
@@ -284,12 +289,17 @@ export async function deactivateSubscriptionByStripeId(
   canceledAt: Date,
   db: DatabaseOrTransaction = getDb(),
 ): Promise<number> {
-  const rows = await db
+  const plus = await db
     .update(billing)
     .set({ plusActive: false, plusCanceledAt: canceledAt })
     .where(eq(billing.plusStripeSubscriptionId, subscriptionId))
     .returning({ id: billing.id });
-  return rows.length;
+  const founder = await db
+    .update(billing)
+    .set({ founderSupporter: false })
+    .where(eq(billing.founderStripeSubscriptionId, subscriptionId))
+    .returning({ id: billing.id });
+  return plus.length + founder.length;
 }
 
 /**
@@ -308,12 +318,24 @@ export async function recordSubscriptionPayment(
   paidAt: Date,
   db: DatabaseOrTransaction = getDb(),
 ): Promise<number> {
-  const rows = await db
+  const plus = await db
     .update(billing)
     .set({ lastPaymentAt: paidAt })
     .where(and(eq(billing.plusStripeSubscriptionId, subscriptionId), eq(billing.plusActive, true)))
     .returning({ id: billing.id });
-  return rows.length;
+  // A Founder renewal, under the same rule: only a supporter Homiio still
+  // counts as one is stamped, never revived.
+  const founder = await db
+    .update(billing)
+    .set({ lastPaymentAt: paidAt })
+    .where(
+      and(
+        eq(billing.founderStripeSubscriptionId, subscriptionId),
+        eq(billing.founderSupporter, true),
+      ),
+    )
+    .returning({ id: billing.id });
+  return plus.length + founder.length;
 }
 
 /** A billing record plus the sessions applied to it — the `entitlements` payload. */
@@ -353,8 +375,9 @@ export type CheckoutProduct = 'plus' | 'file' | 'founder';
  * "Stripe delivered this twice" and "the user pressed the button twice" the same
  * question with the same answer.
  *
- * @param stripeSubscriptionId Passed through to {@link setPlusActive}, which
- *   leaves the stored id alone when this is absent — so the manual fallback,
+ * @param stripeSubscriptionId Stored as the Plus subscription (through
+ *   {@link setPlusActive}) or the Founder one; either leaves the stored id
+ *   alone when this is absent — so the manual fallback,
  *   which has no Stripe evidence to carry, cannot erase what a real delivery
  *   recorded.
  * @returns `true` when this call applied the payment, `false` when the session
@@ -393,7 +416,17 @@ export async function creditCheckoutSession(
         const now = new Date();
         await updateBilling(
           input.oxyUserId,
-          { founderSupporter: true, founderSince: now, lastPaymentAt: now },
+          {
+            founderSupporter: true,
+            founderSince: now,
+            lastPaymentAt: now,
+            // The subscription a later cancellation or failed renewal will name.
+            // Left alone when absent, like Plus's: the manual fallback carries no
+            // Stripe evidence and must not erase what a real delivery recorded.
+            ...(input.stripeSubscriptionId === undefined
+              ? {}
+              : { founderStripeSubscriptionId: input.stripeSubscriptionId }),
+          },
           tx,
         );
         return true;
