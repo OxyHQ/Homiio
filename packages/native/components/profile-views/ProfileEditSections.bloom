@@ -3,6 +3,7 @@
 // and per past rental, and grouped toggles for the settings. Two controls stand side by side where they fit and stack where they
 // do not.
 
+import PhoneNumber
 import Profile
 import ProfileKit
 
@@ -57,11 +58,11 @@ func dateField(_ label: String, _ value: String, _ set: (String) -> Void) -> Vie
   }
 }
 
-/// A phone number as the form keeps it (`+<dial> <number>`). Bloom's `PhoneInput` holds the number and the country apart and Bloom
-/// has no calling-code table a screen can read to split a stored number, so the number is a phone field over the whole string
-/// until it does (reported to the lead as a Bloom gap).
+/// A phone number as the form keeps it (`+<dial> <number>`, `PhoneField`): Bloom's `PhoneNumberField`, which splits the stored string
+/// into PhoneInput's country and number and joins them back, Spain the country of a number stored without one. Its title is the
+/// field's visible label, so it takes no `Field` of its own.
 func phoneField(_ label: String, _ value: String, placeholder: String? = none, _ set: (String) -> Void) -> View {
-  textField(label, value, placeholder: placeholder, keyboard: "phone-pad", set)
+  PhoneNumberField(stored: Binding(get: value, set: { v in set(v) }), title: label, fallbackCountry: "ES", placeholder: placeholder)
 }
 
 /// Checkboxes in a grid (`checkboxGrid`), each at least 160 wide.
