@@ -11,6 +11,8 @@ import Shell
 
 struct RootLayout: View {
   private let session = Session.shared
+  /// The person's light, dark or system choice, kept on the device (`useBloomTheme`, Settings → Appearance).
+  private let appearance = Appearance.shared
 
   var body: some View {
     // The stack is built once and only moved between layouts, so a draft or a scroll position outlives a width change.
@@ -33,5 +35,6 @@ struct RootLayout: View {
     }
     // The account's own colour (`useAccountColor`), else Homiio's yellow: set once here, inherited by everything.
     .colorPreset(session.colorPreset)
+    .colorScope(appearance.scheme)
   }
 }
