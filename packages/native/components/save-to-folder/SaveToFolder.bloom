@@ -1,0 +1,149 @@
+// The save-to-folder sheet (the Expo app's `components/SaveToFolderBottomSheet.tsx`): the home, the person's folders (pick one to
+// move the home there) and a new folder (its name, its colour, its mark, then "Create & Save"). Opened by a card's long press and the
+// listing's own save button (`openSaveToFolder`): an unsaved home is SAVED FIRST so the heart fills at once, then the sheet opens
+// with fresh folder counts. The app mounts the sheet once at its root (`SaveToFolderHost`). It is the account's while it is in front
+// (`AccountScoped(.whileInFront)`): another account in front closes it.
+//
+// The colour row waits on BloomUI's `ColorSwatchPicker` (a Bloom PR in flight): until it lands the new folder takes the first colour,
+// as the original's default did.
+
+import Property
+import Saved
+import SavedKit
+
+@Observable
+@MainActor
+public final class SaveToFolderState {
+  static let scoped = AccountScoped(.whileInFront) { _ in SaveToFolderState() }
+
+  /// The sheet of the account in front.
+  public static var shared: SaveToFolderState { scoped.current }
+
+  /// The home the sheet is open for.
+  public private(set) var property: Property? = none
+  /// "Create New Folder" is open.
+  public var creating: Bool = false
+
+  public init() {}
+
+  public var presented: Bool { property != none }
+
+  public func open(_ home: Property) {
+    creating = false
+    property = home
+  }
+
+  public func close() {
+    property = none
+    creating = false
+  }
+}
+
+/// Opens the sheet for a home (`useOpenSaveToFolderSheet`): saved first when it is not, so the heart fills the moment the press
+/// lands; the folders are read again for their counts. Signed out, the save opens the sign-in and the sheet stays shut.
+@MainActor
+public func openSaveToFolder(_ home: Property) {
+  let store = SavedStore.shared
+  let sheet = SaveToFolderState.shared
+  Task {
+    if !store.isSaved(home.id, hint: home.isSaved) {
+      let outcome = await store.save(home.id, property: home)
+      if outcome == .signedOut || outcome == .superseded { return }
+    }
+    sheet.open(home)
+    await store.sync(force: true)
+  }
+}
+
+/// The sheet, mounted once at the app's root: `.sheet(SaveToFolderState.shared.presented, { SaveToFolderSheet() }, …)`.
+public struct SaveToFolderSheet: View {
+  @State private var name: String = ""
+  @State private var emoji: String = FOLDER_EMOJIS[0]
+  @State private var color: String = FOLDER_COLORS[0]
+  @State private var busy: Bool = false
+
+  func choose(_ folderId: String?) {
+    let state = SaveToFolderState.shared
+    let store = SavedStore.shared
+    guard let home = state.property else { return }
+    busy = true
+    Task {
+      let outcome = await store.save(home.id, folderId: folderId, property: home)
+      busy = false
+      if outcome == .done { state.close() }
+    }
+  }
+
+  func create() {
+    let trimmed = name.trimmed()
+    if trimmed.isEmpty {
+      toast.error(String(localized: "saved.folder.alertFolderNameRequired"))
+      return
+    }
+    busy = true
+    let store = SavedStore.shared
+    Task {
+      let made = await store.createFolder(FolderDraft(name: trimmed, color: color, icon: emoji))
+      busy = false
+      if let folder = made { choose(folder.id) }
+    }
+  }
+
+  func preview(_ home: Property) -> View {
+    let cover = propertyCoverURL(home)
+    let place = [home.address.cityName, home.address.regionName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+    return ListItem(propertyTitle(home))
+      .supporting(place)
+      .prefix(Image(cover ?? "").frame(width: "56", height: "56").corner(.md).contentFit(.cover))
+  }
+
+  func folderRow(_ folder: SavedFolder, _ store: SavedStore) -> View {
+    ListItem(folder.name)
+      .supporting(String(localized: "saved.folder.propertyCount", count: Double(folder.propertyCount)))
+      .prefix(Text(folder.icon).font(.xl))
+      .trailing(Icon(.arrowRightS).foreground(.muted))
+      .onPress { if !busy && !store.loading { choose(folder.id) } }
+  }
+
+  public var body: some View {
+    // Read where they are drawn: the sheet is mounted at the root, which is not made again when the account changes.
+    let state = SaveToFolderState.shared
+    let store = SavedStore.shared
+    VStack(alignment: .leading, spacing: .lg) {
+      if let home = state.property { preview(home) }
+      if state.creating {
+        VStack(alignment: .leading, spacing: .lg) {
+          Text(String(localized: "saved.folder.createNew")).font(.title3).weight(.bold)
+          TextField($name, String(localized: "saved.folder.folderNamePlaceholder")).maxLength(100)
+          VStack(alignment: .leading, spacing: .sm) {
+            Text(String(localized: "saved.folder.chooseEmoji")).font(.sm).weight(.medium)
+            HStack(spacing: .sm) {
+              for mark in FOLDER_EMOJIS {
+                Chip(Text(mark)).size(.lg).style(emoji == mark ? .subtle : .outline).selected(emoji == mark).label(mark).onPress { emoji = mark }
+              }
+            }
+            .wrap()
+          }
+          HStack(spacing: .md) {
+            Button(String.common(.cancel)).style(.outline).tint(.neutral).onPress { state.creating = false }.flex("1")
+            Button(String(localized: "saved.folder.createAndSave")).loading(busy).disabled(busy || name.trimmed().isEmpty).onPress { create() }.flex("1")
+          }
+        }
+      } else {
+        VStack(alignment: .leading, spacing: .xs) {
+          for folder in store.folders { folderRow(folder, store) }
+          Button(Icon(.add), Text(String(localized: "saved.folder.createNew"))).style(.outline).tint(.neutral).disabled(store.loading).onPress { state.creating = true }
+        }
+      }
+    }
+    .padding(.xl)
+    // The sheet's title and its close, as Bloom's sheets carry them.
+    .topToolbar(
+      TopToolbar(String(localized: "saved.folder.title"))
+        .inPage()
+        .navigationBarBackButtonHidden()
+        .scrollEdge(.none)
+        .toolbar(Button(Icon(.close)).label(String.common(.close)).iconOnly().style(.outline).tint(.neutral).onPress { state.close() }),
+    )
+  }
+}

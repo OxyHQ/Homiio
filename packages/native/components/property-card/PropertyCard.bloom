@@ -1,0 +1,119 @@
+// A listing as a card (the Expo app's `components/PropertyCard.tsx`): Homiio's adapter from a `Property` to BloomUI's `ListingCard`.
+// Bloom owns the card (the photo pager, the dots, the heart, the skeleton, the link); this file only decides what it says
+// (`propertyCardContent`): the browse mode's price in the listing's own currency with its block's unit, the published place, beds,
+// baths and area, and one badge, never a rating (listings carry no review aggregate). The heart is the saved store's: signed out it
+// opens the sign-in. A long press (a right click on the web) opens the save-to-folder sheet, saving the home first so the heart
+// fills at once; the sheet is also reachable from the listing's own page, since a long press has no keyboard spelling.
+
+import Listing
+import Property
+import SaveToFolder
+import SavedKit
+import ShellKit
+
+/// The card's variant (`PropertyCardVariant`): `compact` reads the small rendition and never pages photos.
+public enum PropertyCardVariant: Equatable {
+  case regular
+  case compact
+}
+
+/// The card's words that the card draws itself, in Homiio's catalog (`listing.card.*`).
+func homiioCardLabels() -> ListingCardLabels {
+  var labels = ListingCardLabels()
+  labels.previousPhoto = String(localized: "listing.card.previousPhoto")
+  labels.nextPhoto = String(localized: "listing.card.nextPhoto")
+  labels.save = String(localized: "listing.card.save")
+  labels.remove = String(localized: "listing.card.unsave")
+  return labels
+}
+
+/// One listing's card.
+public struct PropertyCard: View {
+  public let property: Property
+  public var variant: PropertyCardVariant = .regular
+  /// `horizontal` is the list and map-sheet layout: a square photo two fifths wide.
+  public var horizontal: Bool = false
+  public var showSaveButton: Bool = true
+  /// Whether "Verified" may be the card's badge.
+  public var showVerifiedBadge: Bool = true
+  /// Pressed in place of following the link (a map sheet closes first).
+  public var onPress: (() -> Void)? = none
+  private let rental = RentalModeStore.shared
+
+
+  func toggle(_ on: Bool) {
+    let store = SavedStore.shared
+    let home = property
+    Task {
+      if on { _ = await store.save(home.id, property: home) } else { _ = await store.unsave(home.id) }
+    }
+  }
+
+  public var body: some View {
+    let content = propertyCardContent(property, mode: rental.browseMode, compact: variant == .compact, showVerifiedBadge: showVerifiedBadge)
+    // Read where it is drawn: the card is drawn outside the screens too (the rail), which are not made again for another account.
+    let store = SavedStore.shared
+    let home = property
+    let canSave = showSaveButton && !home.id.isEmpty
+    ListingCard(
+      title: content.title,
+      photos: content.photos,
+      subtitle: content.subtitle,
+      dates: content.facts,
+      price: content.price,
+      priceUnit: content.priceUnit,
+      badge: content.badge,
+      href: "/properties/\(home.id)",
+      onPress: onPress,
+      onLongPress: canSave ? { openSaveToFolder(home) } : none,
+      favorite: store.isSaved(home.id, hint: home.isSaved),
+      onFavoriteChange: canSave ? { on in toggle(on) } : none,
+      hoverZoom: true,
+      layout: horizontal ? .horizontal : .vertical,
+      label: content.accessibilityLabel,
+      labels: homiioCardLabels(),
+    )
+    .task { await store.sync() }
+  }
+}
+
+/// A card's loading state: the same geometry, so nothing shifts when the listing arrives.
+public struct PropertyCardSkeleton: View {
+  public var horizontal: Bool = false
+
+
+  public var body: some View { ListingCardSkeleton(layout: horizontal ? .horizontal : .vertical) }
+}
+
+/// The single app-wide grid of listing cards (`PropertyResultsGrid`): search, the browse screens, Saved, an agency. Its columns
+/// follow its own width (BloomUI's `ListingCardGrid`). `footer` draws under each card (owner actions, a saved note).
+public struct PropertyResultsGrid: View {
+  public let properties: [Property]
+  public var onPropertyPress: ((Property) -> Void)? = none
+  /// The card whose map pin is chosen is outlined.
+  public var highlightedId: String? = none
+  public var footer: ((Property) -> View)? = none
+
+
+  public var body: some View {
+    if !properties.isEmpty {
+      ListingCardGrid {
+        for home in properties {
+          VStack(alignment: .leading, spacing: .md) {
+            PropertyCard(property: home, onPress: onPropertyPress.map { press in { press(home) } })
+            if let draw = footer { draw(home) }
+          }
+          .id(home.id)
+        }
+      }
+    }
+  }
+}
+
+/// The grid's loading state (`PropertyResultsGridSkeleton`): the same grid of card skeletons.
+public struct PropertyResultsGridSkeleton: View {
+  public var count: Int = 6
+
+
+  public var body: some View { ListingCardGridSkeleton(count: count) }
+}
