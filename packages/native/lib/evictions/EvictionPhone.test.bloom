@@ -1,26 +1,11 @@
 import Evictions
 
-test("an existing case re-saved without touching its phone keeps it byte for byte") {
+test("a phone field is stored as held, blank is none") {
   for stored in ["600 000 000", "0033 6 12 34 56 78", "  612-345-678 ", "+999 123", "+34600000000"] {
-    for country in ["ES", "PT", "US"] {
-      #expect(joinEvictionPhone(splitEvictionPhone(stored, defaultCountry: country)) == stored)
-    }
+    #expect(storedEvictionPhone(stored) == stored)
   }
-  #expect(joinEvictionPhone(splitEvictionPhone(none, defaultCountry: "ES")) == none)
-  #expect(joinEvictionPhone(splitEvictionPhone("   ", defaultCountry: "ES")) == none)
-}
-
-test("a stored +number is split into its country and number, the default country first on a shared code") {
-  let es = splitEvictionPhone("+34 600 000 000", defaultCountry: "US")
-  #expect(es.country == "ES" && es.number == "600 000 000")
-  #expect(splitEvictionPhone("+1 415 555 0100", defaultCountry: "CA").country == "CA")
-}
-
-test("only a number the person typed gains a dial code") {
-  let typed = withPhoneNumber(emptyEvictionPhone("PT"), "912 345 678")
-  #expect(joinEvictionPhone(typed) == "+351 912 345 678")
-  #expect(joinEvictionPhone(withPhoneNumber(emptyEvictionPhone("PT"), "+44 20")) == "+44 20")
-  #expect(joinEvictionPhone(withPhoneCountry(splitEvictionPhone("600 000 000", defaultCountry: "ES"), "PT")) == "+351 600 000 000")
+  #expect(storedEvictionPhone("") == none)
+  #expect(storedEvictionPhone("   ") == none)
 }
 
 test("the default country is the case's, the address's, the device's, the locale's, else the fallback") {
