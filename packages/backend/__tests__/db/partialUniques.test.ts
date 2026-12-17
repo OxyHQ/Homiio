@@ -426,6 +426,10 @@ describe('the partial indexes really are partial', () => {
       'address_merges_active_loser_key',
       'addresses_identity_key_key',
       'addresses_normalized_key_key',
+      // Stripe's subscription id for Founder (#915): NULL for every account
+      // that never became a supporter, unique for those that did — the
+      // webhook's lookup, same as Plus's below.
+      'billing_founder_stripe_subscription_id_key',
       'billing_plus_stripe_subscription_id_key',
       // ONE live grant per (case, grantee): the partiality is what lets a
       // revoked grant free the slot for a fresh one instead of blocking it

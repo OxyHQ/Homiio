@@ -16,7 +16,7 @@ All billing endpoints live under `/api/billing` (`packages/backend/routes/billin
 |---------|-------------|--------|---------------|
 | `plus` | `subscription` | `Billing.plusActive = true`, `plusSince` set, links `plusStripeSubscriptionId`. | EUR 10.00 / month |
 | `file` | `payment` | One-off — increments `Billing.fileCredits` by 1. | EUR 5.00 |
-| `founder` | `subscription` | Sets `Billing.founderSupporter = true`, `founderSince`. | EUR 25.00 / month |
+| `founder` | `subscription` | Sets `Billing.founderSupporter = true`, `founderSince`, links `founderStripeSubscriptionId`. Turned off when the subscription ends (see Events handled). | EUR 25.00 / month |
 
 The amounts and modes are code constants in `packages/backend/services/billing/checkoutPrices.ts` (`CHECKOUT_PRICES`, pinned by `__tests__/unit/checkoutPrices.test.ts`). `STRIPE_PRICE_PLUS` and `STRIPE_PRICE_FILE` may name a Stripe price for their own product, which then decides the amount; without one, Checkout charges the code amount as inline `price_data`. `founder` has no price-id setting and always charges its code amount.
 
@@ -36,6 +36,7 @@ One per `oxyUserId` (enforced by a unique index). Living schema (`packages/backe
   processedSessions: string[], // Idempotency guard
   founderSupporter: boolean,
   founderSince: Date,
+  founderStripeSubscriptionId?: string,
   createdAt: Date,
   updatedAt: Date,
 }
@@ -140,11 +141,13 @@ user pressed the button twice" the same question with the same answer.
 
 | Stripe event | Action |
 |--------------|--------|
-| `checkout.session.completed` | Activates Plus / adds file credit / sets Founder flag based on `metadata.product`. |
-| `customer.subscription.updated` | If `cancel_at_period_end && canceled_at`, sets `plusActive: false` and `plusCanceledAt`. |
-| `invoice.payment_succeeded` | Updates `lastPaymentAt` for the linked subscription. |
-| `invoice.payment_failed` | Deactivates Plus, sets `plusCanceledAt`. |
-| `customer.subscription.deleted` | Deactivates Plus, sets `plusCanceledAt`. |
+| `checkout.session.completed` | Activates Plus / adds file credit / sets Founder flag based on `metadata.product`, storing the subscription id for `plus` and `founder`. |
+| `customer.subscription.updated` | If `cancel_at_period_end && canceled_at`: for Plus sets `plusActive: false` and `plusCanceledAt`; for Founder sets `founderSupporter: false`. |
+| `invoice.payment_succeeded` | Updates `lastPaymentAt` for the linked Plus or Founder subscription while it is active; never revives an ended one. |
+| `invoice.payment_failed` | Deactivates Plus (sets `plusCanceledAt`) or Founder (`founderSupporter: false`), whichever the subscription is. |
+| `customer.subscription.deleted` | Deactivates Plus (sets `plusCanceledAt`) or Founder (`founderSupporter: false`). |
+
+Refunds are not handled: the webhook takes no `charge.refunded` event, so a refund changes no entitlement.
 
 ## Customer portal
 
