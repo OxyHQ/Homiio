@@ -1,0 +1,167 @@
+// The parts of a listing only its own page reads (`packages/shared-types` `Property`): the advertiser behind it, its description and
+// amenities, its facts and features, its rules, when it is available, its exchange offer and the sale's extras. They are read from
+// the object the API sent (`raw`), with the same leniency as the rest of the model: a field of the wrong shape reads as absent.
+
+/// How the bills are handled on a long-term rent (`UtilitiesIncluded`).
+public enum UtilitiesIncluded: String, Equatable {
+  case included
+  case excluded
+  case partial
+}
+
+/// The advertiser contact captured from an external portal (`externalContact`): only what the advertiser published on the listing.
+public struct ExternalContact: Equatable {
+  public var phone: String? = none
+  public var email: String? = none
+  public var whatsapp: String? = none
+  public var name: String? = none
+  public var agencyName: String? = none
+  /// `owner`, `agency`, `private` or `unknown`.
+  public var kind: String? = none
+}
+
+/// The house rules (`PropertyRules`): a rule the listing leaves out is unknown, never "no".
+public struct PropertyRules: Equatable {
+  public var petsAllowed: Bool? = none
+  public var smokingAllowed: Bool? = none
+  public var partiesAllowed: Bool? = none
+  public var guestsAllowed: Bool? = none
+  public var maxGuests: Int? = none
+}
+
+/// A calendar window (`AvailabilityWindow`): its first and last day (civil dates, `YYYY-MM-DD`) and whether it is open or blocked.
+public struct AvailabilityWindow: Equatable {
+  public let start: String
+  public let end: String
+  public var status: String = "available"
+}
+
+/// How a home exchange is offered (`ExchangeMode`).
+public enum ExchangeMode: String, Equatable {
+  case swap
+  case host
+  case both
+}
+
+/// The home-exchange offer (`PropertyExchange`): present iff the listing carries the exchange offering.
+public struct PropertyExchange: Equatable {
+  public let mode: ExchangeMode
+  public var availabilityWindows: [AvailabilityWindow] = []
+  public var minStay: Int? = none
+  public var maxStay: Int? = none
+  public var welcomeNote: String? = none
+  public var languages: [String] = []
+  public var mealsIncluded: Bool? = none
+  public var requiresReciprocity: Bool? = none
+}
+
+/// The sale's extras beyond the price (`PropertySale`).
+public struct SaleDetails: Equatable {
+  public var estimatedYield: Double? = none
+  public var isPriceReduced: Bool = false
+  /// `no_chain`, `chain` or `unknown`.
+  public var chainStatus: String? = none
+}
+
+func boolOf(_ value: JSONValue?) -> Bool? { value?.bool }
+
+func stringsOf(_ value: JSONValue?) -> [String] {
+  var out: [String] = []
+  for entry in value?.array ?? [] {
+    if let text = textOf(entry) { out.append(text) }
+  }
+  return out
+}
+
+func windowsOf(_ value: JSONValue?) -> [AvailabilityWindow] {
+  var out: [AvailabilityWindow] = []
+  for entry in value?.array ?? [] {
+    guard let start = textOf(entry["start"] ?? entry["startDate"]), let end = textOf(entry["end"] ?? entry["endDate"]) else { continue }
+    out.append(AvailabilityWindow(start: start, end: end, status: entry["status"]?.string ?? "available"))
+  }
+  return out
+}
+
+extension Property {
+  /// The advertiser's Oxy account, when the listing is a person's.
+  public var oxyUserId: String? { textOf(raw["oxyUserId"]) }
+  /// The portal an external listing was copied from (`fotocasa`), `internal` for Homiio's own.
+  public var source: String? { textOf(raw["source"]) }
+  /// The listing on its source website.
+  public var sourceUrl: String? { textOf(raw["sourceUrl"]) }
+  public var externalContact: ExternalContact? {
+    let c = raw["externalContact"]
+    guard c?.object != none else { return none }
+    return ExternalContact(
+      phone: textOf(c?["phone"]),
+      email: textOf(c?["email"]),
+      whatsapp: textOf(c?["whatsapp"]),
+      name: textOf(c?["name"]),
+      agencyName: textOf(c?["agencyName"]),
+      kind: textOf(c?["kind"]),
+    )
+  }
+  public var description: String? { textOf(raw["description"]) }
+  /// The amenity ids (`wifi`, `dishwasher`…), as the catalog names them.
+  public var amenities: [String] { stringsOf(raw["amenities"]) }
+  /// Absent below `exact` precision (ADR 0003): never invented.
+  public var floor: Int? { intOf(raw["floor"]) }
+  public var hasElevator: Bool? { boolOf(raw["hasElevator"]) }
+  public var parkingSpaces: Int? { intOf(raw["parkingSpaces"]) }
+  public var yearBuilt: Int? { intOf(raw["yearBuilt"]) }
+  /// `furnished`, `partially_furnished` or `unfurnished`.
+  public var furnishedStatus: String? { textOf(raw["furnishedStatus"]) }
+  /// `none`, `street`, `assigned` or `garage`.
+  public var parkingType: String? { textOf(raw["parkingType"]) }
+  /// `allowed`, `not_allowed`, `case_by_case` (the API's `not_specified` is no policy).
+  public var petPolicy: String? { textOf(raw["petPolicy"]) }
+  public var hasBalcony: Bool? { boolOf(raw["hasBalcony"]) }
+  public var hasGarden: Bool? { boolOf(raw["hasGarden"]) }
+  public var rules: PropertyRules? {
+    let r = raw["rules"]
+    guard r?.object != none else { return none }
+    return PropertyRules(
+      petsAllowed: boolOf(r?["petsAllowed"]),
+      smokingAllowed: boolOf(r?["smokingAllowed"]),
+      partiesAllowed: boolOf(r?["partiesAllowed"]),
+      guestsAllowed: boolOf(r?["guestsAllowed"]),
+      maxGuests: intOf(r?["maxGuests"]),
+    )
+  }
+  /// The move-in day, a civil date (`YYYY-MM-DD` or an ISO time).
+  public var availableFrom: String? { textOf(raw["availableFrom"]) }
+  public var leaseTerm: String? { textOf(raw["leaseTerm"]) }
+  /// `flexible`, `moderate` or `strict`.
+  public var cancellationPolicy: String? { textOf(raw["cancellationPolicy"]) }
+  /// The short-stay calendar; empty is always available.
+  public var availabilityWindows: [AvailabilityWindow] { windowsOf(raw["availabilityWindows"]) }
+  public var exchange: PropertyExchange? {
+    let e = raw["exchange"]
+    guard e?.object != none, let mode = ExchangeMode(rawValue: e?["mode"]?.string ?? "") else { return none }
+    return PropertyExchange(
+      mode: mode,
+      availabilityWindows: windowsOf(e?["availabilityWindows"]),
+      minStay: intOf(e?["minStay"]),
+      maxStay: intOf(e?["maxStay"]),
+      welcomeNote: textOf(e?["welcomeNote"]),
+      languages: stringsOf(e?["languages"]),
+      mealsIncluded: boolOf(e?["mealsIncluded"]),
+      requiresReciprocity: boolOf(e?["requiresReciprocity"]),
+    )
+  }
+  /// How the bills are handled on the long-term rent.
+  public var utilities: UtilitiesIncluded? { UtilitiesIncluded(rawValue: raw["longTermRent"]?["utilities"]?.string ?? "") }
+  public var saleDetails: SaleDetails? {
+    let s = raw["sale"]
+    guard s?.object != none else { return none }
+    return SaleDetails(
+      estimatedYield: numberOf(s?["estimatedYield"]),
+      isPriceReduced: boolOf(s?["isPriceReduced"]) ?? false,
+      chainStatus: textOf(s?["chainStatus"]),
+    )
+  }
+  /// A short stay's sleeping arrangement (`accommodationDetails.sleepingArrangement`).
+  public var sleepingArrangement: String? { textOf(raw["accommodationDetails"]?["sleepingArrangement"]) }
+  /// The agency that manages the listing.
+  public var agencyId: String? { textOf(raw["agencyId"]) }
+}
