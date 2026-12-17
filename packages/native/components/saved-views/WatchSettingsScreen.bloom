@@ -1,0 +1,178 @@
+// Alert settings for one saved area (`app/(pages)/(tabs)/saved/watches/[watchId].tsx`): its name, cadence, rules, a week's pause,
+// whether it is the primary area, and the way to its history. A rule the server cannot evaluate is shown unavailable with why, never
+// as a switch that does nothing; a watch that cannot fire says so before the switches.
+
+import QueryContent
+import SavedSearches
+import Session
+import SettingsDialog
+import States
+
+/// How long a pause lasts: one week.
+let MUTE_SECONDS = 7.0 * 24.0 * 60.0 * 60.0
+
+public struct WatchSettingsScreen: View {
+  let watchId: String
+  private let session = Session.shared
+  @State private var name: String = ""
+  @State private var seeded: Bool = false
+  @State private var renaming: Bool = false
+
+  @Query(key: savedSearchesKey(session.accountId), enabled: session.signedIn, staleTime: .seconds(30))
+  private var searches: [SavedSearch] = { signal in try await loadSavedSearches(cancellation: signal) }
+
+  func watch() -> SavedSearch? { searches.value?.first { $0.id == watchId } }
+
+  func isMuted(_ w: SavedSearch) -> Bool {
+    guard let until = w.mutedUntil, let date = Date.parse(iso8601: until) else { return false }
+    return date > Date()
+  }
+
+  /// A rule switched (`toggleRule`): every available rule is sent, each with its threshold.
+  func toggleRule(_ w: SavedSearch, _ type: String, _ on: Bool) {
+    let rules = w.availableRuleTypes.map { ruleType in
+      let current = w.alertRules.first { $0.type == ruleType }
+      return HousingAlertRule(type: ruleType, enabled: ruleType == type ? on : (current?.enabled ?? false), threshold: current?.threshold)
+    }
+    Task { _ = await saveWatchSettings(w.id, WatchAlertSettings(alertRules: rules)) }
+  }
+
+  func toggleMute(_ w: SavedSearch) {
+    let settings = isMuted(w) ? WatchAlertSettings(clearMute: true) : WatchAlertSettings(mutedUntil: (Date() + MUTE_SECONDS).iso8601)
+    Task { _ = await saveWatchSettings(w.id, settings) }
+  }
+
+  func rename(_ w: SavedSearch) {
+    let trimmed = name.trimmed()
+    renaming = true
+    Task {
+      await renameSavedSearch(w.id, trimmed)
+      renaming = false
+    }
+  }
+
+  func renameCard(_ w: SavedSearch) -> View {
+    let trimmed = name.trimmed()
+    return Card {
+      VStack(alignment: .leading, spacing: .md) {
+        TextField($name, String(localized: "common.name")).maxLength(60).disabled(renaming)
+        Button(String(localized: "common.save"))
+          .style(.outline)
+          .tint(.neutral)
+          .loading(renaming)
+          .disabled(renaming || trimmed.isEmpty || trimmed == w.name)
+          .onPress { rename(w) }
+      }
+      .padding(.all, .lg)
+    }
+    .style(.outline)
+    .radius(.lg)
+  }
+
+  func content(_ w: SavedSearch) -> View {
+    let inactive = w.alertStatus?.status == "inactive" ? w.alertStatus?.reason : none
+    let muted = isMuted(w)
+    return VStack(alignment: .leading, spacing: .lg) {
+      if let reason = inactive, reason != "cadence_off" {
+        Admonition { Text(String(localized: "alerts.settings.inactive.\(reason)")) }.style(.warning)
+      }
+      renameCard(w)
+      Card {
+        VStack(alignment: .leading, spacing: .md) {
+          Text(String(localized: "alerts.settings.cadence")).font(.headline).weight(.semibold).role(.header)
+          Text(String(localized: "alerts.settings.cadenceHint")).foreground(.muted)
+          RadioGroup(Binding(get: w.cadence, set: { cadence in Task { _ = await saveWatchSettings(w.id, WatchAlertSettings(cadence: cadence)) } })) {
+            for cadence in WATCH_CADENCES {
+              Option(cadence, String(localized: "alerts.cadence.\(cadence)")).id(cadence)
+            }
+          }
+          .label(String(localized: "alerts.settings.cadence"))
+        }
+        .padding(.all, .lg)
+      }
+      .style(.outline)
+      .radius(.lg)
+      SettingsSection(String(localized: "alerts.settings.rules")) {
+        GroupedSection {
+          for type in HOUSING_ALERT_RULE_TYPES {
+            let usable = w.availableRuleTypes.contains(type)
+            let ruleName = String(localized: "alerts.rules.\(type).name")
+            GroupedSectionItem(ruleName)
+              .description(usable ? String(localized: "alerts.rules.\(type).description") : String(localized: "alerts.settings.ruleUnavailableShort"))
+              .wrapControl()
+              .trailing(
+                Toggle(Binding(get: w.alertRules.first { $0.type == type }?.enabled ?? false, set: { on in toggleRule(w, type, on) }))
+                  .label(ruleName)
+                  .disabled(!usable),
+              )
+              .id(type)
+          }
+        }
+      }
+      SettingsSection(String(localized: "alerts.settings.pause")) {
+        GroupedSection {
+          GroupedSectionItem(String(localized: "alerts.settings.pauseAction"))
+            .trailing(Toggle(Binding(get: muted, set: { _ in toggleMute(w) })).label(String(localized: "alerts.settings.pauseAction")))
+        }
+        .caption(String(localized: "alerts.settings.pauseHint"))
+      }
+      SettingsSection(String(localized: "alerts.settings.primaryArea")) {
+        GroupedSection {
+          if w.isPrimaryArea {
+            GroupedSectionItem(String(localized: "alerts.settings.primaryAreaCurrent"))
+              .trailing(Icon(.check).foreground(.primary))
+              .chevron(false)
+              .disabled(true)
+          } else {
+            GroupedSectionItem(String(localized: "alerts.settings.primaryAreaAction"))
+              .onPress { Task { await makePrimaryArea(w.id) } }
+          }
+        }
+        .caption(String(localized: "alerts.settings.primaryAreaHint"))
+      }
+      Button(String(localized: "alerts.settings.viewHistory"))
+        .style(.outline)
+        .tint(.neutral)
+        .onPress { push(href: "/saved/alerts?watchId=\(percentEncoded(w.id))") }
+    }
+  }
+
+  public var body: some View {
+    let current = watch()
+    ScrollView {
+      VStack(spacing: .lg) {
+        if !session.resolved {
+          ListSkeleton(count: 5)
+        } else if !session.signedIn {
+          SavedSignedOut()
+        } else {
+          QueryContent(
+            loading: searches.isLoading,
+            failed: false,
+            isEmpty: current == none,
+            retry: { try? await searches.refetch() },
+            skeleton: ListSkeleton(count: 5),
+            empty: HomiioEmptyState(
+              title: String(localized: "alerts.settings.missingTitle"),
+              description: String(localized: "alerts.settings.missingDescription"),
+              art: .saved,
+            ),
+          ) {
+            if let w = current { content(w) }
+          }
+        }
+      }
+      .padding(.all, .lg)
+      .padding(.bottom, "4xl")
+      .frame(width: .full, maxWidth: "720")
+      .alignSelf(.center)
+    }
+    .topToolbar(TopToolbar(current?.name ?? String(localized: "alerts.settings.title")).backLabel(String(localized: "common.goBack")))
+    .task(id: current?.id ?? "") {
+      if let w = current, !seeded {
+        name = w.name
+        seeded = true
+      }
+    }
+  }
+}

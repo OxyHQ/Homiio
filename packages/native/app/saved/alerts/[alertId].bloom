@@ -1,0 +1,8 @@
+import SavedViews
+
+/// One alert's reason (`app/(pages)/(tabs)/saved/alerts/[alertId].tsx`).
+struct AlertReasonRoute: View {
+  let alertId: String
+
+  var body: some View { AlertReasonScreen(alertId: alertId) }
+}

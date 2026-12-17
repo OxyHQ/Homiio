@@ -1,0 +1,8 @@
+import SavedViews
+
+/// The alert history (`app/(pages)/(tabs)/saved/alerts/index.tsx`); `?watchId=` narrows it to one watch.
+struct AlertHistoryRoute: View {
+  var watchId: String? = none
+
+  var body: some View { AlertHistoryScreen(watchId: watchId) }
+}
