@@ -1,0 +1,382 @@
+// Leases (the Expo app's `services/leaseService.ts`, `hooks/useLeaseQueries.ts` and shared-types' `lease.ts`): the person's leases as
+// landlord, tenant or co-tenant, one lease, signing it, ending it, deleting a draft, attaching a document, and the one way a lease is
+// made (`/contracts/new?application=<id>`, from an approved application). Every read is keyed by the account in front and every write
+// goes through `AccountGuard`, so a signature started as A is never sent as B (the Expo `useOwnedLeaseMutation`).
+
+import AccountGuard
+import HomiioApi
+import PropertyGlance
+
+/// Where a lease stands (`LeaseStatus`).
+@unknownCase(other)
+public enum LeaseStatus: String, Codable, Equatable, CaseIterable {
+  case draft
+  case pendingSignatures = "pending_signatures"
+  case active
+  case expired
+  case terminated
+  case cancelled
+  case other
+}
+
+/// The lease's dates and renewal (`LeaseTerms`).
+public struct LeaseTerms: Codable, Equatable {
+  public var startDate: String = ""
+  public var endDate: String = ""
+  public var renewalOptions: String? = none
+}
+
+/// The money the lease asks for (`LeaseRentDetails`).
+public struct LeaseRentDetails: Codable, Equatable {
+  public var monthlyRent: Double = 0.0
+  public var currency: String = "EUR"
+  public var dueDate: Int? = none
+  public var securityDeposit: Double? = none
+  public var petDeposit: Double? = none
+}
+
+/// One party's signature as the lease's legacy summary says it (`LeaseSignature`).
+public struct LeaseSignature: Codable, Equatable {
+  public var signed: Bool = false
+  public var signedDate: String? = none
+}
+
+public struct LeaseSignatures: Codable, Equatable {
+  public var landlord: LeaseSignature = LeaseSignature()
+  public var tenant: LeaseSignature = LeaseSignature()
+}
+
+/// A signature as the server recorded it (`LeaseSignatureRecord`, #518 §7.4): who, when, the terms' digest and the document it bound.
+public struct LeaseSignatureRecord: Codable, Equatable {
+  public let id: String
+  /// `landlord`, `tenant` or `co_tenant`.
+  public var party: String = ""
+  public var signerOxyUserId: String = ""
+  public var signedAt: String = ""
+  public var termsSha256: String = ""
+  /// Whether it still binds the terms as they are now (false once the lease was amended past it).
+  public var bindsCurrentTerms: Bool = true
+  public var documentId: String? = none
+  public var documentName: String? = none
+  public var documentSha256: String? = none
+}
+
+/// What happened to a lease, in order (`LeaseEvent`).
+public struct LeaseEvent: Codable, Equatable {
+  public let id: String
+  public var position: Int = 0
+  /// `created`, `amended`, `signed`, `activated`, `document_added`, `terminated` or `renewed`.
+  public var type: String = ""
+  public var actorOxyUserId: String? = none
+  /// The document's name or the termination's reason: the server's own words; a renewal's new lease id, never shown.
+  public var detail: String? = none
+  public var occurredAt: String = ""
+}
+
+public struct LeaseCoTenant: Codable, Equatable {
+  public var oxyUserId: String = ""
+  public var role: String? = none
+  public var status: String? = none
+}
+
+/// A scheduled payment (`LeasePayment`): an obligation of the lease.
+public struct LeasePayment: Codable, Equatable {
+  public let id: String
+  public var dueDate: String = ""
+  public var amount: Double = 0.0
+  /// `rent`, `deposit`, `fee` or `utility`.
+  public var type: String = "rent"
+  public var description: String? = none
+  /// `pending`, `paid`, `overdue` or `cancelled`.
+  public var status: String = "pending"
+  public var paidDate: String? = none
+  public var paidAmount: Double? = none
+  public var paymentMethod: String? = none
+}
+
+/// A document attached to a lease (`LeaseDocument`): private, read through `downloadPath`.
+public struct LeaseDocument: Codable, Equatable {
+  public let id: String
+  public var name: String = ""
+  public var downloadPath: String = ""
+  /// `lease_agreement`, `addendum`, `inspection_report`, `insurance` or `other`.
+  public var type: String = "other"
+  public var uploadedBy: String = ""
+  public var uploadedDate: String = ""
+  public var contentSha256: String? = none
+}
+
+/// A lease (`Lease`).
+public struct Lease: Codable, Equatable {
+  public let id: String
+  public var propertyId: String = ""
+  /// The listing as the server populated it, read as the cards read a listing.
+  public var property: JSONValue? = none
+  public var landlordOxyUserId: String = ""
+  public var tenantOxyUserId: String = ""
+  public var coTenants: [LeaseCoTenant] = []
+  public var status: LeaseStatus = .draft
+  public var leaseTerms: LeaseTerms = LeaseTerms()
+  public var rentDetails: LeaseRentDetails = LeaseRentDetails()
+  public var signatures: LeaseSignatures = LeaseSignatures()
+  /// The digest of the terms this lease shows: what a signature binds to.
+  public var termsSha256: String? = none
+  public var signatureRecords: [LeaseSignatureRecord]? = none
+  public var events: [LeaseEvent]? = none
+  public var documents: [LeaseDocument] = []
+  public var paymentSchedule: [LeasePayment] = []
+  public var notes: String? = none
+  public var createdAt: String = ""
+  public var updatedAt: String = ""
+
+  /// The listing the server populated, when it did.
+  public var listing: PropertyGlance? {
+    PropertyGlance.read(property)
+  }
+}
+
+/// Every party of the lease (`leasePartyIds`): the landlord, the tenant, then each co-tenant.
+public func leasePartyIds(_ lease: Lease?) -> [String] {
+  guard let shown = lease else { return [] }
+  return ([shown.landlordOxyUserId, shown.tenantOxyUserId] +
+    shown.coTenants.map { $0.oxyUserId }).filter { !$0.isEmpty }
+}
+
+/// What the viewer is to a lease.
+public enum LeaseRole: Equatable {
+  case landlord
+  case tenant
+  case coTenant
+}
+
+public func leaseRole(_ lease: Lease, viewer: String?) -> LeaseRole? {
+  guard let me = viewer else { return none }
+  if me.isEmpty { return none }
+  if lease.landlordOxyUserId == me { return .landlord }
+  if lease.tenantOxyUserId == me { return .tenant }
+  if lease.coTenants.contains(where: { $0.oxyUserId == me }) { return .coTenant }
+  return none
+}
+
+/// Whether the viewer has signed (a record of theirs, else the legacy summary of their seat).
+public func viewerHasSigned(_ lease: Lease, viewer: String?) -> Bool {
+  guard let me = viewer else { return false }
+  if let records = lease.signatureRecords, !records.isEmpty {
+    return records.contains(where: { $0.signerOxyUserId == me })
+  }
+  guard let role = leaseRole(lease, viewer: me) else { return false }
+  switch role {
+  case .landlord:
+    return lease.signatures.landlord.signed
+  case .tenant:
+    return lease.signatures.tenant.signed
+  case .coTenant:
+    return lease.coTenants.contains(where: { $0.oxyUserId == me && $0.status == "signed" })
+  }
+}
+
+/// The viewer may sign: a party, not yet signed, the lease still waiting for signatures.
+public func canSignLease(_ lease: Lease, viewer: String?) -> Bool {
+  guard leaseRole(lease, viewer: viewer) != none else { return false }
+  if lease.status != .draft && lease.status != .pendingSignatures { return false }
+  return !viewerHasSigned(lease, viewer: viewer)
+}
+
+// MARK: The API
+
+let LEASES = "/api/leases"
+
+/// A page of the viewer's leases.
+public struct LeasePage: Equatable {
+  public let leases: [Lease]
+  public let total: Int
+}
+
+/// The viewer's leases (`GET /api/leases`), at most `limit`, optionally of one status or listing.
+public func listLeases(
+  status: String? = none,
+  propertyId: String? = none,
+  limit: Int = 50,
+  cancellation: TaskSignal?,
+) async throws -> LeasePage {
+  let body = try await HomiioApi.shared.get(
+    LEASES,
+    query: queryOf(["status": status, "propertyId": propertyId, "limit": "\(limit)"]),
+    requireAuth: true,
+    cancellation: cancellation,
+  )
+  let leases = Array.decodeLenient(dataOf(body) ?? JSONValue.null, "data", Lease.decode)
+  let total = body?["pagination"]?["total"]?.int ?? leases.count
+  return LeasePage(leases: leases, total: total)
+}
+
+/// One lease, with its listing and parties.
+public func fetchLease(_ id: String, cancellation: TaskSignal?) async throws -> Lease {
+  let body = try await HomiioApi.shared.get(
+    "\(LEASES)/\(id)",
+    requireAuth: true,
+    cancellation: cancellation,
+  )
+  guard let lease = decodeAs(Lease.self, dataOf(body)) else {
+    throw ApiError(message: body?["message"]?.string ?? "Lease not found", status: 404, body: body)
+  }
+  return lease
+}
+
+func leaseAnswer(_ body: JSONValue?, _ failure: String) throws -> Lease {
+  guard let lease = decodeAs(Lease.self, dataOf(body)) else {
+    throw ApiError(message: body?["message"]?.string ?? failure, status: 500, body: body)
+  }
+  return lease
+}
+
+/// The landlord's draft lease from an approved application (`POST /api/applications/:id/create-lease`): the server resolves every
+/// owner and term, so nothing but the application's id is sent.
+public func createLeaseFromApplication(
+  _ applicationId: String,
+  owner: String?,
+) async throws -> Lease {
+  try await asOwner(owner) {
+    let body = try await HomiioApi.shared.post(
+      "/api/applications/\(applicationId)/create-lease",
+      requireAuth: true,
+    )
+    return try leaseAnswer(body, "Could not create lease from application")
+  }
+}
+
+/// Signs the lease (#518 §7.4) as `owner`. `termsSha256` is the digest of the terms this screen showed: the server refuses with 409
+/// `LEASE_TERMS_CHANGED` when the landlord amended them since, so the signature binds the version shown.
+public func signLease(_ id: String, termsSha256: String?, owner: String?) async throws -> Lease {
+  try await asOwner(owner) {
+    var fields: [String: JSONValue] = ["acceptTerms": Bool.encode(true)]
+    if let digest = termsSha256, !digest.isEmpty { fields["termsSha256"] = String.encode(digest) }
+    let body = try await HomiioApi.shared.post(
+      "\(LEASES)/\(id)/sign",
+      json: jsonObject(fields),
+      requireAuth: true,
+    )
+    return try leaseAnswer(body, "Lease signing failed")
+  }
+}
+
+/// Whether a signing was refused because the terms changed since the screen read them.
+public func isTermsChanged(_ error: Error) -> Bool {
+  let api = apiErrorOf(error)
+  return api.status == 409 && api.code == "LEASE_TERMS_CHANGED"
+}
+
+/// Serves notice on the lease, with an optional reason and effective date, as `owner`.
+public func terminateLease(
+  _ id: String,
+  reason: String?,
+  effectiveDate: String?,
+  owner: String?,
+) async throws -> Lease {
+  try await asOwner(owner) {
+    var fields: [String: JSONValue] = [:]
+    if let why = reason, !why.isEmpty { fields["reason"] = String.encode(why) }
+    if let date = effectiveDate, !date.isEmpty { fields["effectiveDate"] = String.encode(date) }
+    let body = try await HomiioApi.shared.post(
+      "\(LEASES)/\(id)/terminate",
+      json: jsonObject(fields),
+      requireAuth: true,
+    )
+    return try leaseAnswer(body, "Lease termination failed")
+  }
+}
+
+/// Deletes the lease (a draft), as `owner`.
+public func deleteLease(_ id: String, owner: String?) async throws {
+  _ = try await asOwner(owner) {
+    try await HomiioApi.shared.delete("\(LEASES)/\(id)", requireAuth: true)
+  }
+}
+
+/// Attaches one document to the lease (`POST /api/leases/:id/documents`, the file as the `document` part, with its label and type):
+/// the server keeps it private and answers its `downloadPath`. A PDF is kept as it is.
+public func uploadLeaseDocument(
+  _ leaseId: String,
+  file: URL,
+  filename: String,
+  label: String,
+  type: String,
+  mimeType: String?,
+  owner: String?,
+) async throws -> LeaseDocument {
+  try await asOwner(owner) {
+    let body = try await HomiioApi.shared.upload(
+      "\(LEASES)/\(leaseId)/documents",
+      file: file,
+      field: "document",
+      name: filename,
+      mimeType: mimeType,
+      fields: ["name": label, "type": type],
+    )
+    guard let document = decodeAs(LeaseDocument.self, dataOf(body)) else {
+      throw ApiError(
+        message: body?["message"]?.string ?? "Document upload failed",
+        status: 500,
+        body: body,
+      )
+    }
+    return document
+  }
+}
+
+// MARK: Reads, by key
+
+/// Every lease list key starts with this; a write invalidates them all.
+public let LEASES_KEY = "leases"
+/// Every lease detail key starts with this.
+public let LEASE_KEY = "lease"
+
+/// The viewer's leases, for `account`.
+public func leasesQuery(_ account: String?) -> QuerySpec<LeasePage> {
+  QuerySpec(key: [LEASES_KEY, account ?? ""], enabled: account != none, staleTime: .minutes(1)) {
+    signal in
+    try await listLeases(cancellation: signal)
+  }
+}
+
+/// One lease, for `account`.
+public func leaseQuery(_ account: String?, _ id: String) -> QuerySpec<Lease> {
+  QuerySpec(
+    key: [LEASE_KEY, account ?? "", id],
+    enabled: account != none && !id.isEmpty,
+    staleTime: .seconds(30),
+  ) { signal in try await fetchLease(id, cancellation: signal) }
+}
+
+/// Whether the viewer owns a listing and could issue leases (`useHasRentalProperties`): derived from what they own, not from having
+/// leases (a tenant has leases and owns nothing).
+public func ownsPropertiesQuery(_ account: String?) -> QuerySpec<Int> {
+  QuerySpec(
+    key: ["owner-properties-count", account ?? ""],
+    enabled: account != none,
+    staleTime: .minutes(5),
+  ) { signal in
+    let body = try await HomiioApi.shared.get(
+      "/api/properties/me/list",
+      query: ["page": "1", "limit": "1"],
+      requireAuth: true,
+      cancellation: signal,
+    )
+    return body?["total"]?.int ??
+      body?["pagination"]?["total"]?.int ?? dataOf(body)?["total"]?.int ?? 0
+  }
+}
+
+/// After a write that answered the lease: it in the detail's place, and the lists read again.
+@MainActor
+public func leaseChanged(_ lease: Lease, account: String?) {
+  QueryCache.shared.update([LEASE_KEY, account ?? "", lease.id]) { _: Lease? in lease }
+  QueryCache.shared.invalidate([LEASES_KEY])
+}
+
+/// After a write that changed a lease without answering it (a document, a payment): the lease and the lists read again.
+@MainActor
+public func leaseStale(_ id: String) {
+  QueryCache.shared.invalidate([LEASE_KEY])
+  QueryCache.shared.invalidate([LEASES_KEY])
+}

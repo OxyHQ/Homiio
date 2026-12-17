@@ -1,0 +1,266 @@
+import Bookings
+
+// The Expo app's upcomingBookings.test.ts and upcomingBookingsState.test.tsx: what each surface counts, a stay surviving its checkout
+// day, a viewing as a short window, the host calendar's swap spans, and a failure never read as "no bookings".
+
+let NOW = Date.parse(iso8601: "2026-06-10T09:00:00.000Z") ?? Date()
+
+func iso(_ days: Double) -> String { NOW.addingTimeInterval(days * 86400.0).iso8601 }
+
+func civil(_ day: String) -> String { "\(day)T00:00:00.000Z" }
+
+func stay(
+  _ id: String,
+  status: String = "confirmed",
+  checkIn: String = iso(3),
+  checkOut: String = iso(6),
+) -> Reservation {
+  Reservation(id: id, propertyId: "p1", checkIn: checkIn, checkOut: checkOut, status: status)
+}
+
+func swap(
+  _ id: String,
+  propertyId: String = "p2",
+  status: String = "confirmed",
+  start: String = iso(10),
+  end: String = iso(14),
+  offeredPropertyId: String? = none,
+  offered: ExchangeWindow? = none,
+) -> ExchangeRequest {
+  ExchangeRequest(
+    id: id,
+    propertyId: propertyId,
+    requesterOxyUserId: "me",
+    hostOxyUserId: "them",
+    mode: "swap",
+    offeredPropertyId: offeredPropertyId,
+    requestedWindow: ExchangeWindow(start: start, end: end),
+    offeredWindow: offered,
+    status: status,
+  )
+}
+
+func viewing(
+  _ id: String,
+  status: String = "approved",
+  at: String = iso(1),
+  minutes: Int = 30,
+) -> ViewingRequest {
+  ViewingRequest(
+    id: id,
+    propertyId: "p3",
+    scheduledAt: at,
+    durationMinutes: minutes,
+    status: status,
+  )
+}
+
+test("a stay survives its own checkout day, and no longer") {
+  #expect(windowIsUpcoming(civil("2026-06-10"), now: NOW))
+  #expect(!windowIsUpcoming(civil("2026-06-09"), now: NOW))
+  #expect(!windowIsUpcoming(iso(-5), now: NOW))
+  #expect(windowIsUpcoming(iso(1), now: NOW))
+  #expect(windowIsUpcoming(iso(400), now: NOW))
+  #expect(!windowIsUpcoming("not a date", now: NOW))
+  #expect(!windowIsUpcoming("", now: NOW))
+}
+
+test("a viewing is a short window: kept while it happens, dropped once over, a moment without a length") {
+  #expect(viewingIsUpcoming(NOW.addingTimeInterval(60.0).iso8601, now: NOW, durationMinutes: 30))
+  #expect(viewingIsUpcoming(NOW.iso8601, now: NOW, durationMinutes: 30))
+  #expect(viewingIsUpcoming(NOW.addingTimeInterval(-600.0).iso8601, now: NOW, durationMinutes: 30))
+  #expect(
+    !viewingIsUpcoming(NOW.addingTimeInterval(-31.0 * 60.0).iso8601, now: NOW, durationMinutes: 30),
+  )
+  #expect(!viewingIsUpcoming(NOW.addingTimeInterval(-60.0).iso8601, now: NOW))
+  #expect(viewingIsUpcoming(NOW.addingTimeInterval(60.0).iso8601, now: NOW))
+}
+
+let RESERVATIONS = [
+  stay("stay-soon", checkIn: iso(2), checkOut: iso(5)),
+  stay("stay-pending", status: "pending", checkIn: iso(20), checkOut: iso(24)),
+  stay("stay-cancelled", status: "cancelled", checkIn: iso(1), checkOut: iso(4)),
+  stay("stay-past", checkIn: iso(-20), checkOut: iso(-15)),
+]
+let EXCHANGES = [
+  swap("swap-confirmed"),
+  swap("swap-pending", status: "pending", start: iso(30), end: iso(34)),
+  swap("swap-declined", status: "declined", start: iso(2), end: iso(4)),
+  swap("swap-completed", status: "completed", start: iso(2), end: iso(4)),
+]
+let VIEWINGS = [
+  viewing("viewing-approved", at: iso(1)),
+  viewing("viewing-pending", status: "pending", at: iso(7)),
+  viewing("viewing-declined", status: "declined", at: iso(2)),
+  viewing("viewing-past", at: iso(-2)),
+]
+
+test("My home asks for what is committed; Saved for what is open, sorted by when it happens") {
+  let committed = upcomingBookings(
+    reservations: RESERVATIONS,
+    exchanges: EXCHANGES,
+    viewings: VIEWINGS,
+    now: NOW,
+    statuses: COMMITTED_ONLY,
+  )
+  #expect(committed.map { $0.id } == ["viewing-approved", "stay-soon", "swap-confirmed"])
+  #expect(committed.allSatisfy { $0.status == "confirmed" })
+  let open = upcomingBookings(
+    reservations: RESERVATIONS,
+    exchanges: EXCHANGES,
+    viewings: VIEWINGS,
+    now: NOW,
+  )
+  #expect(
+    open.map { $0.id } ==
+      [
+        "viewing-approved",
+        "stay-soon",
+        "viewing-pending",
+        "swap-confirmed",
+        "stay-pending",
+        "swap-pending",
+      ],
+  )
+}
+
+test("a cancelled, declined, completed or past row is never upcoming, and nothing comes from a list not given") {
+  let ids = upcomingBookings(
+    reservations: RESERVATIONS,
+    exchanges: EXCHANGES,
+    viewings: VIEWINGS,
+    now: NOW,
+  ).map { $0.id }
+  for gone in [
+    "stay-cancelled",
+    "swap-declined",
+    "swap-completed",
+    "viewing-declined",
+    "stay-past",
+    "viewing-past",
+  ] { #expect(!ids.contains(gone)) }
+  #expect(upcomingBookings(reservations: RESERVATIONS, now: NOW).allSatisfy { $0.kind == "stay" })
+  #expect(upcomingBookings(now: NOW).isEmpty)
+  let found = upcomingBookings(exchanges: EXCHANGES, now: NOW).first(where: { $0.kind == "swap" })
+  #expect(found?.mode == "swap")
+  #expect(found?.key == "swap-swap-confirmed")
+  #expect(found?.propertyId == "p2")
+}
+
+test("a swap takes a home's nights as the target or as the home offered in return, once, past ones kept") {
+  let home = "my-home"
+  let target = exchangeSpansForProperty(
+    [[swap("a", propertyId: home, start: iso(2), end: iso(5))]],
+    propertyId: home,
+  )
+  #expect(target.count == 1)
+  #expect(target[0].isTarget)
+  #expect(target[0].status == "confirmed")
+  let offered = exchangeSpansForProperty(
+    [
+      [],
+      [
+        swap(
+          "b",
+          propertyId: "elsewhere",
+          offeredPropertyId: home,
+          offered: ExchangeWindow(start: iso(8), end: iso(11)),
+        ),
+      ],
+    ],
+    propertyId: home,
+  )
+  #expect(offered.count == 1)
+  #expect(!offered[0].isTarget)
+  #expect(offered[0].start == iso(8))
+  #expect(
+    exchangeSpansForProperty(
+      [[swap("c", propertyId: "other", offeredPropertyId: home)]],
+      propertyId: home,
+    ).isEmpty,
+  )
+  let row = swap("d", propertyId: home)
+  #expect(exchangeSpansForProperty([[row], [row]], propertyId: home).count == 1)
+  #expect(
+    exchangeSpansForProperty([[swap("e", propertyId: "elsewhere")]], propertyId: home).isEmpty,
+  )
+  let kept = exchangeSpansForProperty(
+    [
+      [
+        swap("f", propertyId: home, status: "pending"),
+        swap("g", propertyId: home, status: "cancelled"),
+        swap("h", propertyId: home, status: "declined"),
+      ],
+    ],
+    propertyId: home,
+  )
+  #expect(kept.map { $0.exchangeId } == ["f"])
+  #expect(kept[0].status == "pending")
+  #expect(
+    exchangeSpansForProperty(
+      [[swap("i", propertyId: home, start: iso(-40), end: iso(-35))]],
+      propertyId: home,
+    ).count ==
+      1,
+  )
+}
+
+func read<T>(_ value: [T]?, loading: Bool = false, failed: Bool = false) -> ListRead<T> {
+  ListRead(value: value, loading: loading, failed: failed)
+}
+
+test("the surface is pending before anything settles, failed never reads as empty, and partial shows both") {
+  let pending = upcomingState(
+    reservations: read(none, loading: true),
+    exchanges: read(none, loading: true),
+    viewings: none,
+    now: NOW,
+    statuses: COMMITTED_ONLY,
+  )
+  #expect(pending.isPending)
+  #expect(!pending.isError)
+  let empty = upcomingState(
+    reservations: read([]),
+    exchanges: read([]),
+    viewings: read([]),
+    now: NOW,
+    statuses: COMMITTED_ONLY,
+  )
+  #expect(!empty.isPending && !empty.isError && empty.items.isEmpty)
+  let failed = upcomingState(
+    reservations: read(none, failed: true),
+    exchanges: read(none, failed: true),
+    viewings: none,
+    now: NOW,
+    statuses: COMMITTED_ONLY,
+  )
+  #expect(failed.isError)
+  #expect(!failed.isPartial)
+  let partial = upcomingState(
+    reservations: read(RESERVATIONS),
+    exchanges: read(none, failed: true),
+    viewings: none,
+    now: NOW,
+    statuses: COMMITTED_ONLY,
+  )
+  #expect(partial.isError && partial.isPartial)
+  #expect(partial.items.map { $0.id } == ["stay-soon"])
+}
+
+test("a window costs a point a night, at least one, and nothing when it is not a window") {
+  #expect(guestPointsForWindow("2026-06-01T00:00:00.000Z", "2026-06-04T00:00:00.000Z") == 3)
+  #expect(guestPointsForWindow("2026-06-01T00:00:00.000Z", "2026-06-01T01:00:00.000Z") == 1)
+  #expect(guestPointsForWindow("2026-06-04T00:00:00.000Z", "2026-06-01T00:00:00.000Z") == 0)
+  #expect(guestPointsForWindow("nope", "2026-06-01T00:00:00.000Z") == 0)
+}
+
+test("only the host decides a pending reservation") {
+  var pending = stay("r")
+  pending.status = "pending"
+  pending.hostOxyUserId = "host"
+  #expect(canDecideReservation(pending, viewer: "host"))
+  #expect(!canDecideReservation(pending, viewer: "guest"))
+  #expect(!canDecideReservation(pending, viewer: none))
+  pending.status = "confirmed"
+  #expect(!canDecideReservation(pending, viewer: "host"))
+}

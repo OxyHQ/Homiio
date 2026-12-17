@@ -1,0 +1,442 @@
+// Long-term tenant applications (the Expo app's `services/applicationService.ts`, `hooks/useApplicationQueries.ts` and
+// shared-types' `application.ts` and `applicationChecklist.ts`): the applicant's own list, the landlord's inbox, one application, a
+// withdrawal and the landlord's judgement of a document. Submitting one with its documents is the apply flow's (F2), not here.
+//
+// Every read is keyed by the account in front, so an account never draws another's applications, and every write goes through
+// `AccountGuard`. A verification is never optimistic (#518 §7.4): pressing a button does not verify a document, the server's answer does.
+
+import AccountGuard
+import Dates
+import HomiioApi
+
+/// Where an application stands (`TenantApplicationStatus`). A status the app does not know reads as `.other`.
+@unknownCase(other)
+public enum ApplicationStatus: String, Codable, Equatable, CaseIterable {
+  case submitted
+  case reviewing
+  case approved
+  case rejected
+  case withdrawn
+  case other
+}
+
+/// Whether a landlord has judged a document (`DocumentVerificationStatus`).
+@unknownCase(pending)
+public enum DocumentVerification: String, Codable, Equatable {
+  case pending
+  case verified
+  case rejected
+}
+
+/// A reference the applicant gave (`TenantApplicationReference`).
+public struct ApplicationReference: Codable, Equatable {
+  public var name: String = ""
+  /// `ReferenceRelationship`'s raw value, a key of `profile.edit.options.referenceRelationship`.
+  public var relationship: String = ""
+  public var phone: String = ""
+  public var email: String = ""
+}
+
+/// A document attached to an application (`TenantApplicationDocument`): its bytes are private, read through `downloadPath`.
+public struct ApplicationDocument: Codable, Equatable {
+  public let id: String
+  /// `id`, `income`, `reference` or `other`.
+  public var type: String = "other"
+  public var downloadPath: String = ""
+  public var filename: String = ""
+  public var verification: DocumentVerification = .pending
+  public var rejectionReason: String? = none
+  public var verifiedAt: String? = none
+}
+
+/// A long-term tenant application (`TenantApplication`).
+public struct TenantApplication: Codable, Equatable {
+  public let id: String
+  public let propertyId: String
+  public var applicantOxyUserId: String = ""
+  public var landlordOxyUserId: String = ""
+  public var moveInDate: String = ""
+  public var leaseTermMonths: Int = 0
+  public var monthlyIncome: Double = 0.0
+  /// `EmploymentStatus`'s raw value, a key of `profile.edit.options.employmentStatus`.
+  public var employmentStatus: String = ""
+  public var referenceContacts: [ApplicationReference] = []
+  public var documents: [ApplicationDocument] = []
+  public var requiredDocuments: [String] = []
+  public var status: ApplicationStatus = .submitted
+  public var notes: String? = none
+  public var submittedAt: String = ""
+  public var decidedAt: String? = none
+}
+
+/// What a viewer is to an application: its landlord, its applicant, or neither.
+public enum ApplicationRole: Equatable {
+  case applicant
+  case landlord
+}
+
+/// The viewer's part in `application` (the detail's `role`): none when they are neither party.
+public func applicationRole(_ application: TenantApplication, viewer: String?) -> ApplicationRole? {
+  guard let me = viewer else { return none }
+  if me.isEmpty { return none }
+  if application.landlordOxyUserId == me { return .landlord }
+  if application.applicantOxyUserId == me { return .applicant }
+  return none
+}
+
+/// Still waiting for the landlord: submitted or under review.
+public func isActiveApplication(_ status: ApplicationStatus) -> Bool {
+  status == .submitted || status == .reviewing
+}
+
+/// The applicant may withdraw it: theirs, and still waiting.
+public func canWithdraw(_ application: TenantApplication, role: ApplicationRole?) -> Bool {
+  role == .applicant && isActiveApplication(application.status)
+}
+
+/// The landlord may make the lease: theirs, and approved (`/contracts/new?application=<id>`, the one way a lease is made).
+public func canCreateLease(_ application: TenantApplication, role: ApplicationRole?) -> Bool {
+  role == .landlord && application.status == .approved
+}
+
+// MARK: The applicant's list
+
+/// The applicant list's filter (`Filter`).
+public enum ApplicationFilter: String, Equatable, CaseIterable {
+  case all
+  case active
+  case decided
+  case withdrawn
+
+  /// Its tab's words.
+  public var labelKey: String {
+    switch self {
+    case .all:
+      return "applications.list.filterAll"
+    case .active:
+      return "applications.list.filterActive"
+    case .decided:
+      return "applications.list.filterDecided"
+    case .withdrawn:
+      return "applications.list.filterWithdrawn"
+    }
+  }
+}
+
+/// The list under `filter` (`bucketApplications` then the filter): all is the active ones, then the decided, then the withdrawn.
+public func filterApplications(
+  _ items: [TenantApplication],
+  _ filter: ApplicationFilter,
+) -> [TenantApplication] {
+  let active = items.filter { isActiveApplication($0.status) }
+  let withdrawn = items.filter { $0.status == .withdrawn }
+  let decided = items.filter { !isActiveApplication($0.status) && $0.status != .withdrawn }
+  switch filter {
+  case .active:
+    return active
+  case .decided:
+    return decided
+  case .withdrawn:
+    return withdrawn
+  case .all:
+    return active + decided + withdrawn
+  }
+}
+
+/// A run of applications under one heading: Today, This week or Earlier.
+public struct ApplicationDateGroup: Equatable {
+  /// `today`, `thisWeek` or `earlier`: a key of `applications.list`.
+  public let bucket: String
+  public let items: [TenantApplication]
+}
+
+/// The list by submission recency (`groupByDate`): today, this week (from Monday), earlier; an empty group is left out.
+public func groupByDate(_ items: [TenantApplication], now: Date) -> [ApplicationDateGroup] {
+  var today: [TenantApplication] = []
+  var week: [TenantApplication] = []
+  var earlier: [TenantApplication] = []
+  for application in items {
+    let submitted = apiDate(application.submittedAt)
+    if let date = submitted, isSameLocalDay(date, now) {
+      today.append(application)
+    } else if let date = submitted, isSameWeek(date, now) {
+      week.append(application)
+    } else {
+      earlier.append(application)
+    }
+  }
+  return [
+    ApplicationDateGroup(bucket: "today", items: today),
+    ApplicationDateGroup(bucket: "thisWeek", items: week),
+    ApplicationDateGroup(bucket: "earlier", items: earlier),
+  ].filter { !$0.items.isEmpty }
+}
+
+// MARK: The landlord's inbox
+
+/// The landlord inbox's status filter: everything, or one status.
+public let LANDLORD_FILTERS: [String] = [
+  "all",
+  "submitted",
+  "reviewing",
+  "approved",
+  "rejected",
+  "withdrawn",
+]
+
+/// A landlord filter's words.
+public func landlordFilterLabelKey(_ id: String) -> String {
+  id == "all" ? "applications.list.filterAll" : "statusBadge.application.\(id)"
+}
+
+/// The applications of each listing, in the order the listings first appear (`groupByProperty`).
+public struct PropertyApplications: Equatable {
+  public let propertyId: String
+  public let items: [TenantApplication]
+}
+
+public func groupByProperty(_ items: [TenantApplication]) -> [PropertyApplications] {
+  var order: [String] = []
+  var buckets: [String: [TenantApplication]] = [:]
+  for application in items {
+    let key = application.propertyId
+    if buckets[key] == none { order.append(key) }
+    buckets[key] = (buckets[key] ?? []) + [application]
+  }
+  return order.map { PropertyApplications(propertyId: $0, items: buckets[$0] ?? []) }
+}
+
+/// The applications whose applicant's name holds `query` (case ignored); all of them for an empty query.
+public func searchApplicants(
+  _ items: [TenantApplication],
+  _ query: String,
+  name: (TenantApplication) -> String,
+) -> [TenantApplication] {
+  let wanted = query.trimmed().lowercased()
+  if wanted.isEmpty { return items }
+  return items.filter { name($0).lowercased().contains(wanted) }
+}
+
+// MARK: The checklist (#518 §7.4)
+
+/// What a requirement's line says (`ChecklistItemStatus`).
+public enum ChecklistStatus: String, Equatable {
+  case missing
+  case awaitingReview = "awaiting_review"
+  case verified
+  case rejected
+}
+
+/// One line of the checklist: a document type, whether the landlord asked for it, what arrived for it, and what that adds up to.
+public struct ChecklistItem: Equatable {
+  public let type: String
+  public let required: Bool
+  public let documents: [ApplicationDocument]
+  public let status: ChecklistStatus
+}
+
+/// The checklist (`applicationChecklist`): the landlord's requirements in their order, then any type that arrived unasked; each line
+/// verified when any of its documents is, awaiting review while any is unread, rejected when all were, missing with none.
+public func applicationChecklist(
+  required: [String],
+  documents: [ApplicationDocument],
+) -> [ChecklistItem] {
+  var order: [String] = []
+  let arrived = documents.map { $0.type }
+  for type in required + arrived { if !order.contains(type) { order.append(type) } }
+  return order.map { type in
+    let forType = documents.filter { $0.type == type }
+    return ChecklistItem(
+      type: type,
+      required: required.contains(type),
+      documents: forType,
+      status: checklistStatus(forType),
+    )
+  }
+}
+
+func checklistStatus(_ documents: [ApplicationDocument]) -> ChecklistStatus {
+  if documents.isEmpty { return .missing }
+  if documents.contains(where: { $0.verification == .verified }) { return .verified }
+  if documents.contains(where: { $0.verification == .pending }) { return .awaitingReview }
+  return .rejected
+}
+
+/// Every required line verified (`everyRequirementVerified`): a volunteered document cannot hold the decision up.
+public func everyRequirementVerified(_ items: [ChecklistItem]) -> Bool {
+  items.allSatisfy { !$0.required || $0.status == .verified }
+}
+
+// MARK: Money
+
+/// A tenant's declared income has no currency field: it is quoted in euros.
+public let APPLICATION_INCOME_CURRENCY = "EUR"
+
+/// The declared income, a round figure in euros (`formatApplicationIncome`).
+public func incomeText(_ amount: Double) -> String {
+  amount
+  .formatted(
+    fractionDigits: 0...0,
+    currency: APPLICATION_INCOME_CURRENCY,
+    locale: Locale.current.identifier,
+  )
+}
+
+// MARK: The API
+
+let APPLICATIONS = "/api/applications"
+
+/// One page of applications (`GET /api/applications`): the applicant's, or with `asLandlord` the landlord's inbox; at most 50.
+public func listApplications(
+  asLandlord: Bool,
+  status: String?,
+  cancellation: TaskSignal?,
+) async throws -> [TenantApplication] {
+  let body = try await HomiioApi.shared.get(
+    APPLICATIONS,
+    query: queryOf(["asLandlord": asLandlord ? "true" : none, "status": status, "limit": "50"]),
+    requireAuth: true,
+    cancellation: cancellation,
+  )
+  return Array.decodeLenient(dataOf(body) ?? JSONValue.null, "data", TenantApplication.decode)
+}
+
+/// One application; the API's 404 when it is not the viewer's.
+public func fetchApplication(
+  _ id: String,
+  cancellation: TaskSignal?,
+) async throws -> TenantApplication {
+  let body = try await HomiioApi.shared.get(
+    "\(APPLICATIONS)/\(id)",
+    requireAuth: true,
+    cancellation: cancellation,
+  )
+  guard let application = decodeAs(TenantApplication.self, dataOf(body)) else {
+    throw ApiError(message: "Application not found", status: 404, body: body)
+  }
+  return application
+}
+
+/// Changes an application's status (the applicant's withdrawal), as `owner`.
+public func updateApplicationStatus(
+  _ id: String,
+  _ status: ApplicationStatus,
+  owner: String?,
+) async throws -> TenantApplication {
+  try await asOwner(owner) {
+    let body = try await HomiioApi.shared.patch(
+      "\(APPLICATIONS)/\(id)",
+      json: jsonObject(["status": String.encode(status.rawValue)]),
+      requireAuth: true,
+    )
+    guard let application = decodeAs(TenantApplication.self, dataOf(body)) else {
+      throw ApiError(message: "Empty application response", status: 500, body: body)
+    }
+    return application
+  }
+}
+
+/// The landlord's review decision (reviewing, approved, rejected) with an optional note to the applicant, as `owner`.
+public func updateApplicationReview(
+  _ id: String,
+  _ status: ApplicationStatus,
+  notes: String?,
+  owner: String?,
+) async throws -> TenantApplication {
+  try await asOwner(owner) {
+    var fields: [String: JSONValue] = ["status": String.encode(status.rawValue)]
+    if let note = notes, !note.isEmpty { fields["notes"] = String.encode(note) }
+    let body = try await HomiioApi.shared.patch(
+      "\(APPLICATIONS)/\(id)",
+      json: jsonObject(fields),
+      requireAuth: true,
+    )
+    guard let application = decodeAs(TenantApplication.self, dataOf(body)) else {
+      throw ApiError(message: "Empty application response", status: 500, body: body)
+    }
+    return application
+  }
+}
+
+/// The landlord's judgement of one document, as `owner`: the only way a document becomes verified. A rejection carries its reason.
+public func verifyApplicationDocument(
+  _ applicationId: String,
+  documentId: String,
+  verification: DocumentVerification,
+  reason: String?,
+  owner: String?,
+) async throws -> TenantApplication {
+  try await asOwner(owner) {
+    var fields: [String: JSONValue] = ["status": String.encode(verification.rawValue)]
+    if let why = reason, !why.isEmpty { fields["reason"] = String.encode(why) }
+    let body = try await HomiioApi.shared.post(
+      "\(APPLICATIONS)/\(applicationId)/documents/\(documentId)/verification",
+      json: jsonObject(fields),
+      requireAuth: true,
+    )
+    guard let application = decodeAs(TenantApplication.self, dataOf(body)) else {
+      throw ApiError(
+        message: "The verification response carried no application",
+        status: 500,
+        body: body,
+      )
+    }
+    return application
+  }
+}
+
+// MARK: Reads, by key
+
+/// Every application read starts with this key: a write invalidates them all.
+public let APPLICATIONS_KEY = "applications"
+
+/// The applicant's own applications, for `account`.
+public func myApplicationsQuery(_ account: String?) -> QuerySpec<[TenantApplication]> {
+  QuerySpec(
+    key: [APPLICATIONS_KEY, account ?? "", "applicant", "any"],
+    enabled: account != none,
+    staleTime: .seconds(30),
+    gcTime: .minutes(10),
+  ) { signal in try await listApplications(asLandlord: false, status: none, cancellation: signal) }
+}
+
+/// The landlord's inbox under a status filter (`all`, else one status), for `account`.
+public func landlordApplicationsQuery(
+  _ account: String?,
+  filter: String,
+) -> QuerySpec<[TenantApplication]> {
+  QuerySpec(
+    key: [APPLICATIONS_KEY, account ?? "", "landlord", filter],
+    enabled: account != none,
+    staleTime: .seconds(30),
+    gcTime: .minutes(10),
+  ) {
+    signal in
+    try await listApplications(
+      asLandlord: true,
+      status: filter == "all" ? none : filter,
+      cancellation: signal,
+    )
+  }
+}
+
+/// One application, for `account`.
+public func applicationQuery(_ account: String?, _ id: String) -> QuerySpec<TenantApplication> {
+  QuerySpec(
+    key: [APPLICATIONS_KEY, account ?? "", "detail", id],
+    enabled: account != none && !id.isEmpty,
+    staleTime: .seconds(30),
+    gcTime: .minutes(10),
+  ) { signal in try await fetchApplication(id, cancellation: signal) }
+}
+
+/// After a write: the answer in the detail's place, and every list read again.
+@MainActor
+public func applicationChanged(_ application: TenantApplication, account: String?) {
+  QueryCache.shared
+  .update([APPLICATIONS_KEY, account ?? "", "detail", application.id]) {
+    _: TenantApplication? in
+    application
+  }
+  QueryCache.shared.invalidate([APPLICATIONS_KEY])
+}

@@ -1,0 +1,503 @@
+// Stays, swaps and viewings (the Expo app's `services/reservationService.ts`, `exchangeService.ts`, `guestPointsService.ts`,
+// `viewingService.ts` and their hooks): the guest's and the host's reservations, a decision on one, a listing's stay calendar; exchange
+// requests, their status and reviews; the guest-points ledger; the person's viewing requests and the owner's answers. Every private read
+// is keyed by the account in front and every write goes through `AccountGuard`: a host's decline confirmed as A is never sent as B.
+
+import AccountGuard
+import HomiioApi
+
+// MARK: Reservations
+
+/// A paid vacation stay (`Reservation`).
+public struct Reservation: Codable, Equatable {
+  public let id: String
+  public var propertyId: String = ""
+  public var guestOxyUserId: String = ""
+  public var hostOxyUserId: String = ""
+  /// Civil days, stored at midnight UTC; `checkOut` is the morning the stay ends.
+  public var checkIn: String = ""
+  public var checkOut: String = ""
+  public var guestCount: Int = 1
+  public var nights: Int = 0
+  public var nightlyRate: Double = 0.0
+  public var subtotal: Double = 0.0
+  public var cleaningFee: Double = 0.0
+  public var serviceFee: Double = 0.0
+  public var taxes: Double = 0.0
+  public var total: Double = 0.0
+  public var currency: String = "EUR"
+  /// `pending`, `confirmed`, `cancelled`, `completed` or `declined`.
+  public var status: String = "pending"
+  public var instantBooked: Bool = false
+  public var cancellationPolicy: String = "moderate"
+  public var specialRequests: String? = none
+  public var createdAt: String = ""
+  public var updatedAt: String = ""
+}
+
+/// A blocked or booked span of a listing's calendar (`AvailabilityWindow`); `reason` is the owner's private note on a block.
+public struct AvailabilityWindow: Codable, Equatable {
+  public var start: String = ""
+  public var end: String = ""
+  /// `available`, `blocked` or `booked`.
+  public var status: String = "blocked"
+  public var reason: String? = none
+}
+
+/// A listing's stay calendar (`GET /api/properties/:id/availability`, public).
+public struct PropertyAvailability: Codable, Equatable {
+  public var propertyId: String = ""
+  public var instantBook: Bool? = none
+  public var minNights: Int? = none
+  public var maxNights: Int? = none
+  public var maxGuests: Int? = none
+  public var windows: [AvailabilityWindow] = []
+  public var booked: [AvailabilityWindow] = []
+}
+
+/// The guest's reservations, or with `asHost` the host's inbox, at most `limit`.
+public func listReservations(
+  asHost: Bool,
+  status: String? = none,
+  limit: Int = 50,
+  cancellation: TaskSignal?,
+) async throws -> [Reservation] {
+  let body = try await HomiioApi.shared.get(
+    "/api/reservations",
+    query: queryOf(["asHost": asHost ? "true" : none, "status": status, "limit": "\(limit)"]),
+    requireAuth: true,
+    cancellation: cancellation,
+  )
+  return Array.decodeLenient(dataOf(body) ?? JSONValue.null, "data", Reservation.decode)
+}
+
+/// One reservation.
+public func fetchReservation(_ id: String, cancellation: TaskSignal?) async throws -> Reservation {
+  let body = try await HomiioApi.shared.get(
+    "/api/reservations/\(id)",
+    requireAuth: true,
+    cancellation: cancellation,
+  )
+  guard let reservation = decodeAs(Reservation.self, dataOf(body)) else {
+    throw ApiError(
+      message: body?["message"]?.string ?? "Reservation not found",
+      status: 404,
+      body: body,
+    )
+  }
+  return reservation
+}
+
+/// Changes a reservation's status (a host confirms or declines, a guest cancels), as `owner`.
+public func updateReservationStatus(
+  _ id: String,
+  _ status: String,
+  owner: String?,
+) async throws -> Reservation {
+  try await asOwner(owner) {
+    let body = try await HomiioApi.shared.patch(
+      "/api/reservations/\(id)",
+      json: jsonObject(["status": String.encode(status)]),
+      requireAuth: true,
+    )
+    guard let reservation = decodeAs(Reservation.self, dataOf(body)) else {
+      throw ApiError(
+        message: body?["message"]?.string ?? "Reservation update failed",
+        status: 500,
+        body: body,
+      )
+    }
+    return reservation
+  }
+}
+
+/// A listing's stay calendar. A failure throws, never an empty calendar: "free every night" is not what a failed read means. Booked
+/// spans without a status are booked.
+public func fetchAvailability(
+  _ propertyId: String,
+  cancellation: TaskSignal?,
+) async throws -> PropertyAvailability {
+  let body = try await HomiioApi.shared.get(
+    "/api/properties/\(propertyId)/availability",
+    cancellation: cancellation,
+  )
+  guard let read = decodeAs(PropertyAvailability.self, dataOf(body)) else {
+    throw ApiError(
+      message: body?["message"]?.string ?? "Availability is unavailable",
+      status: none,
+      body: body,
+    )
+  }
+  var availability = read
+  availability.booked = availability.booked.map { window in
+    var marked = window
+    if marked.status.isEmpty { marked.status = "booked" }
+    return marked
+  }
+  return availability
+}
+
+public let RESERVATIONS_KEY = "reservations"
+public let RESERVATION_KEY = "reservation"
+public let AVAILABILITY_KEY = "property-availability"
+
+/// The guest's (or the host's) reservations, for `account`.
+public func reservationsQuery(_ account: String?, asHost: Bool, status: String? = none, limit: Int = 50) -> QuerySpec<[Reservation]> {
+  QuerySpec(
+    key: [RESERVATIONS_KEY, account ?? "", asHost ? "host" : "guest", status ?? "any", limit],
+    enabled: account != none,
+    staleTime: .minutes(1),
+  ) { signal in
+    try await listReservations(asHost: asHost, status: status, limit: limit, cancellation: signal)
+  }
+}
+
+/// One reservation, for `account`: never another account's copy.
+public func reservationQuery(_ account: String?, _ id: String) -> QuerySpec<Reservation> {
+  QuerySpec(
+    key: [RESERVATION_KEY, account ?? "", id],
+    enabled: account != none && !id.isEmpty,
+    staleTime: .seconds(30),
+  ) { signal in try await fetchReservation(id, cancellation: signal) }
+}
+
+/// A listing's stay calendar, public.
+public func availabilityQuery(_ propertyId: String) -> QuerySpec<PropertyAvailability> {
+  QuerySpec(
+    key: [AVAILABILITY_KEY, propertyId],
+    enabled: !propertyId.isEmpty,
+    staleTime: .minutes(1),
+  ) { signal in try await fetchAvailability(propertyId, cancellation: signal) }
+}
+
+/// After a reservation write: its answer in place, every list and the listing's calendar read again.
+@MainActor
+public func reservationChanged(_ reservation: Reservation, account: String?) {
+  QueryCache.shared
+  .update([RESERVATION_KEY, account ?? "", reservation.id]) { _: Reservation? in reservation }
+  QueryCache.shared.invalidate([RESERVATIONS_KEY])
+  QueryCache.shared.invalidate([AVAILABILITY_KEY, reservation.propertyId])
+}
+
+/// A host may answer a pending request; a guest may cancel a pending or confirmed stay that has not ended.
+public func canDecideReservation(_ reservation: Reservation, viewer: String?) -> Bool {
+  viewer != none && reservation.hostOxyUserId == viewer && reservation.status == "pending"
+}
+
+// MARK: Exchanges
+
+/// Two dates of a swap or a hosted stay (`ExchangeWindow`), civil days at midnight UTC, the end exclusive.
+public struct ExchangeWindow: Codable, Equatable {
+  public var start: String = ""
+  public var end: String = ""
+}
+
+/// A swap or a hosted stay (`ExchangeRequest`).
+public struct ExchangeRequest: Codable, Equatable {
+  public let id: String
+  public var propertyId: String = ""
+  public var requesterOxyUserId: String = ""
+  public var hostOxyUserId: String = ""
+  /// `swap`, `host` or `both`.
+  public var mode: String = "swap"
+  public var offeredPropertyId: String? = none
+  public var requestedWindow: ExchangeWindow = ExchangeWindow()
+  public var offeredWindow: ExchangeWindow? = none
+  public var message: String? = none
+  public var usesGuestPoints: Bool = false
+  /// `pending`, `confirmed`, `declined`, `cancelled` or `completed`.
+  public var status: String = "pending"
+  public var createdAt: String = ""
+  public var updatedAt: String = ""
+}
+
+public struct ExchangeReviewCategories: Codable, Equatable {
+  public var communication: Int? = none
+  public var cleanliness: Int? = none
+  public var accuracy: Int? = none
+  public var hospitality: Int? = none
+}
+
+/// A review of the other party of a completed exchange (`ExchangeReview`).
+public struct ExchangeReview: Codable, Equatable {
+  public let id: String
+  public var exchangeRequestId: String = ""
+  public var reviewerOxyUserId: String = ""
+  public var subjectOxyUserId: String = ""
+  public var rating: Int = 0
+  public var comment: String? = none
+  public var categories: ExchangeReviewCategories? = none
+  public var createdAt: String = ""
+}
+
+/// The requests the person made, or with `asHost` those against their listings.
+public func listExchanges(
+  asHost: Bool,
+  status: String? = none,
+  limit: Int = 50,
+  cancellation: TaskSignal?,
+) async throws -> [ExchangeRequest] {
+  let body = try await HomiioApi.shared.get(
+    "/api/exchanges",
+    query: queryOf(["asHost": asHost ? "true" : none, "status": status, "limit": "\(limit)"]),
+    requireAuth: true,
+    cancellation: cancellation,
+  )
+  return Array.decodeLenient(dataOf(body) ?? JSONValue.null, "data", ExchangeRequest.decode)
+}
+
+public func fetchExchange(_ id: String, cancellation: TaskSignal?) async throws -> ExchangeRequest {
+  let body = try await HomiioApi.shared.get(
+    "/api/exchanges/\(id)",
+    requireAuth: true,
+    cancellation: cancellation,
+  )
+  guard let request = decodeAs(ExchangeRequest.self, dataOf(body)) else {
+    throw ApiError(
+      message: body?["message"]?.string ?? "Exchange request not found",
+      status: 404,
+      body: body,
+    )
+  }
+  return request
+}
+
+/// Moves an exchange (the host confirms or declines, the requester cancels, either completes it after its window), as `owner`; the
+/// server owns who may and when.
+public func updateExchangeStatus(
+  _ id: String,
+  _ status: String,
+  owner: String?,
+) async throws -> ExchangeRequest {
+  try await asOwner(owner) {
+    let body = try await HomiioApi.shared.patch(
+      "/api/exchanges/\(id)",
+      json: jsonObject(["status": String.encode(status)]),
+      requireAuth: true,
+    )
+    guard let request = decodeAs(ExchangeRequest.self, dataOf(body)) else {
+      throw ApiError(
+        message: body?["message"]?.string ?? "Exchange request update failed",
+        status: 500,
+        body: body,
+      )
+    }
+    return request
+  }
+}
+
+/// Reviews the other party of a completed exchange (one review each), as `owner`.
+public func reviewExchange(
+  _ id: String,
+  rating: Int,
+  comment: String?,
+  categories: ExchangeReviewCategories?,
+  owner: String?,
+) async throws -> ExchangeReview {
+  try await asOwner(owner) {
+    var fields: [String: JSONValue] = ["rating": Int.encode(rating)]
+    if let text = comment, !text.isEmpty { fields["comment"] = String.encode(text) }
+    if let marks = categories, let encoded = try? JSON.parse(
+      JSON.encode(ExchangeReviewCategories.self, marks),
+    ) {
+      fields["categories"] = encoded
+    }
+    let body = try await HomiioApi.shared.post(
+      "/api/exchanges/\(id)/reviews",
+      json: jsonObject(fields),
+      requireAuth: true,
+    )
+    guard let review = decodeAs(ExchangeReview.self, dataOf(body)) else {
+      throw ApiError(
+        message: body?["message"]?.string ?? "Exchange review failed",
+        status: 500,
+        body: body,
+      )
+    }
+    return review
+  }
+}
+
+/// Both reviews of one exchange.
+public func fetchExchangeReviews(
+  _ id: String,
+  cancellation: TaskSignal?,
+) async throws -> [ExchangeReview] {
+  let body = try await HomiioApi.shared.get(
+    "/api/exchanges/\(id)/reviews",
+    requireAuth: true,
+    cancellation: cancellation,
+  )
+  return Array.decodeLenient(dataOf(body) ?? JSONValue.null, "data", ExchangeReview.decode)
+}
+
+public let EXCHANGES_KEY = "exchange-requests"
+public let EXCHANGE_KEY = "exchange-request"
+public let EXCHANGE_REVIEWS_KEY = "exchange-reviews"
+
+public func exchangesQuery(_ account: String?, asHost: Bool, status: String? = none, limit: Int = 50) -> QuerySpec<[ExchangeRequest]> {
+  QuerySpec(
+    key: [EXCHANGES_KEY, account ?? "", asHost ? "host" : "guest", status ?? "any", limit],
+    enabled: account != none,
+    staleTime: .minutes(1),
+  ) { signal in
+    try await listExchanges(asHost: asHost, status: status, limit: limit, cancellation: signal)
+  }
+}
+
+public func exchangeQuery(_ account: String?, _ id: String) -> QuerySpec<ExchangeRequest> {
+  QuerySpec(
+    key: [EXCHANGE_KEY, account ?? "", id],
+    enabled: account != none && !id.isEmpty,
+    staleTime: .seconds(30),
+  ) { signal in try await fetchExchange(id, cancellation: signal) }
+}
+
+public func exchangeReviewsQuery(
+  _ account: String?,
+  _ id: String,
+  enabled: Bool,
+) -> QuerySpec<[ExchangeReview]> {
+  QuerySpec(
+    key: [EXCHANGE_REVIEWS_KEY, account ?? "", id],
+    enabled: enabled && account != none && !id.isEmpty,
+    staleTime: .minutes(5),
+  ) { signal in try await fetchExchangeReviews(id, cancellation: signal) }
+}
+
+/// After an exchange write: its answer in place, every list, and the guest points (accepting settles them, declining or cancelling
+/// gives them back; whether it was a points stay is the server's answer).
+@MainActor
+public func exchangeChanged(_ request: ExchangeRequest?, account: String?) {
+  if let answer = request {
+    QueryCache.shared
+    .update([EXCHANGE_KEY, account ?? "", answer.id]) { _: ExchangeRequest? in answer }
+  }
+  QueryCache.shared.invalidate([EXCHANGES_KEY])
+  QueryCache.shared.invalidate([GUEST_POINTS_KEY])
+}
+
+// MARK: Guest points (#518 §7.5)
+
+public struct GuestPointMovement: Codable, Equatable {
+  public let id: String
+  public var exchangeRequestId: String = ""
+  /// `earn` or `spend`.
+  public var direction: String = "earn"
+  /// `reserved`, `settled` or `released`.
+  public var state: String = "settled"
+  public var points: Int = 0
+  public var createdAt: String = ""
+}
+
+public struct GuestPointBalance: Codable, Equatable {
+  public var earned: Int = 0
+  public var spent: Int = 0
+  public var reserved: Int = 0
+  public var balance: Int = 0
+  public var available: Int = 0
+  public var neverMoved: Bool = true
+}
+
+public struct GuestPointsLedger: Codable, Equatable {
+  public var balance: GuestPointBalance = GuestPointBalance()
+  public var movements: [GuestPointMovement] = []
+}
+
+/// The points a window costs (`guestPointsForWindow`): one a night, at least one; none for a window that is not one.
+public func guestPointsForWindow(_ start: String, _ end: String) -> Int {
+  guard let from = Date.parse(iso8601: start), let to = Date.parse(iso8601: end) else { return 0 }
+  if !to.isAfter(from) { return 0 }
+  return max(1, Int(ceil(to.timeIntervalSince(from) / 86400.0)))
+}
+
+public func fetchGuestPoints(cancellation: TaskSignal?) async throws -> GuestPointsLedger {
+  let body = try await HomiioApi.shared.get(
+    "/api/guest-points",
+    requireAuth: true,
+    cancellation: cancellation,
+  )
+  guard let ledger = decodeAs(GuestPointsLedger.self, dataOf(body)) else {
+    throw ApiError(message: "The guest-points response carried no data.", status: none, body: body)
+  }
+  return ledger
+}
+
+public let GUEST_POINTS_KEY = "guest-points"
+
+public func guestPointsQuery(_ account: String?) -> QuerySpec<GuestPointsLedger> {
+  QuerySpec(
+    key: [GUEST_POINTS_KEY, account ?? ""],
+    enabled: account != none,
+    staleTime: .seconds(15),
+  ) { signal in try await fetchGuestPoints(cancellation: signal) }
+}
+
+// MARK: Viewings
+
+/// A request to view a long-term rental (`ViewingRequest`).
+public struct ViewingRequest: Codable, Equatable {
+  public let id: String
+  public var propertyId: String = ""
+  public var requesterOxyUserId: String = ""
+  public var ownerOxyUserId: String = ""
+  public var scheduledAt: String = ""
+  /// The civil day and clock time in the PROPERTY's zone, and the zone (#518 §7.5): never the device's.
+  public var date: String? = none
+  public var time: String? = none
+  public var timeZone: String? = none
+  public var durationMinutes: Int = 0
+  /// `in_person` or `video`.
+  public var modality: String = "in_person"
+  public var message: String? = none
+  public var ownerResponse: String? = none
+  /// `pending`, `approved`, `declined` or `cancelled`.
+  public var status: String = "pending"
+  /// `requester` or `owner`.
+  public var cancelledBy: String? = none
+  public var propertyTitle: String? = none
+  public var createdAt: String = ""
+}
+
+public func listMyViewings(
+  limit: Int = 50,
+  cancellation: TaskSignal?,
+) async throws -> [ViewingRequest] {
+  let body = try await HomiioApi.shared.get(
+    "/api/viewings/me",
+    query: ["page": "1", "limit": "\(limit)"],
+    requireAuth: true,
+    cancellation: cancellation,
+  )
+  return Array.decodeLenient(dataOf(body) ?? JSONValue.null, "data", ViewingRequest.decode)
+}
+
+/// Answers or withdraws a viewing (`approve`, `decline`, `cancel`) with the owner's own words, as `owner`.
+public func answerViewing(
+  _ id: String,
+  _ action: String,
+  response: String?,
+  owner: String?,
+) async throws -> ViewingRequest? {
+  try await asOwner(owner) {
+    var fields: [String: JSONValue] = [:]
+    if let words = response, !words.isEmpty { fields["response"] = String.encode(words) }
+    let body = try await HomiioApi.shared.post(
+      "/api/viewings/\(id)/\(action)",
+      json: jsonObject(fields),
+      requireAuth: true,
+    )
+    return decodeAs(ViewingRequest.self, dataOf(body))
+  }
+}
+
+public let VIEWINGS_KEY = "viewings"
+
+/// The person's viewing requests (`["viewings", "me"]`, shared with My home's upcoming bookings).
+public func myViewingsQuery(_ account: String?, limit: Int = 50) -> QuerySpec<[ViewingRequest]> {
+  QuerySpec(
+    key: [VIEWINGS_KEY, account ?? "", "me", limit],
+    enabled: account != none,
+    staleTime: .minutes(1),
+  ) { signal in try await listMyViewings(limit: limit, cancellation: signal) }
+}
