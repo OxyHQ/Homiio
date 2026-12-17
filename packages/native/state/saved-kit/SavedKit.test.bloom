@@ -9,14 +9,14 @@ import SavedKit
 
 func home(_ id: String) -> Property { Property(id: id) }
 
-/// A test's world: whoever is signed in, the server's saved list, and what the server was asked.
+/// A test's world: whether someone is signed in, the server's saved list, and what the server was asked.
 final class World {
-  var account: String? = "a"
+  var signedIn = true
   var serverSaved: [SavedProperty] = []
   var folders: [SavedFolder] = [SavedFolder(id: "f1", name: "Barcelona", propertyCount: 2)]
   var signIns = 0
   var calls: [String] = []
-  /// What the next save does before it answers (switch account, fail…).
+  /// What the next save does before it answers (fail, be cancelled…).
   var duringSave: () throws -> Void = {}
 
   func store() -> SavedStore {
@@ -39,12 +39,11 @@ final class World {
         updateFolder: { id, draft in SavedFolder(id: id, name: draft.name ?? "") },
         deleteFolder: { _ in },
       ),
-      account: { self.account },
+      signedIn: { self.signedIn },
       signIn: { self.signIns += 1 },
     )
   }
 }
-
 test("a saved home and a folder read from the API's shapes") {
   let saved = SavedProperty.read(try! JSON.parse("{\"id\":\"p\",\"notes\":\"call\",\"folderId\":\"f\",\"savedAt\":\"2026-12-01T10:00:00Z\"}"))
   #expect(saved?.id == "p")
@@ -90,7 +89,7 @@ test("an unsave the server says is already gone is no failure") {
 
 test("signed out the store is settled and empty, and the heart opens the sign-in") {
   let world = World()
-  world.account = none
+  world.signedIn = false
   let store = world.store()
   #expect(await store.initialized)
   #expect(await store.toggle("p") == SaveOutcome.signedOut)
@@ -121,33 +120,29 @@ test("a refused save is rolled back") {
   #expect(!(await store.isSaving("p")))
 }
 
-test("an answer that comes back for another account is dropped, never shown to the next one") {
+test("a cancelled change (the account left the front) is put back silently and read again later") {
   let world = World()
   let store = world.store()
   await store.sync()
-  // The account changes while the save is on its way.
-  world.duringSave = { world.account = "b" }
+  world.duringSave = { throw AccountLeft.error("a") }
   #expect(await store.save("p", property: home("p")) == SaveOutcome.superseded)
-  #expect(await store.currentSaved.isEmpty)
   #expect(!(await store.isSaved("p")))
   #expect(!(await store.initialized))
-  // The next account reads its own lists.
-  world.serverSaved = []
   world.duringSave = {}
   await store.sync()
-  #expect(await store.owner == "b")
-  #expect(await store.currentSaved.isEmpty)
+  #expect(await store.initialized)
 }
 
-test("a read for one account never fills the lists of the next") {
+test("each account has its own store: one account's saves are never another's") {
   let world = World()
-  world.serverSaved = [SavedProperty(property: home("x"))]
-  let store = world.store()
-  await store.sync()
-  #expect(await store.isSaved("x"))
-  world.account = "b"
-  #expect(!(await store.isSaved("x")))
-  #expect(await store.currentFolders.isEmpty)
+  let stores = AccountScoped { _ in world.store() }
+  let a = stores.of("a")
+  let b = stores.of("b")
+  await a.sync()
+  #expect(await a.save("p", property: home("p")) == SaveOutcome.done)
+  #expect(await a.isSaved("p"))
+  #expect((await b.saved).isEmpty)
+  #expect(stores.of("a") === a)
 }
 
 test("before the lists are read, the listing's own hint answers") {
@@ -161,10 +156,10 @@ test("folders are made, changed and deleted for the account in front") {
   let world = World()
   let store = world.store()
   await store.sync()
-  #expect(await store.currentFolders.map { $0.id } == ["f1"])
+  #expect(await store.folders.map { $0.id } == ["f1"])
   #expect(await store.createFolder(FolderDraft(name: "Rome"))?.id == "new")
-  #expect(await store.currentFolders.map { $0.id } == ["f1", "new"])
+  #expect(await store.folders.map { $0.id } == ["f1", "new"])
   #expect(await store.updateFolder("new", FolderDraft(name: "Roma"))?.name == "Roma")
   #expect(await store.deleteFolder("f1"))
-  #expect(await store.currentFolders.map { $0.name } == ["Roma"])
+  #expect(await store.folders.map { $0.name } == ["Roma"])
 }

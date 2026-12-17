@@ -57,17 +57,25 @@ public func takeDeviceFix(mayPrompt: Bool) async -> DeviceFix {
   do {
     let position = try await Geolocation.current(highAccuracy: false, timeout: DEVICE_FIX_TIMEOUT_SECONDS)
     return .granted(Coordinate(longitude: position.longitude, latitude: position.latitude))
-  } catch let error as GeolocationError {
-    return error == .denied ? .denied : .unavailable
+  } catch let reason as GeolocationError {
+    return reason == .denied ? .denied : .unavailable
   } catch {
+    // A cancelled read (the screen left) says nothing: the rung has no answer, not a failure.
+    if isCancelled(error) { return .notAsked }
     return .unavailable
   }
 }
 
-/// The server's inference from the visitor's network (`fetchApproximateLocation`): every failure is "unavailable".
-public func fetchApproximateLocation() async -> ApproximatePosition {
-  guard let body = try? await HomiioApi.shared.get("/api/geo/approximate-location") else { return .unavailable }
-  return approximatePositionOf(dataOf(body))
+/// The server's inference from the visitor's network (`fetchApproximateLocation`): every failure is "unavailable"; a cancelled read
+/// is no answer at all (none).
+public func fetchApproximateLocation() async -> ApproximatePosition? {
+  do {
+    let body = try await HomiioApi.shared.get("/api/geo/approximate-location")
+    return approximatePositionOf(dataOf(body))
+  } catch {
+    if isCancelled(error) { return none }
+    return .unavailable
+  }
 }
 
 /// An `ApproximateLocation` answer as the ladder reads it.
@@ -209,6 +217,8 @@ public final class LocationScopeStore {
       savedArea = primaryAreaOf(savedSearchList(body))
       savedAreaUnavailable = false
     } catch {
+      // A cancellation (the account left the front) is not a failure: the next account reads its own.
+      if isCancelled(error) { return }
       guard savedAreaFor == account else { return }
       savedArea = none
       savedAreaUnavailable = true
@@ -244,7 +254,7 @@ public final class LocationScopeStore {
     approximateReading = true
     let answer = await fetchApproximateLocation()
     approximateReading = false
-    approximate = answer
+    if let a = answer { approximate = a }
   }
 
   /// The first inferred scope becomes the session's (`observeInferredScope` / `commitAutoScope`); later answers are offers.

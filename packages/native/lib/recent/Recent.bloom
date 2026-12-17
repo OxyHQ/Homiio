@@ -35,6 +35,7 @@ public func clearRecentlyViewed(_ account: String?) async {
     QueryCache.shared.set([String.encode(RECENTLY_VIEWED_KEY), String.encode(me)], [Property]())
     toast.success(String(localized: "recentlyViewed.clearSuccess"))
   } catch {
+    if isCancelled(error) { return }
     toast.error(String(localized: "recentlyViewed.clearFailed"))
   }
 }

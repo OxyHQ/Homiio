@@ -10,6 +10,7 @@ public func fetchProperty(_ id: String, cancellation: TaskSignal? = none) async 
     let body = try await HomiioApi.shared.get("/api/properties/\(percentEncoded(id))", cancellation: cancellation)
     return Property.read(dataOf(body))
   } catch {
+    if isCancelled(error) { throw error }
     if apiErrorOf(error).status == 404 { return none }
     throw error
   }
