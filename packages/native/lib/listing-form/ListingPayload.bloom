@@ -1,0 +1,290 @@
+// Between the form and the API (the Expo app's `buildPropertyPayload` in `hooks/useCreatePropertyWizard.ts`, `utils/propertyPhotos.ts`
+// and `seedEditForm` in `hooks/usePropertyCreateForm.ts`): the body a publish or a save sends, the photos in it, and the form a stored
+// listing opens as.
+
+import ShellKit
+
+/// The primary photo first, the rest in their order (`coverFirst`): the cover is a position, not just a flag.
+public func coverFirst(_ images: [UploadedImage]) -> [UploadedImage] {
+  guard let primary = images.firstIndex(where: { $0.isPrimary }), primary > 0 else { return images }
+  var rest: [UploadedImage] = []
+  for (index, image) in images.enumerated() {
+    if index != primary { rest.append(image) }
+  }
+  return [images[primary]] + rest
+}
+
+/// The body's `images[]` in the host's order (`toPublishImages`): index 0 is the cover and the only one flagged primary. A stored photo
+/// goes by its row id, an upload by its Oxy file id, else by its four storage keys; one with none of them is left out, so one unusable
+/// photo never fails the whole publish.
+public func toPublishImages(_ images: [UploadedImage]) -> [JSONValue] {
+  var out: [JSONValue] = []
+  for image in coverFirst(images) {
+    let index = out.count
+    var entries: [String: JSONValue] = [
+      "caption": String.encode(image.caption),
+      "isPrimary": Bool.encode(index == 0),
+      "order": Int.encode(index),
+    ]
+    if let stored = image.storedImageId {
+      entries["imageId"] = String.encode(stored)
+      out.append(jsonObject(entries))
+      continue
+    }
+    entries["bytes"] = Double.encode(image.originalSize)
+    entries = setNumber(entries, "width", image.width)
+    entries = setNumber(entries, "height", image.height)
+    if let file = image.fileId {
+      entries["fileId"] = String.encode(file)
+      out.append(jsonObject(entries))
+      continue
+    }
+    let small = image.variantKeys["small"] ?? ""
+    let medium = image.variantKeys["medium"] ?? ""
+    let large = image.variantKeys["large"] ?? ""
+    if image.originalKey.isEmpty || small.isEmpty || medium.isEmpty || large.isEmpty { continue }
+    entries["keys"] = jsonObject([
+      "original": String.encode(image.originalKey),
+      "small": String.encode(small),
+      "medium": String.encode(medium),
+      "large": String.encode(large),
+    ])
+    out.append(jsonObject(entries))
+  }
+  return out
+}
+
+/// The publish and save body (`buildPropertyPayload`): the address, its publication ceiling (the floor and door public is `exact`,
+/// else `building`), the basics, the photos, `published`, the offerings and each offered block; coliving's features for a coliving.
+public func buildPropertyPayload(_ form: ListingForm) -> [String: JSONValue] {
+  let l = form.location
+  let b = form.basicInfo
+  let p = form.pricing
+  let o = form.offering
+  var address: [String: JSONValue] = [
+    "street": String.encode(l.address),
+    "city": String.encode(l.city),
+    "state": String.encode(l.state),
+    "postal_code": String.encode(l.postalCode),
+    "country": String.encode(l.country.isEmpty ? "US" : l.country),
+    "countryCode": String.encode(l.countryCode.isEmpty ? "US" : l.countryCode),
+  ]
+  if !l.addressLines.isEmpty { address["address_lines"] = encodeStrings(l.addressLines) }
+  address = setText(address, "neighborhood", l.neighborhood)
+  if let lat = l.latitude, let lng = l.longitude, lat != 0.0, lng != 0.0 {
+    address["coordinates"] = jsonObject([
+      "type": String.encode("Point"),
+      "coordinates": Array.encode([lng, lat]) { n in Double.encode(n) },
+    ])
+  }
+  address = setText(address, "number", l.number)
+  address = setText(address, "building_name", l.buildingName)
+  address = setText(address, "block", l.block)
+  address = setText(address, "entrance", l.entrance)
+  address = setText(address, "unit", l.unit)
+  address = setText(address, "subunit", l.subunit)
+  address = setText(address, "district", l.district)
+  address = setText(address, "po_box", l.poBox)
+  address = setText(address, "reference", l.reference)
+  let currency = p.currency.isEmpty ? "USD" : p.currency
+  var payload: [String: JSONValue] = [
+    "address": jsonObject(address),
+    "addressPublishedPrecision": String.encode(l.showFloor ? "exact" : "building"),
+    "type": String.encode(b.propertyType),
+    "description": String.encode(b.description),
+    "bedrooms": Int.encode(b.bedrooms),
+    "bathrooms": Int.encode(b.bathrooms),
+    "squareFootage": Int.encode(b.squareFootage),
+    "amenities": encodeStrings(form.selectedAmenities),
+    "images": Array.encode(toPublishImages(form.images)) { j in j },
+    "status": String.encode("published"),
+    "offerings": Array.encode(p.offerings) { offering in String.encode(offering.rawValue) },
+  ]
+  payload = setInt(payload, "floor", l.floor)
+  payload = setInt(payload, "yearBuilt", b.yearBuilt)
+  if p.offerings.contains(.longTermRent) {
+    var long: [String: JSONValue] = [
+      "monthlyAmount": Double.encode(p.monthlyRent),
+      "currency": String.encode(currency),
+      "deposit": Double.encode(p.securityDeposit),
+      // The flow asks no utilities question yet: excluded, as the original sent it.
+      "utilities": String.encode("excluded"),
+    ]
+    if p.applicationFee != 0.0 { long["applicationFee"] = Double.encode(p.applicationFee) }
+    if p.lateFee != 0.0 { long["lateFee"] = Double.encode(p.lateFee) }
+    payload["longTermRent"] = jsonObject(long)
+  }
+  if p.offerings.contains(.shortTermRent) {
+    var short: [String: JSONValue] = [
+      "nightlyRate": Double.encode(p.nightlyRate),
+      "currency": String.encode(currency),
+      "instantBook": Bool.encode(p.instantBook),
+    ]
+    if p.cleaningFee != 0.0 { short["cleaningFee"] = Double.encode(p.cleaningFee) }
+    if p.serviceFee != 0.0 { short["serviceFee"] = Double.encode(p.serviceFee) }
+    if p.taxesPercent != 0.0 { short["taxesPercent"] = Double.encode(p.taxesPercent) }
+    short = setInt(short, "minNights", p.minNights)
+    short = setInt(short, "maxNights", p.maxNights)
+    payload["shortTermRent"] = jsonObject(short)
+  }
+  if p.offerings.contains(.sale) {
+    var sale: [String: JSONValue] = [
+      "price": Double.encode(o.salePrice ?? 0.0),
+      "currency": String.encode((o.saleCurrency ?? "").isEmpty ? currency : (o.saleCurrency ?? currency)),
+    ]
+    if let chain = o.chainStatus, CHAIN_STATUSES.contains(chain) { sale["chainStatus"] = String.encode(chain) }
+    sale = setBool(sale, "isPriceReduced", o.isPriceReduced)
+    payload["sale"] = jsonObject(sale)
+  }
+  if p.offerings.contains(.exchange) {
+    var exchange: [String: JSONValue] = [
+      "mode": String.encode(o.exchangeMode.rawValue),
+      "availabilityWindows": Array.encode(o.exchangeAvailabilityWindows) { w in
+        jsonObject(["start": String.encode(w.start), "end": String.encode(w.end), "status": String.encode(w.status)])
+      },
+      "mealsIncluded": Bool.encode(o.exchangeMealsIncluded),
+      "requiresReciprocity": Bool.encode(o.exchangeRequiresReciprocity),
+    ]
+    exchange = setInt(exchange, "minStay", o.exchangeMinStay)
+    exchange = setInt(exchange, "maxStay", o.exchangeMaxStay)
+    let note = (o.exchangeWelcomeNote ?? "").trimmed()
+    if !note.isEmpty { exchange["welcomeNote"] = String.encode(note) }
+    if !o.exchangeLanguages.isEmpty { exchange["languages"] = encodeStrings(o.exchangeLanguages) }
+    payload["exchange"] = jsonObject(exchange)
+  }
+  if b.propertyType == "coliving" {
+    payload["colivingFeatures"] = jsonObject([
+      "sharedSpaces": Bool.encode(form.coliving.sharedSpaces),
+      "communityEvents": Bool.encode(form.coliving.communityEvents),
+      "sharedSpacesList": encodeStrings(form.coliving.sharedSpacesList),
+      "otherFeatures": String.encode(form.coliving.otherFeatures),
+    ])
+  }
+  return payload
+}
+
+/// A stored photo as the picker holds it (`toUploadedImage`): its row id is what makes an edit saveable, and the one URL it has fills
+/// every rendition it lacks. `resolve` re-homes a display URL onto the API's origin; the storage key keeps the stored value.
+public func uploadedImageFromStored(_ entry: JSONValue, _ index: Int, resolve: (String) -> String) -> UploadedImage? {
+  if let url = entry.string {
+    let shown = resolve(url)
+    return UploadedImage(
+      imageId: url,
+      urls: ["small": shown, "medium": shown, "large": shown, "original": shown],
+      originalKey: url,
+      isPrimary: index == 0,
+    )
+  }
+  guard entry.object != none else { return none }
+  let url = entry["url"]?.string ?? ""
+  let shown = resolve(url)
+  let named = entry["urls"]
+  var urls: [String: String] = [:]
+  for name in ["small", "medium", "large", "original"] {
+    let variant = named?[name]?.string ?? ""
+    urls[name] = variant.isEmpty ? shown : resolve(variant)
+  }
+  let rowId = formText(entry["imageId"])
+  return UploadedImage(
+    imageId: rowId ?? url,
+    storedImageId: rowId,
+    urls: urls,
+    originalKey: url,
+    isPrimary: entry["isPrimary"]?.bool ?? (index == 0),
+    caption: entry["caption"]?.string ?? "",
+  )
+}
+
+/// The form a stored listing opens as for editing (`seedEditForm`), read from the listing's JSON: the address by its resolved NAMES
+/// (the geo `*Id`s are ids), the publication choice as it is stored (`exact` is public), every priced block back, the sale and exchange
+/// sub-fields.
+public func formFromListing(_ json: JSONValue, resolve: (String) -> String) -> ListingForm {
+  let a = json["address"]
+  let long = json["longTermRent"]
+  let short = json["shortTermRent"]
+  let sale = json["sale"]
+  let exchange = json["exchange"]
+  var images: [UploadedImage] = []
+  for (index, entry) in (json["images"]?.array ?? []).enumerated() {
+    if let image = uploadedImageFromStored(entry, index, resolve: resolve) { images.append(image) }
+  }
+  var lat: Double? = none
+  var lng: Double? = none
+  let coordinates = a?["coordinates"]
+  if coordinates?["type"]?.string == "Point", let pair = coordinates?["coordinates"]?.array, pair.count >= 2 {
+    lng = pair[0].number
+    lat = pair[1].number
+  }
+  var windows: [AvailabilityWindow] = []
+  for entry in exchange?["availabilityWindows"]?.array ?? [] {
+    if let start = entry["start"]?.string, let end = entry["end"]?.string {
+      windows.append(AvailabilityWindow(start: start, end: end, status: entry["status"]?.string ?? "available"))
+    }
+  }
+  let stored = offeringsOf(json["offerings"])
+  let type = json["type"]?.string ?? ""
+  return ListingForm(
+    basicInfo: BasicInfo(
+      description: json["description"]?.string ?? "",
+      propertyType: type.isEmpty ? "apartment" : type,
+      // A stored 0 stays 0 (a studio's bedrooms, a room's bathrooms): the original's `|| 1` turned it into 1 on the next save.
+      bedrooms: formInt(json["bedrooms"]) ?? 1,
+      bathrooms: formInt(json["bathrooms"]) ?? 1,
+      squareFootage: formInt(json["squareFootage"]) ?? 0,
+      yearBuilt: formInt(json["yearBuilt"]),
+    ),
+    location: ListingLocation(
+      address: a?["street"]?.string ?? "",
+      number: formText(a?["number"]),
+      buildingName: formText(a?["building_name"]),
+      block: formText(a?["block"]),
+      entrance: formText(a?["entrance"]),
+      unit: formText(a?["unit"]),
+      subunit: formText(a?["subunit"]),
+      floor: formInt(json["floor"]),
+      showFloor: json["addressPublishedPrecision"]?.string == "exact",
+      district: formText(a?["district"]),
+      addressLines: formStrings(a?["address_lines"]),
+      poBox: formText(a?["po_box"]),
+      reference: formText(a?["reference"]),
+      neighborhood: formText(a?["neighborhoodName"]),
+      city: a?["cityName"]?.string ?? "",
+      state: a?["regionName"]?.string ?? "",
+      postalCode: a?["postal_code"]?.string ?? "",
+      country: a?["countryName"]?.string ?? "",
+      latitude: lat,
+      longitude: lng,
+    ),
+    pricing: ListingPricing(
+      offerings: stored.isEmpty ? [.longTermRent] : stored,
+      currency: long?["currency"]?.string ?? short?["currency"]?.string ?? "EUR",
+      monthlyRent: formNumber(long?["monthlyAmount"]) ?? 0.0,
+      securityDeposit: formNumber(long?["deposit"]) ?? 0.0,
+      applicationFee: formNumber(long?["applicationFee"]) ?? 0.0,
+      lateFee: formNumber(long?["lateFee"]) ?? 0.0,
+      nightlyRate: formNumber(short?["nightlyRate"]) ?? 0.0,
+      cleaningFee: formNumber(short?["cleaningFee"]) ?? 0.0,
+      serviceFee: formNumber(short?["serviceFee"]) ?? 0.0,
+      taxesPercent: formNumber(short?["taxesPercent"]) ?? 0.0,
+      minNights: formInt(short?["minNights"]),
+      maxNights: formInt(short?["maxNights"]),
+      instantBook: short?["instantBook"]?.bool ?? false,
+    ),
+    selectedAmenities: formStrings(json["amenities"]),
+    images: images,
+    offering: OfferingDetails(
+      salePrice: formNumber(sale?["price"]),
+      saleCurrency: formText(sale?["currency"]),
+      chainStatus: formText(sale?["chainStatus"]),
+      isPriceReduced: sale?["isPriceReduced"]?.bool,
+      exchangeMode: ExchangeMode(rawValue: exchange?["mode"]?.string ?? "both") ?? .both,
+      exchangeAvailabilityWindows: windows,
+      exchangeMinStay: formInt(exchange?["minStay"]),
+      exchangeMaxStay: formInt(exchange?["maxStay"]),
+      exchangeWelcomeNote: formText(exchange?["welcomeNote"]),
+      exchangeLanguages: formStrings(exchange?["languages"]),
+      exchangeMealsIncluded: exchange?["mealsIncluded"]?.bool ?? false,
+      exchangeRequiresReciprocity: exchange?["requiresReciprocity"]?.bool ?? false,
+    ),
+  )
+}

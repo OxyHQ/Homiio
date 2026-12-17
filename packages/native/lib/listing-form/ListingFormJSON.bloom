@@ -1,0 +1,306 @@
+// The form as JSON, in the Expo app's own shape (`CreatePropertyFormData`), both ways: what the device keeps (the live form, the
+// drafts) and reads back. Every field reads leniently: missing or of another shape, it is its default.
+
+import ShellKit
+
+public func formNumber(_ value: JSONValue?) -> Double? {
+  if let n = value?.number { return n }
+  if let text = value?.string { return parseLocaleNumber(text) }
+  return none
+}
+public func formInt(_ value: JSONValue?) -> Int? {
+  guard let n = formNumber(value) else { return none }
+  return Int(n)
+}
+public func formStrings(_ value: JSONValue?) -> [String] {
+  var out: [String] = []
+  for entry in value?.array ?? [] {
+    if let s = entry.string { out.append(s) }
+  }
+  return out
+}
+func stringMap(_ value: JSONValue?) -> [String: String] {
+  var out: [String: String] = [:]
+  for (key, entry) in value?.object ?? [:] {
+    if let s = entry.string { out[key] = s }
+  }
+  return out
+}
+/// A non-empty string, else none (the Expo form kept `''` for an empty optional field).
+public func formText(_ value: JSONValue?) -> String? {
+  guard let s = value?.string else { return none }
+  return s.isEmpty ? none : s
+}
+
+func setText(_ entries: [String: JSONValue], _ key: String, _ value: String?) -> [String: JSONValue] {
+  guard let v = value else { return entries }
+  return entries.setting(key, String.encode(v))
+}
+func setNumber(_ entries: [String: JSONValue], _ key: String, _ value: Double?) -> [String: JSONValue] {
+  guard let v = value else { return entries }
+  return entries.setting(key, Double.encode(v))
+}
+func setInt(_ entries: [String: JSONValue], _ key: String, _ value: Int?) -> [String: JSONValue] {
+  guard let v = value else { return entries }
+  return entries.setting(key, Int.encode(v))
+}
+func setBool(_ entries: [String: JSONValue], _ key: String, _ value: Bool?) -> [String: JSONValue] {
+  guard let v = value else { return entries }
+  return entries.setting(key, Bool.encode(v))
+}
+func encodeStrings(_ list: [String]) -> JSONValue { Array.encode(list) { s in String.encode(s) } }
+func encodeStringMap(_ map: [String: String]) -> JSONValue {
+  var entries: [String: JSONValue] = [:]
+  for (key, value) in map { entries[key] = String.encode(value) }
+  return jsonObject(entries)
+}
+
+/// One photo as the form keeps it (`UploadedImage`).
+public func uploadedImageOf(_ value: JSONValue) -> UploadedImage? {
+  guard let id = formText(value["imageId"]) else { return none }
+  let keys = value["keys"]
+  let meta = value["metadata"]
+  return UploadedImage(
+    imageId: id,
+    fileId: formText(value["fileId"]),
+    storedImageId: formText(value["storedImageId"]),
+    urls: stringMap(value["urls"]),
+    originalKey: keys?["original"]?.string ?? "",
+    variantKeys: stringMap(keys?["variants"]),
+    originalSize: formNumber(meta?["originalSize"]) ?? 0.0,
+    originalFormat: meta?["originalFormat"]?.string ?? "",
+    uploadedAt: meta?["uploadedAt"]?.string ?? "",
+    width: formNumber(meta?["width"]),
+    height: formNumber(meta?["height"]),
+    isPrimary: value["isPrimary"]?.bool ?? false,
+    caption: value["caption"]?.string ?? "",
+  )
+}
+
+public func uploadedImageJSON(_ image: UploadedImage) -> JSONValue {
+  var meta: [String: JSONValue] = [
+    "originalSize": Double.encode(image.originalSize),
+    "originalFormat": String.encode(image.originalFormat),
+    "uploadedAt": String.encode(image.uploadedAt),
+  ]
+  meta = setNumber(meta, "width", image.width)
+  meta = setNumber(meta, "height", image.height)
+  var entries: [String: JSONValue] = [
+    "imageId": String.encode(image.imageId),
+    "urls": encodeStringMap(image.urls),
+    "keys": jsonObject(["original": String.encode(image.originalKey), "variants": encodeStringMap(image.variantKeys)]),
+    "metadata": jsonObject(meta),
+    "isPrimary": Bool.encode(image.isPrimary),
+    "caption": String.encode(image.caption),
+  ]
+  entries = setText(entries, "fileId", image.fileId)
+  entries = setText(entries, "storedImageId", image.storedImageId)
+  return jsonObject(entries)
+}
+
+func offeringsOf(_ value: JSONValue?) -> [Offering] {
+  var out: [Offering] = []
+  for name in formStrings(value) {
+    if let offering = Offering(rawValue: name), !out.contains(offering) { out.append(offering) }
+  }
+  return out
+}
+
+/// The form a JSON object holds; the defaults where it holds nothing (`{ ...createDefaultFormData(), ...formData }`).
+public func listingFormOf(_ value: JSONValue?) -> ListingForm {
+  let d = ListingForm()
+  guard let json = value, json.object != none else { return d }
+  let b = json["basicInfo"]
+  let l = json["location"]
+  let p = json["pricing"]
+  let r = json["rules"]
+  let c = json["colivingFeatures"]
+  let o = json["offering"]
+  var images: [UploadedImage] = []
+  for entry in json["media"]?["images"]?.array ?? [] {
+    if let image = uploadedImageOf(entry) { images.append(image) }
+  }
+  var windows: [AvailabilityWindow] = []
+  for entry in o?["exchangeAvailabilityWindows"]?.array ?? [] {
+    if let start = entry["start"]?.string, let end = entry["end"]?.string {
+      windows.append(AvailabilityWindow(start: start, end: end, status: entry["status"]?.string ?? "available"))
+    }
+  }
+  let latitude = formNumber(l?["latitude"])
+  let longitude = formNumber(l?["longitude"])
+  let atDefault = latitude == DEFAULT_LATITUDE && longitude == DEFAULT_LONGITUDE
+  let offerings = offeringsOf(p?["offerings"])
+  return ListingForm(
+    basicInfo: BasicInfo(
+      description: b?["description"]?.string ?? "",
+      propertyType: b?["propertyType"]?.string ?? "",
+      bedrooms: formInt(b?["bedrooms"]) ?? d.basicInfo.bedrooms,
+      bathrooms: formInt(b?["bathrooms"]) ?? d.basicInfo.bathrooms,
+      squareFootage: formInt(b?["squareFootage"]) ?? 0,
+      yearBuilt: formInt(b?["yearBuilt"]),
+    ),
+    location: ListingLocation(
+      address: l?["address"]?.string ?? "",
+      number: formText(l?["number"]),
+      buildingName: formText(l?["building_name"]),
+      block: formText(l?["block"]),
+      entrance: formText(l?["entrance"]),
+      unit: formText(l?["unit"]),
+      subunit: formText(l?["subunit"]),
+      floor: formInt(l?["floor"]),
+      showFloor: l?["showFloor"]?.bool ?? false,
+      district: formText(l?["district"]),
+      addressLines: formStrings(l?["address_lines"]),
+      poBox: formText(l?["po_box"]),
+      reference: formText(l?["reference"]),
+      neighborhood: formText(l?["neighborhood"]),
+      city: l?["city"]?.string ?? "",
+      state: l?["state"]?.string ?? "",
+      postalCode: l?["postal_code"]?.string ?? "",
+      country: l?["country"]?.string ?? d.location.country,
+      countryCode: l?["countryCode"]?.string ?? d.location.countryCode,
+      latitude: atDefault ? none : latitude,
+      longitude: atDefault ? none : longitude,
+      availableFrom: l?["availableFrom"]?.string ?? "",
+      leaseTerm: l?["leaseTerm"]?.string ?? "",
+    ),
+    pricing: ListingPricing(
+      offerings: offerings.isEmpty ? d.pricing.offerings : offerings,
+      currency: p?["currency"]?.string ?? d.pricing.currency,
+      monthlyRent: formNumber(p?["monthlyRent"]) ?? 0.0,
+      securityDeposit: formNumber(p?["securityDeposit"]) ?? 0.0,
+      applicationFee: formNumber(p?["applicationFee"]) ?? 0.0,
+      lateFee: formNumber(p?["lateFee"]) ?? 0.0,
+      nightlyRate: formNumber(p?["nightlyRate"]) ?? 0.0,
+      cleaningFee: formNumber(p?["cleaningFee"]) ?? 0.0,
+      serviceFee: formNumber(p?["serviceFee"]) ?? 0.0,
+      taxesPercent: formNumber(p?["taxesPercent"]) ?? 0.0,
+      minNights: formInt(p?["minNights"]),
+      maxNights: formInt(p?["maxNights"]),
+      instantBook: p?["instantBook"]?.bool ?? false,
+    ),
+    selectedAmenities: formStrings(json["amenities"]?["selectedAmenities"]),
+    rules: HouseRules(
+      petsAllowed: r?["petsAllowed"]?.bool ?? false,
+      smokingAllowed: r?["smokingAllowed"]?.bool ?? false,
+      partiesAllowed: r?["partiesAllowed"]?.bool ?? false,
+      guestsAllowed: r?["guestsAllowed"]?.bool ?? false,
+      maxGuests: formInt(r?["maxGuests"]),
+    ),
+    images: images,
+    coliving: ColivingFeatures(
+      sharedSpaces: c?["sharedSpaces"]?.bool ?? false,
+      communityEvents: c?["communityEvents"]?.bool ?? false,
+      sharedSpacesList: formStrings(c?["sharedSpacesList"]),
+      otherFeatures: c?["otherFeatures"]?.string ?? "",
+    ),
+    offering: OfferingDetails(
+      salePrice: formNumber(o?["salePrice"]),
+      saleCurrency: formText(o?["saleCurrency"]),
+      chainStatus: formText(o?["chainStatus"]),
+      isPriceReduced: o?["isPriceReduced"]?.bool,
+      exchangeMode: ExchangeMode(rawValue: o?["exchangeMode"]?.string ?? "both") ?? .both,
+      exchangeAvailabilityWindows: windows,
+      exchangeMinStay: formInt(o?["exchangeMinStay"]),
+      exchangeMaxStay: formInt(o?["exchangeMaxStay"]),
+      exchangeWelcomeNote: formText(o?["exchangeWelcomeNote"]),
+      exchangeLanguages: formStrings(o?["exchangeLanguages"]),
+      exchangeMealsIncluded: o?["exchangeMealsIncluded"]?.bool ?? false,
+      exchangeRequiresReciprocity: o?["exchangeRequiresReciprocity"]?.bool ?? false,
+    ),
+  )
+}
+
+/// The form as JSON, in the Expo app's shape.
+public func listingFormJSON(_ form: ListingForm) -> JSONValue {
+  let b = form.basicInfo
+  let l = form.location
+  let p = form.pricing
+  let o = form.offering
+  var basic: [String: JSONValue] = [
+    "description": String.encode(b.description),
+    "propertyType": String.encode(b.propertyType),
+    "bedrooms": Int.encode(b.bedrooms),
+    "bathrooms": Int.encode(b.bathrooms),
+    "squareFootage": Int.encode(b.squareFootage),
+  ]
+  basic = setInt(basic, "yearBuilt", b.yearBuilt)
+  var location: [String: JSONValue] = [
+    "address": String.encode(l.address),
+    "showFloor": Bool.encode(l.showFloor),
+    "address_lines": encodeStrings(l.addressLines),
+    "city": String.encode(l.city),
+    "state": String.encode(l.state),
+    "postal_code": String.encode(l.postalCode),
+    "country": String.encode(l.country),
+    "countryCode": String.encode(l.countryCode),
+    "availableFrom": String.encode(l.availableFrom),
+    "leaseTerm": String.encode(l.leaseTerm),
+  ]
+  location = setText(location, "number", l.number)
+  location = setText(location, "building_name", l.buildingName)
+  location = setText(location, "block", l.block)
+  location = setText(location, "entrance", l.entrance)
+  location = setText(location, "unit", l.unit)
+  location = setText(location, "subunit", l.subunit)
+  location = setInt(location, "floor", l.floor)
+  location = setText(location, "district", l.district)
+  location = setText(location, "po_box", l.poBox)
+  location = setText(location, "reference", l.reference)
+  location = setText(location, "neighborhood", l.neighborhood)
+  location = setNumber(location, "latitude", l.latitude)
+  location = setNumber(location, "longitude", l.longitude)
+  var pricing: [String: JSONValue] = [
+    "offerings": Array.encode(p.offerings) { offering in String.encode(offering.rawValue) },
+    "currency": String.encode(p.currency),
+    "monthlyRent": Double.encode(p.monthlyRent),
+    "securityDeposit": Double.encode(p.securityDeposit),
+    "applicationFee": Double.encode(p.applicationFee),
+    "lateFee": Double.encode(p.lateFee),
+    "nightlyRate": Double.encode(p.nightlyRate),
+    "cleaningFee": Double.encode(p.cleaningFee),
+    "serviceFee": Double.encode(p.serviceFee),
+    "taxesPercent": Double.encode(p.taxesPercent),
+    "instantBook": Bool.encode(p.instantBook),
+  ]
+  pricing = setInt(pricing, "minNights", p.minNights)
+  pricing = setInt(pricing, "maxNights", p.maxNights)
+  var rules: [String: JSONValue] = [
+    "petsAllowed": Bool.encode(form.rules.petsAllowed),
+    "smokingAllowed": Bool.encode(form.rules.smokingAllowed),
+    "partiesAllowed": Bool.encode(form.rules.partiesAllowed),
+    "guestsAllowed": Bool.encode(form.rules.guestsAllowed),
+  ]
+  rules = setInt(rules, "maxGuests", form.rules.maxGuests)
+  var offering: [String: JSONValue] = [
+    "exchangeMode": String.encode(o.exchangeMode.rawValue),
+    "exchangeAvailabilityWindows": Array.encode(o.exchangeAvailabilityWindows) { w in
+      jsonObject(["start": String.encode(w.start), "end": String.encode(w.end), "status": String.encode(w.status)])
+    },
+    "exchangeLanguages": encodeStrings(o.exchangeLanguages),
+    "exchangeMealsIncluded": Bool.encode(o.exchangeMealsIncluded),
+    "exchangeRequiresReciprocity": Bool.encode(o.exchangeRequiresReciprocity),
+  ]
+  offering = setNumber(offering, "salePrice", o.salePrice)
+  offering = setText(offering, "saleCurrency", o.saleCurrency)
+  offering = setText(offering, "chainStatus", o.chainStatus)
+  offering = setBool(offering, "isPriceReduced", o.isPriceReduced)
+  offering = setInt(offering, "exchangeMinStay", o.exchangeMinStay)
+  offering = setInt(offering, "exchangeMaxStay", o.exchangeMaxStay)
+  offering = setText(offering, "exchangeWelcomeNote", o.exchangeWelcomeNote)
+  return jsonObject([
+    "basicInfo": jsonObject(basic),
+    "location": jsonObject(location),
+    "pricing": jsonObject(pricing),
+    "amenities": jsonObject(["selectedAmenities": encodeStrings(form.selectedAmenities)]),
+    "rules": jsonObject(rules),
+    "media": jsonObject(["images": Array.encode(form.images) { image in uploadedImageJSON(image) }, "videos": encodeStrings([])]),
+    "colivingFeatures": jsonObject([
+      "sharedSpaces": Bool.encode(form.coliving.sharedSpaces),
+      "communityEvents": Bool.encode(form.coliving.communityEvents),
+      "sharedSpacesList": encodeStrings(form.coliving.sharedSpacesList),
+      "otherFeatures": String.encode(form.coliving.otherFeatures),
+    ]),
+    "offering": jsonObject(offering),
+  ])
+}

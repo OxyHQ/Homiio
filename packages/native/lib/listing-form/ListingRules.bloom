@@ -1,0 +1,143 @@
+// What each step of the publish flow checks before it lets the host on (the Expo app's `utils/propertyFormSchema.ts`): the same
+// rules, keyed by field, gated by the fields the step shows. The messages are the catalog's (`propertyCreate.validation.*`): the
+// original wrote them in English in code.
+//
+// One rule is not carried over: the postal code had to match `12345` or `12345-6789`, a US shape that refused the postal codes of
+// most countries the Location step offers (the United Kingdom's, Portugal's, the Netherlands', Canada's), and the API accepts any.
+// A postal code is required, as it was; its shape is the country's.
+
+import ShellKit
+
+/// A step's problems, by field (`StepValidationErrors`).
+public typealias StepErrors = [String: String]
+
+let MIN_FLOOR = -5
+let MAX_FLOOR = 100
+let MAX_TAXES_PERCENT = 100.0
+
+func v(_ key: String) -> String { String.localized("propertyCreate.validation.\(key)") }
+
+/// The lowest bedroom and bathroom counts of a kind of home and the message under each (`ROOM_RULES`, and duplex and penthouse's).
+struct RoomRule {
+  let min: Int
+  let key: String
+}
+
+func bedroomRule(_ type: String) -> RoomRule? {
+  switch type {
+  case "apartment": return RoomRule(min: 1, key: "minBedrooms.apartment")
+  case "house": return RoomRule(min: 0, key: "minBedrooms.house")
+  case "studio": return RoomRule(min: 0, key: "minBedrooms.studio")
+  case "room": return RoomRule(min: 1, key: "minBedrooms.room")
+  case "duplex": return RoomRule(min: 1, key: "minBedrooms.duplex")
+  case "penthouse": return RoomRule(min: 1, key: "minBedrooms.penthouse")
+  default: return none
+  }
+}
+
+func bathroomRule(_ type: String) -> RoomRule? {
+  switch type {
+  case "apartment": return RoomRule(min: 1, key: "minBathrooms.apartment")
+  case "house": return RoomRule(min: 1, key: "minBathrooms.house")
+  case "studio": return RoomRule(min: 1, key: "minBathrooms.studio")
+  case "room": return RoomRule(min: 0, key: "minBathrooms.room")
+  case "duplex": return RoomRule(min: 1, key: "minBathrooms.duplex")
+  case "penthouse": return RoomRule(min: 1, key: "minBathrooms.penthouse")
+  default: return none
+  }
+}
+
+/// The type, the basics and the description (`validateBasicInfoStep`): presence of the shown fields, then the kind's room minimums.
+public func validateBasicInfo(_ basic: BasicInfo, _ fields: [String]) -> StepErrors {
+  var errors: StepErrors = [:]
+  if fields.contains("propertyType") && basic.propertyType.isEmpty {
+    errors["propertyType"] = String.localized("propertyCreate.basicInfo.propertyTypeRequired")
+  }
+  if fields.contains("squareFootage") && basic.squareFootage == 0 { errors["squareFootage"] = v("areaRequired") }
+  if let rule = bedroomRule(basic.propertyType), fields.contains("bedrooms"), basic.bedrooms < rule.min {
+    errors["bedrooms"] = v(rule.key)
+  }
+  if let rule = bathroomRule(basic.propertyType), fields.contains("bathrooms"), basic.bathrooms < rule.min {
+    errors["bathrooms"] = v(rule.key)
+  }
+  return errors
+}
+
+/// Where it is (`validateLocationStep`): street, city, region, postal code and country present, and a point on the map.
+public func validateLocation(_ location: ListingLocation) -> StepErrors {
+  var errors: StepErrors = [:]
+  if location.address.trimmed().isEmpty { errors["address"] = v("streetRequired") }
+  if location.city.trimmed().isEmpty { errors["city"] = v("cityRequired") }
+  if location.state.trimmed().isEmpty { errors["state"] = v("stateRequired") }
+  if location.postalCode.trimmed().isEmpty { errors["postal_code"] = v("postalCodeRequired") }
+  if location.country.trimmed().isEmpty { errors["country"] = v("countryRequired") }
+  if location.latitude == none || location.longitude == none || location.latitude == 0.0 || location.longitude == 0.0 {
+    errors["coordinates"] = v("coordinatesRequired")
+  }
+  return errors
+}
+
+/// At least one way to offer it (`validateOfferingStep`).
+public func validateOffering(_ pricing: ListingPricing) -> StepErrors {
+  pricing.offerings.isEmpty ? ["offerings": v("offeringsRequired")] : [:]
+}
+
+/// A monthly rent above zero (`validateLongTermPricingStep`, the API's `monthlyAmount > 0`).
+public func validateLongTermPricing(_ pricing: ListingPricing) -> StepErrors {
+  pricing.monthlyRent <= 0.0 ? ["monthlyRent": v("monthlyRentRequired")] : [:]
+}
+
+/// A nightly rate above zero, taxes 0 to 100, the fewest nights not above the most (`validateNightlyPricingStep`).
+public func validateNightlyPricing(_ pricing: ListingPricing) -> StepErrors {
+  var errors: StepErrors = [:]
+  if pricing.nightlyRate <= 0.0 { errors["nightlyRate"] = v("nightlyRateRequired") }
+  if pricing.taxesPercent < 0.0 || pricing.taxesPercent > MAX_TAXES_PERCENT {
+    errors["taxesPercent"] = String.localized("propertyCreate.validation.taxesRange", args: ["max": "100"])
+  }
+  if let low = pricing.minNights, let high = pricing.maxNights, low > high { errors["minNights"] = v("minNightsOverMax") }
+  return errors
+}
+
+/// An asking price above zero (`validateSaleDetailsStep`).
+public func validateSaleDetails(_ offering: OfferingDetails) -> StepErrors {
+  guard let price = offering.salePrice, price > 0.0 else { return ["salePrice": v("salePriceRequired")] }
+  return [:]
+}
+
+/// With guests allowed and the limit shown, at least one guest (`validateAmenitiesStep`).
+public func validateAmenities(_ rules: HouseRules, _ fields: [String]) -> StepErrors {
+  if fields.contains("maxGuests") && rules.guestsAllowed && (rules.maxGuests ?? 0) < 1 { return ["maxGuests": v("maxGuestsMin")] }
+  return [:]
+}
+
+/// An optional floor within -5 to 100 (`validateFloor`); none when it holds.
+public func validateFloor(_ floor: Int?) -> String? {
+  guard let f = floor else { return none }
+  if f < MIN_FLOOR || f > MAX_FLOOR {
+    return String.localized("propertyCreate.validation.floorRange", args: ["min": "\(MIN_FLOOR)", "max": "\(MAX_FLOOR)"])
+  }
+  return none
+}
+
+/// The problems of `step` for this form (`validateCurrentStep`).
+public func validateStep(_ step: ListingStep, _ form: ListingForm) -> StepErrors {
+  let fields = fieldsToShow(form.basicInfo.propertyType.isEmpty ? DEFAULT_PROPERTY_TYPE : form.basicInfo.propertyType, step)
+  switch step {
+  case .propertyType, .basicInfo:
+    return validateBasicInfo(form.basicInfo, fields)
+  case .location:
+    return validateLocation(form.location)
+  case .offering:
+    return validateOffering(form.pricing)
+  case .longTermPricing:
+    return validateLongTermPricing(form.pricing)
+  case .nightlyPricing:
+    return validateNightlyPricing(form.pricing)
+  case .amenities:
+    return validateAmenities(form.rules, fields)
+  case .saleDetails:
+    return validateSaleDetails(form.offering)
+  default:
+    return [:]
+  }
+}

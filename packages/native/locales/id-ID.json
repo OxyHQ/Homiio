@@ -1838,7 +1838,15 @@
       "deleteMessage": "Are you sure you want to delete this draft? This action cannot be undone.",
       "toastDeleted": "Draft deleted successfully",
       "toastDeleteFailed": "Failed to delete draft",
-      "toastLoadFailed": "Failed to load draft"
+      "toastLoadFailed": "Failed to load draft",
+      "justNow": "Just now",
+      "hoursAgo_one": "{{count}} hour ago",
+      "hoursAgo_other": "{{count}} hours ago",
+      "daysAgo_one": "{{count}} day ago",
+      "daysAgo_other": "{{count}} days ago",
+      "draft": "Draft",
+      "savedCount": "{{count}} saved",
+      "propertyFallback": "Property"
     },
     "description": {
       "showMore": "Show more",
@@ -1965,7 +1973,16 @@
       "photoOf": "Foto {{position}} dari {{total}}",
       "namedPhotoOf": "{{name}}, foto {{position}} dari {{total}}"
     },
-    "ethicalPricingPublishWarning": "Anda tetap bisa menerbitkan dengan harga ini, tetapi iklan tidak akan ditandai sebagai harga wajar."
+    "ethicalPricingPublishWarning": "Anda tetap bisa menerbitkan dengan harga ini, tetapi iklan tidak akan ditandai sebagai harga wajar.",
+    "ethicalWarnings": {
+      "verySmall": "Very small property - consider if this is suitable for rental",
+      "large": "Large property - ensure pricing reflects actual market value",
+      "highCost": "High-cost area - ensure pricing is justified by location benefits",
+      "old": "Very old property - consider renovation costs and maintenance",
+      "highFloor": "Very high floor - ensure elevator access and emergency procedures",
+      "amenityPremium": "High amenity value - ensure amenities justify the premium",
+      "exceedsMax": "Rent exceeds ethical maximum ({{max}}) - may be speculative"
+    }
   },
   "viewings": {
     "title": "Viewings",
@@ -3309,6 +3326,39 @@
       "whichSharedSpaces": "Ruang bersama apa saja?",
       "otherFeatures": "Ruang bersama atau fitur lain",
       "otherFeaturesPlaceholder": "mis. atap, ruang bioskop, kolam renang"
+    },
+    "validation": {
+      "areaRequired": "Square footage is required",
+      "streetRequired": "Street address is required",
+      "cityRequired": "City is required",
+      "stateRequired": "State is required",
+      "postalCodeRequired": "Postal code is required",
+      "countryRequired": "Country is required",
+      "coordinatesRequired": "Please select a location on the map",
+      "offeringsRequired": "Choose at least one way to offer this listing",
+      "monthlyRentRequired": "Monthly rent is required and must be greater than 0",
+      "nightlyRateRequired": "Nightly rate is required and must be greater than 0",
+      "taxesRange": "Taxes must be between 0 and {{max}}%",
+      "minNightsOverMax": "Minimum nights cannot exceed maximum nights",
+      "salePriceRequired": "Sale price is required and must be greater than 0",
+      "maxGuestsMin": "Maximum guests must be at least 1",
+      "floorRange": "Please enter a valid floor number ({{min}} to {{max}})",
+      "minBedrooms": {
+        "apartment": "Apartments must have at least 1 bedroom",
+        "house": "Houses can have 0 or more bedrooms",
+        "studio": "Studios can have 0 or more bedrooms",
+        "room": "Rooms must have at least 1 bedroom",
+        "duplex": "Duplexes must have at least 1 bedroom",
+        "penthouse": "Penthouses must have at least 1 bedroom"
+      },
+      "minBathrooms": {
+        "apartment": "Apartments must have at least 1 bathroom",
+        "house": "Houses must have at least 1 bathroom",
+        "studio": "Studios must have at least 1 bathroom",
+        "room": "Rooms can have 0 or more bathrooms (shared or private)",
+        "duplex": "Duplexes must have at least 1 bathroom",
+        "penthouse": "Penthouses must have at least 1 bathroom"
+      }
     }
   },
   "searchBar": {

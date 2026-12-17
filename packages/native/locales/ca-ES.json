@@ -1087,7 +1087,15 @@
       "deleteMessage": "Segur que vols eliminar aquest esborrany? Aquesta acció no es pot desfer.",
       "toastDeleted": "Esborrany eliminat correctament",
       "toastDeleteFailed": "No s'ha pogut eliminar l'esborrany",
-      "toastLoadFailed": "No s'ha pogut carregar l'esborrany"
+      "toastLoadFailed": "No s'ha pogut carregar l'esborrany",
+      "justNow": "Just now",
+      "hoursAgo_one": "{{count}} hour ago",
+      "hoursAgo_other": "{{count}} hours ago",
+      "daysAgo_one": "{{count}} day ago",
+      "daysAgo_other": "{{count}} days ago",
+      "draft": "Draft",
+      "savedCount": "{{count}} saved",
+      "propertyFallback": "Property"
     },
     "description": {
       "showMore": "Show more",
@@ -1214,7 +1222,16 @@
       "photoOf": "Foto {{position}} de {{total}}",
       "namedPhotoOf": "{{name}}, foto {{position}} de {{total}}"
     },
-    "ethicalPricingPublishWarning": "Pots publicar-lo a aquest preu, però l'anunci no es marcarà com a preu just."
+    "ethicalPricingPublishWarning": "Pots publicar-lo a aquest preu, però l'anunci no es marcarà com a preu just.",
+    "ethicalWarnings": {
+      "verySmall": "Very small property - consider if this is suitable for rental",
+      "large": "Large property - ensure pricing reflects actual market value",
+      "highCost": "High-cost area - ensure pricing is justified by location benefits",
+      "old": "Very old property - consider renovation costs and maintenance",
+      "highFloor": "Very high floor - ensure elevator access and emergency procedures",
+      "amenityPremium": "High amenity value - ensure amenities justify the premium",
+      "exceedsMax": "Rent exceeds ethical maximum ({{max}}) - may be speculative"
+    }
   },
   "viewings": {
     "title": "Visites",
@@ -3268,6 +3285,39 @@
       "whichSharedSpaces": "Quins espais compartits?",
       "otherFeatures": "Altres espais compartits o característiques",
       "otherFeaturesPlaceholder": "p. ex., terrat, sala de cinema, piscina"
+    },
+    "validation": {
+      "areaRequired": "Square footage is required",
+      "streetRequired": "Street address is required",
+      "cityRequired": "City is required",
+      "stateRequired": "State is required",
+      "postalCodeRequired": "Postal code is required",
+      "countryRequired": "Country is required",
+      "coordinatesRequired": "Please select a location on the map",
+      "offeringsRequired": "Choose at least one way to offer this listing",
+      "monthlyRentRequired": "Monthly rent is required and must be greater than 0",
+      "nightlyRateRequired": "Nightly rate is required and must be greater than 0",
+      "taxesRange": "Taxes must be between 0 and {{max}}%",
+      "minNightsOverMax": "Minimum nights cannot exceed maximum nights",
+      "salePriceRequired": "Sale price is required and must be greater than 0",
+      "maxGuestsMin": "Maximum guests must be at least 1",
+      "floorRange": "Please enter a valid floor number ({{min}} to {{max}})",
+      "minBedrooms": {
+        "apartment": "Apartments must have at least 1 bedroom",
+        "house": "Houses can have 0 or more bedrooms",
+        "studio": "Studios can have 0 or more bedrooms",
+        "room": "Rooms must have at least 1 bedroom",
+        "duplex": "Duplexes must have at least 1 bedroom",
+        "penthouse": "Penthouses must have at least 1 bedroom"
+      },
+      "minBathrooms": {
+        "apartment": "Apartments must have at least 1 bathroom",
+        "house": "Houses must have at least 1 bathroom",
+        "studio": "Studios must have at least 1 bathroom",
+        "room": "Rooms can have 0 or more bathrooms (shared or private)",
+        "duplex": "Duplexes must have at least 1 bathroom",
+        "penthouse": "Penthouses must have at least 1 bathroom"
+      }
     }
   },
   "booking": {

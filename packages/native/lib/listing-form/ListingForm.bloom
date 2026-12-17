@@ -1,0 +1,383 @@
+// The publish flow's form (the Expo app's `store/createPropertyFormStore.ts`, `components/property/create/constants.ts`): what a host
+// types into `/properties/create`, the steps it is asked in, and which fields each step shows for each kind of home.
+//
+// The form is written as JSON in the Expo app's own shape (`CreatePropertyFormData`: `basicInfo`, `location`, `pricing`, `amenities`,
+// `rules`, `media`, `colivingFeatures`, `offering`), so a form or a draft the Expo app kept on this device reads back unchanged, and
+// the reader is lenient: a field missing or of the wrong shape reads as its default, so a draft saved before a field existed still
+// opens with every section present (`loadForm`'s "defaults first").
+
+import ShellKit
+
+/// How an exchange works (`ExchangeMode`): a two-way swap, hosting only, or either.
+public enum ExchangeMode: String, Equatable, CaseIterable {
+  case swap
+  case host
+  case both
+}
+
+/// One window the home is open for exchange (`AvailabilityWindow`): ISO dates and the window's status.
+public struct AvailabilityWindow: Equatable {
+  public let start: String
+  public let end: String
+  public var status: String = "available"
+}
+
+/// A photo the picker holds (`UploadedImage` of `imageUploadService`): what the upload answered, or what the edit screen loaded back.
+public struct UploadedImage: Equatable {
+  /// The photo's identity within the picker (the Oxy file id an upload answered); never an `images` row id.
+  public let imageId: String
+  /// The Oxy file the upload stored the photo as, in the uploader's own Oxy account (ADR 0043). Publishing sends it.
+  public var fileId: String? = none
+  /// The canonical `images` row, set only for photos loaded back from the server.
+  public var storedImageId: String? = none
+  /// `small`, `medium`, `large`, `original`.
+  public var urls: [String: String] = [:]
+  /// The upload's storage keys: `original` and the processed `variants`.
+  public var originalKey: String = ""
+  public var variantKeys: [String: String] = [:]
+  public var originalSize: Double = 0.0
+  public var originalFormat: String = ""
+  public var uploadedAt: String = ""
+  public var width: Double? = none
+  public var height: Double? = none
+  public var isPrimary: Bool = false
+  public var caption: String = ""
+
+  /// The URL of a rendition, else the original.
+  public func url(_ variant: String) -> String {
+    let named = urls[variant] ?? ""
+    return named.isEmpty ? (urls["original"] ?? "") : named
+  }
+}
+
+public struct BasicInfo: Equatable {
+  public var description: String = ""
+  public var propertyType: String = ""
+  public var bedrooms: Int = 1
+  public var bathrooms: Int = 1
+  /// Square metres (the API's name is historical).
+  public var squareFootage: Int = 0
+  public var yearBuilt: Int? = none
+}
+
+public struct ListingLocation: Equatable {
+  public var address: String = ""
+  public var number: String? = none
+  public var buildingName: String? = none
+  public var block: String? = none
+  public var entrance: String? = none
+  public var unit: String? = none
+  public var subunit: String? = none
+  public var floor: Int? = none
+  /// Whether the floor and the door are published (`addressPublishedPrecision` `exact`); private (`building`) otherwise.
+  public var showFloor: Bool = false
+  public var district: String? = none
+  public var addressLines: [String] = []
+  public var poBox: String? = none
+  public var reference: String? = none
+  public var neighborhood: String? = none
+  public var city: String = ""
+  public var state: String = ""
+  public var postalCode: String = ""
+  public var country: String = "US"
+  public var countryCode: String = "US"
+  /// None until the form has a point (the Expo form's Barcelona default reads as none: it was never a pin).
+  public var latitude: Double? = none
+  public var longitude: Double? = none
+  /// A calendar day, `yyyy-MM-dd`.
+  public var availableFrom: String = ""
+  public var leaseTerm: String = ""
+}
+
+public struct ListingPricing: Equatable {
+  public var offerings: [Offering] = [.longTermRent]
+  public var currency: String = "USD"
+  public var monthlyRent: Double = 0.0
+  public var securityDeposit: Double = 0.0
+  public var applicationFee: Double = 0.0
+  public var lateFee: Double = 0.0
+  public var nightlyRate: Double = 0.0
+  public var cleaningFee: Double = 0.0
+  public var serviceFee: Double = 0.0
+  public var taxesPercent: Double = 0.0
+  public var minNights: Int? = none
+  public var maxNights: Int? = none
+  public var instantBook: Bool = false
+}
+
+public struct HouseRules: Equatable {
+  public var petsAllowed: Bool = false
+  public var smokingAllowed: Bool = false
+  public var partiesAllowed: Bool = false
+  public var guestsAllowed: Bool = false
+  public var maxGuests: Int? = none
+}
+
+public struct ColivingFeatures: Equatable {
+  public var sharedSpaces: Bool = false
+  public var communityEvents: Bool = false
+  public var sharedSpacesList: [String] = []
+  public var otherFeatures: String = ""
+}
+
+/// The sale and exchange sub-fields (`PropertyOffering`).
+public struct OfferingDetails: Equatable {
+  public var salePrice: Double? = none
+  public var saleCurrency: String? = none
+  public var chainStatus: String? = none
+  public var isPriceReduced: Bool? = none
+  public var exchangeMode: ExchangeMode = .both
+  public var exchangeAvailabilityWindows: [AvailabilityWindow] = []
+  public var exchangeMinStay: Int? = none
+  public var exchangeMaxStay: Int? = none
+  public var exchangeWelcomeNote: String? = none
+  public var exchangeLanguages: [String] = []
+  public var exchangeMealsIncluded: Bool = false
+  public var exchangeRequiresReciprocity: Bool = false
+}
+
+/// The whole form (`CreatePropertyFormData`). `ListingForm()` is `createDefaultFormData()`: a new listing offers long-term rent until
+/// the host opts into more, and an exchange accepts either a swap or a hosting request.
+public struct ListingForm: Equatable {
+  public var basicInfo: BasicInfo = BasicInfo()
+  public var location: ListingLocation = ListingLocation()
+  public var pricing: ListingPricing = ListingPricing()
+  public var selectedAmenities: [String] = []
+  public var rules: HouseRules = HouseRules()
+  public var images: [UploadedImage] = []
+  public var coliving: ColivingFeatures = ColivingFeatures()
+  public var offering: OfferingDetails = OfferingDetails()
+}
+
+/// The Expo form's default point (Barcelona), which was never a real pin: read back, it means "no point yet".
+public let DEFAULT_LATITUDE = 41.38723
+public let DEFAULT_LONGITUDE = 2.16538
+
+// MARK: - Steps
+
+/// A step of the flow (`STEP_*`). The raw value is the Expo app's step name, what `FIELD_CONFIG` keys on.
+public enum ListingStep: String, Equatable, CaseIterable {
+  case propertyType = "Property Type"
+  case location = "Location"
+  case basicInfo = "Basic Info"
+  case offering = "Offering"
+  case longTermPricing = "Long-term Pricing"
+  case nightlyPricing = "Nightly Pricing"
+  case saleDetails = "Sale Details"
+  case exchangeSettings = "Exchange Settings"
+  case amenities = "Amenities"
+  case coliving = "Coliving Features"
+  case media = "Media"
+  case description = "Description"
+  case preview = "Preview"
+}
+
+/// A step's words for the progress (`STEP_COPY`): the title key and, for some, the description key.
+public func stepTitleKey(_ step: ListingStep) -> String {
+  switch step {
+  case .propertyType: return "propertyCreate.steps.propertyType.title"
+  case .location: return "propertyCreate.steps.location.title"
+  case .basicInfo: return "propertyCreate.steps.basicInfo.title"
+  case .offering: return "listing.offering.stepTitle"
+  case .longTermPricing: return "listing.offering.longTermStepTitle"
+  case .nightlyPricing: return "listing.offering.nightlyStepTitle"
+  case .saleDetails: return "listing.sale.stepTitle"
+  case .exchangeSettings: return "listing.exchange.stepTitle"
+  case .amenities: return "propertyCreate.amenities.rulesTitle"
+  case .coliving: return "propertyCreate.steps.coliving.title"
+  case .media: return "propertyCreate.steps.media.title"
+  case .description: return "propertyCreate.steps.description.title"
+  case .preview: return "propertyCreate.steps.preview.title"
+  }
+}
+
+public func stepDescriptionKey(_ step: ListingStep) -> String? {
+  switch step {
+  case .location: return "propertyCreate.steps.location.description"
+  case .offering: return "listing.offering.stepHelp"
+  case .exchangeSettings: return "listing.exchange.stepHelp"
+  case .media: return "propertyCreate.steps.media.description"
+  case .preview: return "propertyCreate.steps.preview.description"
+  default: return none
+  }
+}
+
+/// The kinds of home a host can publish, in tile order (`PROPERTY_TYPE_IDS`).
+public let PUBLISHABLE_TYPES: [String] = ["apartment", "house", "room", "studio", "coliving", "other"]
+public let DEFAULT_PROPERTY_TYPE = "apartment"
+
+/// The base flow of a kind of home (`STEP_FLOWS`): type, where, the basics, how it is offered, (its middle), photos, description,
+/// preview. An unknown kind takes `other`'s.
+func baseFlow(_ propertyType: String) -> [ListingStep] {
+  var middle: [ListingStep] = []
+  switch propertyType {
+  case "apartment", "house", "room", "studio":
+    middle = [.amenities]
+  case "coliving":
+    middle = [.amenities, .coliving]
+  default:
+    middle = []
+  }
+  let head: [ListingStep] = [.propertyType, .location, .basicInfo, .offering]
+  let tail: [ListingStep] = [.media, .description, .preview]
+  return head + middle + tail
+}
+
+/// The active steps for a kind of home and the offerings picked (`resolveStepFlow`): each offering's own step right after
+/// `Offering`, in the order long-term, nightly, sale, exchange.
+public func resolveStepFlow(_ propertyType: String, _ offerings: [Offering]) -> [ListingStep] {
+  let base = baseFlow(propertyType)
+  var inserts: [ListingStep] = []
+  if offerings.contains(.longTermRent) { inserts.append(.longTermPricing) }
+  if offerings.contains(.shortTermRent) { inserts.append(.nightlyPricing) }
+  if offerings.contains(.sale) { inserts.append(.saleDetails) }
+  if offerings.contains(.exchange) { inserts.append(.exchangeSettings) }
+  var out: [ListingStep] = []
+  for step in base {
+    out.append(step)
+    if step == .offering { out = out + inserts }
+  }
+  return out
+}
+
+let FULL_ADDRESS: [String] = [
+  "address", "unit", "number", "building_name", "block", "entrance", "district", "po_box", "reference", "city", "state", "postal_code",
+  "country", "latitude", "longitude",
+]
+let HOUSE_RULES: [String] = ["petsAllowed", "smokingAllowed", "partiesAllowed", "guestsAllowed", "maxGuests"]
+
+/// The fields a step shows (and checks) for a kind of home (`FIELD_CONFIG`): a studio or a room has no bedroom count, coliving no
+/// floor, and `other` the minimal address. An unknown kind shows nothing.
+public func fieldsToShow(_ propertyType: String, _ step: ListingStep) -> [String] {
+  switch step {
+  case .propertyType: return ["propertyType"]
+  case .media: return ["images"]
+  case .description: return ["description"]
+  case .preview: return []
+  default: break
+  }
+  switch propertyType {
+  case "apartment", "house":
+    if step == .basicInfo { return ["bedrooms", "bathrooms", "squareFootage", "floor", "yearBuilt"] }
+    if step == .location { return FULL_ADDRESS + ["availableFrom", "leaseTerm"] }
+    if step == .amenities { return ["amenities"] + HOUSE_RULES }
+    return []
+  case "studio", "room":
+    if step == .basicInfo { return ["bathrooms", "squareFootage", "floor", "yearBuilt"] }
+    if step == .location { return FULL_ADDRESS }
+    if step == .amenities { return ["amenities"] }
+    return []
+  case "coliving":
+    if step == .basicInfo { return ["bathrooms", "squareFootage", "yearBuilt"] }
+    if step == .location { return FULL_ADDRESS }
+    if step == .amenities { return ["amenities"] }
+    if step == .coliving { return ["sharedSpaces", "communityEvents"] }
+    return []
+  case "other":
+    if step == .basicInfo { return ["bathrooms", "squareFootage", "floor", "yearBuilt"] }
+    if step == .location { return ["address", "city", "state", "postal_code", "country", "latitude", "longitude"] }
+    return []
+  default:
+    return []
+  }
+}
+
+// MARK: - Options
+
+/// The countries the Location step offers (`COUNTRY_OPTIONS`), stored as their English name as the Expo app stored them.
+public let COUNTRY_OPTIONS: [String] = [
+  "Spain", "United States", "Canada", "Mexico", "United Kingdom", "France", "Germany", "Italy", "Portugal", "Netherlands", "Belgium",
+  "Switzerland", "Austria", "Other",
+]
+
+/// The regions the Location step offers (`STATE_OPTIONS`).
+public let STATE_OPTIONS: [String] = [
+  "Madrid", "Barcelona", "Valencia", "Sevilla", "Zaragoza", "Málaga", "Murcia", "Palma", "Las Palmas", "Bilbao", "Alicante", "Córdoba",
+  "Valladolid", "Vigo", "Gijón", "L'Hospitalet de Llobregat", "A Coruña", "Vitoria-Gasteiz", "Granada", "Elche", "Tarrasa", "Badalona",
+  "Oviedo", "Cartagena", "Jerez de la Frontera", "Sabadell", "Móstoles", "Alcalá de Henares", "Pamplona", "Fuenlabrada", "Almería",
+  "Leganés", "San Sebastián", "Santander", "Castellón de la Plana", "Burgos", "Albacete", "Alcorcón", "Getafe", "Salamanca", "Logroño",
+  "Huelva", "Marbella", "Lleida", "Tarragona", "León", "Cádiz", "Jaén", "Girona", "Lugo", "Cáceres", "Toledo", "Ceuta", "Melilla", "CA",
+  "NY", "TX", "FL", "IL", "Other",
+]
+
+/// The currencies a listing is priced in (`CURRENCY_OPTIONS`): the codes the backend's money contract accepts.
+public let CURRENCY_OPTIONS: [String] = ["USD", "EUR", "GBP", "CAD", "FAIR"]
+
+/// The onward-chain disclosure of a sale (`CHAIN_STATUS_OPTIONS`) and its label key.
+public let CHAIN_STATUSES: [String] = ["no_chain", "chain", "unknown"]
+public func chainStatusKey(_ status: String) -> String {
+  switch status {
+  case "no_chain": return "listing.sale.chainStatus.noChain"
+  case "chain": return "listing.sale.chainStatus.chain"
+  default: return "listing.sale.chainStatus.unknown"
+  }
+}
+
+/// The offering cards (`PRICING_OFFERING_OPTIONS`): the title key and the help key.
+public func offeringTitleKey(_ offering: Offering) -> String {
+  switch offering {
+  case .longTermRent: return "listing.offering.longTerm"
+  case .shortTermRent: return "listing.offering.nightly"
+  case .sale: return "listing.offering.sell"
+  case .exchange: return "listing.offering.exchange"
+  }
+}
+
+public func offeringHelpKey(_ offering: Offering) -> String {
+  switch offering {
+  case .longTermRent: return "listing.offering.longTermHelp"
+  case .shortTermRent: return "listing.offering.nightlyHelp"
+  case .sale: return "listing.offering.sellHelp"
+  case .exchange: return "listing.offering.exchangeHelp"
+  }
+}
+
+/// The exchange languages a host may pick (`EXCHANGE_LANGUAGE_OPTIONS`), stored as their English names.
+public let EXCHANGE_LANGUAGES: [String] = [
+  "English", "Spanish", "Catalan", "French", "German", "Italian", "Portuguese", "Dutch", "Arabic", "Mandarin", "Japanese", "Russian",
+]
+
+/// The shared spaces of a coliving (`SHARED_SPACE_OPTIONS`).
+public let SHARED_SPACES: [String] = ["Kitchen", "Living Room", "Coworking Area", "Gym", "Laundry", "Garden", "Terrace", "Dining Room"]
+
+public let MAX_PROPERTY_IMAGES = 10
+public let PROPERTY_IMAGE_FOLDER = "properties"
+
+/// Whether a list holds a value, and the list with it added at the end or taken out: a chip group keeps the order the host picked in.
+public func toggled(_ list: [String], _ value: String) -> [String] {
+  list.contains(value) ? list.filter { $0 != value } : list + [value]
+}
+
+/// The offerings with `offering` toggled, never none: dropping the last one falls back to long-term rent (`toggleOffering`).
+public func toggledOffering(_ offerings: [Offering], _ offering: Offering) -> [Offering] {
+  let next = offerings.contains(offering) ? offerings.filter { $0 != offering } : offerings + [offering]
+  return next.isEmpty ? [.longTermRent] : next
+}
+
+/// Whether the form holds a real pin rather than none (`needsLocationResolve`'s opposite).
+public func hasPoint(_ location: ListingLocation) -> Bool {
+  guard let lat = location.latitude, let lng = location.longitude else { return false }
+  if lat == 0.0 || lng == 0.0 { return false }
+  return !(lat == DEFAULT_LATITUDE && lng == DEFAULT_LONGITUDE)
+}
+
+/// `parseLocaleNumber`: a comma decimal (es/it/ca keyboards) read as a dot; none for text that is not a number.
+public func parseLocaleNumber(_ text: String) -> Double? {
+  let normal = text.trimmed().replacingOccurrences(of: ",", with: ".")
+  if normal.isEmpty { return none }
+  return Double(normal)
+}
+
+/// A whole number typed into a field (`parseInt`): the digits at its start, a leading minus kept; none when it starts with none.
+public func parseWhole(_ text: String) -> Int? {
+  let trimmed = text.trimmed()
+  let negative = trimmed.hasPrefix("-")
+  let body = negative ? String(trimmed.dropFirst()) : trimmed
+  var digits = ""
+  for ch in body.characters {
+    if !"0123456789".contains(ch) { break }
+    digits = digits + ch
+  }
+  if digits.isEmpty { return none }
+  return Int(negative ? "-" + digits : digits)
+}

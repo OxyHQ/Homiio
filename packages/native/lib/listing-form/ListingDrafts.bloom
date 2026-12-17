@@ -1,0 +1,167 @@
+// Drafts kept on the device (the Expo app's `utils/propertyDrafts.ts`): the named, listable drafts `/properties/drafts` shows, each
+// the publish flow's form, the step the host had reached and a summary the list draws without understanding the form. A draft never
+// reaches the server: publishing builds its body from the form, so a resumed draft publishes what the unsaved form would have.
+//
+// They are the person's own: each account keeps its drafts in its own store (`accountStore("homiio.listing", account)`, held by
+// `ListingDevice`), so an account switch never shows another account's drafts. They are written in the Expo app's shape
+// (`PropertyDraft`), newest first. On the web the Expo app kept them in `localStorage` under `property_drafts`: that list moves to the
+// first account that opens its drafts, as `accountStore` moves a store kept before it was per account.
+
+/// The device's store of an account's listing work: its drafts, its live form, its referral.
+public func listingStoreOf(_ account: String) -> KeyValueStore { accountStore("homiio.listing", account) }
+let DRAFTS_KEY = "drafts"
+let LEGACY_DRAFTS_KEY = "property_drafts"
+
+/// One saved draft (`PropertyDraft`).
+public struct ListingDraft: Equatable {
+  public let id: String
+  public var title: String = ""
+  public var street: String = ""
+  public var city: String = ""
+  public var state: String = ""
+  public var zipCode: String = ""
+  public var type: String = ""
+  public var description: String = ""
+  public var rentAmount: Double = 0.0
+  public var rentCurrency: String = ""
+  /// When it was last saved, ISO 8601.
+  public var lastSaved: String = ""
+  public var form: ListingForm = ListingForm()
+  /// The step the host had reached; none for a draft saved before steps were kept (it opens at the first).
+  public var step: Int? = none
+}
+
+let BASE36: [String] = [
+  "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q",
+  "r", "s", "t", "u", "v", "w", "x", "y", "z",
+]
+
+/// A whole number in base 36 (`Number.toString(36)`).
+public func base36(_ value: Int) -> String {
+  if value <= 0 { return "0" }
+  var n = value
+  var out = ""
+  while n > 0 {
+    out = BASE36[n % 36] + out
+    n = n / 36
+  }
+  return out
+}
+
+/// `newDraftId()`: `draft-<milliseconds in base 36>-<6 random base-36 digits>`.
+public func newDraftId() -> String {
+  var random = ""
+  for _ in 0..<6 { random = random + BASE36[Int.random(in: 0, to: 36)] }
+  return "draft-\(base36(Int(Date.now.millisecondsSince1970)))-\(random)"
+}
+
+/// A draft of `form` at `step`, saved now (`saveDraft`'s summary).
+public func draftOf(_ id: String, _ form: ListingForm, _ step: Int, now: Date = Date.now) -> ListingDraft {
+  ListingDraft(
+    id: id,
+    street: form.location.address,
+    city: form.location.city,
+    state: form.location.state,
+    zipCode: form.location.postalCode,
+    type: form.basicInfo.propertyType,
+    description: form.basicInfo.description,
+    rentAmount: form.pricing.monthlyRent,
+    rentCurrency: form.pricing.currency,
+    lastSaved: now.iso8601,
+    form: form,
+    step: step,
+  )
+}
+
+public func draftJSON(_ draft: ListingDraft) -> JSONValue {
+  var entries: [String: JSONValue] = [
+    "id": String.encode(draft.id),
+    "title": String.encode(draft.title),
+    "address": jsonObject([
+      "street": String.encode(draft.street),
+      "city": String.encode(draft.city),
+      "state": String.encode(draft.state),
+      "zipCode": String.encode(draft.zipCode),
+    ]),
+    "type": String.encode(draft.type),
+    "description": String.encode(draft.description),
+    "rent": jsonObject(["amount": Double.encode(draft.rentAmount), "currency": String.encode(draft.rentCurrency)]),
+    "images": Array.encode(draft.form.images) { image in uploadedImageJSON(image) },
+    "lastSaved": String.encode(draft.lastSaved),
+    "formData": listingFormJSON(draft.form),
+  ]
+  entries = setInt(entries, "step", draft.step)
+  return jsonObject(entries)
+}
+
+public func draftOfJSON(_ value: JSONValue) -> ListingDraft? {
+  guard let id = formText(value["id"]) else { return none }
+  let address = value["address"]
+  return ListingDraft(
+    id: id,
+    title: value["title"]?.string ?? "",
+    street: address?["street"]?.string ?? "",
+    city: address?["city"]?.string ?? "",
+    state: address?["state"]?.string ?? "",
+    zipCode: address?["zipCode"]?.string ?? "",
+    type: value["type"]?.string ?? "",
+    description: value["description"]?.string ?? "",
+    rentAmount: formNumber(value["rent"]?["amount"]) ?? 0.0,
+    rentCurrency: value["rent"]?["currency"]?.string ?? "",
+    lastSaved: value["lastSaved"]?.string ?? "",
+    form: listingFormOf(value["formData"]),
+    step: formInt(value["step"]),
+  )
+}
+
+/// The drafts a JSON list holds, the unreadable ones left out.
+public func draftsOfText(_ text: String?) -> [ListingDraft] {
+  guard let raw = text else { return [] }
+  var out: [ListingDraft] = []
+  for entry in JSON.parse(raw).array ?? [] {
+    if let draft = draftOfJSON(entry) { out.append(draft) }
+  }
+  return out
+}
+
+/// Every saved draft, newest first (`readDrafts`).
+public func readDrafts(_ store: KeyValueStore) -> [ListingDraft] {
+  if let own = store.string(DRAFTS_KEY) { return draftsOfText(own) }
+  guard let legacy = RawLocalStorage.string(LEGACY_DRAFTS_KEY) else { return [] }
+  store.set(legacy, for: DRAFTS_KEY)
+  RawLocalStorage.remove(LEGACY_DRAFTS_KEY)
+  return draftsOfText(legacy)
+}
+
+func writeDrafts(_ store: KeyValueStore, _ drafts: [ListingDraft]) {
+  store.set(JSON.stringify(Array.encode(drafts) { draft in draftJSON(draft) }), for: DRAFTS_KEY)
+}
+
+/// Saves the form under `id`, first in the list, replacing an earlier save of the same draft (`saveDraft`).
+public func saveDraft(_ store: KeyValueStore, _ id: String, _ form: ListingForm, _ step: Int) {
+  let others = readDrafts(store).filter { $0.id != id }
+  writeDrafts(store, [draftOf(id, form, step)] + others)
+}
+
+/// Deletes a draft and answers the drafts left (`deleteDraft`).
+
+public func deleteDraft(_ store: KeyValueStore, _ id: String) -> [ListingDraft] {
+  let next = readDrafts(store).filter { $0.id != id }
+  writeDrafts(store, next)
+  return next
+}
+
+/// The step a draft opens at: its own, whole and positive, else the first (`openDraft`).
+public func draftStep(_ draft: ListingDraft) -> Int {
+  guard let step = draft.step, step > 0 else { return 0 }
+  return step
+}
+
+/// The draft card's "last saved" words (`formatRelativeDate`, its English now the catalog's).
+public func draftSavedLabel(_ lastSaved: String, now: Date = Date.now) -> String {
+  guard let saved = Date.parse(iso8601: lastSaved) else { return "" }
+  let hours = Int((now.timeIntervalSince1970 - saved.timeIntervalSince1970) / 3600.0)
+  if hours < 1 { return String.localized("property.drafts.justNow") }
+  if hours < 24 { return String.localized("property.drafts.hoursAgo", count: Double(hours)) }
+  return String.localized("property.drafts.daysAgo", count: Double(hours / 24))
+}
