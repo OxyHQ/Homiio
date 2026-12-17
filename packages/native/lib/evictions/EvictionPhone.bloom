@@ -1,0 +1,99 @@
+// Eviction contact phones as Bloom's PhoneInput edits them (a country and the national number), and back to the stored string (the
+// Expo app's `components/evictions/evictionPhone.ts`). The stored value is free text: cases were written before the country select
+// existed, from anywhere, and many hold a number with no `+`. Guessing a dial code for those would rewrite contact data on the next
+// save, so a field the person never touched is written back EXACTLY as read; a dial code is added only to a number they typed (or
+// pointed at a country). The country table is Bloom's (`PhoneNumber`'s countries: iso2, English name, dial).
+
+import PhoneNumber
+
+/// A phone field (`EvictionPhoneValue`).
+public struct EvictionPhoneValue: Equatable {
+  /// The ISO 3166-1 alpha-2 the country select shows.
+  public var country: String
+  /// What the number input shows.
+  public var number: String
+  /// The stored string the field was seeded from, verbatim (editing).
+  public var original: String?
+  /// Whether the person changed the number or the country since.
+  public var edited: Bool
+}
+
+/// The select's last resort when neither the case nor the device names a region (PhoneInput's own default).
+public let FALLBACK_PHONE_COUNTRY = "US"
+
+/// An ISO code for a place given as a code or an English country name.
+public func countryCodeFromPlace(_ place: String?) -> String? {
+  guard let value = place?.trimmed(), !value.isEmpty else { return none }
+  if value.count == 2 { return PhoneCountry.find(value)?.iso2 }
+  return PhoneCountry.find(name: value)?.iso2
+}
+
+/// The region of a BCP 47 tag (`es-ES` is `ES`), when it names one the table lists.
+public func regionFromLocaleTag(_ tag: String?) -> String? {
+  guard let t = tag else { return none }
+  let parts = t.replacingOccurrences(of: "_", with: "-").components(separatedBy: "-").dropFirst()
+  guard let region = parts.first(where: { $0.count == 2 && $0.allSatisfy { $0.isLetter } }) else { return none }
+  return PhoneCountry.find(region)?.iso2
+}
+
+/// The country a phone field starts in (`resolveDefaultPhoneCountry`): the case's own, then the picked address's, then the device's
+/// region, then the locale's, then the fallback. Never a market written in code.
+public func resolveDefaultPhoneCountry(caseCountryCode: String? = none, addressCountry: String? = none, deviceRegion: String? = none, localeTag: String? = none) -> String {
+  countryCodeFromPlace(caseCountryCode)
+    ?? countryCodeFromPlace(addressCountry)
+    ?? countryCodeFromPlace(deviceRegion)
+    ?? regionFromLocaleTag(localeTag)
+    ?? FALLBACK_PHONE_COUNTRY
+}
+
+/// A field seeded from a stored value (`splitEvictionPhone`): a `+<dial> …` value split into its country and number (the longest
+/// dial code wins; on a shared code such as `+1` the default country first); anything else shown whole under the default country,
+/// and saved back verbatim while untouched.
+public func splitEvictionPhone(_ raw: String?, defaultCountry: String) -> EvictionPhoneValue {
+  let value = (raw ?? "").trimmed()
+  let unparsed = EvictionPhoneValue(country: defaultCountry, number: value, original: raw, edited: false)
+  if !value.hasPrefix("+") { return unparsed }
+  let digits = value.dropFirst().filter { "0123456789".contains($0) }
+  let matches = PhoneCountry.matching(digits: String(digits))
+  guard let longest = matches.map({ $0.dial.count }).max() else { return unparsed }
+  let best = matches.filter { $0.dial.count == longest }
+  guard let chosen = best.first(where: { $0.iso2 == defaultCountry }) ?? best.first else { return unparsed }
+  // Drop the dial code (and the separator right after it) from the shown text.
+  var consumed = 0
+  var index = 1
+  let chars = Array(value)
+  while index < chars.count && consumed < chosen.dial.count {
+    if "0123456789".contains(chars[index]) { consumed += 1 }
+    index += 1
+  }
+  return EvictionPhoneValue(country: chosen.iso2, number: String(chars[index...]).trimmed(), original: raw, edited: false)
+}
+
+/// A new, empty field in `country`.
+public func emptyEvictionPhone(_ country: String) -> EvictionPhoneValue {
+  EvictionPhoneValue(country: country, number: "", original: none, edited: false)
+}
+
+/// The field after the person typed `number`.
+public func withPhoneNumber(_ value: EvictionPhoneValue, _ number: String) -> EvictionPhoneValue {
+  EvictionPhoneValue(country: value.country, number: number, original: value.original, edited: true)
+}
+
+/// The field after the person picked `country`.
+public func withPhoneCountry(_ value: EvictionPhoneValue, _ country: String) -> EvictionPhoneValue {
+  EvictionPhoneValue(country: country, number: value.number, original: value.original, edited: true)
+}
+
+/// The string to store, or none (`joinEvictionPhone`): untouched, the seeded string byte for byte (blank is none); typed with its own
+/// `+`, as typed; else `+<dial of the country> <number>`.
+public func joinEvictionPhone(_ value: EvictionPhoneValue) -> String? {
+  if !value.edited {
+    guard let original = value.original, !original.trimmed().isEmpty else { return none }
+    return original
+  }
+  let typed = value.number.trimmed()
+  if typed.isEmpty { return none }
+  if typed.hasPrefix("+") { return typed }
+  guard let dial = PhoneCountry.find(value.country)?.dial else { return typed }
+  return "+\(dial) \(typed)"
+}

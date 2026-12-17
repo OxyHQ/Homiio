@@ -1,0 +1,60 @@
+// The agency field of the eviction form and the review wizard (the Expo app's `components/agencies/AgencyDirectoryField.tsx`): the
+// typed name is the form's own text; only a choice from the directory (`/api/agencies/search`, from two characters, after a 300 ms
+// pause) is sent as the agency's identity. Typing again drops the choice.
+
+import Reviews
+
+/// The pause before the directory is asked, and the least it is asked with.
+let AGENCY_SEARCH_DEBOUNCE = Duration.milliseconds(300)
+let AGENCY_SEARCH_MIN = 2
+
+public struct AgencyDirectoryField: View {
+  let label: String
+  let placeholder: String
+  /// The name shown, and the chosen agency's Oxy account (empty while none is chosen).
+  let name: String
+  let accountId: String
+  let onChange: (String, String) -> Void
+  @State private var query: String = ""
+  @State private var open: Bool = false
+  @Query(key: ["agencyDirectory", query], enabled: query.trimmed().count >= AGENCY_SEARCH_MIN, staleTime: .seconds(30))
+  private var results: [AgencyDirectoryEntry] = { signal in try await searchAgencies(query, cancellation: signal) }
+
+  func edit(_ text: String) {
+    onChange(text, "")
+    open = true
+    Task {
+      try? await sleep(for: AGENCY_SEARCH_DEBOUNCE)
+      if name == text { query = text }
+    }
+  }
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .xs) {
+      TextField(Binding(get: name, set: { text in edit(text) }), label)
+        .placeholder(placeholder)
+        .invalid(results.isFailed)
+      if !name.trimmed().isEmpty && accountId.isEmpty { Text(String(localized: "agencyDirectory.select")).font(.xs).foregroundStyle(.muted) }
+      if results.isFailed { Text(String(localized: "agencyDirectory.unavailable")).font(.xs).foregroundStyle(.errorText) }
+      if open && name == query && query.trimmed().count >= AGENCY_SEARCH_MIN, let found = results.value, !found.isEmpty {
+        Card {
+          VStack(alignment: .leading, spacing: .none) {
+            for company in found {
+              ListItem(company.name)
+                .density(.compact)
+                .role(.option)
+                .onPress {
+                  onChange(company.name, company.oxyAccountId)
+                  open = false
+                  query = ""
+                }
+                .id(company.oxyAccountId)
+            }
+          }
+        }
+        .style(.outline)
+        .radius(.md)
+      }
+    }
+  }
+}

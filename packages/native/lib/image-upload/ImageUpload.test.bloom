@@ -1,0 +1,12 @@
+import ImageUpload
+
+test("an upload's answer is the photo, its renditions and its keys") {
+  let photo = uploadedImageOf(try JSON.parse(
+    "{\"imageId\":\"f1\",\"fileId\":\"f1\",\"urls\":{\"original\":\"https://cloud/o\",\"medium\":\"https://cloud/m\"},\"keys\":{\"original\":\"k\",\"variants\":{\"medium\":\"km\"}},\"metadata\":{\"originalSize\":1200,\"width\":800}}",
+  ))
+  #expect(photo?.url("medium") == "https://cloud/m")
+  #expect(photo?.url("large") == "https://cloud/o")
+  #expect(photo?.variantKeys["medium"] == "km")
+  #expect(photo?.width == 800)
+  #expect(uploadedImageOf(try JSON.parse("{\"urls\":{}}")) == none)
+}

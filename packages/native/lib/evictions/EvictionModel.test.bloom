@@ -1,0 +1,88 @@
+import Evictions
+
+test("only open statuses move, and executed and cancelled are final") {
+  #expect(evictionStatusTransitions(.upcoming) == [.postponed, .stopped, .executed, .cancelled])
+  #expect(evictionStatusTransitions(.executed).isEmpty)
+  #expect(evictionStatusTransitions(.cancelled).isEmpty)
+}
+
+test("stopped reads as suspended; the administrative events as an update") {
+  #expect(evictionCardStatus(.stopped) == .suspended)
+  #expect(evictionCardStatus(.upcoming) == .scheduled)
+  #expect(evictionEventKind("date_changed") == "date-set")
+  #expect(evictionEventKind("organization_verified") == "mobilisation")
+  #expect(evictionEventKind("precautionary_hold_applied") == "update")
+  #expect(evictionEventKind("something_new") == "update")
+}
+
+test("the area line names the city once") {
+  #expect(evictionArea(EvictionLocation(label: "Carrer de Sants", city: "Barcelona")) == "Carrer de Sants, Barcelona")
+  #expect(evictionArea(EvictionLocation(label: "Sants, Barcelona", city: "barcelona")) == "Sants, Barcelona")
+  #expect(evictionArea(EvictionLocation(label: " ", city: "Madrid")) == "Madrid")
+}
+
+test("a case under a hold publishes no pin") {
+  #expect(evictionPin(EvictionLocation(label: "x", approximateCoordinates: [2.1, 41.3])) != none)
+  #expect(evictionPin(EvictionLocation(label: "x")) == none)
+}
+
+test("the contacts are only what the reporter gave, each with its link") {
+  let actions = evictionContactActions(EvictionContactInfo(phone: " +34 600 ", email: "a@b.c", telegram: "@sindicat", whatsapp: "+34 611-222"))
+  #expect(actions.map { $0.kind } == ["phone", "whatsapp", "telegram", "email"])
+  #expect(actions[0].url == "tel:+34 600")
+  #expect(actions[1].url == "https://wa.me/34611222")
+  #expect(actions[2].url == "https://t.me/sindicat")
+  #expect(actions[3].url == "mailto:a@b.c")
+  #expect(evictionContactActions(none).isEmpty)
+  #expect(whatsAppURL("https://wa.me/123") == "https://wa.me/123")
+  #expect(telegramURL("https://t.me/x") == "https://t.me/x")
+}
+
+test("the history is in its order, and a typed time reads as HH:mm") {
+  let events = [EvictionTimelineEvent(id: "b", position: 2), EvictionTimelineEvent(id: "a", position: 1)]
+  #expect(evictionTimelineInOrder(events).map { $0.id } == ["a", "b"])
+  #expect(timeOfDay("9:05")?.hour == 9)
+  #expect(timeOfDay("24:00") == none)
+  #expect(timeOfDay("09:5") == none)
+}
+
+test("the board's query names its scope, filters and page") {
+  #expect(evictionScopeQuery(.global) == ["global": "true"])
+  #expect(evictionScopeQuery(.city("Madrid")) == ["city": "Madrid"])
+  let q = evictionListQuery(.following, EvictionBoardFilters(status: .stopped, sort: "soonest"), page: 2)
+  #expect(q["following"] == "true" && q["status"] == "stopped" && q["sort"] == "soonest" && q["page"] == "2" && q["limit"] == "20")
+  #expect(evictionListKey(.global, EvictionBoardFilters()) == evictionListKey(.global, EvictionBoardFilters()))
+  #expect(evictionListKey(.global, EvictionBoardFilters()) != evictionListKey(.following, EvictionBoardFilters()))
+}
+
+test("attending flips the count before the server answers, never below zero") {
+  var c = EvictionCase(id: "c")
+  c.attendeeCount = 0
+  c.isAttending = true
+  #expect(flippingAttendance(c).attendeeCount == 0)
+  #expect(flippingAttendance(flippingAttendance(c)).isAttending == true)
+}
+
+test("a team chat opens only on Allo's origin") {
+  #expect(isAlloTeamChat("https://allo.you/team/homiio/c1"))
+  #expect(!isAlloTeamChat("https://allo.you.evil.example/team"))
+  #expect(!isAlloTeamChat("http://allo.you/team/homiio/c1"))
+  #expect(!isAlloTeamChat(""))
+}
+
+test("the map's markers are the list's cases that publish a point") {
+  var a = EvictionCase(id: "a")
+  a.location = EvictionLocation(label: "x", approximateCoordinates: [2.1, 41.3])
+  a.scheduledAt = "2026-07-15T08:00:00Z"
+  let held = EvictionCase(id: "held")
+  let markers = evictionMarkers([a, held])
+  #expect(markers.map { $0.id } == ["a"])
+  #expect(markers[0].longitude == 2.1)
+}
+
+test("nearest is offered only with a centre, and falls back to soonest without one") {
+  #expect(evictionSortsAllowed(hasCentre: false) == ["soonest", "recently_updated", "newest"])
+  #expect(evictionSortsAllowed(hasCentre: true).contains("distance"))
+  #expect(evictionEffectiveSort("distance", hasCentre: false) == "soonest")
+  #expect(evictionEffectiveSort("newest", hasCentre: false) == "newest")
+}

@@ -1,0 +1,40 @@
+// A location selection as the board's scope (the Expo app's `components/evictions/evictionScope.ts`), one function in one place,
+// because it carries two decisions a screen would otherwise make differently each time:
+//
+// - A selection with no geometry is NO scope: a place known only by name with no bounds and an `area` precision cannot be queried,
+//   and the honest answer is none (the board asks for a narrower area), not a box invented for it. A named city still scopes by name.
+// - None is not global: with no selection the person asked nothing; "everywhere" is its own choice, made by a button.
+//
+// A `multi_area` is deliberately unsupported rather than approximated by its first area: showing one of three neighbourhoods silently
+// is the failure that looks like it worked. Every kind has its arm (the switch is exhaustive), so a new kind is decided here.
+
+import LocationScope
+
+/// The radius a point-shaped place is queried with, in metres.
+public let DEFAULT_PLACE_RADIUS_METERS = 10000.0
+
+func boundsScope(_ b: Bounds) -> EvictionBoardScope {
+  .bbox(swLat: b.south, swLng: b.west, neLat: b.north, neLng: b.east)
+}
+
+/// The board scope a selection implies (`selectionToBoardScope`), or none when it implies none.
+public func selectionToBoardScope(_ selection: LocationSelection?) -> EvictionBoardScope? {
+  guard let s = selection else { return none }
+  switch s.kind {
+  case .currentLocation:
+    guard let c = s.center, let r = s.radiusMeters, r > 0 else { return none }
+    return .radius(lat: c.latitude, lng: c.longitude, radiusMeters: r)
+  case .mapBounds, .polygon:
+    guard let b = s.bounds else { return none }
+    return boundsScope(b)
+  case .place, .addressCandidate:
+    if let b = s.bounds { return boundsScope(b) }
+    if s.precision != "area", let c = s.center {
+      return .radius(lat: c.latitude, lng: c.longitude, radiusMeters: DEFAULT_PLACE_RADIUS_METERS)
+    }
+    if s.kind == .place, let city = s.cityName, !city.isEmpty { return .city(city) }
+    return none
+  case .multiArea:
+    return none
+  }
+}

@@ -3747,7 +3747,10 @@
         "unit_designator": "a floor or door",
         "phone": "a phone number",
         "email": "an email address"
-      }
+      },
+      "phonePlaceholder": "600 000 000",
+      "telegramPlaceholder": "@canal",
+      "emailPlaceholder": "solidaritat@example.org"
     },
     "countInScope": "{{count}} case in this area",
     "countInScope_other": "{{count}} cases in this area",

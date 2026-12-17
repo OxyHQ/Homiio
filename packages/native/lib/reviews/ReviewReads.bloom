@@ -160,3 +160,92 @@ public func reportReview(_ reviewId: String, reason: String, details: String) as
   if !words.isEmpty { fields["details"] = String.encode(words) }
   _ = try await HomiioApi.shared.post("/api/reviews/\(percentEncoded(reviewId))/report", json: jsonObject(fields), requireAuth: true)
 }
+
+/// An agency of the directory (`AgencyDirectoryResult`): its Oxy account and name.
+public struct AgencyDirectoryEntry: Codable, Equatable {
+  public let oxyAccountId: String
+  public let name: String
+}
+
+/// `GET /api/agencies/search?q=` (public): the directory's agencies matching `q`.
+@MainActor
+public func searchAgencies(_ q: String, cancellation: TaskSignal? = none) async throws -> [AgencyDirectoryEntry] {
+  let body = try await HomiioApi.shared.get("/api/agencies/search", query: ["q": q], cancellation: cancellation)
+  return (body?["agencies"]?.array ?? []).compactMap { decodeAs(AgencyDirectoryEntry.self, $0) }
+}
+
+/// An address as `/api/addresses/:id` answers it (`AddressData`).
+public struct AddressData: Codable, Equatable {
+  public let id: String
+  public var street: String = ""
+  @CodingKey("postal_code") public var postalCode: String? = none
+  public var cityName: String? = none
+  public var regionName: String? = none
+  public var countryName: String? = none
+  public var neighborhoodName: String? = none
+  public var location: String? = none
+}
+
+/// An address's title: its street, city and region, else its location line, else "Address".
+public func addressTitle(_ address: AddressData?) -> String {
+  guard let a = address else { return String(localized: "addresses.detail.title") }
+  let parts = [a.street, a.cityName ?? "", a.regionName ?? ""].filter { !$0.isEmpty }
+  if !parts.isEmpty { return parts.joined(separator: ", ") }
+  if let l = a.location, !l.isEmpty { return l }
+  return String(localized: "addresses.detail.title")
+}
+
+/// The toolbar's title: the address's, cut to 35 characters.
+public func addressToolbarTitle(_ title: String) -> String {
+  title.count > 35 ? "\(title.prefix(32))..." : title
+}
+
+/// The one line the address is copied and opened in maps as (`formattedAddress`).
+public func addressLine(_ a: AddressData) -> String {
+  "\(a.street), \(a.cityName ?? ""), \(a.regionName ?? "") \(a.postalCode ?? "")"
+}
+
+/// `GET /api/addresses/:id`: the address (`{ address }`, or the body itself).
+@MainActor
+public func loadAddress(_ id: String, cancellation: TaskSignal? = none) async throws -> AddressData {
+  let body = try await HomiioApi.shared.get("/api/addresses/\(percentEncoded(id))", cancellation: cancellation)
+  guard let found = decodeAs(AddressData.self, body?["address"]) ?? decodeAs(AddressData.self, body) else {
+    throw ApiError(message: "Address not found", status: 404, body: body)
+  }
+  return found
+}
+
+/// Whether an agency's shares may be published (ADR 0003 §4.4): enough records AND enough distinct authors, the authors counted by the
+/// SERVER over the real author (a per-building pseudonym would over-count across an agency's buildings); an older answer with no count
+/// withholds.
+public func agencySharesPublish(_ stats: AgencyStats) -> Bool {
+  stats.totalReviews >= AGGREGATE_MIN_RECORDS && (stats.distinctAuthors ?? 0) >= AGGREGATE_MIN_AUTHORS
+}
+
+/// The agency's summary figures: the shares only above the floor, the deposit share only when the server gave one.
+public func agencyReviewStats(_ stats: AgencyStats) -> PlaceReviewStats {
+  if !agencySharesPublish(stats) { return PlaceReviewStats(averageRating: stats.averageRating, totalReviews: stats.totalReviews) }
+  return PlaceReviewStats(
+    averageRating: stats.averageRating,
+    totalReviews: stats.totalReviews,
+    recommendRate: stats.recommendationPercentage / 100,
+    depositReturnedRate: stats.depositFullPct.map { $0 / 100 },
+  )
+}
+
+/// `POST /api/reviews`: the review the server stored (its address is where the reader goes next).
+@MainActor
+public func createReview(_ payload: JSONValue) async throws -> Review {
+  let body = try await HomiioApi.shared.post("/api/reviews", json: payload, requireAuth: true)
+  guard let review = decodeAs(Review.self, body?["review"]) else {
+    throw ApiError(message: body?["message"]?.string ?? String(localized: "reviews.write.submitFailed"), status: none, body: body)
+  }
+  return review
+}
+
+/// `GET /api/addresses/:id`, raw, for the wizard's prefill (what it serves depends on who asks).
+@MainActor
+public func loadAddressBody(_ id: String, cancellation: TaskSignal? = none) async throws -> JSONValue? {
+  let body = try await HomiioApi.shared.get("/api/addresses/\(percentEncoded(id))", cancellation: cancellation)
+  return body?["address"] ?? body
+}
