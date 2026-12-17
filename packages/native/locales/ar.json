@@ -2214,7 +2214,12 @@
           "Integrate innovative payment methods like FairCoin",
           "Provide legal support through our Sindi integration",
           "Build sustainable, community-driven solutions"
-        ]
+        ],
+        "goal1": "Fight against rental abuse and hidden fees",
+        "goal2": "Create transparent processes for tenants and landlords",
+        "goal3": "Integrate innovative payment methods like FairCoin",
+        "goal4": "Provide legal support through our Sindi integration",
+        "goal5": "Build sustainable, community-driven solutions"
       }
     }
   },

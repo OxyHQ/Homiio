@@ -2,8 +2,8 @@
 // the featured one and filters by tag, and the article reader with up to three related tips. Both read the Newsroom in the reader's
 // language (lib/tips), public, the same signed in or not.
 
-import Illustrations
 import QueryContent
+import States
 import Routes
 import Tips
 
@@ -147,12 +147,19 @@ public struct TipsIndex: View {
           isEmpty: shown.isEmpty,
           retry: { try? await tips.refetch() },
           skeleton: TipsSkeleton(),
-          failureTitle: String(localized: "tips.loadError"),
-          failureMessage: String(localized: "tips.tryAgain"),
-          empty: EmptyState(String(localized: "tips.emptyTitle"))
-            .illustration(CollectionsIllustration(size: 120.0))
-            .description(String(localized: "tips.emptyDescription"))
-            .action(tag == none ? none : Button(String(localized: "tips.all")).onPress { tag = none }),
+          failure: FailedState(
+            title: String(localized: "tips.loadError"),
+            description: String(localized: "tips.tryAgain"),
+            icon: .alert,
+            retry: { Task { try? await tips.refetch() } },
+          ),
+          empty: HomiioEmptyState(
+            title: String(localized: "tips.emptyTitle"),
+            description: String(localized: "tips.emptyDescription"),
+            art: .collections,
+            actionLabel: tag == none ? none : String(localized: "tips.all"),
+            onAction: { tag = none },
+          ),
         ) {
           VStack(alignment: .leading, spacing: .xl) {
             if let first = lead { TipCard(tip: first, featured: true) }
@@ -256,10 +263,13 @@ public struct TipArticleView: View {
         } else if tip.isLoading {
           TipArticleSkeleton()
         } else {
-          EmptyState(String(localized: "tips.unavailable"))
-            .icon(.fileText)
-            .description(String(localized: "tips.loadFailed"))
-            .action(Button(String(localized: "common.goBack")).onPress { dismiss() })
+          FailedState(
+            title: String(localized: "tips.unavailable"),
+            description: String(localized: "tips.loadFailed"),
+            icon: .fileText,
+            retryLabel: String(localized: "common.goBack"),
+            retry: { dismiss() },
+          )
         }
       }
       .padding(.lg)

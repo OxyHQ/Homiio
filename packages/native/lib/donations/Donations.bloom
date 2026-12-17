@@ -1,0 +1,62 @@
+// Donations (the Expo app's `app/(pages)/donate.tsx`): the tiers, each one of the billing products `POST /api/billing/checkout`
+// accepts, and the checkout it opens (a Stripe page the person pays on, outside the app).
+
+import HomiioApi
+
+/// How often a donation is given.
+public enum DonationFrequency: String, Equatable, CaseIterable {
+  case monthly
+  case oneTime = "one-time"
+}
+
+/// A tier: the product the checkout sells, its frequency, its amount in euros and the words of its card.
+public struct DonationTier: Equatable {
+  public let id: String
+  public let product: String
+  public let frequency: DonationFrequency
+  public let amount: Double
+  /// Its catalog keys' segment (`donations.page.tiers.<words>`).
+  public let words: String
+}
+
+/// Homiio's donation tiers are priced in euros: the code, never the glyph.
+public let DONATION_CURRENCY = "EUR"
+
+/// The tiers (`tiers`), in their order.
+public let DONATION_TIERS: [DonationTier] = [
+  DonationTier(id: "one-time-5", product: "file", frequency: .oneTime, amount: 5, words: "supporter"),
+  DonationTier(id: "monthly-10", product: "plus", frequency: .monthly, amount: 10, words: "monthly"),
+  DonationTier(id: "founder-25", product: "founder", frequency: .monthly, amount: 25, words: "founder"),
+]
+
+/// The tier chosen first: the monthly supporter.
+public let DEFAULT_TIER = "monthly-10"
+
+/// The tiers offered at `frequency`.
+public func tiersOf(_ frequency: DonationFrequency) -> [DonationTier] {
+  DONATION_TIERS.filter { $0.frequency == frequency }
+}
+
+/// The tier `id` names among those offered at `frequency`, else the first of them (the selection kept valid as the frequency flips).
+public func chosenTier(_ id: String, _ frequency: DonationFrequency) -> DonationTier? {
+  let offered = tiersOf(frequency)
+  return offered.first(where: { $0.id == id }) ?? offered.first
+}
+
+/// What went wrong opening a checkout: the server's words when it said any.
+public struct CheckoutError: Error, Equatable {
+  public let message: String?
+}
+
+/// The Stripe checkout's address for `product` (`POST /api/billing/checkout`): the answer's `url` when it says `success`.
+@MainActor
+public func checkoutURL(product: String) async throws -> String {
+  let body = try await HomiioApi.shared.post("/api/billing/checkout", json: jsonObject(["product": String.encode(product)]), requireAuth: true)
+  return try checkoutAddress(body)
+}
+
+/// The address a checkout's answer gives, or the error it says.
+public func checkoutAddress(_ body: JSONValue?) throws -> String {
+  if body?["success"]?.bool == true, let url = body?["url"]?.string, !url.isEmpty { return url }
+  throw CheckoutError(message: body?["error"]?["message"]?.string)
+}

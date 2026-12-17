@@ -2148,7 +2148,12 @@
           "Integrar métodos de pago innovadores como FairCoin",
           "Proporcionar soporte legal a través de nuestra integración con Sindi",
           "Construir soluciones sostenibles impulsadas por la comunidad"
-        ]
+        ],
+        "goal1": "Luchar contra el abuso de alquiler y las tarifas ocultas",
+        "goal2": "Crear procesos transparentes para inquilinos y propietarios",
+        "goal3": "Integrar métodos de pago innovadores como FairCoin",
+        "goal4": "Proporcionar soporte legal a través de nuestra integración con Sindi",
+        "goal5": "Construir soluciones sostenibles impulsadas por la comunidad"
       }
     }
   },
