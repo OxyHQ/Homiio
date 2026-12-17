@@ -90,6 +90,12 @@ The beta reaches the API and Oxy with two temporary allowances, both removed at 
 7. **F6, community.** Evictions (the cases, the map, the team chat on Allo), reviews (explore, write), addresses, agencies, roommates, tips, insights, the agent programme, donations.
 8. **F7, platforms.** The Glance widget on Android, the web's document origin (the home page's head and words, `noindex` on private pages), parity on the Pixel.
 9. **F8, the cutover.** It happens only when the matrix is complete, and with the coordinator's OK on the exact plan.
+   - Homiio deletes a branch when its pull request merges, and `bloom` is unprotected. So the `bloom` → `main` pull request merges only when no open pull request targets `bloom`: each one is merged or closed first. The merge then deletes `bloom`, which is intended, because the migration ends there. Repository settings stay as they are; changing them needs the coordinator's OK first.
+   - The steps, each its own pull request:
+     1. Set `vars.BLOOM_WEB_DEPLOY`, after the merge.
+     2. Remove `deploy-frontends.yml`, `publish-update.yml` and `packages/frontend`.
+     3. Remove the beta's CORS origin and its Oxy origins.
+     4. Dispatch the first Android release (3.0.0) by hand.
 
 ## What Bloom lacked, and where it went
 
