@@ -1,0 +1,297 @@
+// What the property detail screen reads besides the listing itself (`hooks/usePropertyQueries.ts`, `hooks/useNeighborhood.ts`,
+// `services/propertyService.ts`, `profileService`, `viewingService`): the area's prices and comparables, the services nearby, the
+// listing's saves, its neighbourhood, the advertiser's public profile and other listings, and the person's own viewing requests.
+// Each read is lenient as the model is: a field of the wrong shape reads as absent. Opening the screen records the view once.
+
+import HomiioApi
+import Property
+
+/// How the area comparison was scoped: a radius around the home, or its whole city.
+public enum AreaInsightsBasis: String, Equatable {
+  case radius
+  case city
+}
+
+/// The listing's price against its comparables (`AreaPriceComparison`).
+public struct AreaPriceComparison: Equatable {
+  public let min: Double
+  public let max: Double
+  public let avg: Double
+  public let median: Double
+  /// The listing's own price, in the comparison's unit.
+  public let thisPrice: Double
+  /// Integer percent of `thisPrice` against `avg` (negative is cheaper).
+  public let percentDiffFromAvg: Double
+}
+
+/// One bar of the price histogram.
+public struct AreaPriceBucket: Equatable {
+  public let min: Double
+  public let max: Double
+  public let count: Int
+}
+
+/// The neighbourhood against its city (`AreaNeighborhoodVsCity`).
+public struct AreaNeighborhoodVsCity: Equatable {
+  public let neighborhood: String
+  public let city: String
+  public let percentDiff: Double
+}
+
+/// `GET /api/properties/:id/area-insights` (`PropertyAreaInsights`).
+public struct AreaInsights: Equatable {
+  public let basis: AreaInsightsBasis
+  public let radiusKm: Double
+  public let areaLabel: String
+  public let currency: String
+  /// `month` or `night`.
+  public let priceUnit: String
+  /// Comparable homes, the listing left out; 0 means there is not enough data, never a made-up range.
+  public let sampleSize: Int
+  public let comparison: AreaPriceComparison
+  /// This home's and the area's average price per m², when both are known.
+  public var pricePerSqmThis: Double? = none
+  public var pricePerSqmArea: Double? = none
+  public var buckets: [AreaPriceBucket] = []
+  /// The bucket the listing falls in, -1 outside the range.
+  public var thisBucketIndex: Int = -1
+  public var neighborhoodVsCity: AreaNeighborhoodVsCity? = none
+  /// Up to 12 of the nearest comparable listings.
+  public var comparables: [Property] = []
+}
+
+/// One kind of everyday service near the home (`NearbyServiceCategory`): only presence, count and the nearest distance, never a name.
+public struct NearbyServiceCategory: Equatable {
+  /// `pharmacy`, `school`, `hospital`, `police`, `fire_station`, `supermarket`, `transit`, `park`, `bank`, `restaurant`, `gym`, `spa`.
+  public let key: String
+  public let present: Bool
+  public let count: Int
+  public let nearestM: Double?
+}
+
+/// `GET /api/properties/:id/nearby-services` (`PropertyNearbyServices`): every category, and whether the lookup degraded.
+public struct NearbyServices: Equatable {
+  public let radiusM: Double
+  public let categories: [NearbyServiceCategory]
+  /// A degraded lookup: an all-absent answer is "unknown", never "nothing nearby".
+  public let partial: Bool
+}
+
+/// The neighbourhood a listing sits in (`NeighborhoodMetrics`).
+public struct NeighborhoodMetrics: Equatable {
+  public let name: String
+  public let city: String
+  public let listingCount: Int
+  public let averageRent: Double?
+  public let currency: String
+  /// Its rent against its city's, in integer percent (negative is cheaper); none when it cannot be computed.
+  public let vsCityPercent: Double?
+}
+
+/// The advertiser's public Homiio profile, as far as the host card reads it.
+public struct HostProfile: Equatable {
+  public let oxyUserId: String
+  public var avatar: String? = none
+  public var bio: String? = none
+  public var createdAt: String? = none
+  public var identityVerified: Bool = false
+  public var backgroundVerified: Bool = false
+}
+
+/// A viewing request of the person's, as far as the detail screen reads it.
+public struct MyViewing: Equatable {
+  public let propertyId: String
+  /// `pending`, `approved`, `declined`, `cancelled`…
+  public let status: String
+}
+
+func doubleAt(_ value: JSONValue?) -> Double? {
+  if let n = value?.number { return n }
+  if let text = value?.string, let n = Double(text) { return n }
+  return none
+}
+
+/// The area insights of a JSON object; none without a comparison.
+public func readAreaInsights(_ value: JSONValue?) -> AreaInsights? {
+  guard let json = value, json.object != none else { return none }
+  let c = json["comparison"]
+  guard c?.object != none else { return none }
+  let comparison = AreaPriceComparison(
+    min: doubleAt(c?["min"]) ?? 0.0,
+    max: doubleAt(c?["max"]) ?? 0.0,
+    avg: doubleAt(c?["avg"]) ?? 0.0,
+    median: doubleAt(c?["median"]) ?? 0.0,
+    thisPrice: doubleAt(c?["thisPrice"]) ?? 0.0,
+    percentDiffFromAvg: doubleAt(c?["percentDiffFromAvg"]) ?? 0.0,
+  )
+  var buckets: [AreaPriceBucket] = []
+  for b in json["distribution"]?["buckets"]?.array ?? [] {
+    buckets.append(AreaPriceBucket(min: doubleAt(b["min"]) ?? 0.0, max: doubleAt(b["max"]) ?? 0.0, count: b["count"]?.int ?? 0))
+  }
+  let nvc = json["neighborhoodVsCity"]
+  let vsCity: AreaNeighborhoodVsCity? = nvc?.object == none ? none : AreaNeighborhoodVsCity(
+    neighborhood: nvc?["neighborhood"]?.string ?? "",
+    city: nvc?["city"]?.string ?? "",
+    percentDiff: doubleAt(nvc?["percentDiff"]) ?? 0.0,
+  )
+  let perSqm = json["pricePerSqm"]
+  return AreaInsights(
+    basis: AreaInsightsBasis(rawValue: json["basis"]?.string ?? "") ?? .radius,
+    radiusKm: doubleAt(json["radiusKm"]) ?? 0.0,
+    areaLabel: json["areaLabel"]?.string ?? "",
+    currency: json["currency"]?.string ?? "",
+    priceUnit: json["priceUnit"]?.string ?? "month",
+    sampleSize: json["sampleSize"]?.int ?? 0,
+    comparison: comparison,
+    pricePerSqmThis: doubleAt(perSqm?["this"]),
+    pricePerSqmArea: doubleAt(perSqm?["areaAvg"]),
+    buckets: buckets,
+    thisBucketIndex: json["distribution"]?["thisBucketIndex"]?.int ?? -1,
+    neighborhoodVsCity: vsCity,
+    comparables: Property.readAll(json["comparables"]),
+  )
+}
+
+/// The nearby services of a JSON object; none without its categories.
+public func readNearbyServices(_ value: JSONValue?) -> NearbyServices? {
+  guard let json = value, let entries = json["categories"]?.array else { return none }
+  var categories: [NearbyServiceCategory] = []
+  for e in entries {
+    guard let key = e["key"]?.string else { continue }
+    categories.append(NearbyServiceCategory(key: key, present: e["present"]?.bool ?? false, count: e["count"]?.int ?? 0, nearestM: doubleAt(e["nearestM"])))
+  }
+  return NearbyServices(radiusM: doubleAt(json["radiusM"]) ?? 0.0, categories: categories, partial: json["partial"]?.bool ?? false)
+}
+
+/// The neighbourhood of a JSON object; none without a name.
+public func readNeighborhood(_ value: JSONValue?) -> NeighborhoodMetrics? {
+  guard let json = value, let name = json["name"]?.string, !name.isEmpty else { return none }
+  return NeighborhoodMetrics(
+    name: name,
+    city: json["city"]?.string ?? "",
+    listingCount: json["listingCount"]?.int ?? 0,
+    averageRent: doubleAt(json["averageRent"]),
+    currency: json["currency"]?.string ?? "EUR",
+    vsCityPercent: doubleAt(json["vsCity"]?["percentDiff"]),
+  )
+}
+
+/// The host's profile of a JSON object; none without its Oxy account.
+public func readHostProfile(_ value: JSONValue?) -> HostProfile? {
+  guard let json = value, let id = json["oxyUserId"]?.string, !id.isEmpty else { return none }
+  let personal = json["personalProfile"]
+  let verification = personal?["verification"]
+  return HostProfile(
+    oxyUserId: id,
+    avatar: personal?["personalInfo"]?["avatar"]?.string ?? json["avatar"]?.string,
+    bio: personal?["personalInfo"]?["bio"]?.string,
+    createdAt: json["createdAt"]?.string,
+    identityVerified: verification?["identity"]?.bool ?? false,
+    backgroundVerified: verification?["background"]?.bool ?? false,
+  )
+}
+
+/// `GET /api/properties/:id/area-insights`.
+public func fetchAreaInsights(_ id: String, cancellation: TaskSignal? = none) async throws -> AreaInsights? {
+  let body = try await HomiioApi.shared.get("/api/properties/\(percentEncoded(id))/area-insights", cancellation: cancellation)
+  return readAreaInsights(dataOf(body))
+}
+
+/// `GET /api/properties/:id/nearby-services`.
+public func fetchNearbyServices(_ id: String, cancellation: TaskSignal? = none) async throws -> NearbyServices? {
+  let body = try await HomiioApi.shared.get("/api/properties/\(percentEncoded(id))/nearby-services", cancellation: cancellation)
+  return readNearbyServices(dataOf(body))
+}
+
+/// How many people saved the listing (`GET /api/properties/:id/stats`'s `savesCount`); 0 when it is not known (a 404 included).
+public func fetchSavesCount(_ id: String, cancellation: TaskSignal? = none) async throws -> Int {
+  do {
+    let body = try await HomiioApi.shared.get("/api/properties/\(percentEncoded(id))/stats", cancellation: cancellation)
+    return dataOf(body)?["savesCount"]?.int ?? 0
+  } catch {
+    if apiErrorOf(error).status == 404 { return 0 }
+    throw error
+  }
+}
+
+/// `GET /api/neighborhoods/by-property/:id`; none when the listing resolves to none (a 404 included).
+public func fetchNeighborhood(_ id: String, cancellation: TaskSignal? = none) async throws -> NeighborhoodMetrics? {
+  do {
+    let body = try await HomiioApi.shared.get("/api/neighborhoods/by-property/\(percentEncoded(id))", cancellation: cancellation)
+    return readNeighborhood(dataOf(body))
+  } catch {
+    if apiErrorOf(error).status == 404 { return none }
+    throw error
+  }
+}
+
+/// The advertiser's public profile and their other published listings, newest first. Either failing fails both: the section draws
+/// nothing rather than half a landlord.
+public struct HostAndListings: Equatable {
+  public let profile: HostProfile?
+  public let listings: [Property]
+}
+
+/// `GET /api/public/profiles/oxy/:oxyUserId`, then `GET /api/properties?oxyUserId=…&excludeIds=…`.
+public func fetchHostAndListings(_ oxyUserId: String, excluding propertyId: String, cancellation: TaskSignal? = none) async throws -> HostAndListings {
+  let profile = try await HomiioApi.shared.get("/api/public/profiles/oxy/\(percentEncoded(oxyUserId))", cancellation: cancellation)
+  let listings = try await HomiioApi.shared.get(
+    "/api/properties",
+    query: ["oxyUserId": oxyUserId, "excludeIds": propertyId, "sortBy": "createdAt", "sortOrder": "desc"],
+    cancellation: cancellation,
+  )
+  let rows = dataOf(listings) ?? listings?["results"] ?? listings?["properties"]
+  return HostAndListings(profile: readHostProfile(dataOf(profile)), listings: Property.readAll(rows))
+}
+
+/// The person's viewing requests (`GET /api/viewings/me`, the first 50), as `/viewings` reads them.
+public func fetchMyViewings(cancellation: TaskSignal? = none) async throws -> [MyViewing] {
+  let body = try await HomiioApi.shared.get("/api/viewings/me", query: ["page": "1", "limit": "50"], requireAuth: true, cancellation: cancellation)
+  var out: [MyViewing] = []
+  for entry in dataOf(body)?.array ?? [] {
+    guard let property = entry["propertyId"]?.string else { continue }
+    out.append(MyViewing(propertyId: property, status: entry["status"]?.string ?? ""))
+  }
+  return out
+}
+
+/// Whether the person already asked to view this listing and the request is still alive (pending or approved).
+public func hasActiveViewing(_ viewings: [MyViewing], propertyId: String) -> Bool {
+  viewings.contains { $0.propertyId == propertyId && ($0.status == "pending" || $0.status == "approved") }
+}
+
+/// Records that the person opened the listing (`POST /api/properties/:id/open`): signed in only, once per opening.
+public func recordPropertyOpen(_ id: String) async throws {
+  _ = try await HomiioApi.shared.post("/api/properties/\(percentEncoded(id))/open", requireAuth: true)
+}
+
+// ---- the keys every reader shares ----
+
+public func areaInsightsQuery(_ id: String) -> QuerySpec<AreaInsights?> {
+  QuerySpec(key: ["areaInsights", id], enabled: !id.isEmpty, staleTime: .minutes(10)) { signal in try await fetchAreaInsights(id, cancellation: signal) }
+}
+
+public func nearbyServicesQuery(_ id: String) -> QuerySpec<NearbyServices?> {
+  QuerySpec(key: ["nearbyServices", id], enabled: !id.isEmpty, staleTime: .minutes(30)) { signal in try await fetchNearbyServices(id, cancellation: signal) }
+}
+
+public func savesCountQuery(_ id: String) -> QuerySpec<Int> {
+  QuerySpec(key: ["propertyStats", id], enabled: !id.isEmpty, staleTime: .minutes(5)) { signal in try await fetchSavesCount(id, cancellation: signal) }
+}
+
+public func neighborhoodQuery(_ id: String) -> QuerySpec<NeighborhoodMetrics?> {
+  QuerySpec(key: ["neighborhood", "by-property", id], enabled: !id.isEmpty, staleTime: .minutes(10), gcTime: .minutes(60), retry: .never) { signal in
+    try await fetchNeighborhood(id, cancellation: signal)
+  }
+}
+
+public func hostQuery(_ propertyId: String, _ oxyUserId: String?) -> QuerySpec<HostAndListings> {
+  QuerySpec(key: ["property", propertyId, "landlord", oxyUserId ?? ""], enabled: oxyUserId != none) { signal in
+    try await fetchHostAndListings(oxyUserId ?? "", excluding: propertyId, cancellation: signal)
+  }
+}
+
+/// The same list and key `/viewings` reads (`MY_VIEWINGS_KEY`); the root layout drops every read when the account changes.
+public func myViewingsQuery(signedIn: Bool) -> QuerySpec<[MyViewing]> {
+  QuerySpec(key: ["viewings", "me"], enabled: signedIn) { signal in try await fetchMyViewings(cancellation: signal) }
+}

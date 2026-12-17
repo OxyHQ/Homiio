@@ -1,0 +1,122 @@
+// The detail screen's readers and rules: ported from what `app/(pages)/properties/[id]/index.tsx`, `utils/bookingMode.ts` and the
+// sections of `components/property/` decide (the Expo app had no jest test of them; these hold the rules they state).
+
+import Property
+import PropertyDetail
+import ShellKit
+
+func detailListing(_ json: String) -> Property {
+  Property.read(try! JSON.parse(json)) ?? fatal("no listing")
+}
+
+test("the booking card follows the mode, a sale when buying, and a sale-only listing anywhere") {
+  let both = detailListing("{\"id\":\"a\",\"offerings\":[\"long_term_rent\",\"short_term_rent\",\"sale\"]}")
+  #expect(resolveBookingMode(both, .vacation, .vacation) == BookingMode.vacation)
+  #expect(resolveBookingMode(both, .longTerm, .buy) == BookingMode.sale)
+  #expect(resolveBookingMode(both, .longTerm, .longTerm) == BookingMode.longTerm)
+  let saleOnly = detailListing("{\"id\":\"b\",\"offerings\":[\"sale\"]}")
+  #expect(resolveBookingMode(saleOnly, .vacation, .vacation) == BookingMode.sale)
+  let stayOnly = detailListing("{\"id\":\"c\",\"offerings\":[\"short_term_rent\"]}")
+  #expect(resolveBookingMode(stayOnly, .longTerm, .longTerm) == BookingMode.unavailable)
+}
+
+test("days listed count calendar days and never go negative") {
+  let calendar = Calendar.current
+  let now = calendar.date(year: 2026, month: 12, day: 17, hour: 9)
+  #expect(daysListed(calendar.date(year: 2026, month: 12, day: 16, hour: 23), now: now) == 1)
+  #expect(daysListed(calendar.date(year: 2026, month: 12, day: 17, hour: 1), now: now) == 0)
+  #expect(daysListed(calendar.date(year: 2026, month: 12, day: 20), now: now) == 0)
+  #expect(daysListed(calendar.date(year: 2026, month: 11, day: 17), now: now) == 30)
+  #expect(daysListed(none, now: now) == none)
+}
+
+test("a stay's costs to move in add the fees, then the taxes on what comes before them") {
+  let stay = moveInCost(rent: 100, vacation: true, deposit: 500, cleaningFee: 30, serviceFee: 20, taxesPercent: 10, applicationFee: none)
+  #expect(stay.rows.map { $0.key } == ["rent", "cleaning", "service", "taxes"])
+  #expect(stay.rows[3].amount == 15)
+  #expect(stay.total == 165)
+  #expect(stay.shown)
+}
+
+test("a rental's costs to move in are the rent, the deposit and the application fee; the rent alone is no breakdown") {
+  let rental = moveInCost(rent: 1200, vacation: false, deposit: 2400, cleaningFee: 50, serviceFee: none, taxesPercent: none, applicationFee: 100)
+  #expect(rental.rows.map { $0.key } == ["rent", "deposit", "applicationFee"])
+  #expect(rental.total == 3700)
+  #expect(!moveInCost(rent: 1200, vacation: false, deposit: none, cleaningFee: none, serviceFee: none, taxesPercent: none, applicationFee: none).shown)
+  #expect(!moveInCost(rent: none, vacation: false, deposit: 900, cleaningFee: none, serviceFee: none, taxesPercent: none, applicationFee: none).shown)
+}
+
+test("the features list what the place has, never a missing or unstated one") {
+  let rows = featureRows(furnishedStatus: "partially_furnished", hasBalcony: true, hasGarden: false, hasElevator: true, parkingType: "none", petPolicy: "not_specified")
+  #expect(rows.map { $0.key } == ["furnished", "balcony", "elevator"])
+  #expect(featureRows(furnishedStatus: none, hasBalcony: none, hasGarden: none, hasElevator: none, parkingType: none, petPolicy: none).isEmpty)
+  #expect(featureRows(furnishedStatus: none, hasBalcony: none, hasGarden: true, hasElevator: none, parkingType: "garage", petPolicy: "allowed").map { $0.key } == ["garden", "parking", "petPolicy"])
+}
+
+test("an external listing's contact is only what the advertiser published, phone before WhatsApp before email") {
+  let contact = ExternalContact(phone: "+34 600 111 222", email: "a@b.es", whatsapp: "+34 600-111-222")
+  #expect(contactLinks(contact).map { $0.href } == ["tel:+34 600 111 222", "mailto:a@b.es", "https://wa.me/34600111222"])
+  #expect(externalContactHref(contact) == "tel:+34 600 111 222")
+  #expect(externalContactHref(ExternalContact(email: "a@b.es", whatsapp: "https://wa.me/341")) == "https://wa.me/341")
+  #expect(externalContactHref(ExternalContact(email: "a@b.es")) == "mailto:a@b.es")
+  #expect(externalContactHref(ExternalContact()) == none)
+  #expect(whatsappURL("api.whatsapp.com/send?phone=34") == "api.whatsapp.com/send?phone=34")
+}
+
+test("a call goes only to an external listing's published phone or WhatsApp") {
+  let external = detailListing("{\"id\":\"e\",\"isExternal\":true,\"externalContact\":{\"whatsapp\":\"600 111\"}}")
+  #expect(externalCallHref(external) == "https://wa.me/600111")
+  let own = detailListing("{\"id\":\"o\",\"externalContact\":{\"phone\":\"600\"}}")
+  #expect(externalCallHref(own) == none)
+}
+
+test("the services nearby read present first, nearest first, and a degraded empty answer is unknown") {
+  let services = NearbyServices(
+    radiusM: 800,
+    categories: [
+      NearbyServiceCategory(key: "bank", present: false, count: 0, nearestM: none),
+      NearbyServiceCategory(key: "park", present: true, count: 2, nearestM: 400),
+      NearbyServiceCategory(key: "school", present: true, count: 1, nearestM: 120),
+    ],
+    partial: false,
+  )
+  #expect(orderedServices(services.categories).map { $0.key } == ["school", "park", "bank"])
+  #expect(nearbyHasContent(services))
+  let degraded = NearbyServices(radiusM: 800, categories: [NearbyServiceCategory(key: "bank", present: false, count: 0, nearestM: none)], partial: true)
+  #expect(!nearbyHasContent(degraded))
+  #expect(!nearbyHasContent(none))
+}
+
+test("the detail parts read from the listing, leniently") {
+  let p = detailListing("{\"id\":\"d\",\"oxyUserId\":\"u1\",\"description\":\"Bright\",\"amenities\":[\"wifi\",3,\"\",\"dishwasher\"],\"floor\":\"3\",\"rules\":{\"petsAllowed\":false},\"longTermRent\":{\"monthlyAmount\":900,\"currency\":\"EUR\",\"utilities\":\"partial\"},\"exchange\":{\"mode\":\"swap\",\"minStay\":3,\"availabilityWindows\":[{\"start\":\"2027-01-01\",\"end\":\"2027-01-10\"}]},\"sale\":{\"price\":1,\"currency\":\"EUR\",\"isPriceReduced\":true}}")
+  #expect(p.oxyUserId == "u1")
+  #expect(p.amenities == ["wifi", "dishwasher"])
+  #expect(p.floor == 3)
+  #expect(p.rules?.petsAllowed == false)
+  #expect(p.rules?.smokingAllowed == none)
+  #expect(p.utilities == UtilitiesIncluded.partial)
+  #expect(p.exchange?.mode == ExchangeMode.swap)
+  #expect(p.exchange?.availabilityWindows.count == 1)
+  #expect(p.saleDetails?.isPriceReduced == true)
+  #expect(detailListing("{\"id\":\"x\",\"exchange\":{\"mode\":\"bogus\"}}").exchange == none)
+}
+
+test("the area insights, the services and the host read their payloads, and want what they need") {
+  let insights = readAreaInsights(try! JSON.parse("{\"basis\":\"city\",\"areaLabel\":\"Gràcia\",\"currency\":\"EUR\",\"priceUnit\":\"month\",\"sampleSize\":12,\"comparison\":{\"min\":800,\"max\":1400,\"avg\":1100,\"median\":1050,\"thisPrice\":1200,\"percentDiffFromAvg\":9},\"pricePerSqm\":{\"this\":20,\"areaAvg\":18},\"distribution\":{\"buckets\":[{\"min\":800,\"max\":1000,\"count\":4}],\"thisBucketIndex\":0},\"comparables\":[{\"id\":\"c1\"}]}"))
+  #expect(insights?.basis == AreaInsightsBasis.city)
+  #expect(insights?.comparison.thisPrice == 1200)
+  #expect(insights?.pricePerSqmArea == 18)
+  #expect(insights?.buckets.count == 1)
+  #expect(insights?.comparables.map { $0.id } == ["c1"])
+  #expect(readAreaInsights(try! JSON.parse("{\"sampleSize\":1}")) == none)
+  #expect(readNearbyServices(try! JSON.parse("{\"radiusM\":800,\"partial\":true,\"categories\":[{\"key\":\"bank\",\"present\":false,\"count\":0,\"nearestM\":null}]}"))?.partial == true)
+  let host = readHostProfile(try! JSON.parse("{\"oxyUserId\":\"u1\",\"personalProfile\":{\"verification\":{\"identity\":true,\"background\":true}}}"))
+  #expect(host?.identityVerified == true)
+  #expect(readHostProfile(try! JSON.parse("{}")) == none)
+}
+
+test("a viewing still counts while it is pending or approved") {
+  let mine = [MyViewing(propertyId: "a", status: "declined"), MyViewing(propertyId: "b", status: "approved")]
+  #expect(!hasActiveViewing(mine, propertyId: "a"))
+  #expect(hasActiveViewing(mine, propertyId: "b"))
+}

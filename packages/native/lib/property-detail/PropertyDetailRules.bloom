@@ -1,0 +1,205 @@
+// The property detail screen's decisions, as plain functions (`app/(pages)/properties/[id]/index.tsx`, `utils/bookingMode.ts` and the
+// sections of `components/property/`): which card the listing gets, the header's facts, the "listed N days ago" line, the costs to
+// move in, the features and overview rows, the advertiser's contact links and the order of the services nearby.
+
+import Property
+import ShellKit
+
+/// Which booking card the listing gets (`resolveBookingMode`).
+public enum BookingMode: Equatable {
+  case vacation
+  case longTerm
+  case sale
+  /// No card: a short stay with no nightly rate, or a mode the listing does not carry.
+  case unavailable
+}
+
+/// The ONE branching rule the screen and its booking card share: a stay in the vacation mode, a sale when buying (or when the listing
+/// is only for sale), a rental in the long-term mode.
+public func resolveBookingMode(_ property: Property, _ rentalMode: RentalMode, _ browseMode: BrowseMode) -> BookingMode {
+  let forSale = hasOffering(property, .sale)
+  let longTerm = hasOffering(property, .longTermRent)
+  let shortTerm = hasOffering(property, .shortTermRent)
+  if rentalMode == .vacation && shortTerm { return .vacation }
+  if browseMode == .buy && forSale { return .sale }
+  if rentalMode == .longTerm && longTerm { return .longTerm }
+  if forSale && !longTerm && !shortTerm { return .sale }
+  return .unavailable
+}
+
+/// Days from `createdAt` to `now` in calendar days, never negative; none without a date.
+public func daysListed(_ createdAt: Date?, now: Date, calendar: Calendar = Calendar.current) -> Int? {
+  guard let created = createdAt else { return none }
+  let seconds = calendar.startOfDay(now).timeIntervalSince(calendar.startOfDay(created))
+  // Rounded: a day across a clock change is 23 or 25 hours.
+  return max(0, Int((seconds / 86400.0).rounded()))
+}
+
+/// "Listed today", "Listed yesterday", "Listed 5 days ago" (`property.demand.*`).
+public func listedLabel(_ days: Int) -> String {
+  if days == 0 { return String(localized: "property.demand.listedToday") }
+  if days == 1 { return String(localized: "property.demand.listedYesterday") }
+  return String(localized: "property.demand.listedDaysAgo", count: Double(days))
+}
+
+/// One line of the costs to move in.
+public struct CostRow: Equatable {
+  public let key: String
+  public let label: String
+  public let amount: Double
+}
+
+/// What it costs to move in (`PricingDetails`): the first period's rent, then a stay's cleaning and service fees and taxes (rounded,
+/// on what comes before them) or a rental's deposit and application fee, and their total. Drawn only with a rent and something else.
+public struct MoveInCost: Equatable {
+  public let rows: [CostRow]
+  public let total: Double
+  public var shown: Bool { rows.count > 1 && rows.first?.key == "rent" }
+}
+
+/// The costs to move in for the active mode's block.
+public func moveInCost(rent: Double?, vacation: Bool, deposit: Double?, cleaningFee: Double?, serviceFee: Double?, taxesPercent: Double?, applicationFee: Double?) -> MoveInCost {
+  var rows: [CostRow] = []
+  var total = 0.0
+  if let r = rent {
+    rows.append(CostRow(key: "rent", label: String(localized: "property.moveInCost.rent"), amount: r))
+    total += r
+  }
+  if vacation {
+    if let f = cleaningFee, f > 0 {
+      rows.append(CostRow(key: "cleaning", label: String(localized: "property.moveInCost.cleaningFee"), amount: f))
+      total += f
+    }
+    if let f = serviceFee, f > 0 {
+      rows.append(CostRow(key: "service", label: String(localized: "property.moveInCost.serviceFee"), amount: f))
+      total += f
+    }
+    if let p = taxesPercent, p > 0 {
+      let taxes = (total * p / 100.0).rounded()
+      rows.append(CostRow(key: "taxes", label: String(localized: "property.moveInCost.taxes"), amount: taxes))
+      total += taxes
+    }
+  } else {
+    if let d = deposit, d > 0 {
+      rows.append(CostRow(key: "deposit", label: String(localized: "property.moveInCost.deposit"), amount: d))
+      total += d
+    }
+    if let f = applicationFee, f > 0 {
+      rows.append(CostRow(key: "applicationFee", label: String(localized: "property.moveInCost.fees"), amount: f))
+      total += f
+    }
+  }
+  return MoveInCost(rows: rows, total: total)
+}
+
+/// A feature or amenity line: its catalog id (for its illustration), its words and its glyph.
+public struct DetailIconItem: Equatable {
+  public let key: String
+  public let label: String
+  public let icon: Glyph
+  /// The illustration's id (`furnished`, `balcony`…); none draws the glyph.
+  public var art: String? = none
+}
+
+/// What the place HAS (`PropertyFeatures`): furnishing whenever it is known, then a balcony, a garden, a lift, parking that is not
+/// "none" and a stated pet policy. No rows draw nothing.
+public func featureRows(furnishedStatus: String?, hasBalcony: Bool?, hasGarden: Bool?, hasElevator: Bool?, parkingType: String?, petPolicy: String?) -> [DetailIconItem] {
+  var rows: [DetailIconItem] = []
+  if let furnished = furnishedStatus {
+    let label = furnished == "furnished"
+      ? String(localized: "property.sections.furnished")
+      : furnished == "partially_furnished" ? String(localized: "property.sections.partiallyFurnished") : String(localized: "property.sections.unfurnished")
+    rows.append(DetailIconItem(key: "furnished", label: label, icon: .box3, art: "furnished"))
+  }
+  if hasBalcony == true { rows.append(DetailIconItem(key: "balcony", label: String(localized: "property.sections.balcony"), icon: .home, art: "balcony")) }
+  if hasGarden == true { rows.append(DetailIconItem(key: "garden", label: String(localized: "property.sections.garden"), icon: .leaf)) }
+  if hasElevator == true { rows.append(DetailIconItem(key: "elevator", label: String(localized: "property.sections.elevator"), icon: .arrowUpCircle, art: "elevator")) }
+  if let parking = parkingType, parking != "none" {
+    rows.append(DetailIconItem(key: "parking", label: String(localized: "parkingType.\(parking)"), icon: .car, art: "parking"))
+  }
+  if let pets = petPolicy, pets == "allowed" || pets == "not_allowed" || pets == "case_by_case" {
+    rows.append(DetailIconItem(key: "petPolicy", label: String(localized: "petPolicy.\(pets)"), icon: .homeHeart))
+  }
+  return rows
+}
+
+/// An advertiser's contact link (`ExternalContactSection`): what it says and where it opens.
+public struct ContactLink: Equatable {
+  /// `phone`, `email` or `whatsapp`.
+  public let key: String
+  public let label: String
+  public let href: String
+}
+
+/// A WhatsApp address: a wa.me or api.whatsapp.com link as it is, else wa.me with the number's digits.
+public func whatsappURL(_ value: String) -> String {
+  let lower = value.lowercased()
+  if lower.contains("wa.me/") || lower.contains("api.whatsapp.com") { return value }
+  return "https://wa.me/\(value.characters.filter { $0.isNumber }.joined(separator: ""))"
+}
+
+/// The links of what the advertiser published on an external listing, phone, email, WhatsApp; never one Homiio made up.
+public func contactLinks(_ contact: ExternalContact) -> [ContactLink] {
+  var links: [ContactLink] = []
+  if let phone = contact.phone { links.append(ContactLink(key: "phone", label: phone, href: "tel:\(phone)")) }
+  if let email = contact.email { links.append(ContactLink(key: "email", label: email, href: "mailto:\(email)")) }
+  if let wa = contact.whatsapp {
+    links.append(ContactLink(key: "whatsapp", label: wa, href: "https://wa.me/\(wa.characters.filter { $0.isNumber }.joined(separator: ""))"))
+  }
+  return links
+}
+
+/// Where "Contact" on an external listing goes: its phone, else its WhatsApp, else its email, else none (its source website).
+public func externalContactHref(_ contact: ExternalContact?) -> String? {
+  guard let c = contact else { return none }
+  if let phone = c.phone { return "tel:\(phone)" }
+  if let wa = c.whatsapp { return whatsappURL(wa) }
+  if let email = c.email { return "mailto:\(email)" }
+  return none
+}
+
+/// Where "Call" goes: only a phone or WhatsApp the advertiser published on an external listing.
+public func externalCallHref(_ property: Property) -> String? {
+  guard property.isExternal, let c = property.externalContact else { return none }
+  if let phone = c.phone { return "tel:\(phone)" }
+  if let wa = c.whatsapp { return whatsappURL(wa) }
+  return none
+}
+
+/// The services nearby in the order they read: the present ones first, nearest first, then the absent ones as they came.
+public func orderedServices(_ categories: [NearbyServiceCategory]) -> [NearbyServiceCategory] {
+  let present = categories.filter { $0.present }.sorted { ($0.nearestM ?? 1.0e12) < ($1.nearestM ?? 1.0e12) }
+  return present + categories.filter { !$0.present }
+}
+
+/// Whether the services section has something to say: nothing on a failure, and a degraded answer that found nothing is unknown.
+public func nearbyHasContent(_ services: NearbyServices?) -> Bool {
+  guard let s = services else { return false }
+  return !(s.partial && !s.categories.contains { $0.present })
+}
+
+/// The sleeping arrangement's cards (`SleepArrangement`): one per bedroom, the first the main one.
+public func bedroomTitles(_ bedrooms: Int) -> [String] {
+  if bedrooms <= 0 { return [] }
+  return (0..<bedrooms).map { i in
+    i == 0 ? String(localized: "property.sleep.mainBedroom") : String(localized: "property.sleep.bedroomN", args: ["n": "\(i + 1)"])
+  }
+}
+
+/// The text a share sends: the title, the place, the price, the facts and the address of the listing on homiio.com.
+public func shareText(title: String, location: String, price: String, bedrooms: Int, bathrooms: Int, size: Double, url: String) -> String {
+  let beds = String(localized: "listing.card.beds", count: Double(bedrooms))
+  let baths = String(localized: "listing.card.baths", count: Double(bathrooms))
+  return "\(title)\n\n\(location)\n\(price)\n\(beds)\n\(baths)\n\(Int(size))m²\n\n\(url)"
+}
+
+/// The listing's public address.
+public func propertyShareURL(_ id: String) -> String { "https://homiio.com/properties/\(percentEncoded(id))" }
+
+/// A civil date (`2027-01-15`, or an ISO time read at its UTC day) in the reader's medium style: the same day everywhere, never the
+/// day before west of Greenwich (`formatDate(value, locale, 'UTC')`). "" when it is no date.
+public func civilDateText(_ text: String, locale: String = "") -> String {
+  let iso = text.count == 10 ? "\(text)T00:00:00Z" : text
+  guard let date = Date.parse(iso8601: iso) else { return "" }
+  return date.formatted(date: .abbreviated, locale: locale, timeZone: "UTC")
+}
