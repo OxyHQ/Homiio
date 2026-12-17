@@ -1,0 +1,4 @@
+// Whether presses can vibrate here: a browser has no haptics (`useHapticsSettingRow`'s `Platform.OS === 'web'`).
+
+/// Presses can vibrate on this platform.
+func hapticsAvailable() -> Bool { false }

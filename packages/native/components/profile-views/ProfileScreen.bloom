@@ -1,0 +1,246 @@
+// Profile (`app/(pages)/(tabs)/profile/index.tsx`): the person's hero (avatar, name, handle, bio, verification badges, Edit
+// Profile), three stat tiles (saved homes, applications with the approved ones, stays), then the grouped rows to their activity,
+// the agent programme, subscriptions and settings, and Sign out.
+//
+// Signed out there is no profile to read: the sign-in state, in the place of the original's "account unavailable" error.
+
+import OxyClient
+import Person
+import Profile
+import QueryContent
+import SettingsDialog
+import Session
+import States
+
+public struct ProfileScreen: View {
+  private let session = Session.shared
+
+  @Query(key: profileKey(session.accountId), enabled: session.signedIn)
+  private var profile: OwnProfile = { signal in try await loadSessionProfile(cancellation: signal) }
+
+  @Query(key: applicationCountsKey(session.accountId), enabled: session.signedIn, staleTime: .seconds(60))
+  private var applications: ApplicationCounts = { signal in try await loadApplicationCounts(cancellation: signal) }
+
+  @Query(key: stayCountKey(session.accountId), enabled: session.signedIn, staleTime: .seconds(60))
+  private var stays: Int = { signal in try await loadStayCount(cancellation: signal) }
+
+  public init() {}
+
+  func displayName() -> String {
+    guard let user = session.user else { return String(localized: "profile.yourProfile") }
+    return user.name?.displayName ?? user.username ?? String(localized: "profile.yourProfile")
+  }
+
+  func hero(_ personal: JSONValue?) -> View {
+    let name = displayName()
+    let bio = member(personal, ["personalInfo", "bio"])?.string ?? ""
+    let avatar = member(personal, ["personalInfo", "avatar"])?.string
+    let badges = verifiedBadgeKeys(personal)
+    return VStack(alignment: .leading, spacing: .lg) {
+      HStack(alignment: .top, spacing: .lg) {
+        Avatar(oxyImageURL(avatar, variant: "thumb") ?? "", { name: name })
+          .size(88)
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(name).font("title-2").weight(.bold).role(.header)
+          if let username = session.user?.username {
+            Text("@\(username)").font(.sm).foreground(.muted)
+          }
+          if !bio.isEmpty {
+            Text(bio).font(.sm).foreground(.muted).lines(3)
+          }
+        }
+        .grow()
+      }
+      if !badges.isEmpty {
+        HStack(spacing: .xs) {
+          for key in badges {
+            Badge(String(localized: key)).tint(.info).style(.subtle).size(.sm).id(key)
+          }
+        }
+        .wrap()
+      }
+      HStack(spacing: .sm) {
+        Button(String(localized: "profile.actions.editProfile"))
+          .style(.outline)
+          .tint(.neutral)
+          .onPress { push(href: "/profile/edit") }
+      }
+    }
+    .padding(.horizontal, .lg)
+  }
+
+  func stats() -> View {
+    let apps = applications.value
+    let approved = apps?.approved ?? 0
+    return HStack(alignment: .top, spacing: .md) {
+      StatTile(
+        label: String(localized: "profile.stats.saved"),
+        value: savedHomesCount().map { "\($0)" } ?? "—",
+        link: String(localized: "profile.stats.viewSaved"),
+        href: "/saved",
+      )
+      StatTile(
+        label: String(localized: "profile.stats.applications"),
+        value: "\(apps?.total ?? 0)",
+        description: approved > 0 ? String(localized: "profile.stats.applicationsApproved", count: Double(approved)) : none,
+        link: String(localized: "profile.stats.viewApplications"),
+        href: "/applications",
+      )
+      StatTile(
+        label: String(localized: "profile.stats.stays"),
+        value: stays.value.map { "\($0)" } ?? "—",
+        link: String(localized: "profile.stats.viewStays"),
+        href: "/stays",
+      )
+    }
+    .wrap()
+    .padding(.horizontal, .lg)
+  }
+
+  func groups() -> View {
+    let saved = savedHomesCount().map { "\($0)" } ?? "—"
+    let apps = "\(applications.value?.total ?? 0)"
+    let stayCount = stays.value.map { "\($0)" } ?? "—"
+    return VStack(spacing: .lg) {
+      SettingsSection(String(localized: "profile.sections.activity")) {
+        GroupedSection {
+          GroupedSectionItem(String(localized: "saved.header"))
+            .leadingView(rowIcon(.bookmark))
+            .value(saved)
+            .onPress { push(href: "/saved") }
+          GroupedSectionItem(String(localized: "profile.applications"))
+            .leadingView(rowIcon(.fileText))
+            .value(apps)
+            .onPress { push(href: "/applications") }
+          GroupedSectionItem(String(localized: "profile.stays"))
+            .leadingView(rowIcon(.bed))
+            .value(stayCount)
+            .onPress { push(href: "/stays") }
+          GroupedSectionItem(String(localized: "profile.exchanges"))
+            .leadingView(rowIcon(.arrowLeftRight))
+            .description(String(localized: "profile.exchangesDescription"))
+            .onPress { push(href: "/exchange/requests") }
+        }
+      }
+      SettingsSection(String(localized: "agent.menu.section")) {
+        GroupedSection {
+          GroupedSectionItem(String(localized: "agent.menu.title"))
+            .leadingView(rowIcon(.coins))
+            .description(String(localized: "agent.menu.description"))
+            .onPress { push(href: "/agent") }
+        }
+      }
+      SettingsSection(String(localized: "profile.sections.account")) {
+        GroupedSection {
+          GroupedSectionItem(String(localized: "profile.subscriptions"))
+            .leadingView(rowIcon(.star))
+            .description(String(localized: "profile.subscriptionsDescription"))
+            .onPress { push(href: "/profile/subscriptions") }
+          GroupedSectionItem(String(localized: "settings.title"))
+            .leadingView(rowIcon(.settings3))
+            .onPress { push(href: "/settings") }
+        }
+      }
+      GroupedSection {
+        GroupedSectionItem(String(localized: "settings.signOut"))
+          .leadingView(rowIcon(.logoutBoxR, destructive: true))
+          .destructive()
+          .onPress { signOutAfterConfirm() }
+      }
+    }
+    .padding(.horizontal, .lg)
+  }
+
+  func skeleton() -> View {
+    VStack(spacing: .lg) {
+      SkeletonGroup {
+        HStack(alignment: .top, spacing: .lg) {
+          Skeleton("circle").frame(width: "80", height: "80")
+          VStack(alignment: .leading, spacing: .sm) {
+            Skeleton("text").frame(width: "3/5").font("title-2")
+            Skeleton("text").frame(width: "2/5").font(.sm)
+          }
+          .grow()
+        }
+      }
+      .padding(.horizontal, .lg)
+      ListSkeleton(count: 4).padding(.horizontal, .lg)
+    }
+  }
+
+  public var body: some View {
+    ScrollView {
+      VStack(spacing: .none) {
+        if !session.resolved {
+          skeleton()
+        } else if !session.signedIn {
+          SignedOutState(
+            title: String(localized: "profile.signInRequired"),
+            description: String(localized: "profile.signInMessage"),
+          )
+          .padding(.all, .lg)
+        } else {
+          QueryContent(
+            loading: profile.isLoading,
+            failed: profile.isFailed,
+            retry: { try? await profile.refetch() },
+            skeleton: skeleton(),
+            failure: FailedState(
+              title: String(localized: "profile.loadFailed"),
+              description: String(localized: "profile.loadFailedHint"),
+              retry: { Task { try? await profile.refetch() } },
+            )
+            .padding(.all, .lg),
+          ) {
+            VStack(spacing: .lg) {
+              hero(profile.value?.personal)
+              stats()
+              groups()
+            }
+          }
+        }
+      }
+      .padding(.top, .lg)
+      .padding(.bottom, "4xl")
+    }
+    .topToolbar(TopToolbar(String(localized: "profile.title")))
+  }
+}
+
+/// A stat tile (`StatTile`): the number, its label, a line under it when there is one, and the way to its list; the whole tile
+/// opens it.
+struct StatTile: View {
+  let label: String
+  let value: String
+  var description: String? = none
+  let link: String
+  let href: String
+
+  var body: some View {
+    Card {
+      VStack(alignment: .leading, spacing: .xs) {
+        Text(value).font("28").weight(.bold)
+        Text(label).font(.sm).weight(.semibold).foreground(.muted)
+        if let line = description {
+          Text(line).font(.xs).foreground(.muted)
+        }
+        HStack(spacing: .xs) {
+          Text(link).font(.xs).weight(.semibold).foreground(.primaryText)
+          Icon(.arrowRightS).size(.xs).foreground(.muted)
+        }
+        .padding(.top, .xs)
+      }
+      .padding(.all, .md)
+    }
+    .style(.outline)
+    .radius(.lg)
+    .label("\(label): \(value). \(link)")
+    .onPress { push(href: href) }
+    .frame(minWidth: "96")
+    .grow()
+  }
+}
+
+/// The saved homes Profile counts. They are the saved store's (F4's `/saved`, built on the shared property core); until it lands,
+/// none, and the tile and row show "—".
+func savedHomesCount() -> Int? { none }

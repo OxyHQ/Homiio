@@ -687,7 +687,10 @@
       "stays": "Stays",
       "applications": "Applications",
       "applicationsApproved": "{{count}} approved",
-      "saved": "Saved"
+      "saved": "Saved",
+      "viewSaved": "Voir les enregistrés",
+      "viewApplications": "Voir les candidatures",
+      "viewStays": "Voir les séjours"
     },
     "actions": {
       "editProfile": "Edit Profile"
@@ -822,6 +825,15 @@
         "remove": "Remove",
         "referenceLabel": "Reference {{index}}",
         "rentalLabel": "Rental {{index}}"
+      },
+      "title": "Modifier le profil",
+      "updateFailed": "Impossible de mettre à jour le profil.",
+      "tabs": {
+        "personal": "Personnel",
+        "preferences": "Préférences",
+        "references": "Références",
+        "history": "Historique",
+        "settings": "Paramètres"
       }
     },
     "subscriptionsDescription": "Manage Homiio Plus or buy one-time file analysis.",
@@ -829,7 +841,14 @@
     "stays": "Stays",
     "applications": "My applications",
     "loadFailedHint": "Please try again later.",
-    "loadFailed": "Failed to load profile"
+    "loadFailed": "Failed to load profile",
+    "yourProfile": "Votre profil",
+    "verified": {
+      "identity": "Identité vérifiée",
+      "income": "Revenus vérifiés",
+      "references": "Références vérifiées",
+      "background": "Antécédents vérifiés"
+    }
   },
   "properties": {
     "type": {
@@ -1371,6 +1390,11 @@
       "system": "Système",
       "light": "Clair",
       "dark": "Sombre"
+    },
+    "haptics": {
+      "title": "Retour haptique",
+      "description": "Vibrations lors des interactions",
+      "unavailable": "Disponible dans l'application mobile."
     }
   },
   "common": {
@@ -2960,6 +2984,24 @@
       "cancelImmediateBody": "This will immediately cancel your subscription and you will lose access to Homiio+ features. Are you sure?",
       "no": "No",
       "yesCancelNow": "Yes, Cancel Now"
+    },
+    "statusUnavailable": "L'état de l'abonnement n'est pas disponible",
+    "alreadyPlus": "Vous avez déjà un abonnement Homiio+",
+    "fileIncluded": "Les analyses de contrats sont incluses dans votre abonnement Homiio+",
+    "noSubscription": "Aucun abonnement à gérer",
+    "debug": {
+      "title": "Debug Info",
+      "actions": "Actions",
+      "plusActive": "Plus Active",
+      "subscriptionId": "Subscription ID",
+      "fileCredits": "File Credits",
+      "lastPayment": "Last Payment",
+      "plusSince": "Plus Since",
+      "plusCanceled": "Plus Canceled",
+      "cancelAtPeriodEnd": "Cancel at Period End",
+      "cancelImmediately": "Cancel Immediately",
+      "sync": "Sync from Stripe",
+      "debug": "Debug Subscription"
     }
   },
   "recentlyViewed": {
@@ -3359,7 +3401,9 @@
       "manage": "Manage Notifications",
       "clearAll": "Clear All Notifications",
       "updated": "Settings updated",
-      "error": "Failed to update settings"
+      "error": "Failed to update settings",
+      "signInRequired": "Connectez-vous pour choisir vos notifications",
+      "signInDescription": "Vos préférences de notification sont conservées dans votre profil Homiio."
     },
     "test": {
       "success": "Test notification sent",

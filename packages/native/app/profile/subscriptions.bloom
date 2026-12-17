@@ -1,0 +1,6 @@
+import ProfileViews
+
+/// Profile → Subscriptions (`app/(pages)/(tabs)/profile/subscriptions.tsx`).
+struct SubscriptionsRoute: View {
+  var body: some View { SubscriptionsScreen() }
+}

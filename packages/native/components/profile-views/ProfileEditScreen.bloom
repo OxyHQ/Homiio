@@ -1,0 +1,173 @@
+// Profile → Edit (`app/(pages)/(tabs)/profile/edit.tsx`, `components/profile/edit/PersonalProfileSections.tsx` and
+// `hooks/profile/useProfileEditForm.ts`): the profile's five tabs (personal, preferences, references, history, settings), the tab
+// the person left on kept between visits, Save in the toolbar and a mark in the title while there are unsaved changes.
+//
+// The form belongs to the account it was seeded for: a switch drops it and seeds the new account's; a save started for one account
+// never reports into another, nor into the same account after it was switched away and back (`ActionOwner`).
+
+import Billing
+import Person
+import Profile
+import ProfileKit
+import QueryContent
+import SettingsDialog
+import Session
+import States
+
+/// Where the last tab is kept (`ACTIVE_SECTION_STORAGE_KEY`).
+let editStore = KeyValueStore(name: "homiio.profile-edit")
+let ACTIVE_SECTION_KEY = "profile-edit-active-section"
+
+public struct ProfileEditScreen: View {
+  private let session = Session.shared
+  @State private var draft = ProfileDraft()
+  @State private var saving: Bool = false
+  @State private var tab: String = restoredTab(editStore.string(ACTIVE_SECTION_KEY))
+  @State private var generation: Int = 0
+
+  @Query(key: profileKey(session.accountId), enabled: session.signedIn)
+  private var profile: OwnProfile = { signal in try await loadSessionProfile(cancellation: signal) }
+
+  public init() {}
+
+  func owner() -> ActionOwner { ActionOwner(account: session.accountId, generation: generation) }
+
+  /// Seeds the draft from the profile once per account and profile (`appliedProfileId`).
+  func seedIfNeeded() {
+    guard let account = session.accountId, let current = profile.value else { return }
+    draft.seed(account: account, profile: current)
+  }
+
+  func choose(_ next: String) {
+    tab = next
+    editStore.set(next, for: ACTIVE_SECTION_KEY)
+  }
+
+  /// Save (`handleSave`).
+  func save() {
+    let started = owner()
+    guard let account = started.account else { return }
+    if profile.value == none {
+      toast.error(String(localized: "profile.edit.noProfile"))
+      return
+    }
+    if saving { return }
+    saving = true
+    let body = profileUpdate(draft.form)
+    Task {
+      do {
+        let saved = try await updateMyProfile(body, account: account)
+        if !stillCurrent(started, owner()) { return }
+        QueryCache.shared.set(profileKey(account), saved)
+        QueryCache.shared.invalidate(PROFILE_PREFIX)
+        draft.saved()
+        toast.success(String(localized: "profile.edit.updateSuccess"))
+      } catch {
+        if stillCurrent(started, owner()) { toast.error(String(localized: "profile.edit.updateFailed")) }
+      }
+      if stillCurrent(started, owner()) { saving = false }
+    }
+  }
+
+  func title() -> String {
+    let base = String(localized: "profile.edit.title")
+    return draft.dirty ? "\(base) *" : base
+  }
+
+  func toolbar() -> View {
+    TopToolbar(title()).backLabel(String(localized: "common.goBack")).toolbar {
+      if draft.isSeeded(for: session.accountId) {
+        Button(saving ? String(localized: "common.saving") : String(localized: "common.save"))
+          .size(.sm)
+          .style(.solid)
+          .tint(.accent)
+          .loading(saving)
+          .disabled(saving)
+          .onPress { save() }
+      }
+    }
+  }
+
+  func tabs() -> View {
+    Tabs(Binding(get: tab, set: { next in choose(next) })) {
+      TabItem("personal", String(localized: "profile.edit.tabs.personal"))
+      TabItem("preferences", String(localized: "profile.edit.tabs.preferences"))
+      TabItem("references", String(localized: "profile.edit.tabs.references"))
+      TabItem("rental-history", String(localized: "profile.edit.tabs.history"))
+      TabItem("settings", String(localized: "profile.edit.tabs.settings"))
+    }
+    .style(.underline)
+    .padding(.horizontal, .lg)
+  }
+
+  func section() -> View {
+    switch tab {
+    case "preferences":
+      return PreferencesSection(draft: draft)
+    case "references":
+      return ReferencesSection(draft: draft)
+    case "rental-history":
+      return RentalHistorySection(draft: draft)
+    case "settings":
+      return SettingsTabSection(draft: draft)
+    default:
+      return PersonalSection(draft: draft)
+    }
+  }
+
+  func skeleton() -> View {
+    SkeletonGroup {
+      VStack(spacing: .lg) {
+        Skeleton("box").frame(width: .full, height: "44").corner(.md)
+        Skeleton("box").frame(width: .full, height: "120").corner(.md)
+        Skeleton("box").frame(width: .full, height: "56").corner(.md)
+        Skeleton("box").frame(width: .full, height: "56").corner(.md)
+      }
+    }
+    .padding(.all, .lg)
+  }
+
+  public var body: some View {
+    ScrollView {
+      VStack(spacing: .none) {
+        if !session.resolved {
+          skeleton()
+        } else if !session.signedIn {
+          SignedOutState(
+            title: String(localized: "profile.signInRequired"),
+            description: String(localized: "profile.signInMessage"),
+          )
+          .padding(.all, .lg)
+        } else {
+          QueryContent(
+            loading: profile.isLoading || !draft.isSeeded(for: session.accountId) && profile.value != none,
+            failed: profile.isFailed,
+            retry: { try? await profile.refetch() },
+            skeleton: skeleton(),
+            failure: FailedState(
+              title: String(localized: "profile.loadFailed"),
+              description: String(localized: "profile.loadFailedHint"),
+              retry: { Task { try? await profile.refetch() } },
+            )
+            .padding(.all, .lg),
+          ) {
+            VStack(spacing: .none) {
+              tabs()
+              section()
+            }
+          }
+        }
+      }
+      .padding(.bottom, "4xl")
+      .frame(width: .full, maxWidth: "720")
+      .alignSelf(.center)
+    }
+    .topToolbar(toolbar())
+    .task(id: "\(session.accountId ?? ""):\(profile.value?.id ?? "")") { seedIfNeeded() }
+    .onChange(of: session.accountId) { _, _ in
+      generation += 1
+      draft.reset()
+      saving = false
+    }
+  }
+}

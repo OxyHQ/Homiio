@@ -687,7 +687,10 @@
       "stays": "Stays",
       "applications": "Applications",
       "applicationsApproved": "{{count}} approved",
-      "saved": "Saved"
+      "saved": "Saved",
+      "viewSaved": "View saved",
+      "viewApplications": "View applications",
+      "viewStays": "View stays"
     },
     "actions": {
       "editProfile": "Edit Profile"
@@ -822,6 +825,15 @@
         "remove": "Remove",
         "referenceLabel": "Reference {{index}}",
         "rentalLabel": "Rental {{index}}"
+      },
+      "title": "Edit profile",
+      "updateFailed": "Failed to update profile.",
+      "tabs": {
+        "personal": "Personal",
+        "preferences": "Preferences",
+        "references": "References",
+        "history": "History",
+        "settings": "Settings"
       }
     },
     "subscriptionsDescription": "Manage Homiio Plus or buy one-time file analysis.",
@@ -829,7 +841,14 @@
     "stays": "Stays",
     "applications": "My applications",
     "loadFailedHint": "Please try again later.",
-    "loadFailed": "Failed to load profile"
+    "loadFailed": "Failed to load profile",
+    "yourProfile": "Your profile",
+    "verified": {
+      "identity": "ID verified",
+      "income": "Income verified",
+      "references": "References verified",
+      "background": "Background verified"
+    }
   },
   "properties": {
     "type": {
@@ -1371,6 +1390,11 @@
       "system": "System",
       "light": "Light",
       "dark": "Dark"
+    },
+    "haptics": {
+      "title": "Haptic feedback",
+      "description": "Vibration feedback on interactions",
+      "unavailable": "Available in the mobile app."
     }
   },
   "common": {
@@ -2960,6 +2984,24 @@
       "cancelImmediateBody": "This will immediately cancel your subscription and you will lose access to Homiio+ features. Are you sure?",
       "no": "No",
       "yesCancelNow": "Yes, Cancel Now"
+    },
+    "statusUnavailable": "Subscription status is unavailable",
+    "alreadyPlus": "You already have a Homiio+ subscription",
+    "fileIncluded": "Contract reviews are included in your Homiio+ subscription",
+    "noSubscription": "No subscription found to manage",
+    "debug": {
+      "title": "Debug Info",
+      "actions": "Actions",
+      "plusActive": "Plus Active",
+      "subscriptionId": "Subscription ID",
+      "fileCredits": "File Credits",
+      "lastPayment": "Last Payment",
+      "plusSince": "Plus Since",
+      "plusCanceled": "Plus Canceled",
+      "cancelAtPeriodEnd": "Cancel at Period End",
+      "cancelImmediately": "Cancel Immediately",
+      "sync": "Sync from Stripe",
+      "debug": "Debug Subscription"
     }
   },
   "recentlyViewed": {
@@ -3359,7 +3401,9 @@
       "manage": "Manage Notifications",
       "clearAll": "Clear All Notifications",
       "updated": "Settings updated",
-      "error": "Failed to update settings"
+      "error": "Failed to update settings",
+      "signInRequired": "Sign in to choose your notifications",
+      "signInDescription": "Your notification preferences are kept with your Homiio profile."
     },
     "test": {
       "success": "Test notification sent",

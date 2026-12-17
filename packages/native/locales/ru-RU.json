@@ -689,7 +689,10 @@
       "stays": "Stays",
       "applications": "Applications",
       "applicationsApproved": "{{count}} approved",
-      "saved": "Saved"
+      "saved": "Saved",
+      "viewSaved": "Открыть сохранённое",
+      "viewApplications": "Открыть заявки",
+      "viewStays": "Открыть поездки"
     },
     "actions": {
       "editProfile": "Edit Profile"
@@ -824,6 +827,15 @@
         "remove": "Remove",
         "referenceLabel": "Reference {{index}}",
         "rentalLabel": "Rental {{index}}"
+      },
+      "title": "Редактировать профиль",
+      "updateFailed": "Не удалось обновить профиль.",
+      "tabs": {
+        "personal": "Личное",
+        "preferences": "Предпочтения",
+        "references": "Рекомендации",
+        "history": "История",
+        "settings": "Настройки"
       }
     },
     "subscriptionsDescription": "Manage Homiio Plus or buy one-time file analysis.",
@@ -831,7 +843,14 @@
     "stays": "Stays",
     "applications": "My applications",
     "loadFailedHint": "Please try again later.",
-    "loadFailed": "Failed to load profile"
+    "loadFailed": "Failed to load profile",
+    "yourProfile": "Ваш профиль",
+    "verified": {
+      "identity": "Личность подтверждена",
+      "income": "Доход подтверждён",
+      "references": "Рекомендации подтверждены",
+      "background": "Проверка пройдена"
+    }
   },
   "properties": {
     "type": {
@@ -1375,6 +1394,11 @@
       "system": "Системная",
       "light": "Светлая",
       "dark": "Тёмная"
+    },
+    "haptics": {
+      "title": "Тактильный отклик",
+      "description": "Вибрация при взаимодействии",
+      "unavailable": "Доступно в мобильном приложении."
     }
   },
   "common": {
@@ -2974,6 +2998,24 @@
       "cancelImmediateBody": "This will immediately cancel your subscription and you will lose access to Homiio+ features. Are you sure?",
       "no": "No",
       "yesCancelNow": "Yes, Cancel Now"
+    },
+    "statusUnavailable": "Статус подписки недоступен",
+    "alreadyPlus": "У вас уже есть подписка Homiio+",
+    "fileIncluded": "Проверка договоров входит в вашу подписку Homiio+",
+    "noSubscription": "Подписка для управления не найдена",
+    "debug": {
+      "title": "Debug Info",
+      "actions": "Actions",
+      "plusActive": "Plus Active",
+      "subscriptionId": "Subscription ID",
+      "fileCredits": "File Credits",
+      "lastPayment": "Last Payment",
+      "plusSince": "Plus Since",
+      "plusCanceled": "Plus Canceled",
+      "cancelAtPeriodEnd": "Cancel at Period End",
+      "cancelImmediately": "Cancel Immediately",
+      "sync": "Sync from Stripe",
+      "debug": "Debug Subscription"
     }
   },
   "recentlyViewed": {
@@ -3379,7 +3421,9 @@
       "manage": "Manage Notifications",
       "clearAll": "Clear All Notifications",
       "updated": "Settings updated",
-      "error": "Failed to update settings"
+      "error": "Failed to update settings",
+      "signInRequired": "Войдите, чтобы выбрать уведомления",
+      "signInDescription": "Настройки уведомлений хранятся в вашем профиле Homiio."
     },
     "test": {
       "success": "Test notification sent",

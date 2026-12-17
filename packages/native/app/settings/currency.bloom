@@ -1,0 +1,6 @@
+import PersonSettings
+
+/// Settings → Currency (`app/(pages)/settings/currency.tsx`).
+struct CurrencySettingsRoute: View {
+  var body: some View { CurrencySettingsScreen() }
+}

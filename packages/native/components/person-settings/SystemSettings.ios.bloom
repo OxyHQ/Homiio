@@ -1,0 +1,15 @@
+// Where iOS keeps the rest of the notification settings.
+
+struct SystemSettingsWords {
+  let title: String
+  let description: String
+  let open: String
+}
+
+func systemSettingsWords() -> SystemSettingsWords? {
+  SystemSettingsWords(
+    title: String(localized: "notification.settings.ios.title"),
+    description: String(localized: "notification.settings.ios.description"),
+    open: String(localized: "notification.settings.ios.openSettings"),
+  )
+}

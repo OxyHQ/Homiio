@@ -1,0 +1,144 @@
+// Settings (`app/(pages)/settings/index.tsx`): the account (Oxy's own screens), the app's preferences (language, currency,
+// appearance, haptics), the notification categories, About and sign out, as grouped rows.
+//
+// Not carried over, because they did nothing (docs/bloom-parity.md, the oddities): the Notifications, Auto Sync and Offline Mode
+// switches held a value no code read; Export Data and Clear Cache only toasted success; the three Support rows only toasted. Homiio's
+// backend has no setting or endpoint behind any of them.
+
+import CurrencyKit
+import OxyClient
+import Person
+import Session
+
+public struct SettingsScreen: View {
+  private let session = Session.shared
+  private let appearance = Appearance.shared
+  private let currency = CurrencyPreference.shared
+  @State private var haptics: Bool = Haptics.isEnabled
+
+  public init() {}
+
+  func account() -> View {
+    SettingsSection(String(localized: "settings.sections.account")) {
+      GroupedSection {
+        if let user = session.user {
+          GroupedSectionItem(accountName(user))
+            .leadingView(rowIcon(.user))
+            .description(user.username ?? "")
+            .onPress { session.showAccountScreen("ManageAccount") }
+          GroupedSectionItem(String(localized: "settings.account.files"))
+            .leadingView(rowIcon(.folder))
+            .description(String(localized: "settings.account.filesDescription"))
+            .onPress { session.showAccountScreen("FileManagement") }
+        } else {
+          GroupedSectionItem(String(localized: "common.signIn"))
+            .leadingView(rowIcon(.user))
+            .onPress { session.signIn() }
+        }
+      }
+    }
+  }
+
+  func preferences() -> View {
+    let chosen = currency.current
+    return SettingsSection(String(localized: "settings.sections.preferences")) {
+      GroupedSection {
+        GroupedSectionItem(String(localized: "settings.language.title"))
+          .leadingView(rowIcon(.global))
+          .value(String(localized: "settings.language.subtitle"))
+          .onPress { push(href: "/settings/language") }
+        GroupedSectionItem(String(localized: "settings.preferences.currency"))
+          .leadingView(rowIcon(.coins))
+          .value("\(chosen.symbol) \(chosen.code)")
+          .onPress { push(href: "/settings/currency") }
+        GroupedSectionItem(String(localized: "settings.appearance.title"))
+          .leadingView(rowIcon(.palette))
+          .wrapControl()
+          .trailing(
+            Segmented(Binding(get: appearance.mode, set: { mode in appearance.setMode(mode) })) {
+              Option(AppearanceMode.system, String(localized: "settings.appearance.system"))
+              Option(AppearanceMode.light, String(localized: "settings.appearance.light"))
+              Option(AppearanceMode.dark, String(localized: "settings.appearance.dark"))
+            }
+            .size(.sm)
+            .label(String(localized: "settings.appearance.title")),
+          )
+        // Presses vibrate on a phone only: on the web the row says where it works, its switch off (`useHapticsSettingRow`).
+        GroupedSectionItem(String(localized: "settings.haptics.title"))
+          .leadingView(rowIcon(.smartphone))
+          .description(hapticsAvailable() ? String(localized: "settings.haptics.description") : String(localized: "settings.haptics.unavailable"))
+          .wrapControl()
+          .trailing(
+            Toggle(Binding(get: haptics && hapticsAvailable(), set: { on in
+              haptics = on
+              Haptics.setEnabled(on)
+            }))
+            .label(String(localized: "settings.haptics.title"))
+            .disabled(!hapticsAvailable()),
+          )
+      }
+    }
+  }
+
+  func notifications() -> View {
+    SettingsSection(String(localized: "settings.sections.notifications")) {
+      GroupedSection {
+        GroupedSectionItem(String(localized: "settings.notifications.detail"))
+          .leadingView(rowIcon(.equalizer))
+          .description(String(localized: "settings.notifications.detailDesc"))
+          .onPress { push(href: "/settings/notifications") }
+      }
+    }
+  }
+
+  func about() -> View {
+    SettingsSection(String(localized: "settings.sections.aboutHomiio")) {
+      GroupedSection {
+        GroupedSectionItem(String(localized: "settings.aboutHomiio.appName"))
+          .leadingView(rowIcon(.homiio))
+          .value(String(localized: "settings.aboutHomiio.version", args: ["version": Bundle.main.version]))
+        GroupedSectionItem(String(localized: "settings.aboutHomiio.build"))
+          .leadingView(rowIcon(.code))
+          .value("\(Bundle.main.build)")
+        GroupedSectionItem(String(localized: "settings.aboutHomiio.platform"))
+          .leadingView(rowIcon(.smartphone))
+          .value(platformName())
+        GroupedSectionItem(String(localized: "settings.aboutHomiio.oxySDK"))
+          .leadingView(rowIcon(.codeBlock))
+          .onPress { session.showAccountScreen("AppInfo") }
+      }
+    }
+  }
+
+  public var body: some View {
+    ScrollView {
+      VStack(spacing: .lg) {
+        account()
+        preferences()
+        notifications()
+        about()
+        if session.signedIn {
+          GroupedSection {
+            GroupedSectionItem(String(localized: "settings.signOut"))
+              .leadingView(rowIcon(.logoutBoxR, destructive: true))
+              .description(String(localized: "settings.signOutDesc"))
+              .destructive()
+              .onPress { signOutAfterConfirm() }
+          }
+        }
+      }
+      .padding(.horizontal, .lg)
+      .padding(.top, .lg)
+      .padding(.bottom, "4xl")
+      .frame(width: .full, maxWidth: "720")
+      .alignSelf(.center)
+    }
+    .topToolbar(TopToolbar(String(localized: "settings.title")).backLabel(String(localized: "common.goBack")))
+  }
+}
+
+/// The account's name as Settings shows it: its full name, else its first name, else the plain name older records carry, else its
+/// username.
+public func accountName(_ user: OxyUser) -> String {
+  user.name?.full ?? user.name?.first ?? user.plainName ?? user.username ?? ""
+}

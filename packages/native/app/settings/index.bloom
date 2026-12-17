@@ -1,0 +1,6 @@
+import PersonSettings
+
+/// Settings (`app/(pages)/settings/index.tsx`).
+struct IndexSettingsRoute: View {
+  var body: some View { SettingsScreen() }
+}
