@@ -153,3 +153,10 @@ test("the canonical form and the query id are the pinned ones, identical to the 
   #expect(deriveOpaqueRef("unit", "unit-4-2") == "5fc3683bd64ae56a")
   #expect(!isOpaqueId("E795565C163C5C95"))
 }
+
+test("the filters badge counts a range once, each chip once, and the kinds only when asked") {
+  #expect(countActiveFilters(SearchQuery()) == 0)
+  #expect(countActiveFilters(SearchQuery(propertyTypes: [.room, .house], priceMin: 1, priceMax: 9, sizeMin: 40, sizeMax: 90)) == 4)
+  #expect(countActiveFilters(SearchQuery(propertyTypes: [.room]), includeTypes: false) == 0)
+  #expect(countActiveFilters(SearchQuery(availableNow: true, availableBy: "2027-01-01", groundFloor: true, hasElevator: true, features: ["pool", "pets"], amenities: ["wifi"], fairPrice: true)) == 7)
+}

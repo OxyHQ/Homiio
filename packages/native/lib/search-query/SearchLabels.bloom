@@ -59,3 +59,22 @@ public func summaryLine(_ query: SearchQuery, locale: String = formatLocale()) -
   }
   return "\(priceLabel(query, locale: locale) ?? String(localized: "search.summary.anyPrice")) · \(typeLabel(query) ?? String(localized: "search.summary.anyType"))"
 }
+
+/// How many refinements a search has (`countActiveFilters`), for the filters button's badge: a range is one (both ends of a price
+/// or an area are one control), "available now" or a date is one, each kind, feature and amenity chip is its own.
+public func countActiveFilters(_ q: SearchQuery, includeTypes: Bool = true) -> Int {
+  var count = includeTypes ? q.propertyTypes.count : 0
+  if q.priceMin != none || q.priceMax != none { count += 1 }
+  if q.bedrooms != none { count += 1 }
+  if q.bathrooms != none { count += 1 }
+  if q.sizeMin != none || q.sizeMax != none { count += 1 }
+  if q.availableNow == true || q.availableBy != none { count += 1 }
+  if q.groundFloor == true { count += 1 }
+  if q.hasElevator == true { count += 1 }
+  count += q.features?.count ?? 0
+  count += q.amenities.count
+  if q.fairPrice == true { count += 1 }
+  if q.instantBook == true { count += 1 }
+  if q.petFriendly == true { count += 1 }
+  return count
+}
