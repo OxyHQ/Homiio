@@ -195,12 +195,12 @@ public struct LeasePage: Equatable {
 public func listLeases(
   status: String? = none,
   propertyId: String? = none,
-  limit: Int = 50,
+  limit: Int? = none,
   cancellation: TaskSignal?,
 ) async throws -> LeasePage {
   let body = try await HomiioApi.shared.get(
     LEASES,
-    query: queryOf(["status": status, "propertyId": propertyId, "limit": "\(limit)"]),
+    query: queryOf(["status": status, "propertyId": propertyId, "limit": limit.map { "\($0)" }]),
     requireAuth: true,
     cancellation: cancellation,
   )
@@ -325,10 +325,9 @@ public let LEASES_KEY = "leases"
 public let LEASE_KEY = "lease"
 
 /// The viewer's leases, for `account`.
-public func leasesQuery(_ account: String?) -> QuerySpec<LeasePage> {
-  QuerySpec(key: [LEASES_KEY, account ?? ""], enabled: account != none, staleTime: .minutes(1)) {
-    signal in
-    try await listLeases(cancellation: signal)
+public func leasesQuery(_ account: String?, status: String? = none) -> QuerySpec<LeasePage> {
+  QuerySpec(key: [LEASES_KEY, account ?? "", status ?? "any"], enabled: account != none, staleTime: .minutes(1)) { signal in
+    try await listLeases(status: status, cancellation: signal)
   }
 }
 
