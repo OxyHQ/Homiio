@@ -1,0 +1,296 @@
+// Where the feeds look (the Expo app's `store/locationScopeStore.ts`, `hooks/useLocationScope.ts` and `hooks/useApproximateLocation.ts`,
+// ADR 0002 and 0003): the person's choices, the rungs' answers, and the scope the pure ladder (`resolveLocationScope`) makes of them.
+//
+//  - It NEVER asks for the location on its own. The device rung reads a position only when the permission is already granted;
+//    the prompt comes only from the person pressing "Use my current location" (`useCurrentLocation`).
+//  - A failure never becomes a worldwide feed: the ladder has no such arm.
+//  - The network rung (`/api/geo/approximate-location`) and the device share ONE 1.5 s budget, after which an unanswered rung
+//    stops holding the skeleton and the ladder moves on.
+//  - The first inferred scope is committed for the session (`commitAutoScope`), so a second automatic answer is an offer, never a
+//    jump. The device's position is never kept: only a chosen area is remembered between launches (`lastChosenArea`).
+
+import HomiioApi
+import LocationScope
+import Session
+
+/// The device scope's radius, 25 km (`DEVICE_SCOPE_RADIUS_METERS`).
+public let DEVICE_SCOPE_RADIUS_METERS = 25000.0
+/// How long the network and the device may hold the skeleton (`APPROXIMATE_BUDGET_MS`).
+public let APPROXIMATE_BUDGET = Duration.milliseconds(1500)
+/// How long a device fix may take once asked for (`DEVICE_FIX_TIMEOUT_MS`), in seconds.
+let DEVICE_FIX_TIMEOUT_SECONDS = 10.0
+
+/// Where the choices are kept between launches (`@homiio/location-scope-v1`'s `lastChosenArea` and `permissionPromptShown`).
+let scopeStore = KeyValueStore(name: "homiio.location-scope")
+let LAST_CHOSEN_KEY = "lastChosenArea"
+let PROMPT_SHOWN_KEY = "permissionPromptShown"
+
+/// What a device read gave (`DeviceFixOutcome`).
+public enum DeviceFix: Equatable {
+  case granted(Coordinate)
+  case denied
+  /// Never asked, and not asked unprompted: the rung has nothing to say.
+  case notAsked
+  case unavailable
+}
+
+/// The device rung's state from its read (`deviceStateOf`, the parts that do not depend on the saved area's read).
+public func devicePositionOf(needed: Bool, reading: Bool, fix: DeviceFix?) -> DevicePosition {
+  if !needed { return .idle }
+  if reading { return .resolving }
+  guard let outcome = fix else { return .failed(.positionUnavailable) }
+  switch outcome {
+  case .notAsked: return .idle
+  case .denied: return .failed(.permissionDenied)
+  case .unavailable: return .failed(.positionUnavailable)
+  case let .granted(at): return .resolved(LocationSelection.currentLocation(at, radiusMeters: DEVICE_SCOPE_RADIUS_METERS))
+  }
+}
+
+/// A position from the device (`takeDeviceFix`): asked for only when `mayPrompt` (the person pressed the button); otherwise read
+/// only if the permission is already granted. A denial counts only when asking again cannot help.
+public func takeDeviceFix(mayPrompt: Bool) async -> DeviceFix {
+  let status = await Permissions.status(.location)
+  if status != .granted && !mayPrompt {
+    return refusalIsFinal(status) ? .denied : .notAsked
+  }
+  do {
+    let position = try await Geolocation.current(highAccuracy: false, timeout: DEVICE_FIX_TIMEOUT_SECONDS)
+    return .granted(Coordinate(longitude: position.longitude, latitude: position.latitude))
+  } catch let error as GeolocationError {
+    return error == .denied ? .denied : .unavailable
+  } catch {
+    return .unavailable
+  }
+}
+
+/// The server's inference from the visitor's network (`fetchApproximateLocation`): every failure is "unavailable".
+public func fetchApproximateLocation() async -> ApproximatePosition {
+  guard let body = try? await HomiioApi.shared.get("/api/geo/approximate-location") else { return .unavailable }
+  return approximatePositionOf(dataOf(body))
+}
+
+/// An `ApproximateLocation` answer as the ladder reads it.
+public func approximatePositionOf(_ value: JSONValue?) -> ApproximatePosition {
+  guard let json = value, json["status"]?.string == "resolved", let selection = LocationSelection.read(json["selection"]) else { return .unavailable }
+  return .resolved(selection, Granularity(rawValue: json["granularity"]?.string ?? "") ?? .city)
+}
+
+/// The primary area of the person's saved searches (`primaryAreaOf`): the one marked `isPrimaryArea` whose place resolved; never
+/// "the most recent one".
+public func primaryAreaOf(_ searches: [JSONValue]) -> LocationSelection? {
+  guard let primary = searches.first(where: { $0["isPrimaryArea"]?.bool ?? false }) else { return none }
+  if primary["locationStatus"]?.string != "resolved" { return none }
+  return LocationSelection.read(primary["location"])
+}
+
+/// The person's saved searches as the endpoint answers them, whichever envelope it uses (`extractSearchList`).
+public func savedSearchList(_ body: JSONValue?) -> [JSONValue] {
+  if let list = body?.array { return list }
+  if let nested = body?["data"]?.array { return nested }
+  return body?["searches"]?.array ?? []
+}
+
+/// The place around a device fix (`reversePlace`), for "Near …": none when the server has none.
+public func reversePlaceLabel(_ at: Coordinate) async -> String? {
+  guard let body = try? await HomiioApi.shared.get("/api/geo/reverse", query: ["lng": "\(at.longitude)", "lat": "\(at.latitude)"]) else { return none }
+  let place = dataOf(body)?["place"]
+  return place?["label"]?["primary"]?.string
+}
+
+@Observable
+@MainActor
+public final class LocationScopeStore {
+  /// The app's one scope.
+  public static let shared = LocationScopeStore()
+
+  // The person's choices (session only, except `lastChosenArea`).
+  public private(set) var sessionSelection: LocationSelection? = none
+  public private(set) var explicitGlobal: Bool = false
+  public private(set) var lastChosenArea: LocationSelection? = LocationScopeStore.keptArea()
+  public private(set) var permissionPromptShown: Bool = scopeStore.bool(PROMPT_SHOWN_KEY) ?? false
+  public private(set) var deviceRequested: Bool = false
+  public private(set) var autoScope: CommittedAutoScope? = none
+
+  // The rungs' answers.
+  var savedAreaRead: Bool = false
+  var savedAreaPending: Bool = false
+  var savedAreaUnavailable: Bool = false
+  var savedArea: LocationSelection? = none
+  var savedAreaFor: String? = none
+  var fix: DeviceFix? = none
+  var fixReading: Bool = false
+  var approximate: ApproximatePosition? = none
+  var approximateReading: Bool = false
+  var budgetElapsed: Bool = false
+  var started: Bool = false
+  /// The place around the device's fix, when the scope came from it.
+  public private(set) var nearbyPlace: String? = none
+
+  public init() {}
+
+  static func keptArea() -> LocationSelection? {
+    guard let text = scopeStore.string(LAST_CHOSEN_KEY), let json = try? JSON.parse(text) else { return none }
+    return LocationSelection.read(json)
+  }
+
+  /// No rung above the inferred ones has an answer, so inferring is useful (`inferenceUsable`).
+  var inferenceUsable: Bool {
+    !explicitGlobal && sessionSelection == none && !savedAreaPending && !savedAreaUnavailable && savedArea == none && lastChosenArea == none
+  }
+
+  var deviceNeeded: Bool { deviceRequested || inferenceUsable }
+
+  var approximateEnabled: Bool { inferenceUsable || (!savedAreaUnavailable && autoScope?.source == .ip) }
+
+  /// The device rung, waiting on the saved area above it so nothing flashes (`deviceStateOf`).
+  var devicePosition: DevicePosition {
+    if savedAreaPending { return .resolving }
+    if savedAreaUnavailable && !deviceRequested { return .idle }
+    return devicePositionOf(needed: deviceNeeded, reading: fixReading || (deviceNeeded && fix == none), fix: fix)
+  }
+
+  /// The ladder's inputs now (`scopeOf`).
+  public var inputs: ScopeInputs {
+    var device = devicePosition
+    // After the budget a still-unanswered device stops holding the skeleton, unless the person pressed the button.
+    if !deviceRequested && budgetElapsed && device == .resolving { device = .idle }
+    return ScopeInputs(
+      explicitGlobal: explicitGlobal,
+      sessionSelection: sessionSelection,
+      savedAreaSelection: savedArea,
+      lastChosenSelection: lastChosenArea,
+      device: device,
+      approximate: approximateStateOf(enabled: approximateEnabled, pending: approximateReading || approximate == none, budgetElapsed: budgetElapsed, answer: approximate),
+      committedAuto: savedAreaUnavailable ? none : autoScope,
+      deviceRequested: deviceRequested,
+    )
+  }
+
+  /// The scope in force.
+  public var scope: ScopeState { resolveLocationScope(inputs) }
+
+  /// Starts the rungs a surface needs, once (Home's and Explore's `.task`): the saved area when signed in, the device only if
+  /// already permitted, the network inference, and the shared budget. Never prompts.
+  public func start() async {
+    if started { return }
+    started = true
+    Task { await self.runBudget() }
+    await readSavedArea(Session.shared.accountId)
+    await readRungs()
+  }
+
+  func runBudget() async {
+    try? await sleep(for: APPROXIMATE_BUDGET)
+    budgetElapsed = true
+    commitInferred()
+  }
+
+  /// Follows the account: its saved area is read again for the one in front.
+  public func followAccount(_ account: String?) async {
+    if account == savedAreaFor && savedAreaRead { return }
+    await readSavedArea(account)
+    await readRungs()
+  }
+
+  func readSavedArea(_ account: String?) async {
+    savedAreaFor = account
+    guard account != none else {
+      savedArea = none
+      savedAreaPending = false
+      savedAreaUnavailable = false
+      savedAreaRead = true
+      return
+    }
+    savedAreaPending = true
+    do {
+      let body = try await HomiioApi.shared.get("/api/profiles/me/saved-searches", requireAuth: true)
+      guard savedAreaFor == account else { return }
+      savedArea = primaryAreaOf(savedSearchList(body))
+      savedAreaUnavailable = false
+    } catch {
+      guard savedAreaFor == account else { return }
+      savedArea = none
+      savedAreaUnavailable = true
+    }
+    savedAreaPending = false
+    savedAreaRead = true
+  }
+
+  /// Reads the inferred rungs the ladder wants now.
+  func readRungs() async {
+    async let device: Void = readDevice()
+    async let network: Void = readApproximate()
+    _ = await device
+    _ = await network
+    commitInferred()
+  }
+
+  func readDevice() async {
+    if !deviceNeeded || fixReading || fix != none { return }
+    fixReading = true
+    let prompt = deviceRequested
+    let outcome = await takeDeviceFix(mayPrompt: prompt)
+    fixReading = false
+    // A late answer for a superseded request is dropped.
+    if prompt == deviceRequested { fix = outcome }
+    if case let .granted(at) = outcome {
+      nearbyPlace = await reversePlaceLabel(at)
+    }
+  }
+
+  func readApproximate() async {
+    if !approximateEnabled || approximateReading || approximate != none { return }
+    approximateReading = true
+    let answer = await fetchApproximateLocation()
+    approximateReading = false
+    approximate = answer
+  }
+
+  /// The first inferred scope becomes the session's (`observeInferredScope` / `commitAutoScope`); later answers are offers.
+  func commitInferred() {
+    if deviceRequested || autoScope != none { return }
+    let s = scope
+    if let source = s.source, source == .device || source == .ip, let selection = s.selection {
+      autoScope = CommittedAutoScope(source: source, selection: selection)
+    }
+  }
+
+  /// The person chose an area (`choose`): it wins over everything, and a chosen place is remembered between launches.
+  public func choose(_ selection: LocationSelection) {
+    sessionSelection = selection
+    explicitGlobal = false
+    deviceRequested = false
+    autoScope = none
+    if selection.isPersistableArea {
+      lastChosenArea = selection
+      scopeStore.set(JSON.stringify(selection.json), for: LAST_CHOSEN_KEY)
+    }
+  }
+
+  /// "Explore everywhere" (`exploreGlobal`): the ONLY way to a worldwide feed.
+  public func exploreGlobal() {
+    explicitGlobal = true
+    sessionSelection = none
+    deviceRequested = false
+    autoScope = none
+  }
+
+  /// "Use my current location" (`useCurrentLocation`): the one place the permission is asked for. A second press after a failure
+  /// reads again.
+  public func useCurrentLocation() async {
+    deviceRequested = true
+    explicitGlobal = false
+    sessionSelection = none
+    autoScope = none
+    permissionPromptShown = true
+    scopeStore.setBool(true, for: PROMPT_SHOWN_KEY)
+    fix = none
+    await readDevice()
+  }
+
+  /// Applies the offered upgrade (`applyUpgrade`): the device's fix, chosen.
+  public func applyUpgrade() {
+    if let upgrade = scope.upgrade { choose(upgrade) }
+  }
+}

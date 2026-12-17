@@ -1,0 +1,256 @@
+// A selection's stable identity and its `loc` token in the address bar (shared-types' `location.ts` §3.1 and §3.2, ADR 0002):
+//
+//  - `locationKey` is what a cache keys a query on: a place by its id, a box on a 3-decimal grid, the device by its RADIUS only (a
+//    bare coordinate never reaches a key, a log or a URL: ADR 0003);
+//  - the token is `<placeType>.<source>.<id>`, `bbox.w,s,e,n`, `here.<radius>` or `multi.<a>+<b>`; a polygon has no token, and
+//    `at.` (a coordinate in the URL) is refused by name.
+
+/// Why a token could not be made or read (`LocationTokenFailure`).
+public enum TokenFailure: String, Equatable, Error {
+  case empty
+  case unknownKind = "unknown_kind"
+  case malformed
+  case notANumber = "not_a_number"
+  case outOfRange = "out_of_range"
+  case nestedMulti = "nested_multi"
+  case unsupportedKind = "unsupported_kind"
+  case unencodableId = "unencodable_id"
+  case coordinatesInUrl = "coordinates_in_url"
+}
+
+/// What a token names (`LocationRef`): enough to resolve the selection again on the server, nothing more.
+public enum LocationRef: Equatable {
+  /// A place: its type, its source (`homiio`, or an external provider), its id.
+  case place(placeType: String, provider: String?, id: String)
+  case bounds(Bounds)
+  case device(radiusMeters: Double)
+  case multi([LocationRef])
+}
+
+/// The place types a token may name (`PLACE_TYPES`).
+public let PLACE_TYPES: [String] = ["country", "region", "city", "district", "neighborhood", "postcode", "address"]
+
+let HOMIIO_SOURCE = "homiio"
+let MULTI_SEPARATOR = "+"
+
+/// A longitude in [-180, 180) (`normalizeLongitude`).
+public func normalizeLongitude(_ value: Double) -> Double {
+  if !value.isFinite { return Double.nan }
+  if value >= -180.0 && value < 180.0 { return value == 0.0 ? 0.0 : value }
+  let wrapped = (((value + 180.0).truncatingRemainder(dividingBy: 360.0) + 360.0).truncatingRemainder(dividingBy: 360.0)) - 180.0
+  return wrapped == 0.0 ? 0.0 : wrapped
+}
+
+public func isValidLatitude(_ v: Double) -> Bool { v.isFinite && v >= -90.0 && v <= 90.0 }
+public func isValidLongitude(_ v: Double) -> Bool { v.isFinite && v >= -180.0 && v <= 180.0 }
+
+/// Whether a box is on the Earth, south of its north (`isValidBounds`); a box may wrap the antimeridian.
+public func isValidBounds(_ b: Bounds) -> Bool {
+  isValidLatitude(b.south) && isValidLatitude(b.north) && isValidLongitude(b.west) && isValidLongitude(b.east) && b.south <= b.north
+}
+
+func normalizedBounds(_ b: Bounds) -> Bounds {
+  Bounds(west: normalizeLongitude(b.west), south: b.south, east: normalizeLongitude(b.east), north: b.north)
+}
+
+/// The largest whole number not above `x`.
+func floorOf(_ x: Double) -> Double {
+  let t = trunc(x)
+  return x < t ? t - 1.0 : t
+}
+
+/// `value` rounded to `decimals` places, never "-0" (`roundTo`).
+public func roundTo(_ value: Double, _ decimals: Int) -> Double {
+  let factor = pow(10.0, Double(decimals))
+  // JavaScript's `Math.round`: halves go up, also below zero.
+  let rounded = floorOf(value * factor + 0.5) / factor
+  return rounded == 0.0 ? 0.0 : rounded
+}
+
+/// A number as JavaScript's `String(n)` writes it, the same on every platform: "2", "2.5", "-0.000123".
+public func plainNumber(_ value: Double) -> String {
+  if !value.isFinite { return value.isNaN ? "NaN" : (value > 0 ? "Infinity" : "-Infinity") }
+  if value == value.rounded() && abs(value) < 1e15 { return "\(Int(value))" }
+  return value.formatted(fractionDigits: 0...12, locale: "en-US").replacingOccurrences(of: ",", with: "")
+}
+
+let KEY_BOUNDS_DECIMALS = 3
+let TOKEN_COORD_DECIMALS = 6
+
+func keyCoordinate(_ v: Double) -> String { v.isFinite ? plainNumber(roundTo(v, KEY_BOUNDS_DECIMALS)) : "na" }
+
+/// A selection's stable identity (`locationKey`): "none" for no selection.
+public func locationKey(_ selection: LocationSelection?) -> String {
+  guard let s = selection else { return "none" }
+  switch s.kind {
+  case .currentLocation:
+    return "here:\(plainNumber(s.radiusMeters ?? 0))"
+  case .place, .addressCandidate:
+    let source = s.json["source"]
+    if source?["kind"]?.string == "homiio" {
+      return "homiio:\(source?["entity"]?.string ?? ""):\(source?["id"]?.string ?? "")"
+    }
+    return "ext:\(source?["provider"]?.string ?? ""):\(source?["ref"]?.string ?? "")"
+  case .mapBounds, .polygon:
+    guard let b = s.bounds else { return "bbox:na,na,na,na" }
+    return "bbox:\(keyCoordinate(b.west)),\(keyCoordinate(b.south)),\(keyCoordinate(b.east)),\(keyCoordinate(b.north))"
+  case .multiArea:
+    return "multi:\(s.areas.map { locationKey($0) }.sorted().joined(separator: "+"))"
+  }
+}
+
+/// A token's identity, the same as its selection's (`locationKeyOfRef`).
+public func locationKeyOfRef(_ ref: LocationRef) -> String {
+  switch ref {
+  case let .device(radius):
+    return "here:\(plainNumber(radius))"
+  case let .place(placeType, provider, id):
+    if let p = provider { return "ext:\(p):\(id)" }
+    return "homiio:\(placeType):\(id)"
+  case let .bounds(b):
+    return "bbox:\(keyCoordinate(b.west)),\(keyCoordinate(b.south)),\(keyCoordinate(b.east)),\(keyCoordinate(b.north))"
+  case let .multi(refs):
+    return "multi:\(refs.map { locationKeyOfRef($0) }.sorted().joined(separator: "+"))"
+  }
+}
+
+func isEncodableSegment(_ value: String, forbidDots: Bool) -> Bool {
+  if value.isEmpty { return false }
+  if value.contains(MULTI_SEPARATOR) { return false }
+  if forbidDots && value.contains(".") { return false }
+  return true
+}
+
+/// What a selection's token names (`locationRefOf`); a polygon has none.
+public func locationRefOf(_ s: LocationSelection) -> Result<LocationRef, TokenFailure> {
+  switch s.kind {
+  case .currentLocation:
+    return .success(.device(radiusMeters: s.radiusMeters ?? 0))
+  case .place, .addressCandidate:
+    let source = s.json["source"]
+    let homiio = source?["kind"]?.string == "homiio"
+    let id = homiio ? source?["id"]?.string ?? "" : source?["ref"]?.string ?? ""
+    let placeType = s.kind == .addressCandidate ? "address" : s.json["placeType"]?.string ?? ""
+    return .success(.place(placeType: placeType, provider: homiio ? none : source?["provider"]?.string ?? "", id: id))
+  case .mapBounds:
+    guard let b = s.bounds else { return .failure(.malformed) }
+    return .success(.bounds(b))
+  case .polygon:
+    return .failure(.unsupportedKind)
+  case .multiArea:
+    var refs: [LocationRef] = []
+    for area in s.areas {
+      switch locationRefOf(area) {
+      case let .success(ref): refs.append(ref)
+      case let .failure(reason): return .failure(reason)
+      }
+    }
+    return .success(.multi(refs))
+  }
+}
+
+/// A ref as its token (`serializeLocationRef`).
+public func serializeLocationRef(_ ref: LocationRef) -> Result<String, TokenFailure> {
+  switch ref {
+  case let .place(placeType, provider, id):
+    if !PLACE_TYPES.contains(placeType) { return .failure(.unknownKind) }
+    if !isEncodableSegment(id, forbidDots: false) { return .failure(.unencodableId) }
+    guard let p = provider else { return .success("\(placeType).\(HOMIIO_SOURCE).\(id)") }
+    if p == HOMIIO_SOURCE || !isEncodableSegment(p, forbidDots: true) { return .failure(.unencodableId) }
+    return .success("\(placeType).\(p).\(id)")
+  case let .bounds(raw):
+    let b = normalizedBounds(raw)
+    if !isValidBounds(b) { return .failure(.outOfRange) }
+    let parts = [b.west, b.south, b.east, b.north].map { plainNumber(roundTo($0, TOKEN_COORD_DECIMALS)) }
+    return .success("bbox.\(parts.joined(separator: ","))")
+  case let .device(radius):
+    guard let r = radiusToken(radius) else { return .failure(.outOfRange) }
+    return .success("here.\(r)")
+  case let .multi(refs):
+    if refs.count < 2 { return .failure(.malformed) }
+    var parts: [String] = []
+    for part in refs {
+      switch serializeLocationRef(part) {
+      case let .success(token): parts.append(token)
+      case let .failure(reason): return .failure(reason)
+      }
+    }
+    return .success("multi.\(parts.joined(separator: MULTI_SEPARATOR))")
+  }
+}
+
+/// A selection's `loc` token (`serializeLocationToken`).
+public func serializeLocationToken(_ selection: LocationSelection) -> Result<String, TokenFailure> {
+  switch locationRefOf(selection) {
+  case let .success(ref): return serializeLocationRef(ref)
+  case let .failure(reason): return .failure(reason)
+  }
+}
+
+func parseDecimal(_ raw: String) -> Double? {
+  guard let re = try? Regex.compile("^-?\\d+(\\.\\d+)?$"), re.isMatch(raw), let value = Double(raw), value.isFinite else { return none }
+  return value
+}
+
+func radiusToken(_ radius: Double) -> String? {
+  if !radius.isFinite { return none }
+  let rounded = roundTo(radius, 3)
+  return rounded > 0 ? plainNumber(rounded) : none
+}
+
+/// What a `loc` token names (`parseLocationToken`).
+public func parseLocationToken(_ token: String) -> Result<LocationRef, TokenFailure> {
+  if token.isEmpty { return .failure(.empty) }
+  guard let dot = token.firstIndex(of: "."), dot > 0 else { return .failure(.unknownKind) }
+  let head = token[..<dot]
+  let rest = token.dropFirst(dot + 1)
+  if head == "multi" { return parseMultiToken(rest) }
+  if head == "here" {
+    guard let radius = parseDecimal(rest) else { return .failure(.notANumber) }
+    return radius > 0 ? .success(.device(radiusMeters: radius)) : .failure(.outOfRange)
+  }
+  if head == "bbox" { return parseBoundsToken(rest) }
+  if head == "at" { return .failure(.coordinatesInUrl) }
+  if PLACE_TYPES.contains(head) { return parsePlaceToken(head, rest) }
+  return .failure(.unknownKind)
+}
+
+func parsePlaceToken(_ placeType: String, _ rest: String) -> Result<LocationRef, TokenFailure> {
+  guard let dot = rest.firstIndex(of: "."), dot > 0 else { return .failure(.malformed) }
+  let source = rest[..<dot]
+  let id = rest.dropFirst(dot + 1)
+  if !isEncodableSegment(id, forbidDots: false) { return .failure(.malformed) }
+  if source == HOMIIO_SOURCE { return .success(.place(placeType: placeType, provider: none, id: id)) }
+  if !isEncodableSegment(source, forbidDots: true) { return .failure(.malformed) }
+  return .success(.place(placeType: placeType, provider: source, id: id))
+}
+
+func parseBoundsToken(_ rest: String) -> Result<LocationRef, TokenFailure> {
+  let parts = rest.components(separatedBy: ",")
+  if parts.count != 4 { return .failure(.malformed) }
+  var values: [Double] = []
+  for part in parts {
+    guard let v = parseDecimal(part) else { return .failure(.notANumber) }
+    values.append(v)
+  }
+  let b = normalizedBounds(Bounds(west: values[0], south: values[1], east: values[2], north: values[3]))
+  if !isValidBounds(b) { return .failure(.outOfRange) }
+  return .success(.bounds(b))
+}
+
+func parseMultiToken(_ rest: String) -> Result<LocationRef, TokenFailure> {
+  let parts = rest.components(separatedBy: MULTI_SEPARATOR)
+  if parts.count < 2 { return .failure(.malformed) }
+  var refs: [LocationRef] = []
+  for part in parts {
+    if part.hasPrefix("multi.") { return .failure(.nestedMulti) }
+    switch parseLocationToken(part) {
+    case let .success(ref):
+      if case .multi = ref { return .failure(.nestedMulti) }
+      refs.append(ref)
+    case let .failure(reason):
+      return .failure(reason)
+    }
+  }
+  return .success(.multi(refs))
+}

@@ -1,0 +1,368 @@
+// The initial-scope ladder, rung by rung, ported from the Expo app's `__tests__/home/locationScopeLadder.test.ts` (#353, #518,
+// #519): every ordering rule is a plain assertion over the pure function, and two sweeps hold the rules no example can: no input
+// but the explicit flag reaches a global feed, and no area-less state is anything but resolving or discovery.
+
+import LocationScope
+
+func place(_ id: String, _ name: String) -> LocationSelection {
+  LocationSelection.read(try! JSON.parse("{\"kind\":\"place\",\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"\(id)\"},\"placeType\":\"city\",\"label\":{\"primary\":\"\(name)\",\"kind\":\"place\"},\"admin\":{\"countryCode\":\"ES\",\"cityName\":\"\(name)\"},\"precision\":\"centroid\",\"center\":{\"longitude\":2.1686,\"latitude\":41.3874}}")) ?? fatal("no place")
+}
+
+let BARCELONA = place("city-barcelona", "Barcelona")
+let MADRID = place("city-madrid", "Madrid")
+let BUCHAREST = place("city-bucharest", "Bucharest")
+let DEVICE_FIX = LocationSelection.currentLocation(Coordinate(longitude: 26.1025, latitude: 44.4268), radiusMeters: 25000)
+let IP_RESOLVED = ApproximatePosition.resolved(BUCHAREST, .city)
+
+/// The inputs with every rung absent.
+func empty() -> ScopeInputs { ScopeInputs() }
+
+
+test("a selection reads its kind, label, centre and Homiio entity, and equals another by its JSON") {
+  #expect(BARCELONA.kind == SelectionKind.place)
+  #expect(BARCELONA.label == "Barcelona")
+  #expect(BARCELONA.center == Coordinate(longitude: 2.1686, latitude: 41.3874))
+  #expect(BARCELONA.homiioEntity?.id == "city-barcelona")
+  #expect(BARCELONA == place("city-barcelona", "Barcelona"))
+  #expect(BARCELONA != MADRID)
+  #expect(DEVICE_FIX.kind == SelectionKind.currentLocation)
+  #expect(DEVICE_FIX.radiusMeters == 25000.0)
+  #expect(!DEVICE_FIX.isPersistableArea)
+  #expect(LocationSelection.read(try! JSON.parse("{\"kind\":\"elsewhere\"}")) == none)
+}
+
+test("a box's centre is its midpoint, across the antimeridian when it wraps") {
+  #expect(boundsCenter(Bounds(west: 2.0, south: 41.0, east: 3.0, north: 42.0)) == Coordinate(longitude: 2.5, latitude: 41.5))
+  #expect(boundsCenter(Bounds(west: 170.0, south: -10.0, east: -170.0, north: 10.0)) == Coordinate(longitude: -180.0, latitude: 0.0))
+  #expect(boundsCenter(Bounds(west: 160.0, south: 0.0, east: -170.0, north: 0.0)).longitude == 175.0)
+  let framed = LocationSelection.mapBounds(Bounds(west: 2.0, south: 41.0, east: 3.0, north: 42.0), label: "Map area")
+  #expect(framed.kind == SelectionKind.mapBounds)
+  #expect(framed.center == Coordinate(longitude: 2.5, latitude: 41.5))
+}
+
+// MARK: permission states
+
+test("granted: the device position becomes the scope") {
+  let s = resolveLocationScope(ScopeInputs(device: .resolved(DEVICE_FIX)))
+  #expect(s.selection == DEVICE_FIX)
+  #expect(s.source == ScopeSource.device)
+  #expect(s.canQuery)
+  #expect(!s.isGlobal)
+}
+
+test("denied, with a network answer: the network answers and nothing is blocked") {
+  let s = resolveLocationScope(ScopeInputs(device: .failed(.permissionDenied), approximate: IP_RESOLVED))
+  #expect(s.selection == BUCHAREST)
+  #expect(s.source == ScopeSource.ip)
+  #expect(s.canQuery)
+  #expect(!s.discovery)
+  #expect(s.isApproximate)
+  #expect(s.granularity == Granularity.city)
+  #expect(s.deviceIssue == LocationFailure.permissionDenied)
+}
+
+test("denied, with no network answer either: discovery, not a barrier") {
+  let s = resolveLocationScope(ScopeInputs(device: .failed(.permissionDenied)))
+  #expect(s.discovery)
+  #expect(!s.canQuery)
+  #expect(!s.isGlobal)
+  #expect(s.selection == none)
+  #expect(s.resolution == LocationResolution.failed(.permissionDenied))
+}
+
+test("revoked while an area is in use: the area survives and the loss is reported") {
+  let s = resolveLocationScope(ScopeInputs(lastChosenSelection: BARCELONA, device: .failed(.permissionDenied)))
+  #expect(s.selection == BARCELONA)
+  #expect(s.canQuery)
+  #expect(s.deviceIssue == LocationFailure.permissionDenied)
+  #expect(s.resolution == LocationResolution.resolved(BARCELONA))
+}
+
+test("GPS timeout: the network answers when it can, else discovery, never a global feed") {
+  let network = resolveLocationScope(ScopeInputs(device: .failed(.positionUnavailable), approximate: IP_RESOLVED))
+  #expect(network.source == ScopeSource.ip)
+  #expect(network.canQuery)
+  let alone = resolveLocationScope(ScopeInputs(device: .failed(.positionUnavailable)))
+  #expect(alone.discovery)
+  #expect(!alone.canQuery)
+  #expect(!alone.isGlobal)
+}
+
+test("resolving: neither a query nor a board, for the device and for the network") {
+  let device = resolveLocationScope(ScopeInputs(device: .resolving))
+  #expect(!device.canQuery)
+  #expect(!device.discovery)
+  #expect(device.resolution == LocationResolution.resolving)
+  let network = resolveLocationScope(ScopeInputs(approximate: .resolving))
+  #expect(network.resolution == LocationResolution.resolving)
+  #expect(!network.discovery)
+}
+
+// MARK: rung order
+
+test("session outranks saved, saved outranks last chosen, and each outranks the device") {
+  let session = resolveLocationScope(ScopeInputs(sessionSelection: MADRID, savedAreaSelection: BARCELONA, lastChosenSelection: BARCELONA, device: .resolved(DEVICE_FIX)))
+  #expect(session.selection == MADRID)
+  #expect(session.source == ScopeSource.session)
+  let saved = resolveLocationScope(ScopeInputs(savedAreaSelection: BARCELONA, lastChosenSelection: MADRID, device: .resolved(DEVICE_FIX)))
+  #expect(saved.selection == BARCELONA)
+  #expect(saved.source == ScopeSource.savedArea)
+  let last = resolveLocationScope(ScopeInputs(lastChosenSelection: MADRID))
+  #expect(last.selection == MADRID)
+  #expect(last.source == ScopeSource.lastChosen)
+  #expect(last.canQuery)
+}
+
+test("a new person with nothing known gets discovery; with a network answer they are placed, with no prompt") {
+  let nothing = resolveLocationScope(empty())
+  #expect(nothing.selection == none)
+  #expect(nothing.discovery)
+  #expect(!nothing.canQuery)
+  #expect(!nothing.isGlobal)
+  #expect(!nothing.isApproximate)
+  let placed = resolveLocationScope(ScopeInputs(approximate: IP_RESOLVED))
+  #expect(placed.selection == BUCHAREST)
+  #expect(placed.source == ScopeSource.ip)
+  #expect(placed.isApproximate)
+}
+
+test("every explicit rung outranks the network") {
+  let session = resolveLocationScope(ScopeInputs(sessionSelection: MADRID, approximate: IP_RESOLVED))
+  let saved = resolveLocationScope(ScopeInputs(savedAreaSelection: MADRID, approximate: IP_RESOLVED))
+  let last = resolveLocationScope(ScopeInputs(lastChosenSelection: MADRID, approximate: IP_RESOLVED))
+  #expect([session.source, saved.source, last.source] == [ScopeSource.session, ScopeSource.savedArea, ScopeSource.lastChosen])
+  for s in [session, saved, last] {
+    #expect(s.selection == MADRID)
+    #expect(!s.isApproximate)
+  }
+}
+
+test("a device fix outranks the network as the first answer; a region inference says so") {
+  let both = resolveLocationScope(ScopeInputs(device: .resolved(DEVICE_FIX), approximate: IP_RESOLVED))
+  #expect(both.source == ScopeSource.device)
+  let region = resolveLocationScope(ScopeInputs(approximate: .resolved(BUCHAREST, .region)))
+  #expect(region.granularity == Granularity.region)
+}
+
+test("a late device answer never overwrites a session choice") {
+  let s = resolveLocationScope(ScopeInputs(sessionSelection: MADRID, device: .resolved(DEVICE_FIX)))
+  #expect(s.selection == MADRID)
+  #expect(s.source == ScopeSource.session)
+}
+
+// MARK: "use my location" pressed while an area is in use
+
+test("the requested fix outranks the saved and last areas, and states progress while it is taken") {
+  let fixed = resolveLocationScope(ScopeInputs(savedAreaSelection: BARCELONA, lastChosenSelection: MADRID, device: .resolved(DEVICE_FIX), deviceRequested: true))
+  #expect(fixed.selection == DEVICE_FIX)
+  #expect(fixed.source == ScopeSource.device)
+  let taking = resolveLocationScope(ScopeInputs(lastChosenSelection: MADRID, device: .resolving, deviceRequested: true))
+  #expect(taking.resolution == LocationResolution.resolving)
+  #expect(taking.selection == none)
+  #expect(!taking.canQuery)
+  #expect(!taking.isGlobal)
+}
+
+test("a failed requested fix falls back to the last area, or discovery; a later session choice wins") {
+  let back = resolveLocationScope(ScopeInputs(lastChosenSelection: MADRID, device: .failed(.permissionDenied), deviceRequested: true))
+  #expect(back.selection == MADRID)
+  #expect(back.deviceIssue == LocationFailure.permissionDenied)
+  #expect(!back.isGlobal)
+  let nothing = resolveLocationScope(ScopeInputs(device: .failed(.positionUnavailable), deviceRequested: true))
+  #expect(nothing.discovery)
+  #expect(!nothing.canQuery)
+  let later = resolveLocationScope(ScopeInputs(sessionSelection: BARCELONA, device: .resolved(DEVICE_FIX), deviceRequested: true))
+  #expect(later.selection == BARCELONA)
+}
+
+// MARK: global and the picker
+
+test("the explicit flag yields a global scope that may be queried") {
+  let s = resolveLocationScope(ScopeInputs(explicitGlobal: true))
+  #expect(s.isGlobal)
+  #expect(s.selection == none)
+  #expect(s.canQuery)
+  #expect(s.source == ScopeSource.global)
+}
+
+let DEVICES: [DevicePosition] = [.idle, .resolving, .resolved(DEVICE_FIX), .failed(.permissionDenied), .failed(.positionUnavailable), .failed(.network), .failed(.rateLimited), .failed(.noResults), .failed(.ambiguous), .failed(.unsupported)]
+let APPROXIMATES: [ApproximatePosition] = [.idle, .resolving, .unavailable, IP_RESOLVED]
+
+test("no other combination of inputs reaches a global scope") {
+  let selections: [LocationSelection?] = [none, BARCELONA, MADRID]
+  var checked = 0
+  for requested in [false, true] {
+    for session in selections {
+      for saved in selections {
+        for last in selections {
+          for device in DEVICES {
+            for approximate in APPROXIMATES {
+              let s = resolveLocationScope(ScopeInputs(sessionSelection: session, savedAreaSelection: saved, lastChosenSelection: last, device: device, approximate: approximate, deviceRequested: requested))
+              #expect(!s.isGlobal)
+              #expect(s.source != ScopeSource.global)
+              if s.selection == none { #expect(!s.canQuery) }
+              checked += 1
+            }
+          }
+        }
+      }
+    }
+  }
+  #expect(checked == 2160)
+}
+
+test("every area-less state is either resolving or discovery: the mandatory picker is unreachable") {
+  let commits: [CommittedAutoScope?] = [none, CommittedAutoScope(source: .ip, selection: BUCHAREST), CommittedAutoScope(source: .device, selection: DEVICE_FIX)]
+  var checked = 0
+  for global in [false, true] {
+    for requested in [false, true] {
+      for session in [none, BARCELONA] {
+        for device in DEVICES {
+          for approximate in APPROXIMATES {
+            for committed in commits {
+              let s = resolveLocationScope(ScopeInputs(explicitGlobal: global, sessionSelection: session, device: device, approximate: approximate, committedAuto: committed, deviceRequested: requested))
+              if s.selection == none && !s.isGlobal { #expect(s.discovery || s.resolution == LocationResolution.resolving) }
+              checked += 1
+            }
+          }
+        }
+      }
+    }
+  }
+  #expect(checked == 2 * 2 * 2 * 10 * 4 * 3)
+}
+
+// MARK: a second automatic answer never moves the person
+
+test("a device fix over a committed network scope becomes an offer; the reverse changes nothing") {
+  let offer = resolveLocationScope(ScopeInputs(device: .resolved(DEVICE_FIX), approximate: IP_RESOLVED, committedAuto: CommittedAutoScope(source: .ip, selection: BUCHAREST)))
+  #expect(offer.selection == BUCHAREST)
+  #expect(offer.source == ScopeSource.ip)
+  #expect(offer.upgrade == DEVICE_FIX)
+  let kept = resolveLocationScope(ScopeInputs(approximate: IP_RESOLVED, committedAuto: CommittedAutoScope(source: .device, selection: DEVICE_FIX)))
+  #expect(kept.selection == DEVICE_FIX)
+  #expect(kept.upgrade == none)
+}
+
+test("an explicit choice outranks a committed inference, and no upgrade waits on a silent device") {
+  let chosen = resolveLocationScope(ScopeInputs(sessionSelection: MADRID, device: .resolved(DEVICE_FIX), committedAuto: CommittedAutoScope(source: .ip, selection: BUCHAREST)))
+  #expect(chosen.selection == MADRID)
+  #expect(chosen.upgrade == none)
+  let silent = resolveLocationScope(ScopeInputs(approximate: IP_RESOLVED, committedAuto: CommittedAutoScope(source: .ip, selection: BUCHAREST)))
+  #expect(silent.upgrade == none)
+}
+
+test("the network rung is idle when unwanted, resolving inside its budget, unavailable after it") {
+  #expect(approximateStateOf(enabled: false, pending: true, budgetElapsed: false, answer: none) == ApproximatePosition.idle)
+  #expect(approximateStateOf(enabled: true, pending: true, budgetElapsed: false, answer: none) == ApproximatePosition.resolving)
+  #expect(approximateStateOf(enabled: true, pending: true, budgetElapsed: true, answer: none) == ApproximatePosition.unavailable)
+  #expect(approximateStateOf(enabled: true, pending: false, budgetElapsed: false, answer: IP_RESOLVED) == IP_RESOLVED)
+}
+
+// MARK: the `loc` token (`__tests__/location/locationToken.test.ts`, `locationKey.test.ts`)
+
+func tokenOf(_ ref: LocationRef) -> String {
+  switch serializeLocationRef(ref) {
+  case let .success(token): return token
+  case let .failure(reason): return "failed: \(reason.rawValue)"
+  }
+}
+
+func parsed(_ token: String) -> LocationRef? {
+  if case let .success(ref) = parseLocationToken(token) { return ref }
+  return none
+}
+
+func selectionToken(_ selection: LocationSelection) -> String {
+  switch serializeLocationToken(selection) {
+  case let .success(token): return token
+  case let .failure(reason): return "failed: \(reason.rawValue)"
+  }
+}
+
+func failure(_ token: String) -> TokenFailure? {
+  if case let .failure(reason) = parseLocationToken(token) { return reason }
+  return none
+}
+
+test("every production of the grammar survives parse then serialise, character for character") {
+  let tokens = [
+    "country.homiio.01H8XQ7C2R9V6WQ2N4M0KJ3ZTA",
+    "region.homiio.01H8XQ7C2R9V6WQ2N4M0KJ3ZTB",
+    "city.homiio.01H8XQ7C2R9V6WQ2N4M0KJ3ZTA",
+    "district.homiio.01H8XQ7C2R9V6WQ2N4M0KJ3ZTC",
+    "neighborhood.homiio.01H8XQ7C2R9V6WQ2N4M0KJ3ZTD",
+    "postcode.homiio.01H8XQ7C2R9V6WQ2N4M0KJ3ZTE",
+    "address.homiio.01H8XQ7C2R9V6WQ2N4M0KJ3ZTF",
+    "city.osm.R349036",
+    "address.osm.N1234567890",
+    "bbox.-3.75,40.38,-3.65,40.45",
+    "bbox.170,-20,-170,-16",
+    "here.25000",
+    "multi.city.homiio.01H8XQ7C2R9V6WQ2N4M0KJ3ZTA+bbox.2.05,41.32,2.23,41.47",
+    "multi.here.25000+city.osm.R349036+bbox.170,-20,-170,-16",
+  ]
+  for token in tokens {
+    guard let ref = parsed(token) else {
+      #expect(token == "parsed")
+      continue
+    }
+    #expect(tokenOf(ref) == token)
+  }
+  #expect(parsed("city.homiio.a.b.c") == LocationRef.place(placeType: "city", provider: none, id: "a.b.c"))
+}
+
+test("a selection's token names its place, never its label or the device's coordinates") {
+  #expect(selectionToken(BARCELONA) == "city.homiio.city-barcelona")
+  #expect(selectionToken(DEVICE_FIX) == "here.25000")
+  let polygon = LocationSelection.read(try! JSON.parse("{\"kind\":\"polygon\",\"bounds\":{\"west\":1,\"south\":1,\"east\":2,\"north\":2}}")) ?? fatal("no polygon")
+  #expect(selectionToken(polygon) == "failed: unsupported_kind")
+  let candidate = LocationSelection.read(try! JSON.parse("{\"kind\":\"address_candidate\",\"source\":{\"kind\":\"external\",\"provider\":\"osm\",\"ref\":\"N1234567890\"},\"label\":{\"primary\":\"x\",\"kind\":\"place\"}}")) ?? fatal("no candidate")
+  #expect(selectionToken(candidate) == "address.osm.N1234567890")
+}
+
+test("a bad token says why, and is never taken for no token") {
+  let bad: [(String, TokenFailure)] = [
+    ("", .empty), ("city", .unknownKind), (".homiio.abc", .unknownKind), ("nonsense.homiio.abc", .unknownKind), ("BBOX.1,2,3,4", .unknownKind),
+    ("Here.25000", .unknownKind), ("at.2.1734,41.3851,25000", .coordinatesInUrl), ("at.1,2", .coordinatesInUrl), ("city.homiio.", .malformed),
+    ("city.homiio", .malformed), ("bbox.1,2,3", .malformed), ("bbox.1,2,3,4,5", .malformed), ("multi.city.homiio.abc", .malformed),
+    ("bbox.,,,", .notANumber), ("here.", .notANumber), ("here.abc", .notANumber), ("here. 25000", .notANumber), ("here.2.5e4", .notANumber),
+    ("here.+25000", .notANumber), ("bbox.1,2,3,four", .notANumber), ("here.0", .outOfRange), ("here.-5", .outOfRange),
+    ("bbox.2.05,41.47,2.23,41.32", .outOfRange), ("bbox.2.05,-91,2.23,41.47", .outOfRange),
+    ("multi.city.homiio.abc+multi.here.25000+here.500", .nestedMulti), ("multi.city.homiio.abc+at.1,2", .coordinatesInUrl),
+  ]
+  for (token, reason) in bad {
+    #expect(failure(token) == reason)
+  }
+}
+
+test("ids that would corrupt a token are refused") {
+  #expect(tokenOf(.place(placeType: "city", provider: none, id: "a+b")) == "failed: unencodable_id")
+  #expect(tokenOf(.place(placeType: "city", provider: "homiio", id: "x")) == "failed: unencodable_id")
+  #expect(tokenOf(.multi([.device(radiusMeters: 500)])) == "failed: malformed")
+}
+
+test("boxes: valid ranges, the antimeridian, and plain decimals near zero") {
+  #expect(isValidBounds(Bounds(west: 170, south: -20, east: -170, north: -16)))
+  #expect(!isValidBounds(Bounds(west: 170, south: -16, east: -170, north: -20)))
+  #expect(isValidBounds(Bounds(west: 2.05, south: 41.32, east: 2.05, north: 41.32)))
+  #expect(!isValidBounds(Bounds(west: 0, south: -91, east: 1, north: 10)))
+  #expect(!isValidBounds(Bounds(west: -181, south: 0, east: 1, north: 10)))
+  #expect(!isValidBounds(Bounds(west: Double.nan, south: 0, east: 1, north: 10)))
+  #expect(normalizeLongitude(2.1686) == 2.1686)
+  #expect(normalizeLongitude(180) == -180.0)
+  #expect(normalizeLongitude(-180) == -180.0)
+  #expect(normalizeLongitude(540) == -180.0)
+  #expect(abs(normalizeLongitude(180.03) - -179.97) < 1e-9)
+  #expect(tokenOf(.bounds(Bounds(west: 179.93, south: -18.05, east: 180.03, north: -17.95))) == "bbox.179.93,-18.05,-179.97,-17.95")
+  #expect(tokenOf(.bounds(Bounds(west: 0.0000001, south: 0.0000001, east: 0.5, north: 0.5))) == "bbox.0,0,0.5,0.5")
+}
+
+test("a selection's key: a place by its id, a box on a 3-decimal grid, the device by its radius only") {
+  #expect(locationKey(none) == "none")
+  #expect(locationKey(BARCELONA) == "homiio:city:city-barcelona")
+  #expect(locationKey(DEVICE_FIX) == "here:25000")
+  #expect(!locationKey(DEVICE_FIX).contains("26.1"))
+  #expect(locationKey(LocationSelection.mapBounds(Bounds(west: 2.05123, south: 41.3, east: 2.2, north: 41.47), label: "x")) == "bbox:2.051,41.3,2.2,41.47")
+  #expect(locationKeyOfRef(.place(placeType: "city", provider: none, id: "city-barcelona")) == locationKey(BARCELONA))
+}
