@@ -19,6 +19,22 @@
  * called AFTER the domain write commits, deliberately: joining the caller's
  * transaction would make a mailbox failure abort the domain write, which is the
  * exact coupling the swallow exists to prevent.
+ *
+ * ## The person's saved preferences are honoured HERE, and only here
+ *
+ * `settings.notifications` on the profile holds three per-kind switches
+ * (property alerts, viewing reminders, lease updates). They were stored and
+ * shown and read by nothing, so switching one off changed nothing. Every
+ * event-driven notification passes through this function, which makes it the
+ * one place the switch can be honoured without every caller remembering to:
+ * {@link NOTIFICATION_PREFERENCE_BY_TYPE} says which types each switch covers,
+ * and a switched-off kind is not written. An opt-out is not a failure, so
+ * {@link NotificationDispatchService.dispatch} reports it as its own outcome.
+ *
+ * The profile's `push` (and `email`, `sms`) switch has nothing to gate yet:
+ * Homiio has no push, email or SMS transport for these notifications — the
+ * mailbox row is the only delivery (`DELIVERABLE_ALERT_CHANNELS` is `in_app`).
+ * Whoever adds a transport gates it on that switch in this function.
  */
 
 import { getDb } from '../db/postgres';
@@ -27,6 +43,11 @@ import {
   isNotificationPriority,
   type NotificationRow,
 } from '../db/notifications/notificationRepository';
+import {
+  hasSwitchedOff,
+  type NotificationPreference,
+} from '../db/notifications/notificationPreferences';
+import { HOUSING_ALERT_NOTIFICATION_TYPE } from './watches/alertNarrative';
 import { logger } from '../middlewares/logging';
 import { describeErrorForLog } from '../middlewares/errorHandler';
 
@@ -41,15 +62,55 @@ export interface DispatchPayload {
   app?: string;
 }
 
+/**
+ * The notification types each saved preference covers. A type not listed here
+ * is not gated by any switch (a community or safety notice about something the
+ * person did, a reply to their own review, a repair on their home).
+ *
+ *  - `propertyAlerts`: a saved search or watch matching a listing.
+ *  - `viewingReminders`: the viewing request lifecycle — requested, approved,
+ *    declined, cancelled. `domain/viewings.ts` is the only writer of `property`.
+ *  - `leaseUpdates`: the contract and its payments.
+ */
+export const NOTIFICATION_PREFERENCE_BY_TYPE: Readonly<Record<string, NotificationPreference>> = {
+  [HOUSING_ALERT_NOTIFICATION_TYPE]: 'propertyAlerts',
+  property: 'viewingReminders',
+  contract: 'leaseUpdates',
+  lease_payment_declared: 'leaseUpdates',
+  lease_payment_confirmed: 'leaseUpdates',
+  lease_payment_rejected: 'leaseUpdates',
+  lease_payment_refunded: 'leaseUpdates',
+};
+
+/** What one dispatch did. */
+export type DispatchOutcome =
+  | { readonly status: 'delivered'; readonly notification: NotificationRow }
+  | { readonly status: 'switched_off'; readonly preference: NotificationPreference }
+  | { readonly status: 'failed' };
+
 class NotificationDispatchService {
-  async createForUser(
+  /**
+   * Write one notification for `recipientOxyUserId`, unless they switched its
+   * kind off. Never throws: see the module header.
+   */
+  async dispatch(
     recipientOxyUserId: string | undefined | null,
     payload: DispatchPayload,
-  ): Promise<NotificationRow | null> {
+  ): Promise<DispatchOutcome> {
     if (!recipientOxyUserId) {
-      return null;
+      return { status: 'failed' };
     }
     try {
+      const preference = NOTIFICATION_PREFERENCE_BY_TYPE[payload.type];
+      if (preference && (await hasSwitchedOff(getDb(), String(recipientOxyUserId), preference))) {
+        logger.info('Notification not sent: switched off by the recipient', {
+          recipientOxyUserId: String(recipientOxyUserId),
+          type: payload.type,
+          preference,
+        });
+        return { status: 'switched_off', preference };
+      }
+
       const notification = await createNotification(getDb(), {
         recipientOxyUserId: String(recipientOxyUserId),
         type: payload.type,
@@ -70,15 +131,27 @@ class NotificationDispatchService {
         type: payload.type,
       });
 
-      return notification;
+      return { status: 'delivered', notification };
     } catch (error) {
       logger.error('Notification dispatch failed', {
         recipientOxyUserId: String(recipientOxyUserId),
         type: payload.type,
         error: describeErrorForLog(error),
       });
-      return null;
+      return { status: 'failed' };
     }
+  }
+
+  /**
+   * {@link dispatch} for a caller that only needs the row: `null` when nothing
+   * was written, whether the recipient switched the kind off or the write failed.
+   */
+  async createForUser(
+    recipientOxyUserId: string | undefined | null,
+    payload: DispatchPayload,
+  ): Promise<NotificationRow | null> {
+    const outcome = await this.dispatch(recipientOxyUserId, payload);
+    return outcome.status === 'delivered' ? outcome.notification : null;
   }
 }
 

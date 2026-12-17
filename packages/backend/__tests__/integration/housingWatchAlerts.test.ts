@@ -48,6 +48,7 @@ import {
   housingDomainEvents,
   housingWatchRules,
   notifications,
+  profiles,
   savedSearches as savedSearchesTable,
 } from '../../db/schema';
 import { recordHousingDomainEvent } from '../../db/watches/domainEventRepository';
@@ -651,6 +652,53 @@ describe('pausing and deleting a watch', () => {
 // ---------------------------------------------------------------------------
 // Digest
 // ---------------------------------------------------------------------------
+
+describe("the profile's property-alerts switch", () => {
+  async function switchOff(owner: string) {
+    await db
+      .insert(profiles)
+      .values({ oxyUserId: owner, settingsNotificationsPropertyAlerts: false });
+  }
+
+  it('suppresses an instant alert as muted, and never retries it', async () => {
+    const owner = oxy();
+    await createWatch(owner, 'Eixample');
+    await switchOff(owner);
+
+    const outcome = await matchDomainEvent(await recordEvent(), db);
+    expect(outcome.delivered).toBe(0);
+
+    const [alert] = await alertsFor(owner);
+    expect(alert.deliveryState).toBe('suppressed');
+    expect(alert.suppressionReason).toBe('muted');
+    expect(await notificationsFor(owner)).toHaveLength(0);
+  });
+
+  it('suppresses a digest the same way', async () => {
+    const owner = oxy();
+    await createWatch(owner, 'Eixample', { cadence: 'daily' });
+    await matchDomainEvent(await recordEvent(), db);
+    await switchOff(owner);
+
+    const result = await deliverDueDigests('daily', db);
+    expect(result.delivered).toBe(0);
+    const [alert] = await alertsFor(owner);
+    expect(alert.deliveryState).toBe('suppressed');
+    expect(alert.suppressionReason).toBe('muted');
+    expect(await notificationsFor(owner)).toHaveLength(0);
+  });
+
+  it('still delivers with the switch on', async () => {
+    const owner = oxy();
+    await createWatch(owner, 'Eixample');
+    await db
+      .insert(profiles)
+      .values({ oxyUserId: owner, settingsNotificationsPropertyAlerts: true });
+    const outcome = await matchDomainEvent(await recordEvent(), db);
+    expect(outcome.delivered).toBe(1);
+    expect(await notificationsFor(owner)).toHaveLength(1);
+  });
+});
 
 describe('digest', () => {
   it('groups several changes to ONE listing into a single notification', async () => {
