@@ -1,0 +1,57 @@
+import HomiioApi
+import Property
+import PropertyCard
+import QueryContent
+import Recent
+import Session
+import States
+
+/// The listings this person opened most recently (`app/(pages)/properties/recently-viewed.tsx`): the server's history, newest first,
+/// with Clear. Signed out there is no history, so the page is its empty state, as the original drew it.
+struct RecentlyViewedScreen: View {
+  private let session = Session.shared
+  @Query private var recent: [Property] = recentlyViewedQuery(Session.shared.accountId)
+
+  var body: some View {
+    let homes = recent.value ?? []
+    VStack(alignment: .leading, spacing: .lg) {
+      QueryContent(
+        loading: recent.isLoading && session.signedIn,
+        failed: recent.isFailed,
+        isEmpty: homes.isEmpty,
+        retry: { try? await recent.refetch() },
+        skeleton: PropertyResultsGridSkeleton(count: 4),
+        failure: FailedState(
+          title: String(localized: "home.recentlyViewed.errorTitle"),
+          description: recent.error.map { apiErrorOf($0).message },
+          retryLabel: String(localized: "home.recentlyViewed.retry"),
+          retry: { Task { try? await recent.refetch() } },
+        ),
+        empty: HomiioEmptyState(
+          title: String(localized: "home.recentlyViewed.noProperties"),
+          description: String(localized: "home.recentlyViewed.noPropertiesDescription"),
+          art: .saved,
+          actionLabel: String(localized: "home.recentlyViewed.browseProperties"),
+          actionIcon: .home,
+          onAction: { push(href: "/properties") },
+        ),
+      ) {
+        PropertyResultsGrid(properties: homes)
+      }
+    }
+    .padding(.horizontal, .md)
+    .padding(.top, .lg)
+    .padding(.bottom, "4xl")
+    .topToolbar(
+      TopToolbar(String(localized: "home.recentlyViewed.title"))
+        .subtitle(homes.isEmpty ? none : "\(String(localized: "home.recentlyViewed.results")): \(homes.count)")
+        .toolbar {
+          if !homes.isEmpty {
+            Button(String(localized: "common.clear")).size(.sm).style(.subtle).tint(.accent).onPress {
+              Task { await clearRecentlyViewed(session.accountId) }
+            }
+          }
+        },
+    )
+  }
+}
