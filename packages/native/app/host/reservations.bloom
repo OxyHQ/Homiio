@@ -4,7 +4,7 @@ import Bookings
 import DataTable
 import Dates
 import HomiioApi
-import PropertyGlance
+import Property
 import Session
 import States
 
@@ -173,7 +173,7 @@ private struct PendingCardActions: View {
 /// The listing's photo and title, and the stay's status, in the table's first column.
 private struct ListingCell: View {
   let reservation: Reservation
-  @Query private var property: PropertyGlance? = propertyQuery(reservation.propertyId)
+  @Query private var property: Property? = propertyQuery(reservation.propertyId)
 
   var body: some View {
     let listing = property.value.flatMap { $0 }

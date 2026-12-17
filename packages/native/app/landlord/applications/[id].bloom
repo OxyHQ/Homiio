@@ -1,8 +1,9 @@
 import ApplicationViews
 import Applications
 import HomiioApi
+import OxyClient
 import People
-import PropertyGlance
+import Property
 import QueryContent
 import Session
 import States
@@ -95,15 +96,15 @@ private enum ReviewAction: String, Equatable {
 /// The application once read, for its landlord.
 private struct LandlordApplicationDetail: View {
   let application: TenantApplication
-  @Query private var property: PropertyGlance? = propertyQuery(application.propertyId)
-  @Query private var people: [String: Person] = peopleQuery([application.applicantOxyUserId])
+  @Query private var property: Property? = propertyQuery(application.propertyId)
+  @Query private var people: UsersLookup = peopleQuery([application.applicantOxyUserId])
   @State private var pending: ReviewAction? = none
   @State private var notes = ""
   @State private var saving = false
 
   var body: some View {
     let listing = property.value.flatMap { $0 }
-    let applicant = (people.value ?? [:])[application.applicantOxyUserId]
+    let applicant = peopleOf(people.value)[application.applicantOxyUserId]
     let name = applicant?.name ?? String(localized: "applications.card.applicantFallback")
     let decidable = isActiveApplication(application.status)
     VStack(alignment: .leading, spacing: .lg) {

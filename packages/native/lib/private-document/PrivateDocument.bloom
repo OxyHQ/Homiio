@@ -4,9 +4,8 @@
 // so it is never how one opens.
 //
 // The bytes become a file the app owns (`FileWriter`: a `blob:` URL on the web, a file in the app's cache on Android) and are handed
-// to the platform: on the web a new tab shows it, as `window.open` of the object URL did; on Android the person saves it where they
-// choose (`FileBytes.save`). The Expo app handed it to the share sheet there; Bloom shares links, not files, so that is listed as a
-// Bloom gap. The `downloadPath` is always the server's, from the row it serialized: a screen never builds one.
+// to the platform: on the web a new tab shows it, as `window.open` of the object URL did; on Android the system's share sheet takes the
+// file (`FileBytes.share`), as expo-sharing did. The `downloadPath` is always the server's, from the row it serialized: a screen never builds one.
 
 import HomiioApi
 

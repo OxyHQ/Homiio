@@ -5,7 +5,7 @@
 // is never sent as B.
 
 import HomiioApi
-import PropertyGlance
+import Property
 
 // MARK: Reservations
 
@@ -570,7 +570,7 @@ public func canGuestCancel(_ reservation: Reservation, now: Date) -> Bool {
 // MARK: The host calendar's listings and blocks (/host/calendar)
 
 /// The person's own listings (`GET /api/properties/me/list`, the first page of 10, as `useUserProperties` read it).
-public func myListingsQuery(_ account: String?) -> QuerySpec<[PropertyGlance]> {
+public func myListingsQuery(_ account: String?) -> QuerySpec<[Property]> {
   QuerySpec(
     key: ["my-properties", account ?? ""],
     enabled: account != none,
@@ -582,7 +582,7 @@ public func myListingsQuery(_ account: String?) -> QuerySpec<[PropertyGlance]> {
       requireAuth: true,
       cancellation: signal,
     )
-    return (dataOf(body)?.array ?? []).compactMap { PropertyGlance.read($0) }
+    return (dataOf(body)?.array ?? []).compactMap { Property.read($0) }
   }
 }
 

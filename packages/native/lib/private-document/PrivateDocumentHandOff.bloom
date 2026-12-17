@@ -1,7 +1,17 @@
-// Android's hand-off of a private document: the person saves it where they choose (`ACTION_CREATE_DOCUMENT`), then the app's copy
-// in its cache is deleted. The Expo app handed the file to the share sheet; Bloom's `share` sends a link, not a file (a Bloom gap).
+// Android's hand-off of a private document, as the Expo app's (expo-sharing): the file goes to the system's share sheet
+// (`FileBytes.share`: `ACTION_SEND` through Bloom's FileProvider), where the person opens it in a viewer or sends it on. The copy stays
+// in the app's private cache until the system clears it: the app the person picks reads it after the sheet has closed.
+
+import HomiioApi
 
 func handOff(_ file: PickedDocument, _ document: PrivateDocumentBytes) async throws {
-  defer { file.release() }
-  _ = try await FileBytes.save(file.url, name: document.filename, mimeType: document.contentType)
+  let outcome = await FileBytes.share(
+    file.url,
+    name: document.filename,
+    mimeType: document.contentType,
+    title: document.filename,
+  )
+  if outcome == .failed {
+    throw ApiError(message: "This device cannot open the document.", status: none, body: none)
+  }
 }

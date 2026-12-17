@@ -4,8 +4,9 @@ import DataTable
 import Dates
 import HomiioApi
 import HostStatus
+import OxyClient
 import People
-import PropertyGlance
+import Property
 import Session
 import States
 
@@ -77,12 +78,10 @@ private struct LandlordInbox: View {
   @Binding var filter: String
   @Binding var search: String
   let retry: () -> Void
-  @Query private var people: [String: Person] = peopleQuery(
-    applications.map { $0.applicantOxyUserId },
-  )
+  @Query private var people: UsersLookup = peopleQuery(applications.map { $0.applicantOxyUserId })
 
   var body: some View {
-    let found = people.value ?? [:]
+    let found = peopleOf(people.value)
     let fallback = String(localized: "applications.card.applicantFallback")
     let shown = searchApplicants(
       applications,
@@ -179,7 +178,7 @@ private struct ListingApplicants: View {
   let propertyId: String
   let applications: [TenantApplication]
   let people: [String: Person]
-  @Query private var property: PropertyGlance? = propertyQuery(propertyId)
+  @Query private var property: Property? = propertyQuery(propertyId)
 
   var body: some View {
     VStack(alignment: .leading, spacing: .sm) {
@@ -214,7 +213,7 @@ private struct ListingApplicants: View {
 /// The listing's title in a table cell, read through the shared listing query.
 private struct PropertyTitleCell: View {
   let propertyId: String
-  @Query private var property: PropertyGlance? = propertyQuery(propertyId)
+  @Query private var property: Property? = propertyQuery(propertyId)
 
   var body: some View {
     Text(

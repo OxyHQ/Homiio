@@ -4,7 +4,7 @@
 // is sent as the account that pressed (`as: owner`), so a signature started as A is never sent as B (the Expo `useOwnedLeaseMutation`).
 
 import HomiioApi
-import PropertyGlance
+import Property
 
 /// Where a lease stands (`LeaseStatus`).
 @unknownCase(other)
@@ -129,8 +129,8 @@ public struct Lease: Codable, Equatable {
   public var updatedAt: String = ""
 
   /// The listing the server populated, when it did.
-  public var listing: PropertyGlance? {
-    PropertyGlance.read(property)
+  public var listing: Property? {
+    Property.read(property)
   }
 }
 

@@ -1,7 +1,7 @@
 import ApplicationViews
 import Applications
 import HomiioApi
-import PropertyGlance
+import Property
 import QueryContent
 import Session
 import States
@@ -87,7 +87,7 @@ private struct ApplicationDetail: View {
   let application: TenantApplication
   let withdrawing: Bool
   let onWithdraw: () -> Void
-  @Query private var property: PropertyGlance? = propertyQuery(application.propertyId)
+  @Query private var property: Property? = propertyQuery(application.propertyId)
 
   var body: some View {
     let role = applicationRole(application, viewer: Session.shared.accountId)
