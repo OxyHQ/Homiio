@@ -8,27 +8,36 @@ import People
 import PrivateDocument
 import Tenancy
 
-/// The lease's status chip: draft soft, pending signatures yellow, active lime, expired and cancelled neutral, terminated rose.
+/// The lease's status as Bloom's small subtle Badge in its tone: draft and an unknown status neutral, pending signatures warning,
+/// active success, terminated danger, expired and cancelled neutral (the Expo chip's soft, yellow, lime, rose and neutral hues).
 public struct ContractStatusBadge: View {
   let status: LeaseStatus
 
   public var body: some View {
-    switch status {
-    case .draft:
-      Chip(Text(String(localized: "statusBadge.draft"))).size(.sm).hue(.soft)
-    case .pendingSignatures:
-      Chip(Text(String(localized: "statusBadge.pendingSignatures"))).size(.sm).hue(.yellow)
-    case .active:
-      Chip(Text(String(localized: "statusBadge.active"))).size(.sm).hue(.lime)
-    case .expired:
-      Chip(Text(String(localized: "statusBadge.expired"))).size(.sm).hue(.neutral)
-    case .terminated:
-      Chip(Text(String(localized: "statusBadge.terminated"))).size(.sm).hue(.rose)
-    case .cancelled:
-      Chip(Text(String(localized: "statusBadge.cancelled"))).size(.sm).hue(.neutral)
-    case .other:
-      Chip(Text(String(localized: "statusBadge.unknown"))).size(.sm).hue(.soft)
-    }
+    Badge(String.localized(contractStatusKey(status))).tint(contractStatusTone(status)).style(.subtle).size(.sm)
+  }
+}
+
+/// A lease status's words.
+public func contractStatusKey(_ status: LeaseStatus) -> String {
+  switch status {
+  case .draft: return "statusBadge.draft"
+  case .pendingSignatures: return "statusBadge.pendingSignatures"
+  case .active: return "statusBadge.active"
+  case .expired: return "statusBadge.expired"
+  case .terminated: return "statusBadge.terminated"
+  case .cancelled: return "statusBadge.cancelled"
+  case .other: return "statusBadge.unknown"
+  }
+}
+
+/// A lease status's tone.
+public func contractStatusTone(_ status: LeaseStatus) -> Tone {
+  switch status {
+  case .pendingSignatures: return .warning
+  case .active: return .success
+  case .terminated: return .danger
+  default: return .neutral
   }
 }
 
