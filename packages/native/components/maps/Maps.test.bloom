@@ -25,3 +25,11 @@ test("a place is pinned only when asked, with its label") {
   #expect(placeMarkers(home, pin: true, label: "Home") == [MapMarker(id: "place", coordinate: home, label: "Home")])
   #expect(placeMarkers(home, pin: true, label: none) == [MapMarker(id: "place", coordinate: home)])
 }
+
+test("the picker's pin is the tap while it is looked up, else the form's point") {
+  let tap = GeoCoordinate(latitude: 41.4, longitude: 2.17)
+  let held = GeoCoordinate(latitude: 40.42, longitude: -3.7)
+  #expect(pickerMarkers(tapped: tap, value: held).map { $0.coordinate } == [tap])
+  #expect(pickerMarkers(tapped: none, value: held).map { $0.coordinate } == [held])
+  #expect(pickerMarkers(tapped: none, value: none).isEmpty)
+}

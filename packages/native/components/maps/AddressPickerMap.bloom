@@ -1,0 +1,47 @@
+// A map to pick an address on (the Expo app's `components/map/AddressPickerMap.tsx`): a tap drops the pin at once and looks up the
+// address under it, which the screen applies to its form. The pin and the camera follow `value`, the point the FORM holds, so the
+// inline map and the full-screen one show the same pin, and a point the form gets another way is framed without the screen commanding
+// the map. Only the latest tap's address is applied: a slow lookup for an earlier tap never overwrites the one made after it.
+//
+// The map is Homiio's base map (`HomiioMap`: GoWay's style, mark and credit), which opens on Homiio's opening view and, with no point
+// to frame, follows the device's already-granted first fix; a point is framed at ADDRESS_ZOOM.
+
+import Geocoding
+
+let PIN_ID = "picked"
+
+/// The picker's one marker: the tapped point while its address is looked up, else the form's point; none before either.
+public func pickerMarkers(tapped: GeoCoordinate?, value: GeoCoordinate?) -> [MapMarker] {
+  guard let pin = tapped ?? value else { return [] }
+  return [MapMarker(id: PIN_ID, coordinate: pin)]
+}
+
+public struct AddressPickerMap: View {
+  /// The point the form holds; none until it has one.
+  public let value: GeoCoordinate?
+  /// A tap found an address: the screen applies both.
+  public let onAddressSelect: (GeocodedAddress, GeoCoordinate) -> Void
+
+  @State private var tapped: GeoCoordinate? = none
+  @State private var latest: Int = 0
+
+  func press(_ point: GeoCoordinate) {
+    tapped = point
+    let mine = latest + 1
+    latest = mine
+    Task {
+      guard let address = await lookupAddress(latitude: point.latitude, longitude: point.longitude) else { return }
+      if mine == latest { onAddressSelect(address, point) }
+    }
+  }
+
+  public var body: some View {
+    HomiioMap(
+      camera: value.map { .center($0, zoom: ADDRESS_ZOOM) },
+      markers: pickerMarkers(tapped: tapped, value: value),
+      selectedId: PIN_ID,
+      onPress: { point in press(point) },
+    )
+    .onChange(of: value) { tapped = none }
+  }
+}
