@@ -4,7 +4,9 @@
 // Each read is lenient as the model is: a field of the wrong shape reads as absent. Opening the screen records the view once.
 
 import HomiioApi
+import OxyClient
 import Property
+import Session
 
 /// How the area comparison was scoped: a radius around the home, or its whole city.
 public enum AreaInsightsBasis: String, Equatable {
@@ -230,6 +232,23 @@ public func fetchNeighborhood(_ id: String, cancellation: TaskSignal? = none) as
 public struct HostAndListings: Equatable {
   public let profile: HostProfile?
   public let listings: [Property]
+  /// The advertiser's Oxy account (its name and picture), none when Oxy has none to show.
+  public var user: OxyUser? = none
+}
+
+/// An Oxy account's public profile (`POST /users/by-ids`, which answers signed in or not), none when Oxy has none.
+public func fetchOxyUser(_ id: String, cancellation: TaskSignal? = none) async throws -> OxyUser? {
+  let client = HTTPClient(baseURL: URL.parse(oxyAPIBase) ?? fatal("no Oxy API base URL"))
+  let body = jsonObject(["ids": Array.encode([id], String.encode)])
+  let response = try await client.send(.post, "/users/by-ids", json: body, cancellation: cancellation)
+  let json = try JSON.parse(response.text)
+  let users = json["data"]?.array ?? json.array ?? []
+  return users.compactMap { readUser($0) }.first { $0.id == id }
+}
+
+/// The host's name: the Oxy account's display name, else its handle; never a bio or a raw account id.
+public func hostDisplayName(_ host: HostAndListings) -> String? {
+  accountDisplayName(host.user) ?? userHandle(host.user)
 }
 
 /// `GET /api/public/profiles/oxy/:oxyUserId`, then `GET /api/properties?oxyUserId=…&excludeIds=…`.
@@ -241,7 +260,8 @@ public func fetchHostAndListings(_ oxyUserId: String, excluding propertyId: Stri
     cancellation: cancellation,
   )
   let rows = dataOf(listings) ?? listings?["results"] ?? listings?["properties"]
-  return HostAndListings(profile: readHostProfile(dataOf(profile)), listings: Property.readAll(rows))
+  let user = try await fetchOxyUser(oxyUserId, cancellation: cancellation)
+  return HostAndListings(profile: readHostProfile(dataOf(profile)), listings: Property.readAll(rows), user: user)
 }
 
 /// The person's viewing requests (`GET /api/viewings/me`, the first 50), as `/viewings` reads them.
@@ -294,4 +314,24 @@ public func hostQuery(_ propertyId: String, _ oxyUserId: String?) -> QuerySpec<H
 /// The same list and key `/viewings` reads (`MY_VIEWINGS_KEY`); the root layout drops every read when the account changes.
 public func myViewingsQuery(signedIn: Bool) -> QuerySpec<[MyViewing]> {
   QuerySpec(key: ["viewings", "me"], enabled: signedIn) { signal in try await fetchMyViewings(cancellation: signal) }
+}
+
+/// The person's application to this listing that is still being decided (submitted or reviewing): its id, none without one
+/// (`useActiveApplicationForProperty`). Read from their first 50 applications, as the Expo app did.
+public func fetchActiveApplicationId(_ propertyId: String, cancellation: TaskSignal? = none) async throws -> String? {
+  let body = try await HomiioApi.shared.get("/api/applications", query: ["limit": "50"], requireAuth: true, cancellation: cancellation)
+  for entry in dataOf(body)?.array ?? [] {
+    let status = entry["status"]?.string ?? ""
+    if entry["propertyId"]?.string == propertyId && (status == "submitted" || status == "reviewing") {
+      return entry["id"]?.string ?? entry["_id"]?.string
+    }
+  }
+  return none
+}
+
+/// The key `applicationQueryKeys.propertyActive` names.
+public func activeApplicationQuery(_ propertyId: String, signedIn: Bool) -> QuerySpec<String?> {
+  QuerySpec(key: ["applications", "property-active", propertyId], enabled: signedIn && !propertyId.isEmpty, staleTime: .minutes(2)) { signal in
+    try await fetchActiveApplicationId(propertyId, cancellation: signal)
+  }
 }
