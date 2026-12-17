@@ -123,7 +123,7 @@ public final class LocationScopeStore {
   // The rungs' answers.
   var savedAreaRead: Bool = false
   var savedAreaPending: Bool = false
-  var savedAreaUnavailable: Bool = false
+  public private(set) var savedAreaUnavailable: Bool = false
   var savedArea: LocationSelection? = none
   var savedAreaFor: String? = none
   var fix: DeviceFix? = none
