@@ -1,0 +1,133 @@
+// A swap or a hosted stay as the lists and the detail draw it (the Expo app's `components/exchange/ExchangeRequestCard.tsx`,
+// `ExchangeStatusBadge.tsx`, and `GuestPointsSummary.tsx`). The review form (`ExchangeReviewForm.tsx`) waits for Bloom's `RatingInput`
+// to be drawn on the web (B0960 at the pin).
+
+import ApplicationViews
+import Bookings
+import Dates
+import PropertyGlance
+import Session
+import States
+
+/// The status chip: pending yellow, confirmed lime, declined rose, cancelled neutral, completed cyan.
+public struct ExchangeStatusBadge: View {
+  let status: String
+
+  public var body: some View {
+    let label = Text(String.localized("listing.exchange.status.\(status)"))
+    switch status {
+    case "confirmed":
+      Chip(label).size(.sm).hue(.lime)
+    case "declined":
+      Chip(label).size(.sm).hue(.rose)
+    case "cancelled":
+      Chip(label).size(.sm).hue(.neutral)
+    case "completed":
+      Chip(label).size(.sm).hue(.cyan)
+    default:
+      Chip(Text(String(localized: "listing.exchange.status.pending"))).size(.sm).hue(.yellow)
+    }
+  }
+}
+
+/// A swap's words, or a hosted stay's.
+public func exchangeModeLabel(_ mode: String) -> String {
+  mode == "swap" ? String(localized: "listing.exchange.mode.swap") : String(localized: "listing.exchange.mode.host")
+}
+
+/// One request in a list (`ExchangeRequestCard`): the listing's photo, title and status, the requested dates and the mode; the
+/// screen's actions under it. Pressing it opens `/exchange/<id>`.
+public struct ExchangeRequestCard: View {
+  let request: ExchangeRequest
+  var actions: View? = none
+  @Query private var property: PropertyGlance? = propertyQuery(request.propertyId)
+
+  public var body: some View {
+    let listing = property.value.flatMap { $0 }
+    let title = listing.map { propertyTitle($0) } ?? String(localized: "listing.exchange.cardFallback")
+    Card {
+      Button {
+        HStack(alignment: .top, spacing: .none) {
+          PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) }).frame(width: THUMBNAIL_EDGE, height: THUMBNAIL_EDGE)
+          VStack(alignment: .leading, spacing: .xs) {
+            HStack(spacing: .sm) {
+              Text(title).font(.md).weight(.bold).lineLimit(1).grow()
+              ExchangeStatusBadge(status: request.status)
+            }
+            .align(.center)
+            Text(dateRangeText(request.requestedWindow.start, request.requestedWindow.end)).font(.sm).foregroundStyle(.muted).lineLimit(1)
+            HStack(spacing: .xs) {
+              Icon(request.mode == "swap" ? .arrowLeftRight : .bed).size(.xs).foregroundStyle(.textTertiary)
+              Text(exchangeModeLabel(request.mode)).font(.xs).foregroundStyle(.textTertiary).lineLimit(1)
+            }
+            .align(.center)
+          }
+          .justify(.between)
+          .padding(.all, .md)
+          .grow()
+        }
+        .frame(width: .full)
+      }
+      .style(.plain)
+      .label(title)
+      .onPress { push(href: "/exchange/\(request.id)") }
+      if let footer = actions {
+        VStack(alignment: .leading, spacing: .none) { footer }.padding(.horizontal, .md).padding(.bottom, .md)
+      }
+    }
+    .style(.outline)
+    .radius(.lg)
+    .clipped()
+    .frame(width: .full)
+  }
+}
+
+/// The list card's photo edge.
+let THUMBNAIL_EDGE = 96.0
+
+/// The guest-points balance (#518 §7.5; `GuestPointsSummary`): nothing while it is read (a zero before the answer reads as a real
+/// zero), what is available, what is reserved, a nudge to host when nothing is, the earned and spent breakdown (not in the compact
+/// look), and the rule itself.
+public struct GuestPointsSummary: View {
+  var compact: Bool = false
+  @Query private var ledger: GuestPointsLedger = guestPointsQuery(Session.shared.accountId)
+
+  public var body: some View {
+    if ledger.isLoading {
+      EmptyView()
+    } else if let read = ledger.value {
+      let balance = read.balance
+      VStack(alignment: .leading, spacing: .sm) {
+        Text(String(localized: "guestPoints.title")).font(.md).weight(.semibold)
+        if balance.neverMoved {
+          HomiioEmptyState(title: "", description: String(localized: "guestPoints.empty.body"), art: .people, compact: true)
+        } else {
+          Text(String(localized: "guestPoints.available", count: balance.available)).font(.xxl).weight(.bold)
+          if balance.reserved > 0 {
+            Text(String(localized: "guestPoints.reserved", count: balance.reserved)).font(.body).foregroundStyle(.muted)
+          }
+          if balance.available <= 0 {
+            Text(String(localized: "guestPoints.needToHost")).font(.body).foregroundStyle(.muted)
+          }
+          if !compact {
+            Text(String(localized: "guestPoints.breakdown", args: ["earned": "\(balance.earned)", "spent": "\(balance.spent)"]))
+              .font(.body)
+              .foregroundStyle(.muted)
+          }
+        }
+        Text(String(localized: "guestPoints.rule")).font(.xs).leading("16px").foregroundStyle(.muted)
+      }
+      .padding(.all, .md)
+      .frame(width: .full)
+      .background(.surfaceFill)
+      .border(.border, .hairline)
+      .corner(.md)
+    } else {
+      VStack(alignment: .leading, spacing: .sm) {
+        Text(String(localized: "guestPoints.errors.loadFailed")).font(.body).foregroundStyle(.muted)
+      }
+      .padding(.all, .md)
+      .frame(width: .full)
+    }
+  }
+}

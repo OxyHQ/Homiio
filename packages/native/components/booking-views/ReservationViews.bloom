@@ -1,0 +1,122 @@
+// A paid stay as the lists draw it (the Expo app's `components/ReservationCard.tsx`, `ReservationStatusBadge.tsx` and
+// `hooks/useReservationDecision.ts`): the card (the guest's or the host's look), its status chip, and the host's decision on a pending
+// request: declining is confirmed first, the outcome is told by toast, and a decision confirmed as one account is never sent as another.
+
+import AccountGuard
+import ApplicationViews
+import Bookings
+import Dates
+import HomiioApi
+import PropertyGlance
+
+/// The status chip: pending yellow, confirmed lime, declined rose, cancelled neutral, completed cyan.
+public struct ReservationStatusBadge: View {
+  let status: String
+
+  public var body: some View {
+    let label = Text(String.localized("statusBadge.reservation.\(status)"))
+    switch status {
+    case "confirmed":
+      Chip(label).size(.sm).hue(.lime)
+    case "declined":
+      Chip(label).size(.sm).hue(.rose)
+    case "cancelled":
+      Chip(label).size(.sm).hue(.neutral)
+    case "completed":
+      Chip(label).size(.sm).hue(.cyan)
+    default:
+      Chip(Text(String(localized: "statusBadge.reservation.pending"))).size(.sm).hue(.yellow)
+    }
+  }
+}
+
+/// A stay's total in its currency.
+public func reservationTotal(_ reservation: Reservation) -> String {
+  reservation.total.formatted(currency: reservation.currency, locale: Locale.current.identifier)
+}
+
+/// "3 nights · 2 guests · €450" (the host's look adds "guests" suffix words of the catalog).
+public func reservationFacts(_ reservation: Reservation, host: Bool) -> String {
+  let nights = reservation.nights == 1 ? String(localized: "reservations.card.night") : String(localized: "reservations.card.nights")
+  let guests = reservation.guestCount == 1 ? String(localized: "reservations.card.guest") : String(localized: "reservations.card.guests")
+  let suffix = host ? " \(String(localized: "reservations.card.hostGuestSuffix"))" : ""
+  return "\(reservation.nights) \(nights) · \(reservation.guestCount) \(guests)\(suffix) · \(reservationTotal(reservation))"
+}
+
+/// The card's photo edge.
+let RESERVATION_THUMB = 96.0
+
+/// One stay (`ReservationCard`): the photo, the listing's title and status, the dates and the facts; the screen's actions under it.
+/// Pressing it opens `/reservations/<id>`.
+public struct ReservationCard: View {
+  let reservation: Reservation
+  var host: Bool = false
+  var actions: View? = none
+  @Query private var property: PropertyGlance? = propertyQuery(reservation.propertyId)
+
+  public var body: some View {
+    let listing = property.value.flatMap { $0 }
+    let title = listing.map { propertyTitle($0) } ?? String(localized: "reservations.card.propertyFallback")
+    Card {
+      Button {
+        HStack(alignment: .top, spacing: .none) {
+          PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) }).frame(width: RESERVATION_THUMB, height: RESERVATION_THUMB)
+          VStack(alignment: .leading, spacing: .xs) {
+            HStack(spacing: .sm) {
+              Text(title).font(.md).weight(.bold).lineLimit(1).grow()
+              ReservationStatusBadge(status: reservation.status)
+            }
+            .align(.center)
+            Text(dateRangeText(reservation.checkIn, reservation.checkOut)).font(.sm).foregroundStyle(.muted).lineLimit(1)
+            Text(reservationFacts(reservation, host: host)).font(.xs).foregroundStyle(.muted).lineLimit(1)
+          }
+          .justify(.between)
+          .padding(.all, .md)
+          .grow()
+        }
+        .frame(width: .full)
+      }
+      .style(.plain)
+      .label(String(localized: "reservations.card.accessibility", args: ["id": reservation.id]))
+      .onPress { push(href: "/reservations/\(reservation.id)") }
+      if let footer = actions {
+        VStack(alignment: .leading, spacing: .none) { footer }.padding(.horizontal, .md).padding(.bottom, .md)
+      }
+    }
+    .style(.outline)
+    .radius(.lg)
+    .clipped()
+    .frame(width: .full)
+  }
+}
+
+/// The host's decision on a pending request (`useReservationDecision`): `confirmed` at once, `declined` after its confirmation; true
+/// when it was made. `onBusy` follows the request in flight.
+@MainActor
+public func decideReservation(_ reservation: Reservation, _ target: String, onBusy: (String?) -> Void) async -> Bool {
+  let who = owner()
+  if target == "declined" {
+    let sure = await confirm(
+      title: String(localized: "reservations.detail.confirmDeclineTitle"),
+      message: String(localized: "reservations.detail.confirmDeclineBody"),
+      confirmLabel: String(localized: "host.reservations.decline"),
+      cancelLabel: String(localized: "common.cancel"),
+      destructive: true,
+    )
+    if !sure || !stillOwner(who) { return false }
+  }
+  onBusy(target)
+  var made = false
+  do {
+    let answer = try await updateReservationStatus(reservation.id, target, owner: who)
+    reservationChanged(answer, account: who)
+    toast.success(target == "confirmed" ? String(localized: "host.reservations.toastConfirmed") : String(localized: "host.reservations.toastDeclined"))
+    made = true
+  } catch {
+    if !isAccountChange(error) {
+      toast.error(apiErrorOf(error).status == none ? String(localized: "host.reservations.toastUpdateFailed") : apiErrorOf(error).message)
+    }
+  }
+  if stillOwner(who) { onBusy(none) }
+  return made
+}

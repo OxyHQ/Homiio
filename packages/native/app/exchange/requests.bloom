@@ -1,0 +1,161 @@
+import AccountGuard
+import BookingViews
+import Bookings
+import HomiioApi
+import Session
+import States
+
+/// The status filter: everything, or one status, asked of the server.
+private let EXCHANGE_FILTERS = ["all", "pending", "confirmed", "completed", "declined", "cancelled"]
+
+/// Height of a request card's placeholder.
+private let REQUEST_SKELETON_HEIGHT = 120.0
+
+/// Exchange requests (`/exchange/requests`, `app/(pages)/exchange/requests.tsx`): the swaps and hosted stays the person asked for, or
+/// as host those asked of them, under a status filter, with the guest-points balance in both views; a host approves or declines a
+/// pending request from its card.
+struct ExchangeRequestsScreen: View {
+  private let session = Session.shared
+  @State private var role = "guest"
+  @State private var filter = "all"
+  @Query private var requests: [ExchangeRequest] = exchangesQuery(
+    Session.shared.accountId,
+    asHost: role == "host",
+    status: filter == "all" ? none : filter,
+    limit: 100,
+  )
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        if !session.resolved {
+          RequestsSkeleton()
+        } else if !session.signedIn {
+          SignedOutState(
+            title: String(localized: "listing.exchange.signInTitle"),
+            description: String(localized: "listing.exchange.signInBody"),
+            actionLabel: String(localized: "common.signIn"),
+          )
+        } else {
+          Segmented($role) {
+            Option("guest", String(localized: "listing.exchange.asGuest"))
+            Option("host", String(localized: "listing.exchange.asHost"))
+          }
+          .tabs()
+          .label(String(localized: "listing.exchange.requestsTitle"))
+          ScrollArea {
+            HStack(spacing: .sm) {
+              for id in EXCHANGE_FILTERS {
+                Chip(Text(id == "all" ? String(localized: "common.all") : String.localized("listing.exchange.status.\(id)")))
+                  .style(.subtle)
+                  .selected(filter == id)
+                  .onPress { filter = id }
+                  .id(id)
+              }
+            }
+            .padding(.vertical, .xs)
+          }
+          .axis(.horizontal)
+          GuestPointsSummary(compact: role == "host")
+          if requests.isLoading {
+            RequestsSkeleton()
+          } else if requests.isFailed {
+            FailedState(
+              title: String(localized: "listing.exchange.loadErrorTitle"),
+              description: requests.error.map { apiErrorOf($0).message } ?? String(localized: "common.tryAgain"),
+              icon: .alert,
+              retryLabel: String(localized: "common.retry"),
+              retry: { Task { try? await requests.refetch() } },
+            )
+          } else if (requests.value ?? []).isEmpty {
+            HomiioEmptyState(
+              title: role == "guest" ? String(localized: "listing.exchange.emptyGuestTitle") : String(localized: "listing.exchange.emptyHostTitle"),
+              description: role == "guest" ? String(localized: "listing.exchange.emptyGuestBody") : String(localized: "listing.exchange.emptyHostBody"),
+              art: .people,
+            )
+          } else {
+            VStack(spacing: .md) {
+              for request in requests.value ?? [] {
+                if role == "host" && request.status == "pending" {
+                  ExchangeRequestCard(request: request, actions: HostPendingActions(request: request)).id(request.id)
+                } else {
+                  ExchangeRequestCard(request: request).id(request.id)
+                }
+              }
+            }
+            .frame(width: .full)
+          }
+        }
+      }
+      .padding(.all, .lg)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(String(localized: "listing.exchange.requestsTitle")))
+  }
+}
+
+/// A host's Approve and Decline on a pending request, each confirmed first (`HostPendingActions`).
+private struct HostPendingActions: View {
+  let request: ExchangeRequest
+  @State private var busy: String? = none
+
+  var body: some View {
+    HStack(spacing: .sm) {
+    Button(String(localized: "listing.exchange.actions.approve"))
+      .style(.solid)
+      .tint(.accent)
+      .size(.compact)
+      .loading(busy == "confirmed")
+      .disabled(busy != none)
+      .onPress { decide("confirmed") }
+    Button(String(localized: "listing.exchange.actions.decline"))
+      .style(.outline)
+      .tint(.neutral)
+      .size(.compact)
+      .loading(busy == "declined")
+      .disabled(busy != none)
+      .onPress { decide("declined") }
+    }
+  }
+
+  func decide(_ status: String) {
+    let who = owner()
+    let approving = status == "confirmed"
+    Task {
+      let sure = await confirm(
+        title: approving ? String(localized: "listing.exchange.confirm.approveTitle") : String(localized: "listing.exchange.confirm.declineTitle"),
+        message: approving ? String(localized: "listing.exchange.confirm.approveBody") : String(localized: "listing.exchange.confirm.declineBody"),
+        confirmLabel: approving ? String(localized: "listing.exchange.actions.approve") : String(localized: "listing.exchange.actions.decline"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: !approving,
+      )
+      if !sure || !stillOwner(who) { return }
+      busy = status
+      do {
+        let answer = try await updateExchangeStatus(request.id, status, owner: who)
+        exchangeChanged(answer, account: who)
+        toast.success(approving ? String(localized: "listing.exchange.toasts.confirmed") : String(localized: "listing.exchange.toasts.declined"))
+      } catch {
+        if !isAccountChange(error) {
+          exchangeChanged(none, account: who)
+          toast.error(apiErrorOf(error).status == none ? String(localized: "listing.exchange.errors.failed") : apiErrorOf(error).message)
+        }
+      }
+      if stillOwner(who) { busy = none }
+    }
+  }
+}
+
+/// Four cards' shape while the list is read.
+private struct RequestsSkeleton: View {
+  var body: some View {
+    SkeletonGroup {
+      VStack(spacing: .lg) {
+        for index in 0..<4 {
+          Skeleton("box").frame(width: .full, height: REQUEST_SKELETON_HEIGHT).corner(.lg).id(index)
+        }
+      }
+      .frame(width: .full)
+    }
+  }
+}
