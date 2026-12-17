@@ -157,6 +157,18 @@ class EvictionService {
     return url;
   }
 
+  /**
+   * Starts a collaborator change of a case that has a team chat (`POST /team-chat/operations`): Homiio reserves it, and the
+   * owner completes it in Allo at the team chat's address (`getTeamChatUrl`). The operation's grants stay unread here.
+   */
+  async beginTeamChange(id: string, action: 'add' | 'remove', oxyUserId: string): Promise<void> {
+    await api.post(`${this.baseUrl}/${encodeURIComponent(id)}/team-chat/operations`, {
+      action,
+      oxyUserId,
+      ...(action === 'add' ? { acknowledgeExactLocationAccess: true } : {}),
+    });
+  }
+
   async addCollaborator(id: string, oxyUserId: string): Promise<void> {
     await api.post(`${this.baseUrl}/${id}/collaborators`, {
       oxyUserId,
