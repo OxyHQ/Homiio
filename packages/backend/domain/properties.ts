@@ -29,6 +29,7 @@ import {
 import {
   CREATABLE_PROPERTY_FIELDS,
   EDITABLE_PROPERTY_FIELDS,
+  pickAvailabilityWindowFields,
   invalidAddressPublishedPrecision,
 } from '../controllers/property/editableFields';
 import { normalizePropertyPhotos } from '../controllers/property/photoIntake';
@@ -170,7 +171,9 @@ function asOfferingError(error: unknown): unknown {
  */
 export async function createProperty(oxyUserId: string, body: Body): Promise<SerializedProperty> {
   try {
-    const propertyData = pickFields<OfferingBearingPayload>(body, CREATABLE_PROPERTY_FIELDS);
+    const propertyData = pickAvailabilityWindowFields(
+      pickFields<OfferingBearingPayload>(body, CREATABLE_PROPERTY_FIELDS),
+    );
     propertyData.oxyUserId = oxyUserId;
     const precisionError = invalidAddressPublishedPrecision(propertyData);
     if (precisionError) throw precisionError;
@@ -306,7 +309,9 @@ export async function updateProperty(
   body: Body,
 ): Promise<SerializedProperty> {
   try {
-    const updateData = pickFields<OfferingBearingPayload>(body, EDITABLE_PROPERTY_FIELDS);
+    const updateData = pickAvailabilityWindowFields(
+      pickFields<OfferingBearingPayload>(body, EDITABLE_PROPERTY_FIELDS),
+    );
     const precisionError = invalidAddressPublishedPrecision(updateData);
     if (precisionError) throw precisionError;
 

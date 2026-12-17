@@ -13,9 +13,14 @@
  * `models/schemas/PropertySchema.ts`. Owner/system fields are intentionally absent.
  */
 
-import { LISTING_ADDRESS_PRECISIONS, isListingAddressPrecision } from '@homiio/shared-types';
+import {
+  AVAILABILITY_WINDOW_REASON_MAX_LENGTH,
+  LISTING_ADDRESS_PRECISIONS,
+  isListingAddressPrecision,
+} from '@homiio/shared-types';
 
 import { AppError } from '../../middlewares/errorHandler';
+import { pickFields } from '../../utils/pickFields';
 
 /**
  * Fields a user may set when CREATING a listing. `type` is allowed here (it is
@@ -96,3 +101,66 @@ export function invalidAddressPublishedPrecision(
 export const EDITABLE_PROPERTY_FIELDS: readonly string[] = CREATABLE_PROPERTY_FIELDS.filter(
   (field) => field !== 'type',
 );
+
+/**
+ * The members of ONE calendar window an owner may set, on either calendar
+ * (`availabilityWindows[]` and `exchange.availabilityWindows[]`). `reason` is
+ * the host's private note; a window's `id` is read-only and never picked.
+ */
+export const EDITABLE_AVAILABILITY_WINDOW_FIELDS: readonly string[] = [
+  'start',
+  'end',
+  'status',
+  'reason',
+];
+
+type WindowPayload = Record<string, unknown>;
+
+function pickWindow(window: unknown): WindowPayload {
+  const picked = pickFields<WindowPayload>(window, EDITABLE_AVAILABILITY_WINDOW_FIELDS);
+  if (!Object.hasOwn(picked, 'reason')) return picked;
+  const reason = picked.reason;
+  if (reason !== null && typeof reason !== 'string') {
+    throw new AppError(
+      'Each availability window reason must be a string',
+      400,
+      'INVALID_AVAILABILITY_WINDOW_REASON',
+    );
+  }
+  const trimmed = reason?.trim() ?? '';
+  if (trimmed.length > AVAILABILITY_WINDOW_REASON_MAX_LENGTH) {
+    throw new AppError(
+      `Each availability window reason must be at most ${AVAILABILITY_WINDOW_REASON_MAX_LENGTH} characters`,
+      400,
+      'INVALID_AVAILABILITY_WINDOW_REASON',
+    );
+  }
+  picked.reason = trimmed.length > 0 ? trimmed : null;
+  return picked;
+}
+
+function pickWindows(windows: unknown): unknown {
+  return Array.isArray(windows) ? windows.map(pickWindow) : windows;
+}
+
+/**
+ * Whitelist the members of every calendar window on an already-picked listing
+ * payload, on both calendars. Returns a new payload; the request body is never
+ * mutated. The cap is checked here as well as in `validateProperty`, because
+ * the room routes write the same windows without that middleware.
+ */
+export function pickAvailabilityWindowFields<T extends object>(payload: Partial<T>): Partial<T> {
+  const source = payload as WindowPayload;
+  const out: WindowPayload = { ...source };
+  if (Object.hasOwn(source, 'availabilityWindows')) {
+    out.availabilityWindows = pickWindows(source.availabilityWindows);
+  }
+  const exchange = source.exchange;
+  if (exchange && typeof exchange === 'object' && !Array.isArray(exchange)) {
+    const block = exchange as WindowPayload;
+    if (Object.hasOwn(block, 'availabilityWindows')) {
+      out.exchange = { ...block, availabilityWindows: pickWindows(block.availabilityWindows) };
+    }
+  }
+  return out as Partial<T>;
+}

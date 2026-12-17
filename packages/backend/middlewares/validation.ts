@@ -5,7 +5,7 @@
 
 import type { Request, Response, NextFunction } from 'express';
 import { body, param, query, validationResult } from 'express-validator';
-import { LISTING_CURRENCIES } from '@homiio/shared-types';
+import { AVAILABILITY_WINDOW_REASON_MAX_LENGTH, LISTING_CURRENCIES } from '@homiio/shared-types';
 import { isLiveEntityId } from '../db/ids';
 import { logger } from './logging';
 
@@ -224,6 +224,16 @@ const validateProperty = [
     .optional()
     .isIn(['available', 'blocked', 'booked'])
     .withMessage('Invalid availability window status'),
+  // The host's private note on a window, on either calendar. `null` clears it.
+  body(['availabilityWindows.*.reason', 'exchange.availabilityWindows.*.reason'])
+    .optional({ values: 'null' })
+    .isString()
+    .withMessage('Each availability window reason must be a string')
+    .bail()
+    .isLength({ max: AVAILABILITY_WINDOW_REASON_MAX_LENGTH })
+    .withMessage(
+      `Each availability window reason must be at most ${AVAILABILITY_WINDOW_REASON_MAX_LENGTH} characters`,
+    ),
   body('availabilityWindows')
     .optional()
     .custom((windows: unknown) => {

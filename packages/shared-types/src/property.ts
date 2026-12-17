@@ -12,6 +12,7 @@ import type {
   GeoJSONPoint,
   OfferingType,
   AvailabilityWindow,
+  OwnerAvailabilityWindow,
   CancellationPolicy,
   ExchangeMode,
   DeepPartial,
@@ -371,7 +372,7 @@ export interface CreatePropertyData {
   smokingAllowed?: boolean;
   partiesAllowed?: boolean;
   guestsAllowed?: boolean;
-  availabilityWindows?: AvailabilityWindow[];
+  availabilityWindows?: OwnerAvailabilityWindow[];
   cancellationPolicy?: CancellationPolicy;
   sale?: PropertySale;
   exchange?: PropertyExchange;

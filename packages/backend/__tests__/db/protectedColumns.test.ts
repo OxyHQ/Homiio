@@ -26,7 +26,7 @@ import {
   PROTECTED_COLUMNS_BY_TABLE,
   publicColumns,
 } from '../../db/schema/protectedColumns';
-import { addresses, images, properties } from '../../db/schema';
+import { addresses, images, properties, propertyAvailabilityWindows } from '../../db/schema';
 
 describe('protected column registry', () => {
   it('agrees with the type-level registry about what is protected', () => {
@@ -114,6 +114,29 @@ describe('the wifi password is excluded at the TYPE level', () => {
     // legitimately needs the password names it, which reads differently from an
     // ordinary select and stays greppable.
     expect('accommodationDetailsWifiPassword' in getTableColumns(properties)).toBe(true);
+  });
+});
+
+/**
+ * The host's private note on a calendar window. The public stay calendar reads
+ * this table through `publicColumns`, so the same compile-time pair as the wifi
+ * password: the note is unreachable, and an ordinary column (the vacuity floor)
+ * still is.
+ */
+const PUBLIC_WINDOW_COLUMNS = publicColumns(propertyAvailabilityWindows);
+type PublicWindowRow = SelectedRow<typeof PUBLIC_WINDOW_COLUMNS>;
+const windowReasonIsUnreachable: 'reason' extends keyof PublicWindowRow ? never : true = true;
+const windowStatusIsStillReachable: 'status' extends keyof PublicWindowRow ? true : never = true;
+
+describe("a calendar window's private reason is excluded at the TYPE level", () => {
+  it('is unreachable on the public row type, and absent from the selection', () => {
+    expect(windowReasonIsUnreachable).toBe(true);
+    expect(windowStatusIsStillReachable).toBe(true);
+    const keys = Object.keys(PUBLIC_WINDOW_COLUMNS);
+    expect(keys).not.toContain('reason');
+    expect(keys).toEqual(
+      expect.arrayContaining(['id', 'propertyId', 'scope', 'startsAt', 'endsAt', 'status']),
+    );
   });
 });
 
