@@ -36,15 +36,12 @@ struct ReservationScreen: View {
           },
           failure: FailedState(
             title: String(localized: "reservations.detail.unavailable"),
-            description: reservation.error.map { apiErrorOf($0).message } ?? String(localized: "reservations.detail.unavailableDescription"),
+            description: reservation.error.map { apiErrorOf($0).message } ??
+              String(localized: "reservations.detail.unavailableDescription"),
             retryLabel: String(localized: "reservations.detail.goBack"),
             retry: { dismiss() },
           ),
-        ) {
-          if let shown = reservation.value {
-            ReservationDetail(reservation: shown)
-          }
-        }
+        ) { if let shown = reservation.value { ReservationDetail(reservation: shown) } }
       }
       .padding(.all, .lg)
       .frame(width: .full)
@@ -66,18 +63,38 @@ private struct ReservationDetail: View {
 
   var body: some View {
     let me = Session.shared.accountId
-    let role = me == none ? "" : (reservation.hostOxyUserId == me ? "host" : (reservation.guestOxyUserId == me ? "guest" : ""))
+    let role = me == none ? "" : (reservation.hostOxyUserId ==
+      me ? "host" : (reservation.guestOxyUserId == me ? "guest" : ""))
     let listing = property.value.flatMap { $0 }
     let open = reservation.status == "pending" || reservation.status == "confirmed"
     let guestCancels = role == "guest" && open && canGuestCancel(reservation, now: Date.now)
     let hostCancels = role == "host" && open
     let hostDecides = role == "host" && reservation.status == "pending"
-    let money = { (amount: Double) in amount.formatted(fractionDigits: 2...2, currency: reservation.currency, locale: Locale.current.identifier) }
+    let money = {
+      amount: Double in
+      amount
+      .formatted(
+        fractionDigits: 2...2,
+        currency: reservation.currency,
+        locale: Locale.current.identifier,
+      )
+    }
     VStack(alignment: .leading, spacing: .lg) {
-      PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) }).aspectRatio(16.0 / 9.0).frame(width: .full).corner(.xxl).clipped()
+      PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) })
+      .aspectRatio(16.0 / 9.0)
+      .frame(width: .full)
+      .corner(.xxl)
+      .clipped()
       Card {
         HStack(spacing: .md) {
-          Text(listing.map { propertyTitle($0) } ?? String(localized: "reservations.card.propertyFallback")).font(.xxl).weight(.bold).grow().role(.header)
+          Text(
+            listing.map { propertyTitle($0) } ??
+              String(localized: "reservations.card.propertyFallback"),
+          )
+          .font(.xxl)
+          .weight(.bold)
+          .grow()
+          .role(.header)
           ReservationStatusBadge(status: reservation.status)
         }
         .align(.center)
@@ -90,17 +107,24 @@ private struct ReservationDetail: View {
       .spacing(.xs)
       .padding(.all, .xl)
       DetailGroup(title: String(localized: "reservations.detail.tripDetails")) {
-        GroupedSectionItem(String(localized: "reservations.detail.checkIn")).value(stayDay(reservation.checkIn))
-        GroupedSectionItem(String(localized: "reservations.detail.checkOut")).value(stayDay(reservation.checkOut))
+        GroupedSectionItem(String(localized: "reservations.detail.checkIn"))
+        .value(stayDay(reservation.checkIn))
+        GroupedSectionItem(String(localized: "reservations.detail.checkOut"))
+        .value(stayDay(reservation.checkOut))
         GroupedSectionItem(String(localized: "reservations.detail.guests"))
-          .value(
-            "\(reservation.guestCount) \(reservation.guestCount == 1 ? String(localized: "reservations.card.guest") : String(localized: "reservations.card.guests"))",
-          )
-        GroupedSectionItem(String(localized: "reservations.detail.nights")).value("\(reservation.nights)")
+        .value(
+          "\(reservation.guestCount) \(reservation.guestCount == 1 ? String(localized: "reservations.card.guest") : String(localized: "reservations.card.guests"))",
+        )
+        GroupedSectionItem(String(localized: "reservations.detail.nights"))
+        .value("\(reservation.nights)")
       }
       // The amounts the reservation holds, as booked: never recomputed from a rate, which could disagree with what was charged.
       Card {
-        Text(String(localized: "reservations.detail.price")).font(.caption2).weight(.bold).textCase(.uppercase).foregroundStyle(.muted)
+        Text(String(localized: "reservations.detail.price"))
+        .font(.caption2)
+        .weight(.bold)
+        .textCase(.uppercase)
+        .foregroundStyle(.muted)
         PriceBreakdown(
           rows: priceRows(money),
           total: money(reservation.total),
@@ -114,20 +138,42 @@ private struct ReservationDetail: View {
       if hostDecides || guestCancels || hostCancels {
         HStack(spacing: .sm) {
           if hostDecides {
-            Button(String(localized: "reservations.detail.approve")).style(.solid).tint(.accent).disabled(saving).grow().onPress { act("confirmed") }
-            Button(String(localized: "reservations.detail.decline")).style(.outline).tint(.neutral).disabled(saving).grow().onPress { act("declined") }
+            Button(String(localized: "reservations.detail.approve"))
+            .style(.solid)
+            .tint(.accent)
+            .disabled(saving)
+            .grow()
+            .onPress { act("confirmed") }
+            Button(String(localized: "reservations.detail.decline"))
+            .style(.outline)
+            .tint(.neutral)
+            .disabled(saving)
+            .grow()
+            .onPress { act("declined") }
           }
           if guestCancels || hostCancels {
-            Button(String(localized: "reservations.detail.cancelReservation")).style(.subtle).tint(.accent).disabled(saving).grow().onPress { act("cancelled") }
+            Button(String(localized: "reservations.detail.cancelReservation"))
+            .style(.subtle)
+            .tint(.accent)
+            .disabled(saving)
+            .grow()
+            .onPress { act("cancelled") }
           }
         }
         .wrap()
       }
       if role == "guest" && reservation.status == "confirmed" && !guestCancels {
-        Text(String(localized: "reservations.detail.cancelPolicyNote", args: ["policy": reservation.cancellationPolicy.replacingOccurrences(of: "_", with: " ")]))
-          .font(.xs)
-          .italic()
-          .foregroundStyle(.muted)
+        Text(
+          String(
+            localized: "reservations.detail.cancelPolicyNote",
+            args: [
+              "policy": reservation.cancellationPolicy.replacingOccurrences(of: "_", with: " "),
+            ],
+          ),
+        )
+        .font(.xs)
+        .italic()
+        .foregroundStyle(.muted)
       }
     }
     .frame(width: .full)
@@ -137,13 +183,41 @@ private struct ReservationDetail: View {
   func priceRows(_ money: (Double) -> String) -> [PriceBreakdownRow] {
     var rows = [
       PriceBreakdownRow(
-        label: String(localized: "booking.breakdown.nights", args: ["price": money(reservation.nightlyRate)], count: reservation.nights),
+        label: String(
+          localized: "booking.breakdown.nights",
+          args: ["price": money(reservation.nightlyRate)],
+          count: reservation.nights,
+        ),
         amount: money(reservation.subtotal),
       ),
     ]
-    if reservation.cleaningFee > 0.0 { rows.append(PriceBreakdownRow(label: String(localized: "property.moveInCost.cleaningFee"), amount: money(reservation.cleaningFee))) }
-    if reservation.serviceFee > 0.0 { rows.append(PriceBreakdownRow(label: String(localized: "property.moveInCost.serviceFee"), amount: money(reservation.serviceFee))) }
-    if reservation.taxes > 0.0 { rows.append(PriceBreakdownRow(label: String(localized: "property.moveInCost.taxes"), amount: money(reservation.taxes))) }
+    if reservation.cleaningFee > 0.0 {
+      rows
+      .append(
+        PriceBreakdownRow(
+          label: String(localized: "property.moveInCost.cleaningFee"),
+          amount: money(reservation.cleaningFee),
+        ),
+      )
+    }
+    if reservation.serviceFee > 0.0 {
+      rows
+      .append(
+        PriceBreakdownRow(
+          label: String(localized: "property.moveInCost.serviceFee"),
+          amount: money(reservation.serviceFee),
+        ),
+      )
+    }
+    if reservation.taxes > 0.0 {
+      rows
+      .append(
+        PriceBreakdownRow(
+          label: String(localized: "property.moveInCost.taxes"),
+          amount: money(reservation.taxes),
+        ),
+      )
+    }
     return rows
   }
 
@@ -170,17 +244,29 @@ private struct ReservationDetail: View {
         message = String(localized: "reservations.detail.confirmCancelBody")
         label = String(localized: "reservations.detail.confirmCancelAction")
       }
-      let sure = await confirm(title: title, message: message, confirmLabel: label, cancelLabel: String(localized: "common.cancel"), destructive: destructive)
+      let sure = await confirm(
+        title: title,
+        message: message,
+        confirmLabel: label,
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: destructive,
+      )
       if !sure { return }
       saving = true
       do {
         let answer = try await updateReservationStatus(reservation.id, status, owner: who)
         reservationChanged(answer, account: who)
-        let done = status == "confirmed" ? "toastConfirmed" : (status == "declined" ? "toastDeclined" : "toastCancelled")
+        let done = status == "confirmed" ? "toastConfirmed" : (status ==
+          "declined" ? "toastDeclined" : "toastCancelled")
         toast.success(String.localized("reservations.detail.\(done)"))
       } catch {
         if !isCancelled(error) {
-          toast.error(apiErrorOf(error).status == none ? String(localized: "reservations.detail.toastUpdateFailed") : apiErrorOf(error).message)
+          toast
+          .error(
+            apiErrorOf(error).status == none ? String(
+              localized: "reservations.detail.toastUpdateFailed",
+            ) : apiErrorOf(error).message,
+          )
         }
       }
       saving = false

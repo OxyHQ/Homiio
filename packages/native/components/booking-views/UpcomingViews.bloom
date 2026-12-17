@@ -11,9 +11,12 @@ import States
 /// Where a booking's card leads.
 public func bookingRoute(_ booking: UpcomingBooking) -> String {
   switch booking.kind {
-  case "stay": return "/reservations/\(booking.id)"
-  case "swap": return "/exchange/\(booking.id)"
-  default: return "/viewings"
+  case "stay":
+    return "/reservations/\(booking.id)"
+  case "swap":
+    return "/exchange/\(booking.id)"
+  default:
+    return "/viewings"
   }
 }
 
@@ -22,7 +25,15 @@ public func bookingDates(_ booking: UpcomingBooking) -> String {
   if booking.kind == "viewing" {
     guard let at = apiDate(booking.start) else { return "" }
     let clock = Locale(identifier: Locale.current.identifier, hourCycle: .zeroToTwentyThree)
-    return at.formatted(.dateTime.year().month(.abbreviated).day().hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(clock))
+    return at.formatted(
+      .dateTime
+        .year()
+        .month(.abbreviated)
+        .day()
+        .hour(.twoDigits(amPM: .omitted))
+        .minute(.twoDigits)
+        .locale(clock),
+    )
   }
   return dateRangeText(booking.start, booking.end)
 }
@@ -35,28 +46,30 @@ public struct BookingTripCard: View {
   public var body: some View {
     let listing = property.value.flatMap { $0 }
     let swapMode = booking.kind == "swap" ? booking.mode : none
-    let kind = swapMode.map { String.localized("listing.exchange.mode.\($0)") } ?? String.localized("bookings.kind.\(booking.kind)")
-    let subtitle = [kind, listing.map { propertyLocationLabel($0) } ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
-    let status = booking.kind == "viewing"
-      ? String.localized("viewings.status.\(booking.status == "confirmed" ? "approved" : "pending")")
-      : String.localized("statusBadge.reservation.\(booking.status)")
+    let kind = swapMode.map { String.localized("listing.exchange.mode.\($0)") } ??
+      String.localized("bookings.kind.\(booking.kind)")
+    let subtitle = [kind, listing.map { propertyLocationLabel($0) } ?? ""]
+      .filter { !$0.isEmpty }
+      .joined(separator: " · ")
+    let status = booking.kind == "viewing" ? String.localized(
+      "viewings.status.\(booking.status == "confirmed" ? "approved" : "pending")",
+    ) : String.localized("statusBadge.reservation.\(booking.status)")
     let external = listing?.isExternal ?? false
     TripCard(
-      title: listing.map { propertyTitle($0) } ?? String(localized: "reservations.card.propertyFallback"),
+      title: listing.map { propertyTitle($0) } ??
+        String(localized: "reservations.card.propertyFallback"),
       subtitle: subtitle.isEmpty ? none : subtitle,
       dates: bookingDates(booking),
       image: listing.flatMap { propertyCoverURL($0) },
       status: booking.status == "confirmed" ? TripStatus.confirmed : TripStatus.pending,
       statusLabel: status,
       onPress: external ? none : { push(href: bookingRoute(booking)) },
-      actions: external
-        ? {
-          Button(Icon(.externalLink), Text(String(localized: "listing.cta.viewOnSourceWebsite")))
-            .style(.solid)
-            .tint(.accent)
-            .onPress { openSource(listing?.sourceUrl) }
-        }
-        : none,
+      actions: external ? {
+        Button(Icon(.externalLink), Text(String(localized: "listing.cta.viewOnSourceWebsite")))
+        .style(.solid)
+        .tint(.accent)
+        .onPress { openSource(listing?.sourceUrl) }
+      } : none,
     )
   }
 }
@@ -83,11 +96,19 @@ public struct UpcomingBookingsSection: View {
   public var body: some View {
     let kinds = uniqued(state.items.map { $0.kind })
     VStack(alignment: .leading, spacing: .md) {
-      Text(String(localized: "bookings.upcoming.title")).font(.title3).weight(.semibold).role(.header)
+      Text(String(localized: "bookings.upcoming.title"))
+      .font(.title3)
+      .weight(.semibold)
+      .role(.header)
       if state.isPending {
         SkeletonGroup {
           VStack(spacing: .md) {
-            for index in 0..<2 { Skeleton("box").frame(width: .full, height: BOOKING_SKELETON_HEIGHT).corner(.lg).id(index) }
+            for index in 0..<2 {
+              Skeleton("box")
+              .frame(width: .full, height: BOOKING_SKELETON_HEIGHT)
+              .corner(.lg)
+              .id(index)
+            }
           }
         }
       } else if state.isError && state.items.isEmpty {
@@ -123,16 +144,25 @@ public struct UpcomingBookingsSection: View {
       if !kinds.isEmpty {
         HStack(spacing: .sm) {
           if kinds.contains("stay") {
-            Button(Text(String(localized: "bookings.upcoming.allStays")), Icon(.arrowRightS)).style(.subtle).tint(.accent).size(.compact)
-              .onPress { push(href: "/stays") }
+            Button(Text(String(localized: "bookings.upcoming.allStays")), Icon(.arrowRightS))
+            .style(.subtle)
+            .tint(.accent)
+            .size(.compact)
+            .onPress { push(href: "/stays") }
           }
           if kinds.contains("swap") {
-            Button(Text(String(localized: "bookings.upcoming.allSwaps")), Icon(.arrowRightS)).style(.subtle).tint(.accent).size(.compact)
-              .onPress { push(href: "/exchange/requests") }
+            Button(Text(String(localized: "bookings.upcoming.allSwaps")), Icon(.arrowRightS))
+            .style(.subtle)
+            .tint(.accent)
+            .size(.compact)
+            .onPress { push(href: "/exchange/requests") }
           }
           if kinds.contains("viewing") {
-            Button(Text(String(localized: "bookings.upcoming.allViewings")), Icon(.arrowRightS)).style(.subtle).tint(.accent).size(.compact)
-              .onPress { push(href: "/viewings") }
+            Button(Text(String(localized: "bookings.upcoming.allViewings")), Icon(.arrowRightS))
+            .style(.subtle)
+            .tint(.accent)
+            .size(.compact)
+            .onPress { push(href: "/viewings") }
           }
         }
         .wrap()

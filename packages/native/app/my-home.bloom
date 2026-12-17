@@ -23,8 +23,14 @@ struct MyHomeScreen: View {
   @Query private var leases: LeasePage = leasesQuery(Session.shared.accountId, status: "active")
   // What the person still has to turn up for, committed only (an open request is Saved's), across every tenancy: a booking is the
   // person's, not a lease's.
-  @Query private var stays: [Reservation] = reservationsQuery(Session.shared.accountId, asHost: false)
-  @Query private var swaps: [ExchangeRequest] = exchangesQuery(Session.shared.accountId, asHost: false)
+  @Query private var stays: [Reservation] = reservationsQuery(
+    Session.shared.accountId,
+    asHost: false,
+  )
+  @Query private var swaps: [ExchangeRequest] = exchangesQuery(
+    Session.shared.accountId,
+    asHost: false,
+  )
   @Query private var viewings: [ViewingRequest] = myViewingsQuery(Session.shared.accountId)
 
   var body: some View {
@@ -67,13 +73,24 @@ struct MyHomeScreen: View {
             }
             .wrap()
           }
-          HomeTenancy(lease: home, bookings: UpcomingBookingsSection(state: bookings, failure: bookingsFailure(), retry: { refetchBookings() }))
-            .id(home.id)
+          HomeTenancy(
+            lease: home,
+            bookings: UpcomingBookingsSection(
+              state: bookings,
+              failure: bookingsFailure(),
+              retry: { refetchBookings() },
+            ),
+          )
+          .id(home.id)
         } else {
           // "No active tenancy" is true and stays; a confirmed stay elsewhere joins it once the bookings have something to say.
           let bookings = upcoming()
           if !bookings.isPending && (bookings.isError || !bookings.items.isEmpty) {
-            UpcomingBookingsSection(state: bookings, failure: bookingsFailure(), retry: { refetchBookings() })
+            UpcomingBookingsSection(
+              state: bookings,
+              failure: bookingsFailure(),
+              retry: { refetchBookings() },
+            )
           }
           HomiioEmptyState(
             title: String(localized: "myHome.emptyTitle"),
@@ -97,7 +114,11 @@ struct MyHomeScreen: View {
     upcomingState(
       reservations: ListRead(value: stays.value, loading: stays.isLoading, failed: stays.isFailed),
       exchanges: ListRead(value: swaps.value, loading: swaps.isLoading, failed: swaps.isFailed),
-      viewings: ListRead(value: viewings.value, loading: viewings.isLoading, failed: viewings.isFailed),
+      viewings: ListRead(
+        value: viewings.value,
+        loading: viewings.isLoading,
+        failed: viewings.isFailed,
+      ),
       now: Date.now,
       statuses: COMMITTED_ONLY,
     )
