@@ -1,0 +1,54 @@
+// The rail table's totality, ported from the Expo app's `__tests__/widgets/routeRailTotality.test.ts`. The original walked `app/`;
+// a Bloom test reads no files, so the list below is every address the Expo router serves (the same addresses the Bloom app keeps,
+// docs/bloom-parity.md), and the table must decide each one, name nothing else, reach every rail, and match each to itself.
+
+import Rail
+
+let ROUTES: [String] = [
+  "/", "/addresses/[id]", "/agency/[slug]", "/agent", "/applications", "/applications/[id]", "/contracts", "/contracts/[id]", "/contracts/new",
+  "/donate", "/evictions", "/evictions/[id]", "/evictions/new", "/exchange/[id]", "/exchange/requests", "/explore", "/explore/[query]",
+  "/host/calendar", "/host/reservations", "/inbox", "/insights", "/landlord/applications", "/landlord/applications/[id]", "/maintenance/[id]",
+  "/maintenance/new", "/my-home", "/notifications", "/profile", "/profile/edit", "/profile/subscriptions", "/properties", "/properties/city/[id]",
+  "/properties/create", "/properties/drafts", "/properties/[id]", "/properties/[id]/apply", "/properties/[id]/book-viewing", "/properties/[id]/report",
+  "/properties/[id]/viewing-availability", "/properties/my", "/properties/recently-viewed", "/properties/type/[type]", "/reservations/[id]", "/reviews",
+  "/reviews/city/[cityId]", "/reviews/neighborhood/[neighborhoodId]", "/reviews/write", "/roommates", "/roommates/[id]", "/roommates/preferences",
+  "/saved", "/saved/alerts", "/saved/alerts/[alertId]", "/saved/[folderId]", "/saved/[folderId]/edit", "/saved/notes", "/saved/watches/[watchId]",
+  "/search", "/search/[query]", "/settings", "/settings/currency", "/settings/language", "/settings/notifications", "/sindi/shared/[token]",
+  "/stays", "/tips", "/tips/[slug]", "/viewings",
+]
+
+let PATTERNS: [String] = ROUTE_RAIL.map { $0.0 }
+
+test("the table decides every route, and names no route that does not exist") {
+  #expect(ROUTES.count >= 60)
+  #expect(ROUTES.filter { !PATTERNS.contains($0) } == [])
+  #expect(PATTERNS.filter { !ROUTES.contains($0) } == [])
+}
+
+test("every rail layout is reached by some route, and no two patterns share a shape") {
+  for screen in RailScreen.allCases {
+    #expect(ROUTE_RAIL.contains(where: { $0.1.rail == screen }))
+  }
+  let shapes = PATTERNS.map { p in p.components(separatedBy: "/").map { $0.hasPrefix("[") ? "*" : $0 }.joined(separator: "/") }
+  #expect(shapes.count == Set(shapes).count)
+}
+
+test("each route matches its own pattern and gets the rail the table declares") {
+  for (pattern, assignment) in ROUTE_RAIL {
+    let concrete = pattern.components(separatedBy: "/").map { $0.hasPrefix("[") ? "x1" : $0 }.joined(separator: "/")
+    let resolved = railForPathname(concrete)
+    #expect(resolved.pattern == pattern)
+    #expect(resolved.screen == assignment.rail)
+  }
+}
+
+test("a static segment wins over a dynamic one; a query and a trailing slash are ignored; params are read") {
+  #expect(railForPathname("/properties/create").pattern == "/properties/create")
+  #expect(railForPathname("/properties/create").screen == RailScreen.createProperty)
+  #expect(railForPathname("/profile?tab=reviews").screen == RailScreen.profile)
+  #expect(railForPathname("/properties/").screen == RailScreen.properties)
+  #expect(railForPathname("/properties/p-42/apply").propertyId == "p-42")
+  #expect(railForPathname("/properties/city/c-7").city == "c-7")
+  #expect(railForPathname("/nowhere/at/all").screen == none)
+  #expect(railForPathname("/explore").screen == none)
+}
