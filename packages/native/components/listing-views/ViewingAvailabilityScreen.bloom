@@ -1,0 +1,220 @@
+// "When can I show this place?" (`app/(pages)/properties/[id]/viewing-availability.tsx`): the owner's weekly viewing schedule, rows of
+// day, from, to, how long and how, and the zone they are in, saved as a whole. The form is an override of what the server holds:
+// until the owner types, the rows are the saved schedule's, so a read landing mid-edit never throws away what they typed.
+//
+// Another owner's listing answers 404, as one that does not exist: the screen says it is not found, as the original did. Signed out
+// there is no schedule to read: the screen asks to sign in (the original let the read fail into "not found").
+
+import HomiioApi
+import QueryContent
+import Session
+import States
+import ViewingSchedule
+
+/// The form's widest (the original's 880).
+let SCHEDULE_MAX_WIDTH: Double = 880.0
+
+public struct ViewingAvailabilityScreen: View {
+  let propertyId: String
+  private let session = Session.shared
+  @State private var rowsOverride: [ScheduleRow]? = none
+  @State private var zoneOverride: String? = none
+  @State private var saving: Bool = false
+  @State private var added: Int = 0
+
+  @Query(key: viewingScheduleKey(propertyId), enabled: session.signedIn)
+  private var schedule: ViewingSchedule = { signal in try await fetchViewingSchedule(propertyId, cancellation: signal) }
+
+  func rows() -> [ScheduleRow] { rowsOverride ?? rowsOf(schedule.value) }
+  func zone() -> String { zoneOverride ?? schedule.value?.timeZone ?? "" }
+
+  func setRows(_ next: [ScheduleRow]) { rowsOverride = next }
+
+  func patch(_ key: String, _ change: (ScheduleRow) -> ScheduleRow) {
+    setRows(rows().map { row in row.key == key ? change(row) : row })
+  }
+
+  func addRow() {
+    let next = added + 1
+    added = next
+    setRows(rows() + [ScheduleRow(key: "draft-\(next)", slotMinutes: "\(DEFAULT_VIEWING_DURATION_MINUTES)")])
+  }
+
+  func save() {
+    if let problem = firstScheduleProblem(rows(), timeZone: zone()) {
+      toast.error(problem)
+      return
+    }
+    if saving { return }
+    saving = true
+    let body = scheduleBody(rows(), timeZone: zone())
+    Task {
+      do {
+        try await saveViewingSchedule(propertyId, body)
+        toast.success(String(localized: "viewings.schedule.saved"))
+        QueryCache.shared.invalidate(viewingScheduleKey(propertyId))
+        QueryCache.shared.invalidate(["viewings", "availability", propertyId])
+        dismiss()
+      } catch {
+        if !isCancelled(error) { toast.error(apiErrorOf(error).message.isEmpty ? String(localized: "viewings.error.generic") : apiErrorOf(error).message) }
+      }
+      saving = false
+    }
+  }
+
+  func toolbar() -> View {
+    TopToolbar(String(localized: "viewings.schedule.title")).backLabel(String(localized: "common.goBack"))
+  }
+
+  func skeleton() -> View {
+    SkeletonGroup {
+      VStack(spacing: .md) {
+        Skeleton("box").frame(width: .full, height: "64").corner(.md)
+        Skeleton("box").frame(width: .full, height: "56").corner(.md)
+        Skeleton("box").frame(width: .full, height: "224").corner(.lg)
+      }
+    }
+  }
+
+  func chips(_ values: [String], _ selected: String, _ label: (String) -> String, _ pick: (String) -> Void) -> View {
+    HStack(spacing: .xs) {
+      for value in values {
+        Chip(Text(label(value))).selected(selected == value).onPress { pick(value) }.id(value)
+      }
+    }
+    .wrap()
+    .role(.radiogroup)
+  }
+
+  func timeField(_ label: String, _ value: String, placeholder: String, keyboard: Keyboard? = none, _ set: (String) -> Void) -> View {
+    let text = Binding(get: value, set: { v in set(v) })
+    if let kind = keyboard {
+      return Field(label) { TextField(text, label).placeholder(placeholder).keyboard(kind) }.frame(minWidth: "120").grow()
+    }
+    return Field(label) { TextField(text, label).placeholder(placeholder) }.frame(minWidth: "120").grow()
+  }
+
+  func rowCard(_ row: ScheduleRow, _ index: Int) -> View {
+    let days = ["0", "1", "2", "3", "4", "5", "6"]
+    return Card {
+      VStack(alignment: .leading, spacing: .md) {
+        Text(String(localized: "viewings.schedule.rowTitle", args: ["row": "\(index + 1)"])).font(.md).weight(.bold)
+        chips(days, "\(row.weekday)", { d in String.localized(WEEKDAY_KEYS[Int(d) ?? 0]) }) { d in
+          patch(row.key) { r in
+            var next = r
+            next.weekday = Int(d) ?? r.weekday
+            return next
+          }
+        }
+        HStack(alignment: .top, spacing: .sm) {
+          timeField(String(localized: "viewings.schedule.from"), row.from, placeholder: "17:00") { v in
+            patch(row.key) { r in
+              var next = r
+              next.from = v.prefix(5)
+              return next
+            }
+          }
+          timeField(String(localized: "viewings.schedule.to"), row.to, placeholder: "19:00") { v in
+            patch(row.key) { r in
+              var next = r
+              next.to = v.prefix(5)
+              return next
+            }
+          }
+          timeField(String(localized: "viewings.schedule.slotMinutes"), row.slotMinutes, placeholder: "\(DEFAULT_VIEWING_DURATION_MINUTES)", keyboard: "number-pad") { v in
+            patch(row.key) { r in
+              var next = r
+              next.slotMinutes = v.prefix(3)
+              return next
+            }
+          }
+        }
+        .wrap()
+        chips(VIEWING_MODALITIES, row.modality, { m in String.localized("viewings.modality.\(m)") }) { m in
+          patch(row.key) { r in
+            var next = r
+            next.modality = m
+            return next
+          }
+        }
+        Button(Icon(.deleteBin), Text(String(localized: "viewings.schedule.removeWindow")))
+          .style(.subtle)
+          .tint(.accent)
+          .onPress { setRows(rows().filter { $0.key != row.key }) }
+      }
+    }
+    .style(.outline)
+  }
+
+  func form() -> View {
+    let current = rows()
+    let problem = firstScheduleProblem(current, timeZone: zone())
+    return VStack(alignment: .leading, spacing: .md) {
+      Admonition(Text(String(localized: "viewings.schedule.explainer"))).style(.info)
+      if schedule.value?.timeZoneSource == "fallback" {
+        Admonition(Text(String(localized: "viewings.schedule.timezoneUnset"))).style(.warning)
+      }
+      Field(String(localized: "viewings.schedule.timezone")) {
+        TextField(Binding(get: zone(), set: { v in zoneOverride = v }), String(localized: "viewings.schedule.timezone"))
+          .placeholder(Calendar.timeZone)
+          .autocapitalize("none")
+      }
+      if current.isEmpty {
+        HomiioEmptyState(
+          title: String(localized: "viewings.schedule.emptyTitle"),
+          description: String(localized: "viewings.schedule.emptyDescription"),
+          art: .calendar,
+        )
+      }
+      for (index, row) in current.enumerated() {
+        rowCard(row, index).id(row.key)
+      }
+      Button(Icon(.add), Text(String(localized: "viewings.schedule.addWindow")))
+        .style(.outline)
+        .disabled(current.count >= VIEWING_WINDOWS_MAX)
+        .onPress { addRow() }
+      if let p = problem { Admonition(Text(p)).style(.warning) }
+      Button(String(localized: "viewings.schedule.save"))
+        .size(.lg)
+        .style(.solid)
+        .tint(.accent)
+        .loading(saving)
+        .disabled(saving)
+        .onPress { save() }
+    }
+  }
+
+  public var body: some View {
+    ScrollView {
+      VStack(spacing: .none) {
+        if !session.resolved {
+          skeleton()
+        } else if !session.signedIn {
+          SignedOutState(
+            title: String(localized: "properties.signInTitle"),
+            description: String(localized: "properties.signInDescription"),
+          )
+        } else {
+          QueryContent(
+            loading: schedule.isLoading,
+            failed: schedule.isFailed,
+            retry: { try? await schedule.refetch() },
+            skeleton: skeleton(),
+            failure: HomiioEmptyState(
+              title: String(localized: "viewings.schedule.notYours"),
+              description: String(localized: "viewings.schedule.notYoursDescription"),
+              art: .notFound,
+            ),
+          ) {
+            form()
+          }
+        }
+      }
+      .padding(.all, .md)
+      .padding(.bottom, .xl)
+      .frame(width: .full, maxWidth: SCHEDULE_MAX_WIDTH)
+      .alignSelf(.center)
+    }
+    .topToolbar(toolbar())
+  }
+}

@@ -949,7 +949,9 @@
       "photoCredit": "Photo : {{author}} · {{license}}",
       "photoCreditNoAuthor": "Photo : {{license}}",
       "photoCreditSource": "Voir la source et la licence de la photo"
-    }
+    },
+    "signInTitle": "Sign in to manage your listings",
+    "signInDescription": "Your listings and their viewing times belong to your account."
   },
   "payments": {
     "dueDate": "Échéance",

@@ -1,0 +1,130 @@
+// Drafts (`app/(pages)/properties/drafts.tsx`): the listings the person started and kept on this device, newest first. Each card
+// says what kind of home it is, where, its rent and when it was saved; "Continue" puts the draft in the publish form at the step it
+// was left on and opens the flow, delete asks first. Drafts are the account's own (`CreateListingStore.shared.store`), read from the
+// device at once, so there is nothing to wait for.
+//
+// The original drew the kind's word, "Just now" / "N hours ago", "Draft" and "N saved" in English from code; they are the catalog's.
+
+import ListingForm
+import ListingKit
+import Property
+import States
+
+/// A kind's glyph on the card (`PROPERTY_TYPE_ICONS`).
+func draftTypeGlyph(_ type: String) -> Glyph {
+  switch type {
+  case "apartment": return .building2
+  case "room", "hostel": return .bed
+  case "couchsurfing": return .group
+  case "roommates": return .team
+  case "campsite", "treehouse": return .leaf
+  case "other": return .more
+  default: return .home
+  }
+}
+
+/// A kind's word: the catalog's, else "Property" for a kind it does not name.
+func draftTypeLabel(_ type: String) -> String {
+  guard let kind = PropertyType(rawValue: type) else { return String(localized: "property.drafts.propertyFallback") }
+  return propertyTypeLabel(kind)
+}
+
+struct DraftCard: View {
+  let draft: ListingDraft
+  let onContinue: () -> Void
+  let onDelete: () -> Void
+
+  var body: some View {
+    let place = "\(draft.street), \(draft.city)"
+    Card {
+      VStack(alignment: .leading, spacing: .lg) {
+        HStack(alignment: .center, spacing: .sm) {
+          Icon(draftTypeGlyph(draft.type)).foreground(.primary)
+          Text(draftTypeLabel(draft.type)).font(.md).weight(.semibold).grow()
+          Button(Icon(.edit)).style(.subtle).tint(.accent).iconOnly().label(String(localized: "common.edit")).onPress { onContinue() }
+          Button(Icon(.deleteBin)).style(.subtle).tint(.accent).iconOnly().label(String(localized: "common.delete")).onPress { onDelete() }
+        }
+        VStack(alignment: .leading, spacing: .sm) {
+          Text(draft.title.isEmpty ? place : draft.title).font(.lg).weight(.bold)
+          Text("\(draft.street), \(draft.city), \(draft.state) \(draft.zipCode)").font(.sm).foreground(.secondary)
+          if draft.rentAmount > 0.0 {
+            Text(formatPrice(PriceDescriptor(amount: draft.rentAmount, currency: draft.rentCurrency, unit: .month)))
+              .font(.md)
+              .weight(.semibold)
+              .foreground(.primary)
+          }
+          HStack(spacing: .lg) {
+            HStack(spacing: .xs) {
+              Icon(.time).size(.xs).foreground(.secondary)
+              Text(draftSavedLabel(draft.lastSaved)).font(.xs).foreground(.secondary)
+            }
+            HStack(spacing: .xs) {
+              Icon(.save).size(.xs).foreground(.secondary)
+              Text(String(localized: "property.drafts.draft")).font(.xs).foreground(.secondary)
+            }
+          }
+        }
+      }
+      .padding(.all, .xl)
+    }
+  }
+}
+
+public struct DraftsScreen: View {
+  func listing() -> CreateListingStore { CreateListingStore.shared }
+  @State private var drafts: [ListingDraft] = readDrafts(CreateListingStore.shared.store)
+
+  func create() { push(href: "/properties/create") }
+
+  /// "Continue" (`openDraft`): the draft in the form at its step, then the flow.
+  func open(_ draft: ListingDraft) {
+    listing().loadForm(draft.form, draftId: draft.id, step: draftStep(draft))
+    push(href: "/properties/create")
+  }
+
+  func remove(_ draft: ListingDraft) {
+    Task {
+      let ok = await confirm(
+        title: String(localized: "property.drafts.deleteTitle"),
+        message: String(localized: "property.drafts.deleteMessage"),
+        confirmLabel: String(localized: "common.delete"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !ok { return }
+      drafts = deleteDraft(listing().store, draft.id)
+      toast.success(String(localized: "property.drafts.toastDeleted"))
+    }
+  }
+
+  func toolbar() -> View {
+    let title = String(localized: "property.drafts.title")
+    if drafts.isEmpty { return TopToolbar(title) }
+    return TopToolbar(title).subtitle(String(localized: "property.drafts.savedCount", count: Double(drafts.count)))
+  }
+
+  public var body: some View {
+    ScrollView {
+      VStack(spacing: .lg) {
+        if drafts.isEmpty {
+          HomiioEmptyState(
+            title: String(localized: "property.drafts.emptyTitle"),
+            description: String(localized: "property.drafts.emptyDescription"),
+            art: .saved,
+            actionLabel: String(localized: "property.drafts.createFirst"),
+            actionIcon: .add,
+            onAction: { create() },
+          )
+        } else {
+          for draft in drafts {
+            DraftCard(draft: draft, onContinue: { open(draft) }, onDelete: { remove(draft) }).id(draft.id)
+          }
+          Button(Icon(.addCircle), Text(String(localized: "property.drafts.createFirst"))).style(.outline).onPress { create() }
+        }
+      }
+      .padding(.all, .lg)
+      .padding(.bottom, "4xl")
+    }
+    .topToolbar(toolbar())
+  }
+}

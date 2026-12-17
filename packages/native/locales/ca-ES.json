@@ -934,7 +934,9 @@
       "photoCredit": "Foto: {{author}} · {{license}}",
       "photoCreditNoAuthor": "Foto: {{license}}",
       "photoCreditSource": "Mostra la font i la llicència de la foto"
-    }
+    },
+    "signInTitle": "Sign in to manage your listings",
+    "signInDescription": "Your listings and their viewing times belong to your account."
   },
   "property": {
     "amenities": {

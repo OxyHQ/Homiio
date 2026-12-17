@@ -953,7 +953,9 @@
       "photoCredit": "الصورة: {{author}} · {{license}}",
       "photoCreditNoAuthor": "الصورة: {{license}}",
       "photoCreditSource": "عرض مصدر الصورة وترخيصها"
-    }
+    },
+    "signInTitle": "Sign in to manage your listings",
+    "signInDescription": "Your listings and their viewing times belong to your account."
   },
   "payments": {
     "dueDate": "تاريخ الاستحقاق",

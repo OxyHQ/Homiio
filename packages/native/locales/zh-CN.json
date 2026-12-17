@@ -949,7 +949,9 @@
       "photoCredit": "照片：{{author}} · {{license}}",
       "photoCreditNoAuthor": "照片：{{license}}",
       "photoCreditSource": "查看照片来源和许可"
-    }
+    },
+    "signInTitle": "Sign in to manage your listings",
+    "signInDescription": "Your listings and their viewing times belong to your account."
   },
   "payments": {
     "dueDate": "到期日",

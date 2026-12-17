@@ -951,7 +951,9 @@
       "photoCredit": "Фото: {{author}} · {{license}}",
       "photoCreditNoAuthor": "Фото: {{license}}",
       "photoCreditSource": "Открыть источник и лицензию фото"
-    }
+    },
+    "signInTitle": "Sign in to manage your listings",
+    "signInDescription": "Your listings and their viewing times belong to your account."
   },
   "payments": {
     "dueDate": "Срок оплаты",

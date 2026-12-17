@@ -949,7 +949,9 @@
       "photoCredit": "Foto: {{author}} · {{license}}",
       "photoCreditNoAuthor": "Foto: {{license}}",
       "photoCreditSource": "Lihat sumber dan lisensi foto"
-    }
+    },
+    "signInTitle": "Sign in to manage your listings",
+    "signInDescription": "Your listings and their viewing times belong to your account."
   },
   "payments": {
     "dueDate": "Jatuh tempo",

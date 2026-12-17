@@ -949,7 +949,9 @@
       "photoCredit": "ছবি: {{author}} · {{license}}",
       "photoCreditNoAuthor": "ছবি: {{license}}",
       "photoCreditSource": "ছবির উৎস ও লাইসেন্স দেখুন"
-    }
+    },
+    "signInTitle": "Sign in to manage your listings",
+    "signInDescription": "Your listings and their viewing times belong to your account."
   },
   "payments": {
     "dueDate": "পরিশোধের তারিখ",

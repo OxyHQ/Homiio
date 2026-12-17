@@ -934,7 +934,9 @@
       "photoCredit": "Foto: {{author}} · {{license}}",
       "photoCreditNoAuthor": "Foto: {{license}}",
       "photoCreditSource": "Ver la fuente y la licencia de la foto"
-    }
+    },
+    "signInTitle": "Inicia sesión para gestionar tus anuncios",
+    "signInDescription": "Tus anuncios y sus horarios de visita pertenecen a tu cuenta."
   },
   "property": {
     "amenities": {
