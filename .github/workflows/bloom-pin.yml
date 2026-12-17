@@ -1,0 +1,76 @@
+name: Bloom pins
+
+# Moves the Bloom app's pins (`packages/native/pins/<Repo>.pin` on the `bloom` line, docs/bloom-app.md) to each pinned repository's
+# line through ONE pull request per repository: `bloom-pin/bloom` for Bloom (OxyHQ/oxy bloom-pin.yml), `pin-oxy/bloom` and
+# `pin-Gemies/bloom` for oxy and Gemies (OxyHQ/oxy dep-pin.yml; oxy docs/engineering/build-and-deploy.md#the-sdk-pins). CI, the
+# beta (deploy-web-beta.yml) and the Android Kotlin check build against the pins, never a branch head: another repository's change
+# reaches the app only through one of these pull requests, whose checks (bloom-app.yml, dispatched on its branch) run first, and
+# beta.homiio.com changes only when it merges. `bloom` has no merge queue, so oxy's workflows wait for every check on the head and
+# merge that commit only when all passed (Bloom's: and only when no changelog fragment since the pin says it changes what apps
+# already see without an opt-in).
+#
+# It lives on `main` because GitHub starts `schedule` and `workflow_run` workflows only from the default branch. GitHub runs this
+# organisation's schedules late or not at all, so the pull requests are also moved after every CI run of `main`.
+
+on:
+  schedule:
+    - cron: '23,53 * * * *'
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  bloom:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push'
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      checks: read
+      statuses: read
+    uses: OxyHQ/oxy/.github/workflows/bloom-pin.yml@main
+    with:
+      pin-file: packages/native/pins/Bloom.pin
+      base: bloom
+      # A pull request opened with GITHUB_TOKEN starts no workflow: the app's checks are dispatched on its branch, and after the
+      # merge the beta's deploy on `bloom`.
+      ci-workflows: bloom-app.yml
+      after-merge: deploy-web-beta.yml
+
+  oxy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push'
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      checks: read
+      statuses: read
+    uses: OxyHQ/oxy/.github/workflows/dep-pin.yml@main
+    with:
+      repo: oxy
+      pin-file: packages/native/pins/oxy.pin
+      base: bloom
+      ci-workflows: bloom-app.yml
+      after-merge: deploy-web-beta.yml
+
+  # The Gemies SDK's Bloom package (Alia's and Sindi's sheet), at the head of Gemies' `bloom` line.
+  gemies:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push'
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      checks: read
+      statuses: read
+    uses: OxyHQ/oxy/.github/workflows/dep-pin.yml@main
+    with:
+      repo: Gemies
+      line: bloom
+      pin-file: packages/native/pins/Gemies.pin
+      base: bloom
+      ci-workflows: bloom-app.yml
+      after-merge: deploy-web-beta.yml
