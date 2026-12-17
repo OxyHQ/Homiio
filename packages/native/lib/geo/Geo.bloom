@@ -1,0 +1,181 @@
+// Homiio's geocoder (`services/geoService.ts`, `hooks/useAddressSearch.ts`, ADR 0002): places for what is typed (`/api/geo/search`)
+// and the place around a point (`/api/geo/reverse`), both on the server (the client never geocodes). A candidate is a `GeoPlace`
+// (its source, type, label, admin names and geometry) and becomes a search area as a `LocationSelection` (`geoPlaceToSelection`).
+// A failure says why (offline, rate limited, timeout, provider unavailable…), never an empty list that looks like "nothing here".
+
+import HomiioApi
+import LocationScope
+
+/// Why a lookup failed (`GeoFailureReason`).
+public enum GeoFailure: String, Equatable, Error {
+  case offline
+  case rateLimited = "rate_limited"
+  case timeout
+  case providerUnavailable = "provider_unavailable"
+  case notFound = "not_found"
+  case invalidRequest = "invalid_request"
+  case unknown
+}
+
+/// The data's credit (`GeoAttribution`).
+public struct GeoAttribution: Equatable {
+  public let text: String
+  public let url: String
+}
+
+/// A place the geocoder knows (`GeoPlace`), kept as its JSON, which is a selection's shape without its `kind`.
+public struct GeoPlace: Equatable {
+  public let json: JSONValue
+
+  public static func == (a: GeoPlace, b: GeoPlace) -> Bool { JSON.stringify(a.json) == JSON.stringify(b.json) }
+
+  public var placeType: String { json["placeType"]?.string ?? "" }
+  public var label: String { json["label"]?["primary"]?.string ?? "" }
+  public var secondaryLabel: String? { json["label"]?["secondary"]?.string }
+  public var precision: String { json["precision"]?.string ?? "" }
+  public var hasBounds: Bool { json["bounds"]?.object != none }
+}
+
+/// What a search answered (`GeoSearchResult`).
+public struct GeoSearchResult: Equatable {
+  public let candidates: [GeoPlace]
+  public let degraded: Bool
+  public let attribution: GeoAttribution?
+}
+
+/// A failed request's reason (`toGeoError`): no answer is offline; a status names the rest.
+public func geoFailureOf(_ error: Error) -> GeoFailure {
+  do {
+    throw error
+  } catch let geo as GeoFailure {
+    return geo
+  } catch {
+    return statusFailure(error)
+  }
+}
+
+func statusFailure(_ error: Error) -> GeoFailure {
+  guard let status = apiErrorOf(error).status else { return .offline }
+  switch status {
+  case 400: return .invalidRequest
+  case 404: return .notFound
+  case 429: return .rateLimited
+  case 503: return .providerUnavailable
+  case 504: return .timeout
+  default: return .unknown
+  }
+}
+
+func attributionOf(_ value: JSONValue?) -> GeoAttribution? {
+  guard let text = value?["text"]?.string, let url = value?["url"]?.string else { return none }
+  return GeoAttribution(text: text, url: url)
+}
+
+/// Places for what is typed (`searchPlaces`). A cancellation stays one; any other failure throws its `GeoFailure`.
+public func searchPlaces(_ q: String, countryCode: String? = none, types: [String] = [], near: Coordinate? = none, limit: Int? = none, language: String? = none, cancellation: TaskSignal? = none) async throws -> GeoSearchResult {
+  var query: [String: String] = ["q": q]
+  if let c = countryCode { query["countryCode"] = c }
+  if !types.isEmpty { query["types"] = types.joined(separator: ",") }
+  if let n = near { query["near"] = "\(plainNumber(n.longitude)),\(plainNumber(n.latitude))" }
+  if let l = limit { query["limit"] = "\(l)" }
+  if let lang = language { query["language"] = lang }
+  do {
+    let body = dataOf(try await HomiioApi.shared.get("/api/geo/search", query: query, cancellation: cancellation))
+    let candidates = (body?["candidates"]?.array ?? []).filter { $0.object != none }.map { GeoPlace(json: $0) }
+    return GeoSearchResult(candidates: candidates, degraded: body?["degraded"]?.bool ?? false, attribution: attributionOf(body?["attribution"]))
+  } catch {
+    if isCancelled(error) { throw error }
+    throw geoFailureOf(error)
+  }
+}
+
+/// The place around a point (`reversePlace`).
+public func reversePlace(_ at: Coordinate, language: String? = none, cancellation: TaskSignal? = none) async throws -> GeoPlace {
+  var query: [String: String] = ["lng": plainNumber(at.longitude), "lat": plainNumber(at.latitude)]
+  if let lang = language { query["language"] = lang }
+  do {
+    let body = dataOf(try await HomiioApi.shared.get("/api/geo/reverse", query: query, cancellation: cancellation))
+    guard let place = body?["place"], place.object != none else { throw GeoFailure.notFound }
+    return GeoPlace(json: place)
+  } catch {
+    if isCancelled(error) { throw error }
+    throw geoFailureOf(error)
+  }
+}
+
+/// Whether a place can be framed on a map (`isFramablePlace`): an area needs its bounds; a point always can.
+public func isFramablePlace(_ place: GeoPlace) -> Bool { place.precision == "area" ? place.hasBounds : true }
+
+/// The search area a place is (`geoPlaceToSelection`): an address is an `address_candidate`, anything else a `place`; its geometry
+/// as it came (an area keeps its bounds and has no centre).
+public func geoPlaceToSelection(_ place: GeoPlace) -> LocationSelection {
+  var entries: [String: JSONValue] = [:]
+  for key in ["source", "label", "admin", "precision", "bounds"] {
+    if let v = place.json[key] { entries[key] = v }
+  }
+  if place.precision != "area", let center = place.json["center"] { entries["center"] = center }
+  if place.placeType == "address" {
+    entries["kind"] = String.encode("address_candidate")
+  } else {
+    entries["kind"] = String.encode("place")
+    entries["placeType"] = String.encode(place.placeType)
+  }
+  return LocationSelection(json: jsonObject(entries))
+}
+
+/// Where a place search is (`AddressSearchState`).
+public enum AddressSearchState: Equatable {
+  case idle
+  case debouncing
+  case loading
+  case results([GeoPlace], degraded: Bool)
+  case empty
+  case failed(GeoFailure)
+}
+
+/// A typed place search, debounced (`useDebouncedAddressSearch`): idle under two characters, the answer or why it failed. A newer
+/// text supersedes an older one: a late answer for text no longer typed is dropped.
+@Observable
+@MainActor
+public final class AddressSearch {
+  public private(set) var state: AddressSearchState = .idle
+  public private(set) var attribution: GeoAttribution? = none
+  public var minQueryLength: Int = 2
+  public var debounce: Duration = .milliseconds(300)
+  public var maxResults: Int = 6
+  public var countryCode: String? = none
+  public var types: [String] = []
+  private var typed: String = ""
+
+  public init() {}
+
+  /// The text changed: wait, then search it, unless another change came meanwhile.
+  public func search(_ text: String) async {
+    let wanted = text.trimmed()
+    typed = wanted
+    if wanted.count < minQueryLength {
+      state = .idle
+      attribution = none
+      return
+    }
+    state = .debouncing
+    try? await sleep(for: debounce)
+    if typed != wanted { return }
+    state = .loading
+    do {
+      let result = try await searchPlaces(wanted, countryCode: countryCode, types: types, limit: maxResults)
+      if typed != wanted { return }
+      attribution = result.attribution
+      state = result.candidates.isEmpty ? .empty : .results(result.candidates, degraded: result.degraded)
+    } catch {
+      if isCancelled(error) || typed != wanted { return }
+      state = .failed(geoFailureOf(error))
+    }
+  }
+
+  public func clear() {
+    typed = ""
+    state = .idle
+    attribution = none
+  }
+}

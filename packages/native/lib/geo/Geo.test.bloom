@@ -1,0 +1,32 @@
+// The geocoder's places as search areas, and why a lookup failed (`__tests__/location/placeGeometry.test.ts`, `geoService`).
+
+import Geo
+import HomiioApi
+import LocationScope
+
+func place(_ json: String) -> GeoPlace { GeoPlace(json: try! JSON.parse(json)) }
+
+test("a place becomes a place selection, an address an address candidate, an area keeps its bounds and has no centre") {
+  let city = geoPlaceToSelection(place("{\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"c1\"},\"placeType\":\"city\",\"label\":{\"primary\":\"Barcelona\",\"kind\":\"place\"},\"admin\":{\"countryCode\":\"ES\"},\"precision\":\"centroid\",\"center\":{\"longitude\":2.17,\"latitude\":41.38}}"))
+  #expect(city.kind == SelectionKind.place)
+  #expect(city.json["placeType"]?.string == "city")
+  #expect(city.center == Coordinate(longitude: 2.17, latitude: 41.38))
+  let address = geoPlaceToSelection(place("{\"source\":{\"kind\":\"external\",\"provider\":\"osm\",\"ref\":\"N1\"},\"placeType\":\"address\",\"label\":{\"primary\":\"Gran Via 1\",\"kind\":\"place\"},\"admin\":{\"countryCode\":\"ES\"},\"precision\":\"exact\",\"center\":{\"longitude\":-3.7,\"latitude\":40.4}}"))
+  #expect(address.kind == SelectionKind.addressCandidate)
+  #expect(address.json["placeType"] == none)
+  let area = place("{\"source\":{\"kind\":\"external\",\"provider\":\"osm\",\"ref\":\"R1\"},\"placeType\":\"region\",\"label\":{\"primary\":\"Catalonia\",\"kind\":\"place\"},\"admin\":{\"countryCode\":\"ES\"},\"precision\":\"area\",\"bounds\":{\"west\":0.1,\"south\":40.5,\"east\":3.3,\"north\":42.9},\"center\":{\"longitude\":1,\"latitude\":41}}")
+  #expect(geoPlaceToSelection(area).json["center"] == none)
+  #expect(geoPlaceToSelection(area).bounds == Bounds(west: 0.1, south: 40.5, east: 3.3, north: 42.9))
+  #expect(isFramablePlace(area))
+  #expect(!isFramablePlace(place("{\"precision\":\"area\"}")))
+  #expect(isFramablePlace(place("{\"precision\":\"centroid\"}")))
+}
+
+test("a lookup's failure says why: offline without an answer, the status otherwise") {
+  #expect(geoFailureOf(ApiError(message: "x", status: none, body: none)) == GeoFailure.offline)
+  #expect(geoFailureOf(ApiError(message: "x", status: 429, body: none)) == GeoFailure.rateLimited)
+  #expect(geoFailureOf(ApiError(message: "x", status: 503, body: none)) == GeoFailure.providerUnavailable)
+  #expect(geoFailureOf(ApiError(message: "x", status: 504, body: none)) == GeoFailure.timeout)
+  #expect(geoFailureOf(ApiError(message: "x", status: 418, body: none)) == GeoFailure.unknown)
+  #expect(geoFailureOf(GeoFailure.notFound) == GeoFailure.notFound)
+}
