@@ -39,6 +39,7 @@ import request from 'supertest';
 import { and, eq } from 'drizzle-orm';
 
 import addressRoutes from '../../routes/addresses';
+import publicRoutes from '../../routes/public';
 import { errorHandler } from '../../middlewares/errorHandler';
 import { serializeWireIds } from '../../middlewares/wireIds';
 import { getDb } from '../../db/postgres';
@@ -78,12 +79,18 @@ function withSession(oxyUserId: string | undefined): RequestHandler {
   };
 }
 
-/** The address router, exactly as `routes/index.ts` mounts it behind the session. */
+/**
+ * `/api/addresses/*` as `server.ts` serves it: the PUBLIC router first (which
+ * holds `GET /:id`), then the address router `routes/index.ts` mounts behind
+ * the session. Both are needed: `search` and `nearby` must pass through the
+ * public `/:id` to reach their own handlers.
+ */
 function addressApp(oxyUserId?: string): Express {
   const app = express();
   app.use(express.json());
-  app.use(serializeWireIds);
   app.use(withSession(oxyUserId));
+  app.use('/api', publicRoutes());
+  app.use(serializeWireIds);
   app.use('/api/addresses', addressRoutes);
   app.use(errorHandler);
   return app;

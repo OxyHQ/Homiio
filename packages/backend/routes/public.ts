@@ -19,6 +19,7 @@ import telegramController from '../controllers/telegramController';
 import viewingAvailabilityController from '../controllers/viewingAvailabilityController';
 import analyticsController from '../controllers/analyticsController';
 import * as reviewController from '../controllers/reviewController';
+import * as addressController from '../controllers/addressController';
 import { asyncHandler } from '../middlewares';
 import { serializeWireIds } from '../middlewares/wireIds';
 import performanceMonitor from '../middlewares/performance';
@@ -74,6 +75,9 @@ function getPropertyAdjustmentFactor(propertyType: unknown): number {
       return 1.0;
   }
 }
+
+/** Static `/addresses/<segment>` paths the authenticated router serves. */
+const AUTHENTICATED_ADDRESS_SIBLINGS: ReadonlySet<string> = new Set(['search', 'nearby']);
 
 export default function () {
   const router = express.Router();
@@ -209,6 +213,25 @@ export default function () {
   // exists to see all happen before anybody signs in. See the controller
   // header; it always answers 202 and reads nothing from `req.user`.
   router.post('/observability/events', asyncHandler(observabilityController.ingestEvents));
+
+  // One place, the research page of a home (ADR 0001 §2.2: a street, a building
+  // and a unit are Public — "readable unauthenticated" — and a unit is published
+  // at building precision by default). Signed out it answered 401 into a page
+  // that said "not found". Safe here because of what it serves, not because of
+  // a check: `addressAudienceFor` gives every caller with no RECORDED relation
+  // to the place, signed in or not, the same `building` body (ADR 0003 §9 gives
+  // A and U one row); only a listing owner or a party to an active lease there
+  // is served `exact`, and that body is `Cache-Control: private, no-store`.
+  // `__tests__/integration/publicAddressRead.test.ts` asserts the absences.
+  //
+  // `/addresses/search` and `/addresses/nearby` are static siblings that stay
+  // on the authenticated router, mounted after this one: they are passed on
+  // rather than read as an id.
+  router.get('/addresses/:id', (req, res, next) =>
+    AUTHENTICATED_ADDRESS_SIBLINGS.has(req.params.id)
+      ? next()
+      : addressController.getAddressById(req, res),
+  );
 
   // Public review READ routes (community notes). These are community-visible
   // building/unit reviews surfaced on the property-detail screen — the

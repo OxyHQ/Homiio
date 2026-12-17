@@ -121,11 +121,21 @@ async function answer(
 }
 
 /** GET /api/addresses/:id */
-export const getAddressById = (req: ControllerRequest, res: Response) =>
-  answer(res, () => getAddress(viewerOf(req), req.params.id), {
+/**
+ * GET /api/addresses/:id — public (`routes/public.ts`). The optional session
+ * only says WHO is looking, to find a recorded relation to the place
+ * (`addressAudienceFor`); it authorizes nothing. A signed-in caller may be
+ * served the `exact` body, so their answer is never stored by anything in front
+ * of the API and replayed to somebody else.
+ */
+export const getAddressById = (req: ControllerRequest, res: Response) => {
+  const viewer = viewerOf(req);
+  if (viewer) res.set('Cache-Control', 'private, no-store');
+  return answer(res, () => getAddress(viewer, req.params.id), {
     failure: 'Failed to fetch address',
     log: 'Error fetching address:',
   });
+};
 
 /** GET /api/addresses/search */
 export const searchAddresses = (req: ControllerRequest, res: Response) =>

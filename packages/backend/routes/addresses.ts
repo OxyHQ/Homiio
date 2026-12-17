@@ -3,8 +3,9 @@
  * API endpoints for address management
  *
  * Mounted by `routes/index.ts` BEHIND the session middleware, so every handler
- * here has a signed-in caller — which is not the same as an authorised one. A
- * canonical address is the permanent identity of a dwelling (ADR 0001), so the
+ * here has a signed-in caller — which is not the same as an authorised one.
+ * `GET /api/addresses/:id`, the one read a signed-out visitor needs, is on
+ * `routes/public.ts` (ADR 0001 §2.2). A canonical address is the permanent identity of a dwelling (ADR 0001), so the
  * write surface is deliberately narrow: `PUT` corrects only non-identity
  * attributes and only for a caller with a recorded relation to the place, the
  * identity fields are proposed rather than written, and there is **no DELETE** —
@@ -14,7 +15,6 @@
 
 import { Router } from 'express';
 import {
-  getAddressById,
   searchAddresses,
   createAddress,
   updateAddress,
@@ -37,7 +37,6 @@ router.post('/:id/corrections', proposeCorrection);
 router.delete('/:id/corrections/:proposalId', withdrawCorrection);
 
 // CRUD operations
-router.get('/:id', getAddressById);
 router.post('/', createAddress);
 router.put('/:id', updateAddress);
 
