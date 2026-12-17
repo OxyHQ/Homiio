@@ -82,7 +82,7 @@
   },
   "cacheDirectories": [],
   "dependencies": {
-    "@oxy.so/core": "7.74.0",
-    "@oxy.so/bloom": "23.13.2"
+    "@oxy.so/core": "7.84.0",
+    "@oxy.so/bloom": "24.5.0"
   }
 }
