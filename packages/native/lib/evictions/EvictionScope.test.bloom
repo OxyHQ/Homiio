@@ -7,16 +7,16 @@ let CENTRE = "{\"longitude\":2.1686,\"latitude\":41.3874}"
 let BOUNDS = "{\"west\":2.05,\"south\":41.32,\"east\":2.23,\"north\":41.47}"
 
 test("every kind resolves to a scope of its shape, or to nothing") {
-  #expect(selectionToBoardScope(selection("{\"kind\":\"current_location\",\"center\":\(CENTRE),\"radiusMeters\":5000,\"precision\":\"approximate\"}")) == .radius(lat: 41.3874, lng: 2.1686, radiusMeters: 5000))
-  #expect(selectionToBoardScope(selection("{\"kind\":\"map_bounds\",\"bounds\":\(BOUNDS),\"precision\":\"area\"}")) == .bbox(swLat: 41.32, swLng: 2.05, neLat: 41.47, neLng: 2.23))
-  #expect(selectionToBoardScope(selection("{\"kind\":\"polygon\",\"bounds\":\(BOUNDS),\"precision\":\"area\"}")) == .bbox(swLat: 41.32, swLng: 2.05, neLat: 41.47, neLng: 2.23))
-  #expect(selectionToBoardScope(selection("{\"kind\":\"place\",\"precision\":\"centroid\",\"center\":\(CENTRE),\"admin\":{\"cityName\":\"Barcelona\"}}")) == .radius(lat: 41.3874, lng: 2.1686, radiusMeters: 10000))
-  #expect(selectionToBoardScope(selection("{\"kind\":\"address_candidate\",\"precision\":\"exact\",\"center\":\(CENTRE)}")) == .radius(lat: 41.3874, lng: 2.1686, radiusMeters: 10000))
+  #expect(selectionToBoardScope(selection("{\"kind\":\"current_location\",\"center\":\(CENTRE),\"radiusMeters\":5000,\"precision\":\"approximate\"}")) == EvictionBoardScope.radius(lat: 41.3874, lng: 2.1686, radiusMeters: 5000))
+  #expect(selectionToBoardScope(selection("{\"kind\":\"map_bounds\",\"bounds\":\(BOUNDS),\"precision\":\"area\"}")) == EvictionBoardScope.bbox(swLat: 41.32, swLng: 2.05, neLat: 41.47, neLng: 2.23))
+  #expect(selectionToBoardScope(selection("{\"kind\":\"polygon\",\"bounds\":\(BOUNDS),\"precision\":\"area\"}")) == EvictionBoardScope.bbox(swLat: 41.32, swLng: 2.05, neLat: 41.47, neLng: 2.23))
+  #expect(selectionToBoardScope(selection("{\"kind\":\"place\",\"precision\":\"centroid\",\"center\":\(CENTRE),\"admin\":{\"cityName\":\"Barcelona\"}}")) == EvictionBoardScope.radius(lat: 41.3874, lng: 2.1686, radiusMeters: 10000))
+  #expect(selectionToBoardScope(selection("{\"kind\":\"address_candidate\",\"precision\":\"exact\",\"center\":\(CENTRE)}")) == EvictionBoardScope.radius(lat: 41.3874, lng: 2.1686, radiusMeters: 10000))
   #expect(selectionToBoardScope(selection("{\"kind\":\"multi_area\",\"areas\":[]}")) == none)
 }
 
 test("a named city with no geometry scopes by name; an area with nothing to go on scopes nothing") {
-  #expect(selectionToBoardScope(selection("{\"kind\":\"place\",\"precision\":\"area\",\"admin\":{\"cityName\":\"Girona\"}}")) == .city("Girona"))
+  #expect(selectionToBoardScope(selection("{\"kind\":\"place\",\"precision\":\"area\",\"admin\":{\"cityName\":\"Girona\"}}")) == EvictionBoardScope.city("Girona"))
   #expect(selectionToBoardScope(selection("{\"kind\":\"address_candidate\",\"precision\":\"area\",\"admin\":{\"cityName\":\"Girona\"}}")) == none)
   #expect(selectionToBoardScope(selection("{\"kind\":\"place\",\"precision\":\"area\"}")) == none)
 }

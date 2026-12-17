@@ -1,14 +1,14 @@
 import Evictions
 
 test("only open statuses move, and executed and cancelled are final") {
-  #expect(evictionStatusTransitions(.upcoming) == [.postponed, .stopped, .executed, .cancelled])
+  #expect(evictionStatusTransitions(.upcoming) == [EvictionCaseStatus.postponed, EvictionCaseStatus.stopped, EvictionCaseStatus.executed, EvictionCaseStatus.cancelled])
   #expect(evictionStatusTransitions(.executed).isEmpty)
   #expect(evictionStatusTransitions(.cancelled).isEmpty)
 }
 
 test("stopped reads as suspended; the administrative events as an update") {
-  #expect(evictionCardStatus(.stopped) == .suspended)
-  #expect(evictionCardStatus(.upcoming) == .scheduled)
+  #expect(evictionCardStatus(.stopped) == EvictionCardStatus.suspended)
+  #expect(evictionCardStatus(.upcoming) == EvictionCardStatus.scheduled)
   #expect(evictionEventKind("date_changed") == "date-set")
   #expect(evictionEventKind("organization_verified") == "mobilisation")
   #expect(evictionEventKind("precautionary_hold_applied") == "update")
@@ -47,12 +47,12 @@ test("the history is in its order, and a typed time reads as HH:mm") {
 }
 
 test("the board's query names its scope, filters and page") {
-  #expect(evictionScopeQuery(.global) == ["global": "true"])
-  #expect(evictionScopeQuery(.city("Madrid")) == ["city": "Madrid"])
-  let q = evictionListQuery(.following, EvictionBoardFilters(status: .stopped, sort: "soonest"), page: 2)
+  #expect(evictionScopeQuery(EvictionBoardScope.global) == ["global": "true"])
+  #expect(evictionScopeQuery(EvictionBoardScope.city("Madrid")) == ["city": "Madrid"])
+  let q = evictionListQuery(EvictionBoardScope.following, EvictionBoardFilters(status: EvictionCaseStatus.stopped, sort: "soonest"), page: 2)
   #expect(q["following"] == "true" && q["status"] == "stopped" && q["sort"] == "soonest" && q["page"] == "2" && q["limit"] == "20")
-  #expect(evictionListKey(.global, EvictionBoardFilters()) == evictionListKey(.global, EvictionBoardFilters()))
-  #expect(evictionListKey(.global, EvictionBoardFilters()) != evictionListKey(.following, EvictionBoardFilters()))
+  #expect(evictionListKey(EvictionBoardScope.global, EvictionBoardFilters()) == evictionListKey(EvictionBoardScope.global, EvictionBoardFilters()))
+  #expect(evictionListKey(EvictionBoardScope.global, EvictionBoardFilters()) != evictionListKey(EvictionBoardScope.following, EvictionBoardFilters()))
 }
 
 test("attending flips the count before the server answers, never below zero") {

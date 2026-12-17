@@ -20,8 +20,15 @@ public func countryCodeFromPlace(_ place: String?) -> String? {
 public func regionFromLocaleTag(_ tag: String?) -> String? {
   guard let t = tag else { return none }
   let parts = t.replacingOccurrences(of: "_", with: "-").components(separatedBy: "-").dropFirst()
-  guard let region = parts.first(where: { $0.count == 2 && $0.allSatisfy { $0.isLetter } }) else { return none }
+  guard let region = parts.first(where: { isRegionCode($0) }) else { return none }
   return PhoneCountry.find(region)?.iso2
+}
+
+/// Two letters, as a BCP 47 region is.
+func isRegionCode(_ part: String) -> Bool {
+  if part.count != 2 { return false }
+  for ch in part where !ch.isLetter { return false }
+  return true
 }
 
 /// The country a phone field starts in (`resolveDefaultPhoneCountry`): the case's own, then the picked address's, then the device's

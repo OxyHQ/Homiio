@@ -54,12 +54,6 @@ public struct EvictionBoardFilters: Equatable {
   public var status: EvictionCaseStatus? = none
   public var sort: String? = none
   public var helpNeed: String? = none
-
-  public init(status: EvictionCaseStatus? = none, sort: String? = none, helpNeed: String? = none) {
-    self.status = status
-    self.sort = sort
-    self.helpNeed = helpNeed
-  }
 }
 
 /// A board's query: the scope, the filters and the page.

@@ -230,7 +230,8 @@ public struct EvictionContactAction: Equatable {
 public func whatsAppURL(_ value: String) -> String {
   let lower = value.lowercased()
   if lower.contains("wa.me/") || lower.contains("api.whatsapp.com") { return value }
-  let digits = value.filter { "0123456789".contains($0) }
+  var digits = ""
+  for ch in value where ch.isNumber { digits += String(ch) }
   return "https://wa.me/\(digits)"
 }
 
