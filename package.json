@@ -10,7 +10,7 @@
   "packageManager": "bun@1.4.5",
   "scripts": {
     "prepare": "node scripts/install-git-hooks.mjs || true",
-    "verify": "bun scripts/pre-push.mjs --all",
+    "verify": "sh .githooks/pre-push --all",
     "dev": "bun run dev --filter '*'",
     "dev:frontend": "bun run --filter @homiio/frontend dev",
     "dev:backend": "bun run --filter @homiio/backend dev",
@@ -47,7 +47,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@oxy.so/doctor": "1.11.0",
+    "@oxy.so/doctor": "1.12.0",
     "@types/node": "^26.6.6",
     "ajv": "^8.20.0",
     "ajv-keywords": "^5.1.0",
