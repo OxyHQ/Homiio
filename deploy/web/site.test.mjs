@@ -82,7 +82,17 @@ describe('App Links (main: appAssociation.test.ts)', () => {
 
 describe("the app's pages (main: webSeo.test.ts)", () => {
   // Each ported route joins this list (docs/bloom-parity.md).
-  for (const path of ['/']) {
+  for (const path of [
+    '/',
+    '/applications',
+    '/applications/a1',
+    '/landlord/applications',
+    '/landlord/applications/a1',
+    '/viewings',
+    '/exchange/requests',
+    '/exchange/x1',
+    '/host/reservations',
+  ]) {
     it(`${path} answers the page`, async () => {
       const response = await ask(path);
       assert.equal(response.status, 200);
