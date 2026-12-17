@@ -5,6 +5,7 @@
 // is never sent as B.
 
 import HomiioApi
+import PropertyGlance
 
 // MARK: Reservations
 
@@ -546,3 +547,49 @@ public func canGuestCancel(_ reservation: Reservation, now: Date) -> Bool {
   default: return hours > 0.0
   }
 }
+
+// MARK: The host calendar's listings and blocks (/host/calendar)
+
+/// The person's own listings (`GET /api/properties/me/list`, the first page of 10, as `useUserProperties` read it).
+public func myListingsQuery(_ account: String?) -> QuerySpec<[PropertyGlance]> {
+  QuerySpec(key: ["my-properties", account ?? ""], enabled: account != none, staleTime: .minutes(1)) { signal in
+    let body = try await HomiioApi.shared.get(
+      "/api/properties/me/list",
+      query: ["page": "1", "limit": "10"],
+      requireAuth: true,
+      cancellation: signal,
+    )
+    return (dataOf(body)?.array ?? []).compactMap { PropertyGlance.read($0) }
+  }
+}
+
+/// The owner's own windows of a listing, reasons included (`GET /api/properties/:id`'s `availabilityWindows`, owner-only fields).
+public func fetchOwnerWindows(_ propertyId: String, owner: String?) async throws -> [AvailabilityWindow] {
+  let body = try await HomiioApi.shared.get("/api/properties/\(propertyId)", requireAuth: true)
+  guard let listing = dataOf(body), listing.object != none else {
+    throw ApiError(message: "Property not found", status: 404, body: body)
+  }
+  return Array.decodeLenient(listing["availabilityWindows"] ?? JSONValue.null, "availabilityWindows", AvailabilityWindow.decode)
+}
+
+/// Blocks `[start, end)` on the owner's listing with their private `reason` (Homiio #893), as `owner`: the listing's windows as the
+/// owner reads them, plus the new block, written back whole (the array replaces every window).
+///
+/// THE ONE PLACE the block is written. Today it is `PUT /api/properties/:id` with `{ availabilityWindows }` only, as the Expo calendar
+/// sent it; that route also demands the whole listing and answers 400 (an oddity of the original, listed for the coordinator, who is
+/// deciding an owner-only windows route). When that route exists, only this function changes.
+public func blockDates(_ propertyId: String, start: Date, end: Date, reason: String?, owner: String?) async throws {
+  let current = try await fetchOwnerWindows(propertyId, owner: owner)
+  var block = AvailabilityWindow(start: start.iso8601, end: end.iso8601, status: "blocked")
+  if let why = reason?.trimmed(), !why.isEmpty { block.reason = String(why.prefix(AVAILABILITY_REASON_MAX)) }
+  let windows = current + [block]
+  _ = try await HomiioApi.shared.put(
+    "/api/properties/\(propertyId)",
+    json: jsonObject(["availabilityWindows": Array.encode(windows, AvailabilityWindow.encode)]),
+    requireAuth: true,
+    as: owner,
+  )
+}
+
+/// A block's reason is at most 500 characters (`AVAILABILITY_WINDOW_REASON_MAX_LENGTH`).
+public let AVAILABILITY_REASON_MAX = 500
