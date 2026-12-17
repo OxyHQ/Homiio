@@ -136,7 +136,7 @@ private struct HostPendingActions: View {
         exchangeChanged(answer, account: who)
         toast.success(approving ? String(localized: "listing.exchange.toasts.confirmed") : String(localized: "listing.exchange.toasts.declined"))
       } catch {
-        if !isAccountChange(error) {
+        if !isCancelled(error) {
           exchangeChanged(none, account: who)
           toast.error(apiErrorOf(error).status == none ? String(localized: "listing.exchange.errors.failed") : apiErrorOf(error).message)
         }

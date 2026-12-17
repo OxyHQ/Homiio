@@ -113,7 +113,7 @@ public func decideReservation(_ reservation: Reservation, _ target: String, onBu
     toast.success(target == "confirmed" ? String(localized: "host.reservations.toastConfirmed") : String(localized: "host.reservations.toastDeclined"))
     made = true
   } catch {
-    if !isAccountChange(error) {
+    if !isCancelled(error) {
       toast.error(apiErrorOf(error).status == none ? String(localized: "host.reservations.toastUpdateFailed") : apiErrorOf(error).message)
     }
   }

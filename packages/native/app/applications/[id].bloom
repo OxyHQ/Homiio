@@ -69,7 +69,7 @@ struct ApplicationScreen: View {
         applicationChanged(answer, account: who)
         toast.success(String(localized: "applications.toast.withdrawn"))
       } catch {
-        if !isAccountChange(error) {
+        if !isCancelled(error) {
           toast
           .error(
             apiErrorOf(error).status == none ? String(

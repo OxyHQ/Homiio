@@ -267,7 +267,7 @@ private struct LandlordApplicationDetail: View {
         pending = none
         notes = ""
       } catch {
-        if isAccountChange(error) { return }
+        if isCancelled(error) { return }
         toast
         .error(
           apiErrorOf(error).status == none ? String(

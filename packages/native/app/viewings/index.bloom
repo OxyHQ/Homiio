@@ -135,7 +135,7 @@ struct ViewingsScreen: View {
         _ = try await answerViewing(viewing.id, "cancel", response: none, owner: who)
         toast.success(String(localized: "viewings.success.cancelled"))
         QueryCache.shared.invalidate([VIEWINGS_KEY])
-      } catch { if !isAccountChange(error) { toast.error(viewingErrorText(error)) } }
+      } catch { if !isCancelled(error) { toast.error(viewingErrorText(error)) } }
       if stillOwner(who) { cancelling = none }
     }
   }

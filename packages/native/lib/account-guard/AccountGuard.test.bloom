@@ -24,7 +24,7 @@ test("a retained change is not sent once another account is in front") {
       return 1
     }
     #expect(false)
-  } catch { #expect(isAccountChange(error)) }
+  } catch { #expect(isCancelled(error)) }
   #expect(sent == 0)
 }
 
@@ -36,7 +36,7 @@ test("an answer that lands after the switch is dropped") {
       return 1
     }
     #expect(false)
-  } catch { #expect(isAccountChange(error)) }
+  } catch { #expect(isCancelled(error)) }
 }
 
 test("nothing is sent signed out, and A to B to A does not revive A's change") {
@@ -46,7 +46,7 @@ test("nothing is sent signed out, and A to B to A does not revive A's change") {
     #expect(false)
   } catch {
     #expect(apiErrorOf(error).status == 401)
-    #expect(!isAccountChange(error))
+    #expect(!isCancelled(error))
   }
   front = "a"
   do {

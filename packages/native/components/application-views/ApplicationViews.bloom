@@ -378,7 +378,7 @@ public struct ApplicationDocumentsGroup: View {
     if document.downloadPath.isEmpty { return }
     Task {
       do { try await openPrivateDocument(document.downloadPath) } catch {
-        toast.error(String(localized: "applications.landlord.toastOpenDocumentFailed"))
+        if !isCancelled(error) { toast.error(String(localized: "applications.landlord.toastOpenDocumentFailed")) }
       }
     }
   }
@@ -399,7 +399,7 @@ public struct ApplicationDocumentsGroup: View {
         )
         onDecided(answer)
       } catch {
-        if !isAccountChange(error) {
+        if !isCancelled(error) {
           toast.error(String(localized: "applications.checklist.decisionFailed"))
         }
       }

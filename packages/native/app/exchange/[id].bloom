@@ -204,7 +204,7 @@ private struct ExchangeDetail: View {
         exchangeChanged(answer, account: who)
         toast.success(String.localized("listing.exchange.toasts.\(status)"))
       } catch {
-        if !isAccountChange(error) {
+        if !isCancelled(error) {
           exchangeChanged(none, account: who)
           toast.error(apiErrorOf(error).status == none ? String(localized: "listing.exchange.errors.failed") : apiErrorOf(error).message)
         }
