@@ -3411,7 +3411,15 @@
       "message": "Probar mensaje",
       "reminder": "Probar recordatorio",
       "repeating": "Probar repetición",
-      "error": "No se pudo enviar la notificación de prueba"
+      "error": "No se pudo enviar la notificación de prueba",
+      "propertyTitle": "New property available",
+      "propertyBody": "A new property matching your search criteria is now available.",
+      "messageTitle": "John Doe",
+      "messageBody": "Hi! I am interested in your property.",
+      "reminderTitle": "Property viewing reminder",
+      "reminderBody": "You have a property viewing scheduled for tomorrow at 10:00 AM.",
+      "repeatingTitle": "Daily property update",
+      "repeatingBody": "Check out the latest properties in your area."
     },
     "empty": {
       "filteredTitle": "Sin coincidencias",

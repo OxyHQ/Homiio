@@ -3,11 +3,11 @@
 //
 // The permission is the platform's (`Permissions`, Bloom's): Android 13's POST_NOTIFICATIONS, the browser's prompt.
 //
-// THE ONE SPOT FOR SCHEDULED LOCAL NOTIFICATIONS. The scheduled reminders are local notifications the app schedules on the device
-// (`expo-notifications`' `getAllScheduledNotificationsAsync`, `cancelScheduledNotificationAsync`), which Bloom's stdlib
-// `Notifications` does not have yet (docs/bloom-app.md, "What Bloom lacked"). Until it does, `DeviceNotifications.scheduled` is
-// always empty, so Inbox draws no Scheduled section, exactly as the Expo app draws none when nothing is scheduled. When the API
-// lands, `refreshScheduled`, `cancel` and `cancelAll` call it and nothing else changes.
+// The scheduled reminders are local notifications the app schedules on the device (`expo-notifications`'
+// `getAllScheduledNotificationsAsync`, `cancelScheduledNotificationAsync`), Bloom's `Notifications.scheduled()`, `cancel` and
+// `cancelAll`. The web schedules nothing, so its list is empty and Inbox draws no Scheduled section there, as the original did.
+
+import Mailbox
 
 /// A reminder scheduled on this device (an `expo-notifications` `NotificationRequest`).
 public struct ScheduledReminder: Equatable, Identifiable {
@@ -55,19 +55,30 @@ public final class DeviceNotifications {
     return answer == PermissionStatus.granted
   }
 
-  /// The reminders scheduled on this device: none until Bloom's `Notifications` can list them (above).
+  /// The reminders scheduled on this device, soonest first.
   public func refreshScheduled() async {
-    scheduled = []
+    scheduled = (await Notifications.scheduled()).map { n in
+      ScheduledReminder(id: n.id, title: n.title.isEmpty ? none : n.title, body: n.body.isEmpty ? none : n.body, fireDate: n.date)
+    }
   }
 
   /// Cancels one reminder (`cancelLocalNotification`).
   public func cancel(_ id: String) async {
-    scheduled = scheduled.filter { $0.id != id }
+    await Notifications.cancel(id)
+    await refreshScheduled()
   }
 
   /// Cancels every reminder (`cancelAllLocalNotifications`).
   public func cancelAll() async {
+    await Notifications.cancelAll()
     scheduled = []
+  }
+
+  /// Schedules a reminder on this device and lists it (`scheduleLocalNotification`); its id, none when nothing was scheduled.
+  public func schedule(title: String, body: String, data: [String: String] = [:], trigger: NotificationTrigger) async -> String? {
+    let id = await Notifications.schedule(title: title, body: body, data: data, trigger: trigger)
+    await refreshScheduled()
+    return id
   }
 }
 
@@ -133,4 +144,15 @@ public func scheduledDescription(_ reminder: ScheduledReminder) -> String {
   let when = reminder.fireDate.map { $0.formatted(.relative) } ?? String(localized: "notification.scheduled.label")
   if let body = reminder.body, !body.isEmpty { return "\(body) · \(when)" }
   return when
+}
+
+/// A tapped notification (the original's `addNotificationResponseReceivedListener`): the screen its data names opens, and the
+/// mailbox notification it carries is marked read. The root hands every tap here (`Notifications.onOpen`).
+@MainActor
+public func openTappedNotification(_ data: [String: String]) {
+  if let screen = data["screen"] ?? data["path"], !screen.isEmpty { push(href: screen.hasPrefix("/") ? screen : "/\(screen)") }
+  if let id = data["id"], !id.isEmpty {
+    Task { try? await markNotificationRead(id) }
+    QueryCache.shared.invalidate(MAILBOX_PREFIX)
+  }
 }

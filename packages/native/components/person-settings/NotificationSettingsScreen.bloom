@@ -5,8 +5,7 @@
 // The original kept every preference only on the device. They are now the profile's (`settings.notifications`, the same ones the
 // profile editor's Settings tab shows): property alerts, lease updates (contracts), viewing reminders and push. Message, payment,
 // system and marketing notifications, sound and the badge have no setting on Homiio's backend, so they are not carried over
-// (docs/bloom-parity.md, the oddities). The development build's test notifications wait for Bloom's scheduled local notifications
-// (components/person/ScheduledReminders.bloom).
+// (docs/bloom-parity.md, the oddities). The development build (`#if DEBUG`) sends test notifications while they are allowed.
 
 import Mailbox
 import Person
@@ -133,6 +132,41 @@ public struct NotificationSettingsScreen: View {
     }
   }
 
+  /// One test notification sent (`runTest`), and how it went.
+  func runTest(_ title: String, _ body: String, _ trigger: NotificationTrigger) {
+    Task {
+      let id = await device.schedule(title: title, body: body, data: ["test": "true"], trigger: trigger)
+      if id != none {
+        toast.success(String(localized: "notification.test.success"))
+      } else {
+        toast.error(String(localized: "notification.test.error"))
+      }
+    }
+  }
+
+  /// The development build's test notifications (`__DEV__ && hasPermission`): a property, a message, tomorrow's reminder at 10:00,
+  /// and a daily repeat.
+  func testSection() -> View {
+    let tomorrow = Calendar.current.startOfDay(Date() + 86400.0) + 36000.0
+    return SettingsSection(String(localized: "notification.settings.test.title")) {
+      GroupedSection {
+        GroupedSectionItem(String(localized: "notification.test.property"))
+          .leadingView(rowIcon(.home))
+          .onPress { runTest(String(localized: "notification.test.propertyTitle"), String(localized: "notification.test.propertyBody"), .now) }
+        GroupedSectionItem(String(localized: "notification.test.message"))
+          .leadingView(rowIcon(.chat3))
+          .onPress { runTest(String(localized: "notification.test.messageTitle"), String(localized: "notification.test.messageBody"), .now) }
+        GroupedSectionItem(String(localized: "notification.test.reminder"))
+          .leadingView(rowIcon(.time))
+          .onPress { runTest(String(localized: "notification.test.reminderTitle"), String(localized: "notification.test.reminderBody"), .at(tomorrow)) }
+        GroupedSectionItem(String(localized: "notification.test.repeating"))
+          .leadingView(rowIcon(.repeat))
+          .onPress { runTest(String(localized: "notification.test.repeatingTitle"), String(localized: "notification.test.repeatingBody"), .every(Duration.days(1))) }
+      }
+      .caption(String(localized: "notification.settings.test.description"))
+    }
+  }
+
   /// Clear all (`handleClearAll`): the confirm, then the mailbox emptied.
   func clearMailbox() {
     Task {
@@ -170,6 +204,9 @@ public struct NotificationSettingsScreen: View {
       ) {
         preferences(notificationPreferencesOf(profile.value?.personal))
       }
+      #if DEBUG
+      if device.allowed { testSection() }
+      #endif
       SettingsSection(String(localized: "notification.settings.manage")) {
         GroupedSection {
           GroupedSectionItem(String(localized: "notification.settings.clearAll"))
