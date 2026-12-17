@@ -9,24 +9,43 @@ import PropertyGlance
 import Session
 import States
 
-/// The status chip: pending yellow, confirmed lime, declined rose, cancelled neutral, completed cyan.
+/// The status as Bloom's small subtle Badge in its tone (`ExchangeStatusBadge`).
 public struct ExchangeStatusBadge: View {
   let status: String
 
   public var body: some View {
-    let label = Text(String.localized("listing.exchange.status.\(status)"))
-    switch status {
-    case "confirmed":
-      Chip(label).size(.sm).hue(.lime)
-    case "declined":
-      Chip(label).size(.sm).hue(.rose)
-    case "cancelled":
-      Chip(label).size(.sm).hue(.neutral)
-    case "completed":
-      Chip(label).size(.sm).hue(.cyan)
-    default:
-      Chip(Text(String(localized: "listing.exchange.status.pending"))).size(.sm).hue(.yellow)
-    }
+    Badge(
+      String.localized(
+        bookingStatusKnown(
+          status,
+        ) ? "listing.exchange.status.\(status)" : "listing.exchange.status.pending",
+      ),
+    )
+    .tint(bookingStatusTone(status))
+    .style(.subtle)
+    .size(.sm)
+  }
+}
+
+/// A stay's or a swap's status the app knows (`pending`, `confirmed`, `declined`, `cancelled`, `completed`); any other reads as pending.
+public func bookingStatusKnown(_ status: String) -> Bool {
+  ["pending", "confirmed", "declined", "cancelled", "completed"].contains(status)
+}
+
+/// A stay's or a swap's tone: pending warning, confirmed success, declined danger, cancelled neutral, completed info (the Expo badges'
+/// yellow, lime, rose, neutral and cyan hues).
+public func bookingStatusTone(_ status: String) -> Tone {
+  switch status {
+  case "confirmed":
+    return .success
+  case "declined":
+    return .danger
+  case "cancelled":
+    return .neutral
+  case "completed":
+    return .info
+  default:
+    return .warning
   }
 }
 

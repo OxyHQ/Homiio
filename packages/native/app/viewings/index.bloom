@@ -154,22 +154,31 @@ private func viewingErrorText(_ error: Error) -> String {
   }
 }
 
-/// The status chip's hue: pending yellow, approved lime, declined rose, cancelled neutral.
+/// The status as Bloom's small subtle Badge in its tone.
 private struct ViewingStatusChip: View {
   let status: String
 
   var body: some View {
-    let label = Text(String.localized("viewings.status.\(status)"))
-    switch status {
-    case "approved":
-      Chip(label).size(.sm).hue(.lime)
-    case "declined":
-      Chip(label).size(.sm).hue(.rose)
-    case "cancelled":
-      Chip(label).size(.sm).hue(.neutral)
-    default:
-      Chip(Text(String(localized: "viewings.status.pending"))).size(.sm).hue(.yellow)
-    }
+    let known = ["pending", "approved", "declined", "cancelled"].contains(status)
+    Badge(String.localized("viewings.status.\(known ? status : "pending")"))
+    .tint(viewingTone(status))
+    .style(.subtle)
+    .size(.sm)
+  }
+}
+
+/// A viewing's tone: pending warning, approved success, declined danger, cancelled neutral (the Expo chip's yellow, lime, rose and
+/// neutral hues).
+private func viewingTone(_ status: String) -> Tone {
+  switch status {
+  case "approved":
+    return .success
+  case "declined":
+    return .danger
+  case "cancelled":
+    return .neutral
+  default:
+    return .warning
   }
 }
 

@@ -9,24 +9,21 @@ import HomiioApi
 import PropertyGlance
 import Session
 
-/// The status chip: pending yellow, confirmed lime, declined rose, cancelled neutral, completed cyan.
+/// The status as Bloom's small subtle Badge in its tone (`ReservationStatusBadge`); the tones are the exchanges' (`bookingStatusTone`).
 public struct ReservationStatusBadge: View {
   let status: String
 
   public var body: some View {
-    let label = Text(String.localized("statusBadge.reservation.\(status)"))
-    switch status {
-    case "confirmed":
-      Chip(label).size(.sm).hue(.lime)
-    case "declined":
-      Chip(label).size(.sm).hue(.rose)
-    case "cancelled":
-      Chip(label).size(.sm).hue(.neutral)
-    case "completed":
-      Chip(label).size(.sm).hue(.cyan)
-    default:
-      Chip(Text(String(localized: "statusBadge.reservation.pending"))).size(.sm).hue(.yellow)
-    }
+    Badge(
+      String.localized(
+        bookingStatusKnown(
+          status,
+        ) ? "statusBadge.reservation.\(status)" : "statusBadge.reservation.pending",
+      ),
+    )
+    .tint(bookingStatusTone(status))
+    .style(.subtle)
+    .size(.sm)
   }
 }
 
