@@ -53,6 +53,18 @@ public func loadSessionProfile(cancellation: TaskSignal? = none) async throws ->
   return profile
 }
 
+/// The session's profile as one shared read (the app's one `GET /api/profiles/me`): every reader of the account's profile, a
+/// screen's `@Query` or the shell's roles, reads this key, so the endpoint is read once and a write reaches them all.
+@MainActor
+public func profileQuery(_ accountId: String?) -> QuerySpec<OwnProfile> {
+  QuerySpec(key: profileKey(accountId), enabled: accountId != none) { signal in try await loadSessionProfile(cancellation: signal) }
+}
+
+/// Whether roommate matching is on for a profile (`personalProfile.settings.roommate.enabled`, `canAccessRoommates`).
+public func roommateEnabled(_ personal: JSONValue?) -> Bool {
+  member(personal, ["settings", "roommate", "enabled"])?.bool ?? false
+}
+
 /// Writes the session's profile (`updateMyProfile`), checked against `account`.
 @MainActor
 public func updateMyProfile(_ body: JSONValue, account: String) async throws -> OwnProfile? {
