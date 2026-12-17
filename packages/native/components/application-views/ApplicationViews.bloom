@@ -378,7 +378,9 @@ public struct ApplicationDocumentsGroup: View {
     if document.downloadPath.isEmpty { return }
     Task {
       do { try await openPrivateDocument(document.downloadPath) } catch {
-        if !isCancelled(error) { toast.error(String(localized: "applications.landlord.toastOpenDocumentFailed")) }
+        if !isCancelled(error) {
+          toast.error(String(localized: "applications.landlord.toastOpenDocumentFailed"))
+        }
       }
     }
   }

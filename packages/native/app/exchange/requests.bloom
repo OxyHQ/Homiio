@@ -45,11 +45,17 @@ struct ExchangeRequestsScreen: View {
           ScrollArea {
             HStack(spacing: .sm) {
               for id in EXCHANGE_FILTERS {
-                Chip(Text(id == "all" ? String(localized: "common.all") : String.localized("listing.exchange.status.\(id)")))
-                  .style(.subtle)
-                  .selected(filter == id)
-                  .onPress { filter = id }
-                  .id(id)
+                Chip(
+                  Text(
+                    id == "all" ? String(localized: "common.all") : String.localized(
+                      "listing.exchange.status.\(id)",
+                    ),
+                  ),
+                )
+                .style(.subtle)
+                .selected(filter == id)
+                .onPress { filter = id }
+                .id(id)
               }
             }
             .padding(.vertical, .xs)
@@ -61,22 +67,31 @@ struct ExchangeRequestsScreen: View {
           } else if requests.isFailed {
             FailedState(
               title: String(localized: "listing.exchange.loadErrorTitle"),
-              description: requests.error.map { apiErrorOf($0).message } ?? String(localized: "common.tryAgain"),
+              description: requests.error.map { apiErrorOf($0).message } ??
+                String(localized: "common.tryAgain"),
               icon: .alert,
               retryLabel: String(localized: "common.retry"),
               retry: { Task { try? await requests.refetch() } },
             )
           } else if (requests.value ?? []).isEmpty {
             HomiioEmptyState(
-              title: role == "guest" ? String(localized: "listing.exchange.emptyGuestTitle") : String(localized: "listing.exchange.emptyHostTitle"),
-              description: role == "guest" ? String(localized: "listing.exchange.emptyGuestBody") : String(localized: "listing.exchange.emptyHostBody"),
+              title: role == "guest" ? String(
+                localized: "listing.exchange.emptyGuestTitle",
+              ) : String(localized: "listing.exchange.emptyHostTitle"),
+              description: role == "guest" ? String(
+                localized: "listing.exchange.emptyGuestBody",
+              ) : String(localized: "listing.exchange.emptyHostBody"),
               art: .people,
             )
           } else {
             VStack(spacing: .md) {
               for request in requests.value ?? [] {
                 if role == "host" && request.status == "pending" {
-                  ExchangeRequestCard(request: request, actions: HostPendingActions(request: request)).id(request.id)
+                  ExchangeRequestCard(
+                    request: request,
+                    actions: HostPendingActions(request: request),
+                  )
+                  .id(request.id)
                 } else {
                   ExchangeRequestCard(request: request).id(request.id)
                 }
@@ -100,14 +115,14 @@ private struct HostPendingActions: View {
 
   var body: some View {
     HStack(spacing: .sm) {
-    Button(String(localized: "listing.exchange.actions.approve"))
+      Button(String(localized: "listing.exchange.actions.approve"))
       .style(.solid)
       .tint(.accent)
       .size(.compact)
       .loading(busy == "confirmed")
       .disabled(busy != none)
       .onPress { decide("confirmed") }
-    Button(String(localized: "listing.exchange.actions.decline"))
+      Button(String(localized: "listing.exchange.actions.decline"))
       .style(.outline)
       .tint(.neutral)
       .size(.compact)
@@ -122,9 +137,15 @@ private struct HostPendingActions: View {
     let approving = status == "confirmed"
     Task {
       let sure = await confirm(
-        title: approving ? String(localized: "listing.exchange.confirm.approveTitle") : String(localized: "listing.exchange.confirm.declineTitle"),
-        message: approving ? String(localized: "listing.exchange.confirm.approveBody") : String(localized: "listing.exchange.confirm.declineBody"),
-        confirmLabel: approving ? String(localized: "listing.exchange.actions.approve") : String(localized: "listing.exchange.actions.decline"),
+        title: approving ? String(localized: "listing.exchange.confirm.approveTitle") : String(
+          localized: "listing.exchange.confirm.declineTitle",
+        ),
+        message: approving ? String(localized: "listing.exchange.confirm.approveBody") : String(
+          localized: "listing.exchange.confirm.declineBody",
+        ),
+        confirmLabel: approving ? String(localized: "listing.exchange.actions.approve") : String(
+          localized: "listing.exchange.actions.decline",
+        ),
         cancelLabel: String(localized: "common.cancel"),
         destructive: !approving,
       )
@@ -133,11 +154,21 @@ private struct HostPendingActions: View {
       do {
         let answer = try await updateExchangeStatus(request.id, status, owner: who)
         exchangeChanged(answer, account: who)
-        toast.success(approving ? String(localized: "listing.exchange.toasts.confirmed") : String(localized: "listing.exchange.toasts.declined"))
+        toast
+        .success(
+          approving ? String(localized: "listing.exchange.toasts.confirmed") : String(
+            localized: "listing.exchange.toasts.declined",
+          ),
+        )
       } catch {
         if !isCancelled(error) {
           exchangeChanged(none, account: who)
-          toast.error(apiErrorOf(error).status == none ? String(localized: "listing.exchange.errors.failed") : apiErrorOf(error).message)
+          toast
+          .error(
+            apiErrorOf(error).status == none ? String(
+              localized: "listing.exchange.errors.failed",
+            ) : apiErrorOf(error).message,
+          )
         }
       }
       busy = none

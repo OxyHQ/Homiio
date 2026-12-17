@@ -36,13 +36,13 @@ struct NewMaintenanceScreen: View {
         } else {
           Field(String(localized: "maintenance.field.title")) {
             TextField($title, String(localized: "maintenance.field.title"))
-              .placeholder(String(localized: "maintenance.field.titlePlaceholder"))
-              .maxLength(MAINTENANCE_TITLE_MAX)
+            .placeholder(String(localized: "maintenance.field.titlePlaceholder"))
+            .maxLength(MAINTENANCE_TITLE_MAX)
           }
           Field(String(localized: "maintenance.field.description")) {
             TextEditor($details)
-              .placeholder(String(localized: "maintenance.field.descriptionPlaceholder"))
-              .maxLength(MAINTENANCE_DESCRIPTION_MAX)
+            .placeholder(String(localized: "maintenance.field.descriptionPlaceholder"))
+            .maxLength(MAINTENANCE_DESCRIPTION_MAX)
           }
           .description(String(localized: "maintenance.field.descriptionHint"))
           Field(String(localized: "maintenance.field.category")) {
@@ -56,7 +56,8 @@ struct NewMaintenanceScreen: View {
             RadioGroup($urgency) {
               for value in MAINTENANCE_URGENCIES {
                 if value == "emergency" {
-                  Option(value, String.localized(maintenanceUrgencyKey(value))).description(String(localized: "maintenance.urgency.emergencyHint"))
+                  Option(value, String.localized(maintenanceUrgencyKey(value)))
+                  .description(String(localized: "maintenance.urgency.emergencyHint"))
                 } else {
                   Option(value, String.localized(maintenanceUrgencyKey(value)))
                 }
@@ -65,12 +66,12 @@ struct NewMaintenanceScreen: View {
           }
           HStack(spacing: .none) {
             Button(String(localized: "maintenance.report.submit"))
-              .style(.solid)
-              .tint(.accent)
-              .loading(sending)
-              .disabled(title.trimmed().isEmpty || details.trimmed().isEmpty || sending)
-              .label(String(localized: "maintenance.report.submitAccessible"))
-              .onPress { submit() }
+            .style(.solid)
+            .tint(.accent)
+            .loading(sending)
+            .disabled(title.trimmed().isEmpty || details.trimmed().isEmpty || sending)
+            .label(String(localized: "maintenance.report.submitAccessible"))
+            .onPress { submit() }
           }
         }
       }

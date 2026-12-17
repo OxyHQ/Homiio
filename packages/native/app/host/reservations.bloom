@@ -9,7 +9,14 @@ import Session
 import States
 
 /// The host inbox's status filter: everything, or one status, asked of the server.
-private let RESERVATION_FILTERS = ["all", "pending", "confirmed", "declined", "cancelled", "completed"]
+private let RESERVATION_FILTERS = [
+  "all",
+  "pending",
+  "confirmed",
+  "declined",
+  "cancelled",
+  "completed",
+]
 
 /// The words of a filter.
 private func filterLabel(_ id: String) -> String {
@@ -31,10 +38,17 @@ private let SKELETON_SHORT_HEIGHT = 14.0
 struct HostReservationsScreen: View {
   private let session = Session.shared
   @State private var filter = "all"
-  @Query private var reservations: [Reservation] = reservationsQuery(Session.shared.accountId, asHost: true, status: filter == "all" ? none : filter, limit: 100)
+  @Query private var reservations: [Reservation] = reservationsQuery(
+    Session.shared.accountId,
+    asHost: true,
+    status: filter == "all" ? none : filter,
+    limit: 100,
+  )
 
   var body: some View {
-    let active = filter == "all" ? String(localized: "host.reservations.allReservations") : filterLabel(filter)
+    let active = filter == "all" ? String(
+      localized: "host.reservations.allReservations",
+    ) : filterLabel(filter)
     let items = reservations.value ?? []
     ScrollView {
       VStack(alignment: .leading, spacing: .lg) {
@@ -51,7 +65,11 @@ struct HostReservationsScreen: View {
           ScrollArea {
             HStack(spacing: .sm) {
               for id in RESERVATION_FILTERS {
-                Chip(Text(filterLabel(id))).style(.subtle).selected(filter == id).onPress { filter = id }.id(id)
+                Chip(Text(filterLabel(id)))
+                .style(.subtle)
+                .selected(filter == id)
+                .onPress { filter = id }
+                .id(id)
               }
             }
             .padding(.vertical, .xs)
@@ -63,7 +81,8 @@ struct HostReservationsScreen: View {
           } else if reservations.isFailed {
             FailedState(
               title: String(localized: "host.reservations.loadError"),
-              description: reservations.error.map { apiErrorOf($0).message } ?? String(localized: "host.reservations.tryAgain"),
+              description: reservations.error.map { apiErrorOf($0).message } ??
+                String(localized: "host.reservations.tryAgain"),
               icon: .alert,
               retry: { Task { try? await reservations.refetch() } },
             )
@@ -83,12 +102,21 @@ struct HostReservationsScreen: View {
                 )
               } else {
                 VStack(alignment: .leading, spacing: .xs) {
-                  Text(String(localized: "host.reservations.title")).font(.caption2).weight(.semibold).textCase(.uppercase).foregroundStyle(.muted)
+                  Text(String(localized: "host.reservations.title"))
+                  .font(.caption2)
+                  .weight(.semibold)
+                  .textCase(.uppercase)
+                  .foregroundStyle(.muted)
                   Text(active).font(.title1).weight(.bold)
                 }
                 for reservation in items {
                   if reservation.status == "pending" {
-                    ReservationCard(reservation: reservation, host: true, actions: PendingCardActions(reservation: reservation)).id(reservation.id)
+                    ReservationCard(
+                      reservation: reservation,
+                      host: true,
+                      actions: PendingCardActions(reservation: reservation),
+                    )
+                    .id(reservation.id)
                   } else {
                     ReservationCard(reservation: reservation, host: true).id(reservation.id)
                   }
@@ -115,24 +143,24 @@ private struct PendingCardActions: View {
   var body: some View {
     HStack(spacing: .sm) {
       Button(Icon(.check), Text(String(localized: "host.reservations.approve")))
-        .style(.solid)
-        .tint(.accent)
-        .size(.compact)
-        .loading(busy == "confirmed")
-        .disabled(busy != none)
-        .onPress { decide("confirmed") }
+      .style(.solid)
+      .tint(.accent)
+      .size(.compact)
+      .loading(busy == "confirmed")
+      .disabled(busy != none)
+      .onPress { decide("confirmed") }
       Button(Icon(.close), Text(String(localized: "host.reservations.decline")))
-        .style(.outline)
-        .tint(.neutral)
-        .size(.compact)
-        .loading(busy == "declined")
-        .disabled(busy != none)
-        .onPress { decide("declined") }
+      .style(.outline)
+      .tint(.neutral)
+      .size(.compact)
+      .loading(busy == "declined")
+      .disabled(busy != none)
+      .onPress { decide("declined") }
       Button(String(localized: "host.reservations.view"))
-        .style(.subtle)
-        .tint(.accent)
-        .size(.compact)
-        .onPress { push(href: "/reservations/\(reservation.id)") }
+      .style(.subtle)
+      .tint(.accent)
+      .size(.compact)
+      .onPress { push(href: "/reservations/\(reservation.id)") }
     }
     .wrap()
   }
@@ -151,9 +179,18 @@ private struct ListingCell: View {
     let listing = property.value.flatMap { $0 }
     Button {
       HStack(spacing: .sm) {
-        PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) }).frame(width: TABLE_THUMB, height: TABLE_THUMB).corner(.sm).clipped()
+        PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) })
+        .frame(width: TABLE_THUMB, height: TABLE_THUMB)
+        .corner(.sm)
+        .clipped()
         VStack(alignment: .leading, spacing: .xs) {
-          Text(listing.map { propertyTitle($0) } ?? String(localized: "reservations.card.propertyFallback")).font(.body).weight(.medium).lineLimit(1)
+          Text(
+            listing.map { propertyTitle($0) } ??
+              String(localized: "reservations.card.propertyFallback"),
+          )
+          .font(.body)
+          .weight(.medium)
+          .lineLimit(1)
           ReservationStatusBadge(status: reservation.status)
         }
         .grow()
@@ -169,15 +206,23 @@ private struct ListingCell: View {
 
 /// A row's approve, decline and view (`RowActions`).
 private func rowActions(_ reservation: Reservation) -> [RowActionItem] {
-  let view = RowActionItem(icon: .eye, label: String(localized: "host.reservations.view"), onPress: { push(href: "/reservations/\(reservation.id)") })
+  let view = RowActionItem(
+    icon: .eye,
+    label: String(localized: "host.reservations.view"),
+    onPress: { push(href: "/reservations/\(reservation.id)") },
+  )
   if reservation.status != "pending" { return [view] }
   return [
-    RowActionItem(icon: .check, label: String(localized: "host.reservations.approve"), onPress: {
-      Task { _ = await decideReservation(reservation, "confirmed", onBusy: { _ in }) }
-    }),
-    RowActionItem(icon: .close, label: String(localized: "host.reservations.decline"), onPress: {
-      Task { _ = await decideReservation(reservation, "declined", onBusy: { _ in }) }
-    }),
+    RowActionItem(
+      icon: .check,
+      label: String(localized: "host.reservations.approve"),
+      onPress: { Task { _ = await decideReservation(reservation, "confirmed", onBusy: { _ in }) } },
+    ),
+    RowActionItem(
+      icon: .close,
+      label: String(localized: "host.reservations.decline"),
+      onPress: { Task { _ = await decideReservation(reservation, "declined", onBusy: { _ in }) } },
+    ),
     view,
   ]
 }
@@ -193,7 +238,9 @@ private struct ReservationsTable: View {
   var body: some View {
     let names = titles.value ?? [:]
     let needle = search.trimmed().lowercased()
-    let rows = needle.isEmpty ? items : items.filter { (names[$0.propertyId] ?? "").lowercased().contains(needle) }
+    let rows = needle.isEmpty ? items : items.filter {
+      (names[$0.propertyId] ?? "").lowercased().contains(needle)
+    }
     DataTable(
       rows: rows,
       columns: [
@@ -208,7 +255,10 @@ private struct ReservationsTable: View {
           id: "checkIn",
           header: String(localized: "reservations.detail.checkIn"),
           value: { row in apiDate(row.checkIn).map { DataValue.instant($0) } ?? DataValue.empty },
-          cell: { row in Text(apiDate(row.checkIn).map { dayText($0, timeZone: "UTC") } ?? "").font(.body) },
+          cell: {
+            row in
+            Text(apiDate(row.checkIn).map { dayText($0, timeZone: "UTC") } ?? "").font(.body)
+          },
           basis: 130.0,
           sortsDescendingFirst: false,
         ),
@@ -216,12 +266,25 @@ private struct ReservationsTable: View {
           id: "checkOut",
           header: String(localized: "reservations.detail.checkOut"),
           value: { row in apiDate(row.checkOut).map { DataValue.instant($0) } ?? DataValue.empty },
-          cell: { row in Text(apiDate(row.checkOut).map { dayText($0, timeZone: "UTC") } ?? "").font(.body) },
+          cell: {
+            row in
+            Text(apiDate(row.checkOut).map { dayText($0, timeZone: "UTC") } ?? "").font(.body)
+          },
           basis: 130.0,
           sortsDescendingFirst: false,
         ),
-        DataColumn(id: "guests", header: String(localized: "reservations.detail.guests"), value: { .number(Double($0.guestCount)) }, basis: 90.0),
-        DataColumn(id: "nights", header: String(localized: "reservations.detail.nights"), value: { .number(Double($0.nights)) }, basis: 90.0),
+        DataColumn(
+          id: "guests",
+          header: String(localized: "reservations.detail.guests"),
+          value: { .number(Double($0.guestCount)) },
+          basis: 90.0,
+        ),
+        DataColumn(
+          id: "nights",
+          header: String(localized: "reservations.detail.nights"),
+          value: { .number(Double($0.nights)) },
+          basis: 90.0,
+        ),
         DataColumn(
           id: "price",
           header: String(localized: "reservations.detail.price"),
@@ -233,7 +296,10 @@ private struct ReservationsTable: View {
           id: "actions",
           header: "",
           headerLabel: String(localized: "sindi.settings.actions"),
-          cell: { row in RowActions(name: names[row.propertyId] ?? row.id, actions: rowActions(row)) },
+          cell: {
+            row in
+            RowActions(name: names[row.propertyId] ?? row.id, actions: rowActions(row))
+          },
           width: 140.0,
           minWidth: 140.0,
           align: .end,
@@ -250,11 +316,17 @@ private struct ReservationsTable: View {
           label: String(localized: "common.filter"),
           options: RESERVATION_FILTERS.map { DataTableOption(value: $0, label: filterLabel($0)) },
         )
-        DataTableSearch(text: $search, label: String(localized: "common.search"), placeholder: String(localized: "common.search"))
+        DataTableSearch(
+          text: $search,
+          label: String(localized: "common.search"),
+          placeholder: String(localized: "common.search"),
+        )
       },
       defaultSort: DataSort(columnId: "checkIn", direction: .ascending),
       pageSize: 10,
-      emptyState: Text(String(localized: "host.reservations.emptyTitle")).font(.body).foregroundStyle(.muted),
+      emptyState: Text(String(localized: "host.reservations.emptyTitle"))
+        .font(.body)
+        .foregroundStyle(.muted),
       minWidth: 960.0,
       layout: .inset,
     )
@@ -264,10 +336,16 @@ private struct ReservationsTable: View {
 /// The titles of the listings behind `ids`, read through the shared listing reads (the table sorts and searches by them).
 private func listingTitlesQuery(_ ids: [String]) -> QuerySpec<[String: String]> {
   let wanted = uniqued(ids.filter { !$0.isEmpty }).sorted()
-  return QuerySpec(key: ["property-titles", wanted.joined(separator: ",")], enabled: !wanted.isEmpty, staleTime: .seconds(30)) { signal in
+  return QuerySpec(
+    key: ["property-titles", wanted.joined(separator: ",")],
+    enabled: !wanted.isEmpty,
+    staleTime: .seconds(30),
+  ) { signal in
     var titles: [String: String] = [:]
     for id in wanted {
-      if let listing = try await fetchProperty(id, cancellation: signal) { titles[id] = propertyTitle(listing) }
+      if let listing = try await fetchProperty(id, cancellation: signal) {
+        titles[id] = propertyTitle(listing)
+      }
     }
     return titles
   }
@@ -281,13 +359,19 @@ private struct ReservationListSkeleton: View {
         for index in 0..<3 {
           VStack(alignment: .leading, spacing: .sm) {
             HStack(spacing: .md) {
-              Skeleton("box").frame(width: SKELETON_TITLE, height: SKELETON_TITLE_HEIGHT).corner(.xsPlus)
+              Skeleton("box")
+              .frame(width: SKELETON_TITLE, height: SKELETON_TITLE_HEIGHT)
+              .corner(.xsPlus)
               Skeleton("box").frame(width: "64", height: "xl").corner(.full)
             }
             .justify(.between)
             .frame(width: .full)
-            Skeleton("box").frame(width: SKELETON_LINE, height: SKELETON_LINE_HEIGHT).corner(.xsPlus)
-            Skeleton("box").frame(width: SKELETON_SHORT, height: SKELETON_SHORT_HEIGHT).corner(.xsPlus)
+            Skeleton("box")
+            .frame(width: SKELETON_LINE, height: SKELETON_LINE_HEIGHT)
+            .corner(.xsPlus)
+            Skeleton("box")
+            .frame(width: SKELETON_SHORT, height: SKELETON_SHORT_HEIGHT)
+            .corner(.xsPlus)
           }
           .padding(.all, .lg)
           .frame(width: .full)

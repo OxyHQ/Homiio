@@ -140,5 +140,8 @@ public func propertyCityCountry(_ property: PropertyGlance) -> String {
 /// A short place line (`getPropertyLocationLabel`): the server's own location, else the city and region, else nothing.
 public func propertyLocationLabel(_ property: PropertyGlance) -> String {
   if let location = property.location, !location.isEmpty { return location }
-  return [property.cityName, property.regionName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+  return [property.cityName, property.regionName]
+    .compactMap { $0 }
+    .filter { !$0.isEmpty }
+    .joined(separator: ", ")
 }

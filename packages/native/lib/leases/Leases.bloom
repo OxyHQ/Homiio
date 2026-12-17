@@ -326,9 +326,11 @@ public let LEASE_KEY = "lease"
 
 /// The viewer's leases, for `account`.
 public func leasesQuery(_ account: String?, status: String? = none) -> QuerySpec<LeasePage> {
-  QuerySpec(key: [LEASES_KEY, account ?? "", status ?? "any"], enabled: account != none, staleTime: .minutes(1)) { signal in
-    try await listLeases(status: status, cancellation: signal)
-  }
+  QuerySpec(
+    key: [LEASES_KEY, account ?? "", status ?? "any"],
+    enabled: account != none,
+    staleTime: .minutes(1),
+  ) { signal in try await listLeases(status: status, cancellation: signal) }
 }
 
 /// One lease, for `account`.

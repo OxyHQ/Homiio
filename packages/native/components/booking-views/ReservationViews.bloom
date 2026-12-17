@@ -37,8 +37,12 @@ public func reservationTotal(_ reservation: Reservation) -> String {
 
 /// "3 nights · 2 guests · €450" (the host's look adds "guests" suffix words of the catalog).
 public func reservationFacts(_ reservation: Reservation, host: Bool) -> String {
-  let nights = reservation.nights == 1 ? String(localized: "reservations.card.night") : String(localized: "reservations.card.nights")
-  let guests = reservation.guestCount == 1 ? String(localized: "reservations.card.guest") : String(localized: "reservations.card.guests")
+  let nights = reservation.nights == 1 ? String(localized: "reservations.card.night") : String(
+    localized: "reservations.card.nights",
+  )
+  let guests = reservation.guestCount == 1 ? String(localized: "reservations.card.guest") : String(
+    localized: "reservations.card.guests",
+  )
   let suffix = host ? " \(String(localized: "reservations.card.hostGuestSuffix"))" : ""
   return "\(reservation.nights) \(nights) · \(reservation.guestCount) \(guests)\(suffix) · \(reservationTotal(reservation))"
 }
@@ -56,19 +60,27 @@ public struct ReservationCard: View {
 
   public var body: some View {
     let listing = property.value.flatMap { $0 }
-    let title = listing.map { propertyTitle($0) } ?? String(localized: "reservations.card.propertyFallback")
+    let title = listing.map { propertyTitle($0) } ??
+      String(localized: "reservations.card.propertyFallback")
     Card {
       Button {
         HStack(alignment: .top, spacing: .none) {
-          PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) }).frame(width: RESERVATION_THUMB, height: RESERVATION_THUMB)
+          PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) })
+          .frame(width: RESERVATION_THUMB, height: RESERVATION_THUMB)
           VStack(alignment: .leading, spacing: .xs) {
             HStack(spacing: .sm) {
               Text(title).font(.md).weight(.bold).lineLimit(1).grow()
               ReservationStatusBadge(status: reservation.status)
             }
             .align(.center)
-            Text(dateRangeText(reservation.checkIn, reservation.checkOut)).font(.sm).foregroundStyle(.muted).lineLimit(1)
-            Text(reservationFacts(reservation, host: host)).font(.xs).foregroundStyle(.muted).lineLimit(1)
+            Text(dateRangeText(reservation.checkIn, reservation.checkOut))
+            .font(.sm)
+            .foregroundStyle(.muted)
+            .lineLimit(1)
+            Text(reservationFacts(reservation, host: host))
+            .font(.xs)
+            .foregroundStyle(.muted)
+            .lineLimit(1)
           }
           .justify(.between)
           .padding(.all, .md)
@@ -80,7 +92,9 @@ public struct ReservationCard: View {
       .label(String(localized: "reservations.card.accessibility", args: ["id": reservation.id]))
       .onPress { push(href: "/reservations/\(reservation.id)") }
       if let footer = actions {
-        VStack(alignment: .leading, spacing: .none) { footer }.padding(.horizontal, .md).padding(.bottom, .md)
+        VStack(alignment: .leading, spacing: .none) { footer }
+        .padding(.horizontal, .md)
+        .padding(.bottom, .md)
       }
     }
     .style(.outline)
@@ -93,7 +107,11 @@ public struct ReservationCard: View {
 /// The host's decision on a pending request (`useReservationDecision`): `confirmed` at once, `declined` after its confirmation; true
 /// when it was made. `onBusy` follows the request in flight.
 @MainActor
-public func decideReservation(_ reservation: Reservation, _ target: String, onBusy: (String?) -> Void) async -> Bool {
+public func decideReservation(
+  _ reservation: Reservation,
+  _ target: String,
+  onBusy: (String?) -> Void,
+) async -> Bool {
   let who = Session.shared.accountId
   if target == "declined" {
     let sure = await confirm(
@@ -110,11 +128,21 @@ public func decideReservation(_ reservation: Reservation, _ target: String, onBu
   do {
     let answer = try await updateReservationStatus(reservation.id, target, owner: who)
     reservationChanged(answer, account: who)
-    toast.success(target == "confirmed" ? String(localized: "host.reservations.toastConfirmed") : String(localized: "host.reservations.toastDeclined"))
+    toast
+    .success(
+      target == "confirmed" ? String(localized: "host.reservations.toastConfirmed") : String(
+        localized: "host.reservations.toastDeclined",
+      ),
+    )
     made = true
   } catch {
     if !isCancelled(error) {
-      toast.error(apiErrorOf(error).status == none ? String(localized: "host.reservations.toastUpdateFailed") : apiErrorOf(error).message)
+      toast
+      .error(
+        apiErrorOf(error).status == none ? String(
+          localized: "host.reservations.toastUpdateFailed",
+        ) : apiErrorOf(error).message,
+      )
     }
   }
   onBusy(none)

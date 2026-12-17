@@ -32,7 +32,9 @@ public struct ExchangeStatusBadge: View {
 
 /// A swap's words, or a hosted stay's.
 public func exchangeModeLabel(_ mode: String) -> String {
-  mode == "swap" ? String(localized: "listing.exchange.mode.swap") : String(localized: "listing.exchange.mode.host")
+  mode == "swap" ? String(localized: "listing.exchange.mode.swap") : String(
+    localized: "listing.exchange.mode.host",
+  )
 }
 
 /// One request in a list (`ExchangeRequestCard`): the listing's photo, title and status, the requested dates and the mode; the
@@ -44,21 +46,31 @@ public struct ExchangeRequestCard: View {
 
   public var body: some View {
     let listing = property.value.flatMap { $0 }
-    let title = listing.map { propertyTitle($0) } ?? String(localized: "listing.exchange.cardFallback")
+    let title = listing.map { propertyTitle($0) } ??
+      String(localized: "listing.exchange.cardFallback")
     Card {
       Button {
         HStack(alignment: .top, spacing: .none) {
-          PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) }).frame(width: THUMBNAIL_EDGE, height: THUMBNAIL_EDGE)
+          PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) })
+          .frame(width: THUMBNAIL_EDGE, height: THUMBNAIL_EDGE)
           VStack(alignment: .leading, spacing: .xs) {
             HStack(spacing: .sm) {
               Text(title).font(.md).weight(.bold).lineLimit(1).grow()
               ExchangeStatusBadge(status: request.status)
             }
             .align(.center)
-            Text(dateRangeText(request.requestedWindow.start, request.requestedWindow.end)).font(.sm).foregroundStyle(.muted).lineLimit(1)
+            Text(dateRangeText(request.requestedWindow.start, request.requestedWindow.end))
+            .font(.sm)
+            .foregroundStyle(.muted)
+            .lineLimit(1)
             HStack(spacing: .xs) {
-              Icon(request.mode == "swap" ? .arrowLeftRight : .bed).size(.xs).foregroundStyle(.textTertiary)
-              Text(exchangeModeLabel(request.mode)).font(.xs).foregroundStyle(.textTertiary).lineLimit(1)
+              Icon(request.mode == "swap" ? .arrowLeftRight : .bed)
+              .size(.xs)
+              .foregroundStyle(.textTertiary)
+              Text(exchangeModeLabel(request.mode))
+              .font(.xs)
+              .foregroundStyle(.textTertiary)
+              .lineLimit(1)
             }
             .align(.center)
           }
@@ -72,7 +84,9 @@ public struct ExchangeRequestCard: View {
       .label(title)
       .onPress { push(href: "/exchange/\(request.id)") }
       if let footer = actions {
-        VStack(alignment: .leading, spacing: .none) { footer }.padding(.horizontal, .md).padding(.bottom, .md)
+        VStack(alignment: .leading, spacing: .none) { footer }
+        .padding(.horizontal, .md)
+        .padding(.bottom, .md)
       }
     }
     .style(.outline)
@@ -100,22 +114,39 @@ public struct GuestPointsSummary: View {
       VStack(alignment: .leading, spacing: .sm) {
         Text(String(localized: "guestPoints.title")).font(.md).weight(.semibold)
         if balance.neverMoved {
-          HomiioEmptyState(title: "", description: String(localized: "guestPoints.empty.body"), art: .people, compact: true)
+          HomiioEmptyState(
+            title: "",
+            description: String(localized: "guestPoints.empty.body"),
+            art: .people,
+            compact: true,
+          )
         } else {
-          Text(String(localized: "guestPoints.available", count: balance.available)).font(.xxl).weight(.bold)
+          Text(String(localized: "guestPoints.available", count: balance.available))
+          .font(.xxl)
+          .weight(.bold)
           if balance.reserved > 0 {
-            Text(String(localized: "guestPoints.reserved", count: balance.reserved)).font(.body).foregroundStyle(.muted)
+            Text(String(localized: "guestPoints.reserved", count: balance.reserved))
+            .font(.body)
+            .foregroundStyle(.muted)
           }
           if balance.available <= 0 {
             Text(String(localized: "guestPoints.needToHost")).font(.body).foregroundStyle(.muted)
           }
           if !compact {
-            Text(String(localized: "guestPoints.breakdown", args: ["earned": "\(balance.earned)", "spent": "\(balance.spent)"]))
-              .font(.body)
-              .foregroundStyle(.muted)
+            Text(
+              String(
+                localized: "guestPoints.breakdown",
+                args: ["earned": "\(balance.earned)", "spent": "\(balance.spent)"],
+              ),
+            )
+            .font(.body)
+            .foregroundStyle(.muted)
           }
         }
-        Text(String(localized: "guestPoints.rule")).font(.xs).leading("16px").foregroundStyle(.muted)
+        Text(String(localized: "guestPoints.rule"))
+        .font(.xs)
+        .leading("16px")
+        .foregroundStyle(.muted)
       }
       .padding(.all, .md)
       .frame(width: .full)

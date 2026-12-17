@@ -267,12 +267,25 @@ test("only the host decides a pending reservation") {
 
 test("a stay is cancelled, past or upcoming, and the groups follow the filter") {
   #expect(stayBucket(stay("a", status: "declined"), now: NOW) == "cancelled")
-  #expect(stayBucket(stay("b", status: "completed", checkIn: iso(3), checkOut: iso(6)), now: NOW) == "past")
+  #expect(
+    stayBucket(stay("b", status: "completed", checkIn: iso(3), checkOut: iso(6)), now: NOW) ==
+      "past",
+  )
   #expect(stayBucket(stay("c", checkIn: iso(-10), checkOut: iso(-8)), now: NOW) == "past")
-  #expect(stayBucket(stay("d", status: "pending", checkIn: iso(-0.5), checkOut: iso(2)), now: NOW) == "upcoming")
+  #expect(
+    stayBucket(stay("d", status: "pending", checkIn: iso(-0.5), checkOut: iso(2)), now: NOW) ==
+      "upcoming",
+  )
   #expect(stayBucket(stay("e", checkIn: iso(-3), checkOut: iso(2)), now: NOW) == "past")
-  let items = [stay("p", checkIn: iso(-10), checkOut: iso(-8)), stay("u"), stay("x", status: "cancelled")]
-  #expect(stayGroups(items, filter: "all", now: NOW).map { $0.bucket } == ["upcoming", "past", "cancelled"])
+  let items = [
+    stay("p", checkIn: iso(-10), checkOut: iso(-8)),
+    stay("u"),
+    stay("x", status: "cancelled"),
+  ]
+  #expect(
+    stayGroups(items, filter: "all", now: NOW).map { $0.bucket } ==
+      ["upcoming", "past", "cancelled"],
+  )
   #expect(stayGroups(items, filter: "past", now: NOW).map { $0.items.map { $0.id } } == [["p"]])
   #expect(stayGroups([], filter: "all", now: NOW).isEmpty)
 }

@@ -29,15 +29,12 @@ struct ExchangeScreen: View {
           skeleton: ExchangeDetailSkeleton(),
           failure: FailedState(
             title: String(localized: "listing.exchange.unavailable"),
-            description: request.error.map { apiErrorOf($0).message } ?? String(localized: "listing.exchange.unavailableBody"),
+            description: request.error.map { apiErrorOf($0).message } ??
+              String(localized: "listing.exchange.unavailableBody"),
             retryLabel: String(localized: "common.goBack"),
             retry: { dismiss() },
           ),
-        ) {
-          if let shown = request.value {
-            ExchangeDetail(request: shown)
-          }
-        }
+        ) { if let shown = request.value { ExchangeDetail(request: shown) } }
       }
       .padding(.all, .lg)
       .frame(width: .full)
@@ -65,31 +62,43 @@ private struct ExchangeDetail: View {
   let request: ExchangeRequest
   @Query private var property: PropertyGlance? = propertyQuery(request.propertyId)
   @Query private var offered: PropertyGlance? = propertyQuery(request.offeredPropertyId ?? "")
-  @Query private var reviews: [ExchangeReview] = exchangeReviewsQuery(Session.shared.accountId, request.id, enabled: request.status == "completed")
+  @Query private var reviews: [ExchangeReview] = exchangeReviewsQuery(
+    Session.shared.accountId,
+    request.id,
+    enabled: request.status == "completed",
+  )
   @State private var saving = false
   /// "Now", read once per screen, so whether the stay has ended does not change under the reader.
   @State private var now = Date.now
 
   var body: some View {
     let me = Session.shared.accountId
-    let role = me == none ? "" : (request.hostOxyUserId == me ? "host" : (request.requesterOxyUserId == me ? "guest" : ""))
+    let role = me == none ? "" : (request.hostOxyUserId ==
+      me ? "host" : (request.requesterOxyUserId == me ? "guest" : ""))
     let listing = property.value.flatMap { $0 }
     let offeredHome = offered.value.flatMap { $0 }
     let isSwap = request.mode == "swap"
     let ended = apiDate(request.requestedWindow.end).map { !$0.isAfter(now) } ?? false
     let hostDecides = role == "host" && request.status == "pending"
-    let guestCancels = role == "guest" && (request.status == "pending" || request.status == "confirmed")
+    let guestCancels = role == "guest" &&
+      (request.status == "pending" || request.status == "confirmed")
     let completes = request.status == "confirmed" && ended
     let reviewed = (reviews.value ?? []).contains(where: { $0.reviewerOxyUserId == me })
     VStack(alignment: .leading, spacing: .lg) {
       PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) })
-        .aspectRatio(16.0 / 9.0)
-        .frame(width: .full)
-        .corner(.xxl)
-        .clipped()
+      .aspectRatio(16.0 / 9.0)
+      .frame(width: .full)
+      .corner(.xxl)
+      .clipped()
       Card {
         HStack(spacing: .md) {
-          Text(listing.map { propertyTitle($0) } ?? String(localized: "listing.exchange.cardFallback")).font(.xxl).weight(.bold).grow().role(.header)
+          Text(
+            listing.map { propertyTitle($0) } ?? String(localized: "listing.exchange.cardFallback"),
+          )
+          .font(.xxl)
+          .weight(.bold)
+          .grow()
+          .role(.header)
           ExchangeStatusBadge(status: request.status)
         }
         .align(.center)
@@ -102,18 +111,26 @@ private struct ExchangeDetail: View {
       .spacing(.xs)
       .padding(.all, .xl)
       DetailGroup(title: String(localized: "listing.exchange.detailsLabel")) {
-        GroupedSectionItem(String(localized: "listing.exchange.modeLabelShort")).value(exchangeModeLabel(request.mode))
-        GroupedSectionItem(String(localized: "listing.exchange.requestedStay")).value(windowText(request.requestedWindow))
+        GroupedSectionItem(String(localized: "listing.exchange.modeLabelShort"))
+        .value(exchangeModeLabel(request.mode))
+        GroupedSectionItem(String(localized: "listing.exchange.requestedStay"))
+        .value(windowText(request.requestedWindow))
         if isSwap, let window = request.offeredWindow {
-          GroupedSectionItem(String(localized: "listing.exchange.offeredStay")).value(windowText(window))
+          GroupedSectionItem(String(localized: "listing.exchange.offeredStay"))
+          .value(windowText(window))
         }
         if isSwap, let home = offeredHome {
-          GroupedSectionItem(String(localized: "listing.exchange.offeredHome")).value(propertyTitle(home))
+          GroupedSectionItem(String(localized: "listing.exchange.offeredHome"))
+          .value(propertyTitle(home))
         }
       }
       if let message = request.message, !message.isEmpty {
         Card {
-          Text(String(localized: "listing.exchange.messageHeading")).font(.caption2).weight(.bold).textCase(.uppercase).foregroundStyle(.muted)
+          Text(String(localized: "listing.exchange.messageHeading"))
+          .font(.caption2)
+          .weight(.bold)
+          .textCase(.uppercase)
+          .foregroundStyle(.muted)
           Text(message).font(.body)
         }
         .style(.outline)
@@ -125,39 +142,41 @@ private struct ExchangeDetail: View {
         HStack(spacing: .sm) {
           if hostDecides {
             Button(Icon(.check), Text(String(localized: "listing.exchange.actions.approve")))
-              .style(.solid)
-              .tint(.accent)
-              .disabled(saving)
-              .grow()
-              .onPress { act(.confirm) }
+            .style(.solid)
+            .tint(.accent)
+            .disabled(saving)
+            .grow()
+            .onPress { act(.confirm) }
             Button(Icon(.close), Text(String(localized: "listing.exchange.actions.decline")))
-              .style(.outline)
-              .tint(.neutral)
-              .disabled(saving)
-              .grow()
-              .onPress { act(.decline) }
+            .style(.outline)
+            .tint(.neutral)
+            .disabled(saving)
+            .grow()
+            .onPress { act(.decline) }
           }
           if completes {
             Button(Icon(.check), Text(String(localized: "listing.exchange.actions.complete")))
-              .style(.solid)
-              .tint(.accent)
-              .disabled(saving)
-              .grow()
-              .onPress { act(.complete) }
+            .style(.solid)
+            .tint(.accent)
+            .disabled(saving)
+            .grow()
+            .onPress { act(.complete) }
           }
           if guestCancels {
             Button(Icon(.closeCircle), Text(String(localized: "listing.exchange.actions.cancel")))
-              .style(.subtle)
-              .tint(.accent)
-              .disabled(saving)
-              .grow()
-              .onPress { act(.cancel) }
+            .style(.subtle)
+            .tint(.accent)
+            .disabled(saving)
+            .grow()
+            .onPress { act(.cancel) }
           }
         }
         .wrap()
       }
       if request.status == "completed" && reviewed {
-        Text(String(localized: "listing.exchange.review.alreadyLeft")).font(.sm).foregroundStyle(.muted)
+        Text(String(localized: "listing.exchange.review.alreadyLeft"))
+        .font(.sm)
+        .foregroundStyle(.muted)
       }
     }
     .frame(width: .full)
@@ -195,7 +214,13 @@ private struct ExchangeDetail: View {
       label = String(localized: "listing.exchange.actions.complete")
     }
     Task {
-      let sure = await confirm(title: title, message: message, confirmLabel: label, cancelLabel: String(localized: "common.cancel"), destructive: destructive)
+      let sure = await confirm(
+        title: title,
+        message: message,
+        confirmLabel: label,
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: destructive,
+      )
       if !sure { return }
       saving = true
       do {
@@ -205,7 +230,12 @@ private struct ExchangeDetail: View {
       } catch {
         if !isCancelled(error) {
           exchangeChanged(none, account: who)
-          toast.error(apiErrorOf(error).status == none ? String(localized: "listing.exchange.errors.failed") : apiErrorOf(error).message)
+          toast
+          .error(
+            apiErrorOf(error).status == none ? String(
+              localized: "listing.exchange.errors.failed",
+            ) : apiErrorOf(error).message,
+          )
         }
       }
       saving = false
