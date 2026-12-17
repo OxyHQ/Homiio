@@ -605,9 +605,9 @@ public func fetchOwnerWindows(
 /// Blocks `[start, end)` on the owner's listing with their private `reason` (Homiio #893), as `owner`: the listing's windows as the
 /// owner reads them, plus the new block, written back whole (the array replaces every window).
 ///
-/// THE ONE PLACE the block is written. Today it is `PUT /api/properties/:id` with `{ availabilityWindows }` only, as the Expo calendar
-/// sent it; that route also demands the whole listing and answers 400 (an oddity of the original, listed for the coordinator, who is
-/// deciding an owner-only windows route). When that route exists, only this function changes.
+/// The one place a block is written: the owner-only `PUT /api/properties/:id/availability-windows` (Homiio #895), which replaces the
+/// whole calendar, so every window read is sent back with the new one. The Expo calendar sent `{ availabilityWindows }` to the
+/// listing's own `PUT`, which demands the whole listing and answered 400: blocking dates never worked there.
 public func blockDates(
   _ propertyId: String,
   start: Date,
@@ -622,7 +622,7 @@ public func blockDates(
   }
   let windows = current + [block]
   _ = try await HomiioApi.shared.put(
-    "/api/properties/\(propertyId)",
+    "/api/properties/\(propertyId)/availability-windows",
     json: jsonObject(["availabilityWindows": Array.encode(windows, AvailabilityWindow.encode)]),
     requireAuth: true,
     as: owner,
