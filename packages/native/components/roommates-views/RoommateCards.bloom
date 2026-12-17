@@ -1,0 +1,255 @@
+// The roommates cards (the Expo app's `components/RoommateMatch.tsx`, `RoommateRequest.tsx` and `RoommateRelationship.tsx`): a
+// discoverable person with their compatibility, headline preferences, Oxy's Follow and the request; a sent or received request with
+// Accept and Decline; a relationship with End. A person is named by their Oxy account (never a word lifted from their bio).
+
+import OxyClient
+import OxyFollow
+import Property
+import Roommates
+import Routes
+import Session
+
+/// A person's name: their Oxy display name, else the profile's, else "Roommate".
+func roommateName(_ p: RoommateProfile?, _ people: UsersLookup?) -> String {
+  guard let profile = p else { return String(localized: "roommates.screen.fallbackName") }
+  return accountDisplayName(people?.user(profile.oxyUserId)) ?? profile.displayName ?? String(localized: "roommates.screen.fallbackName")
+}
+
+func roommateAvatar(_ p: RoommateProfile?, _ people: UsersLookup?) -> String? {
+  p.flatMap { people?.user($0.oxyUserId)?.avatar }
+}
+
+func bandTone(_ score: Int) -> Tone {
+  score >= 80 ? .success : (score >= 60 ? .warning : .danger)
+}
+
+/// A discoverable roommate (`RoommateMatch`).
+struct RoommateMatchCard: View {
+  let profile: RoommateProfile
+  let people: UsersLookup?
+  @State private var writing: Bool = false
+  @State private var message: String = ""
+  @State private var sending: Bool = false
+
+  func send() {
+    if !writing {
+      writing = true
+      return
+    }
+    sending = true
+    Task {
+      do {
+        try await sendRoommateRequest(profile.oxyUserId, message: message)
+        writing = false
+        message = ""
+        toast.success(String(localized: "roommates.alert.requestSent"))
+        QueryCache.shared.invalidate(["roommates", "requests"])
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "roommates.alert.requestFailed")) }
+      }
+      sending = false
+    }
+  }
+
+  var body: some View {
+    let name = roommateName(profile, people)
+    Card {
+      VStack(alignment: .leading, spacing: .md) {
+        HStack(alignment: .center, spacing: .md) {
+          Avatar(roommateAvatar(profile, people), { name: name }).size(56).onPress { push(href: "/roommates/\(percentEncoded(profile.oxyUserId))") }
+          VStack(alignment: .leading, spacing: .xs) {
+            Text(name).font(.headline).weight(.bold).lineLimit(1)
+            if let score = profile.matchScore, score > 0 {
+              HStack(alignment: .center, spacing: .xs) {
+                Chip(Text(String(localized: "roommates.match.compatibility", args: ["score": "\(score)"]))).size(.sm).style(.subtle).tint(bandTone(score))
+                Text(String.localized("roommates.match.\(matchBand(score))")).font(.xs).foregroundStyle(.muted)
+              }
+            }
+          }
+          .grow()
+          OxyFollowButton(account: Session.shared.account, userId: profile.oxyUserId, username: people?.user(profile.oxyUserId)?.username, size: .sm)
+        }
+        if let bio = profile.bio { Text(bio).font(.sm).foregroundStyle(.muted).lineLimit(3) }
+        if let prefs = profile.prefs {
+          HStack(alignment: .center, spacing: .xs) {
+            Chip(Icon(.wallet3), Text(formatMoney(prefs.budgetMax ?? 0, ROOMMATE_CURRENCY, maximumFractionDigits: 0))).size(.sm).style(.subtle)
+            Chip(Icon(.calendar), Text(prefs.moveInDate.isEmpty ? String(localized: "roommates.match.flexible") : prefs.moveInDate)).size(.sm).style(.subtle)
+            Chip(Icon(.home), Text(String.localized("roommates.preferencesPage.options.lease.\(prefs.leaseDuration)"))).size(.sm).style(.subtle)
+          }
+          .wrap()
+        }
+        if writing {
+          TextEditor(Binding(get: message, set: { v in message = String(v.prefix(500)) }), String(localized: "roommates.match.messageLabel"))
+            .placeholder(String(localized: "roommates.match.messagePlaceholder"))
+        }
+        HStack(alignment: .center, spacing: .sm) {
+          Button(Icon(.eye), Text(String(localized: "roommates.match.viewProfile"))).style(.subtle).grow().onPress { push(href: "/roommates/\(percentEncoded(profile.oxyUserId))") }
+          Button(Icon(writing ? .sendPlane : .userAdd), Text(String(localized: "roommates.match.sendRequest"))).style(.solid).loading(sending).grow().onPress { send() }
+        }
+      }
+      .padding(.lg)
+    }
+    .style(.outline)
+    .radius(.lg)
+  }
+}
+
+/// A request's status chip tone.
+func requestTone(_ status: String) -> Tone {
+  switch status {
+  case "accepted": return .success
+  case "declined": return .danger
+  case "expired": return .neutral
+  default: return .warning
+  }
+}
+
+/// A sent or received request (`RoommateRequest`): Accept and Decline (with an optional response) on a pending received one.
+struct RoommateRequestCard: View {
+  let request: RoommateRequest
+  let received: Bool
+  let people: UsersLookup?
+  @State private var responding: Bool = false
+  @State private var response: String = ""
+  @State private var busy: Bool = false
+
+  func answer(_ accept: Bool) {
+    if !responding {
+      responding = true
+      return
+    }
+    busy = true
+    Task {
+      do {
+        try await answerRoommateRequest(request.id, accept: accept, response: response)
+        responding = false
+        response = ""
+        toast.success(String(localized: accept ? "roommates.alert.accepted" : "roommates.alert.declined"))
+        QueryCache.shared.invalidate(["roommates"])
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: accept ? "roommates.alert.acceptFailed" : "roommates.alert.declineFailed")) }
+      }
+      busy = false
+    }
+  }
+
+  var body: some View {
+    let other = received ? request.sender : request.receiver
+    let name = roommateName(other, people)
+    Card {
+      VStack(alignment: .leading, spacing: .md) {
+        HStack(alignment: .center, spacing: .md) {
+          Avatar(roommateAvatar(other, people), { name: name }).size(48)
+          VStack(alignment: .leading, spacing: "2xs") {
+            Text(name).font(.md).weight(.bold).lineLimit(1)
+            Text(String(localized: "roommates.relationship.percentMatch", args: ["score": "\(request.matchScore)"])).font(.xs).foregroundStyle(.muted)
+          }
+          .grow()
+          Chip(Text(String.localized("roommates.request.\(request.status)"))).size(.sm).style(.subtle).tint(requestTone(request.status))
+        }
+        if let words = request.message {
+          VStack(alignment: .leading, spacing: "2xs") {
+            Text(received ? String(localized: "roommates.relationship.message") : String(localized: "roommates.request.yourMessage")).font(.xs).weight(.semibold).foregroundStyle(.muted)
+            Text(words).font(.sm)
+          }
+        }
+        if responding {
+          TextEditor($response, String(localized: "roommates.request.responseLabel")).placeholder(String(localized: "roommates.request.responsePlaceholder"))
+        }
+        if request.status == "pending" {
+          if received {
+            HStack(alignment: .center, spacing: .sm) {
+              Button(String(localized: "roommates.request.decline")).style(.outline).disabled(busy).grow().onPress { answer(false) }
+              Button(String(localized: "roommates.request.accept")).style(.solid).loading(busy).grow().onPress { answer(true) }
+            }
+          } else {
+            Text(String(localized: "roommates.request.waiting")).font(.sm).foregroundStyle(.muted)
+          }
+        }
+        if let o = other {
+          Button(String(localized: "roommates.request.viewProfile")).style(.subtle).onPress { push(href: "/roommates/\(percentEncoded(o.oxyUserId))") }
+        }
+      }
+      .padding(.lg)
+    }
+    .style(.outline)
+    .radius(.lg)
+  }
+}
+
+/// A relationship (`RoommateRelationship`): who, how long, its status, and End (after a confirmation) while it is active.
+struct RoommateRelationshipCard: View {
+  let relationship: RoommateRelationship
+  let people: UsersLookup?
+  @State private var ending: Bool = false
+
+  func end() {
+    Task {
+      let ok = await confirm(
+        title: String(localized: "roommates.relationship.confirmEndTitle"),
+        message: String(localized: "roommates.relationship.confirmEndBody"),
+        confirmLabel: String(localized: "roommates.relationship.confirmEndAction"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !ok { return }
+      ending = true
+      do {
+        try await endRoommateRelationship(relationship.id)
+        toast.success(String(localized: "roommates.alert.relationshipEnded"))
+        QueryCache.shared.invalidate(["roommates", "relationships"])
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "roommates.alert.relationshipEndFailed")) }
+      }
+      ending = false
+    }
+  }
+
+  var body: some View {
+    let other = otherRoommate(relationship, me: Session.shared.accountId)
+    let name = roommateName(other, people)
+    let start = Date.parse(iso8601: relationship.startDate)
+    let finish = relationship.endDate.flatMap { Date.parse(iso8601: $0) } ?? Date()
+    let days = start.map { Int(finish.timeIntervalSince($0) / 86400) } ?? 0
+    let duration = relationshipDurationKey(days: max(days, 0))
+    Card {
+      VStack(alignment: .leading, spacing: .md) {
+        HStack(alignment: .top, spacing: .md) {
+          VStack(alignment: .leading, spacing: "2xs") {
+            Text(String(localized: "roommates.relationship.title")).font(.headline).weight(.bold)
+            Text(String(localized: "roommates.relationship.duration", args: ["duration": String.localized(duration.key, count: Double(duration.count))])).font(.sm).foregroundStyle(.muted)
+            if let s = start { Text(String(localized: "roommates.relationship.started", args: ["date": s.formatted(date: .abbreviated, time: .omitted)])).font(.sm).foregroundStyle(.muted) }
+          }
+          .grow()
+          Chip(Text(relationshipStatusWord(relationship.status))).size(.sm).style(.subtle).tint(relationship.status == "active" ? .success : .neutral)
+        }
+        HStack(alignment: .center, spacing: .md) {
+          Avatar(roommateAvatar(other, people), { name: name }).size(40)
+          Text(name).font(.md).weight(.semibold).grow()
+          Text(String(localized: "roommates.relationship.percentMatch", args: ["score": "\(relationship.matchScore)"])).font(.xs).foregroundStyle(.muted)
+        }
+        if let ended = relationship.endDate.flatMap({ Date.parse(iso8601: $0) }) {
+          Text(String(localized: "roommates.relationship.endedOn", args: ["date": ended.formatted(date: .abbreviated, time: .omitted)])).font(.sm).foregroundStyle(.muted)
+        } else if relationship.status == "active" {
+          Button(String(localized: "roommates.relationship.endRelationship")).style(.outline).tint(.danger).loading(ending).onPress { end() }
+        }
+      }
+      .padding(.lg)
+    }
+    .style(.outline)
+    .radius(.lg)
+  }
+}
+
+/// The currency a roommate budget is shown in (`SEARCH_PRICE_CURRENCY`): the preferences page asks for euros.
+let ROOMMATE_CURRENCY = "EUR"
+
+/// A relationship's status word.
+func relationshipStatusWord(_ status: String) -> String {
+  switch status {
+  case "active": return String(localized: "roommates.relationship.statusActive")
+  case "inactive": return String(localized: "roommates.relationship.statusInactive")
+  case "ended": return String(localized: "roommates.relationship.statusEnded")
+  default: return String(localized: "roommates.relationship.statusUnknown")
+  }
+}
