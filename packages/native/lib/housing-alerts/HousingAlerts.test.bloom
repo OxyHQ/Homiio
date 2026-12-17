@@ -1,0 +1,47 @@
+import HousingAlerts
+
+func alertJSON(_ id: String, at: String, state: String = "delivered", reason: String = "null", detail: String = "{\"kind\":\"new_listing\",\"listingTitle\":\"Flat\"}") -> String {
+  "{\"id\":\"\(id)\",\"watchId\":\"w1\",\"ruleType\":\"new_listing\",\"ruleVersion\":1,\"explanation\":{\"watchName\":\"Gràcia\",\"detail\":\(detail)},\"deliveryState\":\"\(state)\",\"suppressionReason\":\(reason),\"createdAt\":\"\(at)\"}"
+}
+
+test("a page of the history, and where the next one starts") {
+  let page = alertPageOf(try JSON.parse("{\"data\":[\(alertJSON("a", at: "2026-12-17T09:00:00Z"))],\"meta\":{\"offset\":0,\"hasMore\":true}}"), requestedOffset: 0)
+  #expect(page.alerts.count == 1)
+  #expect(page.alerts[0].watchName == "Gràcia")
+  #expect(nextAlertOffset(page) == 20)
+  #expect(nextAlertOffset(alertPageOf(try JSON.parse("{\"data\":[]}"), requestedOffset: 40)) == none)
+}
+
+test("the history is grouped by day, in the order the alerts come") {
+  let alerts = [
+    housingAlertOf(try JSON.parse(alertJSON("a", at: "2026-12-17T12:00:00"))),
+    housingAlertOf(try JSON.parse(alertJSON("b", at: "2026-12-17T08:00:00"))),
+    housingAlertOf(try JSON.parse(alertJSON("c", at: "2026-12-15T08:00:00"))),
+  ].compactMap { $0 }
+  let days = alertDays(alerts)
+  #expect(days.count == 2)
+  #expect(days[0].alerts.map { $0.id } == ["a", "b"])
+  #expect(days[1].alerts.map { $0.id } == ["c"])
+}
+
+test("a held-back alert says why, and a pending one says so") {
+  let muted = housingAlertOf(try JSON.parse(alertJSON("a", at: "2026-12-17T12:00:00Z", state: "suppressed", reason: "\"muted\"")))!
+  #expect(heldReasonKey(muted) == "alerts.history.suppressed.muted")
+  #expect(heldReasonKey(housingAlertOf(try JSON.parse(alertJSON("b", at: "2026-12-17T12:00:00Z", state: "pending")))!) == "alerts.history.pending")
+  #expect(heldReasonKey(housingAlertOf(try JSON.parse(alertJSON("c", at: "2026-12-17T12:00:00Z")))!) == none)
+}
+
+test("a reason carries its watch's area token only when there is one, and the event only while its evidence is kept") {
+  let reason = alertReasonOf(try JSON.parse("{\"data\":{\"alert\":\(alertJSON("a", at: "2026-12-17T12:00:00Z")),\"watch\":{\"id\":\"w1\",\"name\":\"Gràcia\"},\"event\":null}}"))
+  #expect(reason?.watchId == "w1")
+  #expect(reason?.locToken == none)
+  #expect(reason?.occurredAt == none)
+  #expect(alertReasonOf(try JSON.parse("{\"data\":{}}")) == none)
+}
+
+test("the sentence is the stored explanation, inside the watch's match") {
+  let alert = housingAlertOf(try JSON.parse(alertJSON("a", at: "2026-12-17T12:00:00Z")))!
+  let sentence = alertSentence(alert, locale: "en")
+  #expect(sentence.contains("Flat"))
+  #expect(sentence.contains("Gràcia"))
+}

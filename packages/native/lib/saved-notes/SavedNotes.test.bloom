@@ -1,0 +1,45 @@
+import SavedNotes
+
+let NOW = Date.parse(iso8601: "2026-12-17T10:00:00Z")!
+
+test("a plain-text field is one note; a JSON list keeps its notes and drops the ones without text") {
+  #expect(parseNotes("", now: NOW).isEmpty)
+  #expect(parseNotes(none, now: NOW).isEmpty)
+  let plain = parseNotes("  call the landlord  ", now: NOW)
+  #expect(plain.count == 1)
+  #expect(plain[0].text == "call the landlord")
+  let list = parseNotes("[{\"id\":\"a\",\"text\":\"one\",\"isPinned\":true},{\"text\":2},{\"text\":\"two\"}]", now: NOW)
+  #expect(list.map { $0.text } == ["one", "two"])
+  #expect(list[0].isPinned)
+  #expect(!list[1].id.isEmpty)
+}
+
+test("notes round-trip through the field") {
+  let notes = upsertNote(parseNotes("[{\"id\":\"a\",\"text\":\"one\",\"color\":\"#fff\"}]", now: NOW), id: none, text: "new", now: NOW)
+  let back = parseNotes(serializeNotes(notes), now: NOW)
+  #expect(serializeNotes(back) == serializeNotes(notes))
+  #expect(back[0].color == "#fff")
+}
+
+test("edit, delete, pin and archive change only their note") {
+  let notes = parseNotes("[{\"id\":\"a\",\"text\":\"one\"},{\"id\":\"b\",\"text\":\"two\"}]", now: NOW)
+  #expect(upsertNote(notes, id: "a", text: "uno", now: NOW).map { $0.text } == ["uno", "two"])
+  #expect(deleteNote(notes, "a").map { $0.id } == ["b"])
+  #expect(togglePin(notes, "b", now: NOW)[1].isPinned)
+  #expect(toggleArchive(notes, "a", now: NOW)[0].isArchived)
+}
+
+test("the filters, and pinned first then the newest") {
+  var archived = PropertyNote(id: "x", text: "x", createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z")
+  archived.isArchived = true
+  archived.isPinned = true
+  #expect(!noteShows(archived, .pinned))
+  #expect(noteShows(archived, .archived))
+  #expect(!noteShows(archived, .active))
+  let old = PropertyNote(id: "o", text: "o", createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z")
+  let fresh = PropertyNote(id: "f", text: "f", createdAt: "2026-06-01T00:00:00Z", updatedAt: "2026-06-01T00:00:00Z")
+  var pinned = old
+  pinned.isPinned = true
+  #expect(notesInOrder([old, fresh, pinned], { $0 }).map { $0.id } == ["o", "f", "o"])
+  #expect(notesInOrder([old, fresh], { $0 }).map { $0.id } == ["f", "o"])
+}
