@@ -1,0 +1,96 @@
+// The dates the tenancy and booking screens write (the Expo app's `utils/dateFormatting.ts`, `utils/parseCalendarDate.ts` and the
+// `formatLocalized` patterns they used): every one in the app's language, from the ISO strings the API sends. A string that names no
+// date writes nothing rather than "Invalid Date".
+
+/// The instant an API date names (`2026-06-01T00:00:00.000Z`, or a bare `2026-06-01`), or none.
+public func apiDate(_ text: String?) -> Date? {
+  guard let value = text else { return none }
+  if value.isEmpty { return none }
+  return Date.parse(iso8601: value)
+}
+
+/// The app's language, for every date it writes.
+func appLocale() -> String { Locale.current.identifier }
+
+/// "Jun 1, 2026" (`MMM d, yyyy`).
+public func dayText(_ date: Date, timeZone: String = "") -> String {
+  date
+  .formatted(.dateTime.month(.abbreviated).day().year(), locale: appLocale(), timeZone: timeZone)
+}
+
+/// "Jun 1" (`MMM d`).
+public func shortDayText(_ date: Date, timeZone: String = "") -> String {
+  date.formatted(.dateTime.month(.abbreviated).day(), locale: appLocale(), timeZone: timeZone)
+}
+
+/// "Mon, 1 Jun 2026" (`EEE, d MMM yyyy`).
+public func weekdayDayText(_ date: Date, timeZone: String = "") -> String {
+  date
+  .formatted(
+    .dateTime.weekday(.abbreviated).day().month(.abbreviated).year(),
+    locale: appLocale(),
+    timeZone: timeZone,
+  )
+}
+
+/// "Jun 1, 2026, 6:30 PM": a day and its time.
+public func dayTimeText(_ date: Date, timeZone: String = "") -> String {
+  date.formatted(date: .abbreviated, time: .shortened, locale: appLocale(), timeZone: timeZone)
+}
+
+/// An API date as `dayText`, or the text itself when it names no date (`formatApplicationDate` kept what it could not read).
+public func dayTextOf(_ text: String?) -> String {
+  guard let date = apiDate(text) else { return text ?? "" }
+  return dayText(date)
+}
+
+/// The separator between a range's two ends (`start → end`).
+public let RANGE_SEPARATOR = " → "
+
+/// A window's two ends as `Jun 1, 2026 → Jun 8, 2026` (`formatDateRange`): empty when either end names no date. A stay's dates are
+/// civil days stored at midnight UTC, so they are written in UTC: a guest west of Greenwich still reads the day they booked.
+public func dateRangeText(_ start: String, _ end: String, timeZone: String = "UTC") -> String {
+  guard let from = apiDate(start), let to = apiDate(end) else { return "" }
+  return "\(dayText(from, timeZone: timeZone))\(RANGE_SEPARATOR)\(dayText(to, timeZone: timeZone))"
+}
+
+/// A `yyyy-MM-dd` day as local midnight (`parseCalendarDate`), or none when it is not a day: the year 0 is not one, nor 2026-02-30.
+public func parseCalendarDate(_ value: String) -> Date? {
+  let parts = value.trimmed().components(separatedBy: "-")
+  if parts.count != 3 { return none }
+  guard let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]) else {
+    return none
+  }
+  if parts[0].count > 4 || parts[1].count > 2 || parts[2].count > 2 { return none }
+  if year == 0 || month < 1 || month > 12 || day < 1 || day > 31 { return none }
+  let date = Calendar.current.date(year: year, month: month, day: day)
+  let fields = date.components()
+  if fields.year != year || fields.month != month || fields.day != day { return none }
+  return date
+}
+
+/// `yyyy-MM-dd` of a local day: what the API's day fields take.
+public func calendarDayText(_ date: Date) -> String {
+  let fields = date.components()
+  let month = fields.month < 10 ? "0\(fields.month)" : "\(fields.month)"
+  let day = fields.day < 10 ? "0\(fields.day)" : "\(fields.day)"
+  return "\(fields.year)-\(month)-\(day)"
+}
+
+/// Whether `date` falls on `now`'s day (date-fns `isToday`).
+public func isSameLocalDay(_ date: Date, _ now: Date) -> Bool {
+  Calendar.current.isSameDay(date, now)
+}
+
+/// Whether `date` falls in `now`'s week, the week starting on Monday (date-fns `isThisWeek(…, { weekStartsOn: 1 })`).
+public func isSameWeek(_ date: Date, _ now: Date) -> Bool {
+  let calendar = Calendar.current
+  let today = calendar.startOfDay(now)
+  // `weekday` is 1 for Sunday … 7 for Saturday; days since Monday, Sunday being the 7th day of a Monday week.
+  let sinceMonday = (today.components().weekday + 5) % 7
+  let monday = calendar.startOfDay(
+    today.addingTimeInterval(-Double(sinceMonday) * 86400.0 + 3600.0 * 12.0),
+  )
+  let nextMonday = calendar.startOfDay(monday.addingTimeInterval(7.0 * 86400.0 + 3600.0 * 12.0))
+  return !date.isBefore(monday) && date.isBefore(nextMonday)
+}

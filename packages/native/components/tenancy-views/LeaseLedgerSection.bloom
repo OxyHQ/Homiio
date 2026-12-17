@@ -1,0 +1,233 @@
+// The rent ledger of a lease (#518 §7.2; the Expo app's `components/tenancy/LeaseLedgerSection.tsx`): what is outstanding, then each
+// obligation, settled or still owed, the tenant's claim said as a claim (never folded into the settled total, never ticked), and the
+// one action each party has: the tenant declares they paid; the landlord confirms or rejects a declaration; a confirmed payment has a
+// receipt. A failed read says so: "we could not load this" is not "nothing is owed".
+
+import Dates
+import HomiioApi
+import Leases
+import PrivateDocument
+import Session
+
+/// The ledger's placeholder rows' height.
+let LEDGER_ROW_HEIGHT = 56.0
+
+/// The ledger section of a lease.
+public struct LeaseLedgerSection: View {
+  let lease: Lease
+  let viewerIsLandlord: Bool
+  @Query private var ledger: LeaseLedger = leaseLedgerQuery(Session.shared.accountId, lease.id)
+  @State private var busyId: String? = none
+
+  public var body: some View {
+    if ledger.isLoading {
+      VStack(alignment: .leading, spacing: .md) {
+        LedgerTitle()
+        SkeletonGroup {
+          VStack(spacing: .md) {
+            for index in 0..<2 {
+              Skeleton("box").frame(width: .full, height: LEDGER_ROW_HEIGHT).corner(.lg).id(index)
+            }
+          }
+        }
+      }
+      .frame(width: .full)
+    } else if let read = ledger.value {
+      if !read.obligations.isEmpty {
+        let pending = pendingDeclarations(read)
+        let settled = settledPayments(read)
+        VStack(alignment: .leading, spacing: .md) {
+          LedgerTitle()
+          Text(
+            String(
+              localized: "ledger.section.outstanding",
+              args: ["amount": ledgerMoney(leaseOutstandingTotal(read.obligations))],
+            ),
+          )
+          .font(.md)
+          .weight(.semibold)
+          for summary in read.obligations {
+            ObligationRow(
+              summary: summary,
+              title: obligationTitle(summary.obligationId),
+              claim: pending[summary.obligationId],
+              receipt: settled[summary.obligationId],
+              viewerIsLandlord: viewerIsLandlord,
+              busy: busyId == summary.obligationId ||
+                (busyId != none && busyId == pending[summary.obligationId]?.id),
+              money: { ledgerMoney($0) },
+              onDeclare: { declare(summary.obligationId) },
+              onConfirm: { movement in confirmClaim(movement) },
+              onReject: { movement in rejectClaim(movement) },
+              onReceipt: { movement in openReceipt(summary.obligationId, movement) },
+            )
+            .id(summary.obligationId)
+          }
+          // Said once, at the foot: Homiio cannot take the money itself yet, and nothing here pretends otherwise.
+          Text(String(localized: "ledger.section.noProcessor")).font(.sm).foregroundStyle(.muted)
+        }
+        .frame(width: .full)
+      }
+    } else {
+      VStack(alignment: .leading, spacing: .md) {
+        LedgerTitle()
+        Text(String(localized: "ledger.errors.loadFailed")).font(.sm).foregroundStyle(.muted)
+      }
+      .frame(width: .full)
+    }
+  }
+
+  /// An amount in the lease's currency.
+  func ledgerMoney(_ amount: Double) -> String {
+    amount.formatted(currency: lease.rentDetails.currency, locale: Locale.current.identifier)
+  }
+
+  /// The obligation's month ("June 2026"), else "Monthly rent".
+  func obligationTitle(_ obligationId: String) -> String {
+    guard let payment = lease.paymentSchedule.first(
+      where: { $0.id == obligationId },
+    ), let due = apiDate(payment.dueDate) else {
+      return String(localized: "contracts.detail.monthlyRent")
+    }
+    return monthYear(due, LeaseFormat())
+  }
+
+  /// One write: `id` busy while it runs; a failure (and a refusal, a 409 meaning the movement moved on) reads the ledger again and
+  /// says so, a cancellation says nothing.
+  func run(_ id: String, _ failure: String, _ work: () async throws -> Void) {
+    busyId = id
+    Task {
+      do { try await work() } catch {
+        if !isCancelled(error) { toast.error(String.localized(failure)) }
+      }
+      ledgerChanged()
+      busyId = none
+    }
+  }
+
+  func declare(_ obligationId: String) {
+    let who = Session.shared.accountId
+    run(obligationId, "ledger.errors.declareFailed") {
+      _ = try await declarePayment(lease.id, obligationId: obligationId, owner: who)
+    }
+  }
+
+  func confirmClaim(_ movement: LeasePaymentMovement) {
+    let who = Session.shared.accountId
+    run(movement.id, "ledger.errors.confirmFailed") {
+      _ = try await confirmPayment(lease.id, movementId: movement.id, owner: who)
+    }
+  }
+
+  func rejectClaim(_ movement: LeasePaymentMovement) {
+    let who = Session.shared.accountId
+    run(movement.id, "ledger.errors.rejectFailed") {
+      _ = try await rejectPayment(
+        lease.id,
+        movementId: movement.id,
+        reason: String(localized: "ledger.action.rejectReason"),
+        owner: who,
+      )
+    }
+  }
+
+  func openReceipt(_ obligationId: String, _ movement: LeasePaymentMovement) {
+    busyId = obligationId
+    Task {
+      do { try await openPrivateDocument(receiptPath(lease.id, movement.id)) } catch {
+        if !isCancelled(error) { toast.error(String(localized: "ledger.errors.receiptFailed")) }
+      }
+      busyId = none
+    }
+  }
+}
+
+/// The section's heading.
+struct LedgerTitle: View {
+  var body: some View {
+    Text(String(localized: "ledger.section.title")).font(.headline).weight(.semibold).role(.header)
+  }
+}
+
+/// One obligation: its month, settled or owed of its total, the claim as a claim, and the viewer's action.
+struct ObligationRow: View {
+  let summary: LeaseObligationSummary
+  let title: String
+  let claim: LeasePaymentMovement?
+  let receipt: LeasePaymentMovement?
+  let viewerIsLandlord: Bool
+  let busy: Bool
+  let money: (Double) -> String
+  let onDeclare: () -> Void
+  let onConfirm: (LeasePaymentMovement) -> Void
+  let onReject: (LeasePaymentMovement) -> Void
+  let onReceipt: (LeasePaymentMovement) -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .xs) {
+      Text(title).font(.body).weight(.semibold)
+      Text(
+        summary.settled ? String(
+          localized: "ledger.state.settled",
+          args: ["amount": money(summary.settledAmount)],
+        ) : String(
+          localized: "ledger.state.outstanding",
+          args: ["outstanding": money(summary.outstandingAmount), "total": money(summary.amount)],
+        ),
+      )
+      .font(.sm)
+      .foregroundStyle(.muted)
+      if summary.declaredAmount > 0.0 {
+        Text(
+          String(
+            localized: "ledger.state.declared",
+            args: ["amount": money(summary.declaredAmount)],
+          ),
+        )
+        .font(.sm)
+      }
+      HStack(spacing: .sm) {
+        // A receipt exists only for money the landlord confirmed.
+        if let settled = receipt {
+          Button(String(localized: "ledger.action.receipt"))
+          .style(.outline)
+          .tint(.neutral)
+          .size(.compact)
+          .disabled(busy)
+          .label(String(localized: "ledger.action.receiptAccessible"))
+          .onPress { onReceipt(settled) }
+        }
+        // The tenant's one action: say they sent it.
+        if !viewerIsLandlord && !summary.settled && claim == none {
+          Button(String(localized: "ledger.action.declare"))
+          .style(.outline)
+          .tint(.neutral)
+          .size(.compact)
+          .disabled(busy)
+          .label(String(localized: "ledger.action.declareAccessible"))
+          .onPress { onDeclare() }
+        }
+        // The landlord's two answers to a claim.
+        if viewerIsLandlord, let pending = claim {
+          Button(String(localized: "ledger.action.confirm"))
+          .style(.solid)
+          .tint(.accent)
+          .size(.compact)
+          .disabled(busy)
+          .label(String(localized: "ledger.action.confirmAccessible"))
+          .onPress { onConfirm(pending) }
+          Button(String(localized: "ledger.action.reject"))
+          .style(.outline)
+          .tint(.neutral)
+          .size(.compact)
+          .disabled(busy)
+          .label(String(localized: "ledger.action.rejectAccessible"))
+          .onPress { onReject(pending) }
+        }
+      }
+      .wrap()
+      .padding(.top, .xs)
+    }
+    .frame(width: .full)
+  }
+}

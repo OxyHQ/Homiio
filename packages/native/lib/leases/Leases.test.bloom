@@ -1,0 +1,402 @@
+import HomiioApi
+import Leases
+
+// The Expo app's leaseTimeline.test.ts (the history from event rows, what a signature bound, who is still to sign, the legacy
+// fallback, what a person is told they sign, the signed document), plus the ledger's idempotency key and who may sign.
+
+let LANDLORD = "oxy-landlord"
+let TENANT = "oxy-tenant"
+let CO_TENANT = "oxy-co-tenant"
+
+/// The words as their key, and `key:name` when a name is passed (the Expo test's `t`).
+func keyWords(_ key: String, _ args: [String: String]) -> String {
+  if let name = args["name"] { return "\(key):\(name)" }
+  return key
+}
+
+func names(_ id: String) -> PartyIdentity? {
+  if id == LANDLORD { return PartyIdentity(name: "Marta") }
+  if id == TENANT { return PartyIdentity(name: "Jonas") }
+  if id == CO_TENANT { return PartyIdentity(name: "Ada") }
+  return none
+}
+
+func format() -> LeaseFormat {
+  LeaseFormat(
+    words: keyWords,
+    party: names,
+    now: Date.parse(iso8601: "2026-06-01T00:00:00.000Z") ?? Date(),
+    timeZone: "UTC",
+  )
+}
+
+func event(
+  _ id: String,
+  _ type: String,
+  actor: String? = none,
+  detail: String? = none,
+) -> LeaseEvent {
+  LeaseEvent(
+    id: id,
+    type: type,
+    actorOxyUserId: actor,
+    detail: detail,
+    occurredAt: "2026-01-05T00:00:00.000Z",
+  )
+}
+
+func signature(
+  _ id: String = "sig-1",
+  party: String = "tenant",
+  signer: String = TENANT,
+  binds: Bool = true,
+  documentId: String? = none,
+  documentName: String? = none,
+  documentSha256: String? = none,
+) -> LeaseSignatureRecord {
+  LeaseSignatureRecord(
+    id: id,
+    party: party,
+    signerOxyUserId: signer,
+    signedAt: "2026-01-05T00:00:00.000Z",
+    termsSha256: "aaaa",
+    bindsCurrentTerms: binds,
+    documentId: documentId,
+    documentName: documentName,
+    documentSha256: documentSha256,
+  )
+}
+
+func lease(
+  status: LeaseStatus = .active,
+  events: [LeaseEvent]? = none,
+  records: [LeaseSignatureRecord]? = none,
+  coTenants: [LeaseCoTenant] = [],
+  documents: [LeaseDocument] = [],
+) -> Lease {
+  Lease(
+    id: "lease-1",
+    propertyId: "property-1",
+    landlordOxyUserId: LANDLORD,
+    tenantOxyUserId: TENANT,
+    coTenants: coTenants,
+    status: status,
+    leaseTerms: LeaseTerms(
+      startDate: "2026-01-10T00:00:00.000Z",
+      endDate: "2026-12-31T00:00:00.000Z",
+    ),
+    rentDetails: LeaseRentDetails(monthlyRent: 1200.0, currency: "EUR"),
+    signatures: LeaseSignatures(
+      landlord: LeaseSignature(signed: true),
+      tenant: LeaseSignature(signed: true),
+    ),
+    signatureRecords: records,
+    events: events,
+    documents: documents,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-05T00:00:00.000Z",
+  )
+}
+
+test("the history draws one entry per recorded event, in order, plus the term dates") {
+  let timeline = leaseTimeline(
+    lease(
+      events: [
+        event("1", "created", actor: LANDLORD),
+        event("2", "document_added", actor: LANDLORD, detail: "Contract.pdf"),
+        event("3", "signed", actor: TENANT, detail: "tenant"),
+        event("4", "activated"),
+      ],
+      records: [signature(), signature("sig-2", party: "landlord", signer: LANDLORD)],
+    ),
+    format(),
+  )
+  #expect(
+    timeline.map { $0.title } ==
+      [
+        "contracts.tenancy.event.created",
+        "contracts.tenancy.event.document_added",
+        "contracts.tenancy.event.signed",
+        "contracts.tenancy.event.activated",
+        "contracts.tenancy.starts",
+        "contracts.tenancy.ends",
+      ],
+  )
+  #expect(timeline[0..<4].allSatisfy { $0.state == "complete" })
+  #expect(timeline[4].state == "complete")
+  #expect(timeline[5].state == "upcoming")
+}
+
+test("an event names who did it, and nobody for an activation") {
+  let timeline = leaseTimeline(
+    lease(
+      events: [event("1", "signed", actor: CO_TENANT), event("2", "activated")],
+      records: [
+        signature(party: "co_tenant", signer: CO_TENANT),
+        signature("sig-2", party: "landlord", signer: LANDLORD),
+        signature("sig-3", party: "tenant", signer: TENANT),
+      ],
+      coTenants: [LeaseCoTenant(oxyUserId: CO_TENANT)],
+    ),
+    format(),
+  )
+  #expect(timeline[0].actor == "Ada")
+  #expect(timeline[1].actor == none)
+}
+
+test("a document event shows the document's name; a termination its reason, and no end date") {
+  #expect(
+    leaseTimeline(
+      lease(events: [event("1", "document_added", detail: "Inventory.pdf")]),
+      format(),
+    )[0].description ==
+      "Inventory.pdf",
+  )
+  let ended = leaseTimeline(
+    lease(
+      status: .terminated,
+      events: [event("1", "created"), event("2", "terminated", detail: "Moving abroad")],
+    ),
+    format(),
+  )
+  let notice = ended.first(where: { $0.title == "contracts.tenancy.event.terminated" })
+  #expect(notice?.description == "Moving abroad")
+  #expect(notice?.tone == "error")
+  #expect(!ended.map { $0.title }.contains("contracts.tenancy.ends"))
+}
+
+test("a renewal does not show the new lease's id") {
+  #expect(
+    leaseTimeline(
+      lease(events: [event("1", "renewed", detail: "01a0bd3d-81e7-7d57")]),
+      format(),
+    )[0].description ==
+      none,
+  )
+}
+
+test("a signature entry says what was signed, and only a superseded one is marked stale") {
+  func signed(_ record: LeaseSignatureRecord) -> TimelineEntry {
+    leaseTimeline(
+      lease(events: [event("1", "signed", actor: record.signerOxyUserId)], records: [record]),
+      format(),
+    )[0]
+  }
+  #expect(
+    signed(
+      signature(documentId: "doc-1", documentName: "Contract.pdf", documentSha256: "bbbb"),
+    ).description ==
+      "contracts.tenancy.signedDocument:Contract.pdf",
+  )
+  #expect(
+    signed(signature(documentId: "doc-1", documentName: "Old.pdf")).description ==
+      "contracts.tenancy.signedDocumentUnhashed:Old.pdf",
+  )
+  #expect(signed(signature()).description == "contracts.tenancy.signedTermsOnly")
+  #expect(
+    signed(signature(binds: false)).description?.contains("contracts.tenancy.signatureStale") ??
+      false,
+  )
+  #expect(!(signed(signature()).description?.contains("contracts.tenancy.signatureStale") ?? true))
+}
+
+test("every party still to sign is listed as not yet, co-tenants included, and nobody once all signed") {
+  let waiting = leaseTimeline(
+    lease(
+      status: .pendingSignatures,
+      events: [event("1", "created"), event("2", "signed", actor: LANDLORD)],
+      records: [signature(party: "landlord", signer: LANDLORD)],
+      coTenants: [LeaseCoTenant(oxyUserId: CO_TENANT)],
+    ),
+    format(),
+  )
+  #expect(
+    waiting.filter { $0.state == "current" }.map { $0.title } ==
+      ["contracts.tenancy.tenantPending", "contracts.tenancy.coTenantPending"],
+  )
+  let done = leaseTimeline(
+    lease(
+      events: [event("1", "activated")],
+      records: [
+        signature(party: "landlord", signer: LANDLORD),
+        signature("sig-2", party: "tenant", signer: TENANT),
+        signature("sig-3", party: "co_tenant", signer: CO_TENANT),
+      ],
+      coTenants: [LeaseCoTenant(oxyUserId: CO_TENANT)],
+    ),
+    format(),
+  )
+  #expect(done.filter { $0.state == "current" }.isEmpty)
+}
+
+test("a lease with no event rows falls back to the pre-0028 history") {
+  let legacy = [
+    "contracts.tenancy.created",
+    "contracts.tenancy.landlordSigned",
+    "contracts.tenancy.tenantSigned",
+    "contracts.tenancy.starts",
+    "contracts.tenancy.ends",
+  ]
+  #expect(leaseTimeline(lease(events: none), format()).map { $0.title } == legacy)
+  #expect(leaseTimeline(lease(events: []), format()).map { $0.title } == legacy)
+}
+
+func document(_ id: String, _ type: String, _ uploaded: String) -> LeaseDocument {
+  LeaseDocument(
+    id: id,
+    name: "\(id).pdf",
+    downloadPath: "/api/leases/lease-1/documents/\(id)",
+    type: type,
+    uploadedBy: LANDLORD,
+    uploadedDate: uploaded,
+  )
+}
+
+test("a person is told they sign the newest lease agreement, else the terms alone") {
+  let subject = signingSubject(
+    lease(
+      documents: [
+        document("old", "lease_agreement", "2026-01-01T00:00:00.000Z"),
+        document("new", "lease_agreement", "2026-02-01T00:00:00.000Z"),
+        document("insurance", "insurance", "2026-03-01T00:00:00.000Z"),
+      ],
+    ),
+    keyWords,
+  )
+  #expect(subject == "contracts.tenancy.signingDocument:new.pdf")
+  #expect(signingSubject(lease(documents: []), keyWords) == "contracts.tenancy.signingTermsOnly")
+}
+
+test("only the document a signature names is marked signed") {
+  let docs = [
+    document("doc-1", "lease_agreement", "2026-01-02T00:00:00.000Z"),
+    document("doc-2", "addendum", "2026-02-02T00:00:00.000Z"),
+  ]
+  let rows = leaseDocumentRows(
+    lease(records: [signature(documentId: "doc-1")], documents: docs),
+    format(),
+  )
+  #expect(rows[0].status == "signed")
+  #expect(rows[1].status == none)
+  #expect(
+    leaseDocumentRows(lease(records: [], documents: docs), format()).allSatisfy {
+      $0.status == none
+    },
+  )
+  #expect(rows[0].type == "pdf")
+  #expect(documentKind("photo.JPG") == "image")
+  #expect(documentKind("terms.docx") == "document")
+  #expect(documentKind("notes") == "other")
+}
+
+test("the payments list newest first, drop a cancelled one, and say a part-payment") {
+  var shown = lease()
+  shown.paymentSchedule = [
+    LeasePayment(
+      id: "a",
+      dueDate: "2026-01-01T00:00:00.000Z",
+      amount: 1200.0,
+      status: "paid",
+      paidDate: "2026-01-02T00:00:00.000Z",
+      paidAmount: 1200.0,
+    ),
+    LeasePayment(
+      id: "b",
+      dueDate: "2026-02-01T00:00:00.000Z",
+      amount: 1200.0,
+      status: "overdue",
+      paidAmount: 200.0,
+    ),
+    LeasePayment(id: "c", dueDate: "2026-03-01T00:00:00.000Z", amount: 1200.0, status: "cancelled"),
+    LeasePayment(
+      id: "d",
+      dueDate: "2025-12-01T00:00:00.000Z",
+      amount: 2400.0,
+      type: "deposit",
+      status: "paid",
+    ),
+  ]
+  let rows = rentPaymentRows(shown, format())
+  #expect(rows.map { $0.id } == ["b", "a", "d"])
+  #expect(rows[0].status == "partial")
+  #expect(rows[2].month == "contracts.detail.securityDeposit")
+  let totals = rentTotals(shown, format())
+  #expect(totals.hasOutstanding)
+  #expect(nextOwedPayment(shown)?.id == "b")
+  #expect(nextPaymentFacts(shown, format())?.status == "overdue")
+}
+
+test("who may sign: a party, not yet signed, while the lease waits for signatures") {
+  var waiting = lease(
+    status: .pendingSignatures,
+    records: [signature(party: "landlord", signer: LANDLORD)],
+  )
+  #expect(canSignLease(waiting, viewer: TENANT))
+  #expect(!canSignLease(waiting, viewer: LANDLORD))
+  #expect(!canSignLease(waiting, viewer: "stranger"))
+  #expect(!canSignLease(lease(status: .active, records: []), viewer: TENANT))
+  waiting.signatureRecords = []
+  waiting.signatures = LeaseSignatures()
+  #expect(canSignLease(waiting, viewer: LANDLORD))
+}
+
+test("an idempotency key is the same for the same intent and differs for another amount") {
+  #expect(idempotencyKey("declare", "ob-1", none) == "declare-ob-1-full")
+  #expect(idempotencyKey("declare", "ob-1", 400.0) == idempotencyKey("declare", "ob-1", 400.0))
+  #expect(idempotencyKey("declare", "ob-1", 400.0) == "declare-ob-1-40000")
+  #expect(idempotencyKey("declare", "ob-1", 500.0) != idempotencyKey("declare", "ob-1", 400.0))
+  #expect(idempotencyKey("refund", "a b/c", none) == "refund-abc-full")
+  #expect(
+    idempotencyKey("declare", Array(repeating: "x", count: 80).joined(separator: ""), none).count ==
+      64,
+  )
+}
+
+test("the outstanding total and the claims and confirmations of each obligation") {
+  let ledger = LeaseLedger(
+    movements: [
+      LeasePaymentMovement(
+        id: "m1",
+        obligationId: "o1",
+        direction: "payment",
+        state: "pending",
+        amount: 100.0,
+      ),
+      LeasePaymentMovement(
+        id: "m2",
+        obligationId: "o2",
+        direction: "payment",
+        state: "succeeded",
+        amount: 50.0,
+      ),
+      LeasePaymentMovement(
+        id: "m3",
+        obligationId: "o2",
+        direction: "refund",
+        state: "pending",
+        amount: 50.0,
+      ),
+    ],
+    obligations: [
+      LeaseObligationSummary(obligationId: "o1", amount: 100.0, outstandingAmount: 100.0),
+      LeaseObligationSummary(obligationId: "o2", amount: 50.0, settledAmount: 50.0, settled: true),
+    ],
+  )
+  #expect(leaseOutstandingTotal(ledger.obligations) == 100.0)
+  #expect(pendingDeclarations(ledger)["o1"]?.id == "m1")
+  #expect(pendingDeclarations(ledger)["o2"] == none)
+  #expect(settledPayments(ledger)["o2"]?.id == "m2")
+}
+
+test("a refused signing for changed terms is told apart") {
+  #expect(
+    isTermsChanged(
+      ApiError(
+        message: "x",
+        status: 409,
+        body: try JSON.parse("{\"code\":\"LEASE_TERMS_CHANGED\"}"),
+      ),
+    ),
+  )
+  #expect(!isTermsChanged(ApiError(message: "x", status: 409, body: none)))
+}

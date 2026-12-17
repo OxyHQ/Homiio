@@ -1,0 +1,226 @@
+// What a person still has to turn up for (#518 §7.5, #519 §7.5; the Expo app's `utils/upcomingBookings.ts`): the one classification
+// My home and Saved share. A stay and a swap are half-open civil windows `[start, end)` at midnight UTC, upcoming through the whole of
+// their checkout day (a day's grace, the day the row describes); a viewing is a short window, upcoming until it has finished, with no
+// grace. My home asks for what is committed (a confirmed stay, an accepted swap, an approved viewing); Saved for what is open, pending
+// requests too. A cancelled, declined or completed row is never upcoming, nor a row whose date no calendar can place. Nothing here reads
+// the clock: `now` is passed in.
+//
+// The host calendar's half: a confirmed swap takes a home's nights as a paid stay does, as the target of the request (its requested
+// window) or as the home offered in return (its offered window), from both of the viewer's exchange lists, deduplicated.
+
+/// A stay or swap stays current through the whole of its checkout day.
+public let CHECKOUT_GRACE_SECONDS = 86400.0
+
+/// The two statuses a row carries while it is still ahead of somebody.
+public let COMMITTED_ONLY: [String] = ["confirmed"]
+public let OPEN_STATUSES: [String] = ["pending", "confirmed"]
+
+/// A commitment ahead of the viewer, from any of the three sources.
+public struct UpcomingBooking: Equatable {
+  /// Stable across sources: `stay-<id>`, `swap-<id>`, `viewing-<id>`.
+  public let key: String
+  /// `stay`, `swap` or `viewing`.
+  public let kind: String
+  public let id: String
+  public let propertyId: String
+  /// ISO; a viewing's scheduled instant.
+  public let start: String
+  /// ISO, exclusive for a window; a viewing's end after its length.
+  public let end: String
+  /// `pending` or `confirmed`.
+  public let status: String
+  /// A swap's `swap`, `host` or `both`.
+  public var mode: String? = none
+}
+
+func instant(_ text: String) -> Double? { Date.parse(iso8601: text)?.timeIntervalSince1970 }
+
+/// A stay or swap is still ahead while its checkout day has not finished; a date nobody can place is not.
+public func windowIsUpcoming(_ end: String, now: Date) -> Bool {
+  guard let time = instant(end) else { return false }
+  return time + CHECKOUT_GRACE_SECONDS > now.timeIntervalSince1970
+}
+
+/// A viewing is upcoming until it has finished: its start plus its agreed length (none on an older row: a moment).
+public func viewingIsUpcoming(_ scheduledAt: String, now: Date, durationMinutes: Int = 0) -> Bool {
+  guard let time = instant(scheduledAt) else { return false }
+  return time + Double(max(0, durationMinutes)) * 60.0 >= now.timeIntervalSince1970
+}
+
+func openStatus(_ status: String, _ confirmed: String) -> String? {
+  if status == confirmed { return "confirmed" }
+  if status == "pending" { return "pending" }
+  return none
+}
+
+/// Every commitment still ahead of the viewer, soonest first (ties by key), of the wanted statuses.
+public func upcomingBookings(
+  reservations: [Reservation] = [],
+  exchanges: [ExchangeRequest] = [],
+  viewings: [ViewingRequest] = [],
+  now: Date,
+  statuses: [String] = OPEN_STATUSES,
+) -> [UpcomingBooking] {
+  var out: [UpcomingBooking] = []
+  for row in reservations {
+    guard let status = openStatus(row.status, "confirmed"), statuses.contains(status) else {
+      continue
+    }
+    if !windowIsUpcoming(row.checkOut, now: now) { continue }
+    out
+    .append(
+      UpcomingBooking(
+        key: "stay-\(row.id)",
+        kind: "stay",
+        id: row.id,
+        propertyId: row.propertyId,
+        start: row.checkIn,
+        end: row.checkOut,
+        status: status,
+      ),
+    )
+  }
+  for row in exchanges {
+    guard let status = openStatus(row.status, "confirmed"), statuses.contains(status) else {
+      continue
+    }
+    if !windowIsUpcoming(row.requestedWindow.end, now: now) { continue }
+    out
+    .append(
+      UpcomingBooking(
+        key: "swap-\(row.id)",
+        kind: "swap",
+        id: row.id,
+        propertyId: row.propertyId,
+        start: row.requestedWindow.start,
+        end: row.requestedWindow.end,
+        status: status,
+        mode: row.mode,
+      ),
+    )
+  }
+  for row in viewings {
+    guard let status = openStatus(row.status, "approved"), statuses.contains(status) else {
+      continue
+    }
+    if !viewingIsUpcoming(row.scheduledAt, now: now, durationMinutes: row.durationMinutes) {
+      continue
+    }
+    let end = Date
+      .parse(iso8601: row.scheduledAt)
+      .map { $0.addingTimeInterval(Double(max(0, row.durationMinutes)) * 60.0).iso8601 } ??
+      row.scheduledAt
+    out
+    .append(
+      UpcomingBooking(
+        key: "viewing-\(row.id)",
+        kind: "viewing",
+        id: row.id,
+        propertyId: row.propertyId,
+        start: row.scheduledAt,
+        end: end,
+        status: status,
+      ),
+    )
+  }
+  return out.sorted { a, b in
+    let delta = (instant(a.start) ?? 0.0) - (instant(b.start) ?? 0.0)
+    return delta != 0.0 ? delta < 0.0 : a.key < b.key
+  }
+}
+
+/// A swap's nights on one home's calendar.
+public struct ExchangeSpan: Equatable {
+  /// Per row and role: `<id>:target` or `<id>:offered`.
+  public let key: String
+  public let exchangeId: String
+  public let start: String
+  public let end: String
+  public let status: String
+  /// False when this home is the one offered in return.
+  public let isTarget: Bool
+}
+
+/// The exchange spans committing `propertyId`, from both of the viewer's lists, once each, past ones too (a calendar is read backwards).
+public func exchangeSpansForProperty(
+  _ lists: [[ExchangeRequest]],
+  propertyId: String,
+) -> [ExchangeSpan] {
+  var byKey: [String: ExchangeSpan] = [:]
+  for list in lists {
+    for row in list {
+      guard let status = openStatus(row.status, "confirmed") else { continue }
+      if row.propertyId == propertyId {
+        byKey["\(row.id):target"] = ExchangeSpan(
+          key: "\(row.id):target",
+          exchangeId: row.id,
+          start: row.requestedWindow.start,
+          end: row.requestedWindow.end,
+          status: status,
+          isTarget: true,
+        )
+      }
+      if row.offeredPropertyId == propertyId, let offered = row.offeredWindow {
+        byKey["\(row.id):offered"] = ExchangeSpan(
+          key: "\(row.id):offered",
+          exchangeId: row.id,
+          start: offered.start,
+          end: offered.end,
+          status: status,
+          isTarget: false,
+        )
+      }
+    }
+  }
+  return Array(byKey.values).sorted { a, b in
+    let delta = (instant(a.start) ?? 0.0) - (instant(b.start) ?? 0.0)
+    return delta != 0.0 ? delta < 0.0 : a.key < b.key
+  }
+}
+
+/// The state of a surface that reads three lists (`useUpcomingBookings`): pending until something settles; failed when any list
+/// failed, never "no bookings"; partial when something failed and something answered (show the rows and say the rest is missing).
+public struct UpcomingState: Equatable {
+  public let items: [UpcomingBooking]
+  public let isPending: Bool
+  public let isError: Bool
+  public let isPartial: Bool
+}
+
+/// One list's read, as the surface sees it.
+public struct ListRead<T> {
+  public let value: [T]?
+  public let loading: Bool
+  public let failed: Bool
+}
+
+/// The surface's state from its lists' reads (`viewings` none when it does not ask for them).
+public func upcomingState(
+  reservations: ListRead<Reservation>,
+  exchanges: ListRead<ExchangeRequest>,
+  viewings: ListRead<ViewingRequest>?,
+  now: Date,
+  statuses: [String],
+) -> UpcomingState {
+  let items = upcomingBookings(
+    reservations: reservations.value ?? [],
+    exchanges: exchanges.value ?? [],
+    viewings: viewings?.value ?? [],
+    now: now,
+    statuses: statuses,
+  )
+  let failed = [reservations.failed, exchanges.failed, viewings?.failed ?? false]
+  let loading = [reservations.loading, exchanges.loading, viewings?.loading ?? false]
+  let answered = [
+    reservations.value != none,
+    exchanges.value != none,
+    viewings.map { $0.value != none } ?? false,
+  ]
+  let isError = failed.contains(true)
+  return UpcomingState(
+    items: items,
+    isPending: !isError && loading.contains(true),
+    isError: isError,
+    isPartial: isError && answered.contains(true),
+  )
+}

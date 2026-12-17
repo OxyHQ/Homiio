@@ -1,0 +1,258 @@
+import ApplicationViews
+import BookingViews
+import Bookings
+import Dates
+import HomiioApi
+import PropertyGlance
+import QueryContent
+import Session
+import States
+
+/// The detail's placeholder heights.
+private let DETAIL_CARD_HEIGHT = 84.0
+private let DETAIL_GROUP_HEIGHT = 160.0
+
+/// One exchange request (`/exchange/<id>`, `app/(pages)/exchange/[id].tsx`): the listing, the mode and both windows, the offered home,
+/// the message; the host approves or declines a pending one, the requester cancels a pending or confirmed one, either completes a
+/// confirmed one once its stay has ended. The review form after completion waits for Bloom's `RatingInput` on the web.
+struct ExchangeScreen: View {
+  let id: String
+  @Query private var request: ExchangeRequest = exchangeQuery(Session.shared.accountId, id)
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        QueryContent(
+          loading: request.isLoading,
+          failed: request.isFailed,
+          retry: { try? await request.refetch() },
+          skeleton: ExchangeDetailSkeleton(),
+          failure: FailedState(
+            title: String(localized: "listing.exchange.unavailable"),
+            description: request.error.map { apiErrorOf($0).message } ??
+              String(localized: "listing.exchange.unavailableBody"),
+            retryLabel: String(localized: "common.goBack"),
+            retry: { dismiss() },
+          ),
+        ) { if let shown = request.value { ExchangeDetail(request: shown) } }
+      }
+      .padding(.all, .lg)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(String(localized: "listing.exchange.detailTitle")))
+  }
+}
+
+/// "Mon, Jun 1, 2026 → Sun, Jun 7, 2026" (`formatWindow`), in UTC: the window's days are civil days.
+private func windowText(_ window: ExchangeWindow) -> String {
+  guard let from = apiDate(window.start), let to = apiDate(window.end) else { return "" }
+  return "\(weekdayDayText(from, timeZone: "UTC"))\(RANGE_SEPARATOR)\(weekdayDayText(to, timeZone: "UTC"))"
+}
+
+/// A decision on the request, and what it moves it to.
+private enum ExchangeAction: Equatable {
+  case confirm
+  case decline
+  case cancel
+  case complete
+}
+
+/// The request once read.
+private struct ExchangeDetail: View {
+  let request: ExchangeRequest
+  @Query private var property: PropertyGlance? = propertyQuery(request.propertyId)
+  @Query private var offered: PropertyGlance? = propertyQuery(request.offeredPropertyId ?? "")
+  @Query private var reviews: [ExchangeReview] = exchangeReviewsQuery(
+    Session.shared.accountId,
+    request.id,
+    enabled: request.status == "completed",
+  )
+  @State private var saving = false
+  /// "Now", read once per screen, so whether the stay has ended does not change under the reader.
+  @State private var now = Date.now
+
+  var body: some View {
+    let me = Session.shared.accountId
+    let role = me == none ? "" : (request.hostOxyUserId ==
+      me ? "host" : (request.requesterOxyUserId == me ? "guest" : ""))
+    let listing = property.value.flatMap { $0 }
+    let offeredHome = offered.value.flatMap { $0 }
+    let isSwap = request.mode == "swap"
+    let ended = apiDate(request.requestedWindow.end).map { !$0.isAfter(now) } ?? false
+    let hostDecides = role == "host" && request.status == "pending"
+    let guestCancels = role == "guest" &&
+      (request.status == "pending" || request.status == "confirmed")
+    let completes = request.status == "confirmed" && ended
+    let reviewed = (reviews.value ?? []).contains(where: { $0.reviewerOxyUserId == me })
+    VStack(alignment: .leading, spacing: .lg) {
+      PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) })
+      .aspectRatio(16.0 / 9.0)
+      .frame(width: .full)
+      .corner(.xxl)
+      .clipped()
+      Card {
+        HStack(spacing: .md) {
+          Text(
+            listing.map { propertyTitle($0) } ?? String(localized: "listing.exchange.cardFallback"),
+          )
+          .font(.xxl)
+          .weight(.bold)
+          .grow()
+          .role(.header)
+          ExchangeStatusBadge(status: request.status)
+        }
+        .align(.center)
+        if let place = listing.map({ propertyCityCountry($0) }), !place.isEmpty {
+          Text(place).font(.sm).foregroundStyle(.muted)
+        }
+      }
+      .style(.outline)
+      .radius(.lg)
+      .spacing(.xs)
+      .padding(.all, .xl)
+      DetailGroup(title: String(localized: "listing.exchange.detailsLabel")) {
+        GroupedSectionItem(String(localized: "listing.exchange.modeLabelShort"))
+        .value(exchangeModeLabel(request.mode))
+        GroupedSectionItem(String(localized: "listing.exchange.requestedStay"))
+        .value(windowText(request.requestedWindow))
+        if isSwap, let window = request.offeredWindow {
+          GroupedSectionItem(String(localized: "listing.exchange.offeredStay"))
+          .value(windowText(window))
+        }
+        if isSwap, let home = offeredHome {
+          GroupedSectionItem(String(localized: "listing.exchange.offeredHome"))
+          .value(propertyTitle(home))
+        }
+      }
+      if let message = request.message, !message.isEmpty {
+        Card {
+          Text(String(localized: "listing.exchange.messageHeading"))
+          .font(.caption2)
+          .weight(.bold)
+          .textCase(.uppercase)
+          .foregroundStyle(.muted)
+          Text(message).font(.body)
+        }
+        .style(.outline)
+        .radius(.lg)
+        .spacing(.sm)
+        .padding(.all, .xl)
+      }
+      if hostDecides || guestCancels || completes {
+        HStack(spacing: .sm) {
+          if hostDecides {
+            Button(Icon(.check), Text(String(localized: "listing.exchange.actions.approve")))
+            .style(.solid)
+            .tint(.accent)
+            .disabled(saving)
+            .grow()
+            .onPress { act(.confirm) }
+            Button(Icon(.close), Text(String(localized: "listing.exchange.actions.decline")))
+            .style(.outline)
+            .tint(.neutral)
+            .disabled(saving)
+            .grow()
+            .onPress { act(.decline) }
+          }
+          if completes {
+            Button(Icon(.check), Text(String(localized: "listing.exchange.actions.complete")))
+            .style(.solid)
+            .tint(.accent)
+            .disabled(saving)
+            .grow()
+            .onPress { act(.complete) }
+          }
+          if guestCancels {
+            Button(Icon(.closeCircle), Text(String(localized: "listing.exchange.actions.cancel")))
+            .style(.subtle)
+            .tint(.accent)
+            .disabled(saving)
+            .grow()
+            .onPress { act(.cancel) }
+          }
+        }
+        .wrap()
+      }
+      if request.status == "completed" && reviewed {
+        Text(String(localized: "listing.exchange.review.alreadyLeft"))
+        .font(.sm)
+        .foregroundStyle(.muted)
+      }
+    }
+    .frame(width: .full)
+  }
+
+  func act(_ action: ExchangeAction) {
+    let who = Session.shared.accountId
+    let status: String
+    let title: String
+    let message: String
+    let label: String
+    var destructive = false
+    switch action {
+    case .confirm:
+      status = "confirmed"
+      title = String(localized: "listing.exchange.confirm.approveTitle")
+      message = String(localized: "listing.exchange.confirm.approveBody")
+      label = String(localized: "listing.exchange.actions.approve")
+    case .decline:
+      status = "declined"
+      title = String(localized: "listing.exchange.confirm.declineTitle")
+      message = String(localized: "listing.exchange.confirm.declineBody")
+      label = String(localized: "listing.exchange.actions.decline")
+      destructive = true
+    case .cancel:
+      status = "cancelled"
+      title = String(localized: "listing.exchange.confirm.cancelTitle")
+      message = String(localized: "listing.exchange.confirm.cancelBody")
+      label = String(localized: "listing.exchange.confirm.cancelConfirm")
+      destructive = true
+    case .complete:
+      status = "completed"
+      title = String(localized: "listing.exchange.confirm.completeTitle")
+      message = String(localized: "listing.exchange.confirm.completeBody")
+      label = String(localized: "listing.exchange.actions.complete")
+    }
+    Task {
+      let sure = await confirm(
+        title: title,
+        message: message,
+        confirmLabel: label,
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: destructive,
+      )
+      if !sure { return }
+      saving = true
+      do {
+        let answer = try await updateExchangeStatus(request.id, status, owner: who)
+        exchangeChanged(answer, account: who)
+        toast.success(String.localized("listing.exchange.toasts.\(status)"))
+      } catch {
+        if !isCancelled(error) {
+          exchangeChanged(none, account: who)
+          toast
+          .error(
+            apiErrorOf(error).status == none ? String(
+              localized: "listing.exchange.errors.failed",
+            ) : apiErrorOf(error).message,
+          )
+        }
+      }
+      saving = false
+    }
+  }
+}
+
+/// The detail's shape while it is read.
+private struct ExchangeDetailSkeleton: View {
+  var body: some View {
+    SkeletonGroup {
+      VStack(alignment: .leading, spacing: .lg) {
+        Skeleton("box").aspectRatio(16.0 / 9.0).frame(width: .full).corner(.xxl)
+        Skeleton("box").frame(width: .full, height: DETAIL_CARD_HEIGHT).corner(.lg)
+        Skeleton("box").frame(width: .full, height: DETAIL_GROUP_HEIGHT).corner(.lg)
+      }
+      .frame(width: .full)
+    }
+  }
+}

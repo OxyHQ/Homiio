@@ -1,0 +1,346 @@
+// Repair requests (#518 §7.1, #519 §7.1; the Expo app's `services/maintenanceService.ts`, `hooks/useMaintenanceQueries.ts`,
+// `components/tenancy/maintenanceTenancy.ts` and shared-types' `maintenance.ts`): a tenancy's requests, one with its thread, history and
+// photos, reporting one, moving it along its state machine, a comment, a photo (one per request, so a failure loses one photo, not all).
+//
+// A failure is never an empty list (a network failure, a 500 and a tenancy with nothing wrong must not read alike); a 409 is "the request
+// moved on since you looked" (refresh and say so), not an outage. Every write reads the lists and the request again: a transition changes
+// the row and its events, which different screens read.
+
+import Dates
+import HomiioApi
+
+public let MAINTENANCE_CATEGORIES = [
+  "plumbing",
+  "electrical",
+  "heating",
+  "appliance",
+  "structural",
+  "pest",
+  "security",
+  "other",
+]
+public let MAINTENANCE_URGENCIES = ["low", "normal", "high", "emergency"]
+public let MAINTENANCE_TITLE_MAX = 120
+public let MAINTENANCE_DESCRIPTION_MAX = 4000
+public let MAINTENANCE_COMMENT_MAX = 4000
+/// The server's ceiling of photos on one request, said rather than silently hiding the button.
+public let MAINTENANCE_PHOTOS_MAX = 6
+
+public struct MaintenanceComment: Codable, Equatable {
+  public let id: String
+  public var oxyUserId: String = ""
+  /// `tenant` or `landlord`.
+  public var role: String = "tenant"
+  public var body: String = ""
+  public var createdAt: String = ""
+}
+
+public struct MaintenanceAttachment: Codable, Equatable {
+  public let id: String
+  public var role: String = "tenant"
+  public var contentType: String = ""
+  public var bytes: Int = 0
+  public var downloadPath: String = ""
+  public var createdAt: String = ""
+}
+
+public struct MaintenanceEvent: Codable, Equatable {
+  public let id: String
+  public var oxyUserId: String = ""
+  public var role: String = "tenant"
+  public var from: String? = none
+  public var to: String = "open"
+  public var createdAt: String = ""
+}
+
+/// A repair request (`MaintenanceRequest`).
+public struct MaintenanceRequest: Codable, Equatable {
+  public let id: String
+  public var leaseId: String = ""
+  public var propertyId: String = ""
+  public var reportedByOxyUserId: String = ""
+  public var category: String = "other"
+  public var urgency: String = "normal"
+  /// `open`, `acknowledged`, `scheduled`, `resolved`, `closed` or `declined`.
+  public var status: String = "open"
+  public var title: String = ""
+  public var description: String = ""
+  public var scheduledFor: String? = none
+  public var resolvedAt: String? = none
+  public var createdAt: String = ""
+  public var updatedAt: String = ""
+  public var comments: [MaintenanceComment]? = none
+  public var events: [MaintenanceEvent] = []
+  public var attachments: [MaintenanceAttachment] = []
+  /// The moves the viewer may make now, as the server says (the state machine is the server's).
+  public var availableTransitions: [String] = []
+}
+
+/// The words of a status, a category and an urgency.
+public func maintenanceStatusKey(_ status: String) -> String { "maintenance.status.\(status)" }
+public func maintenanceCategoryKey(_ category: String) -> String {
+  "maintenance.category.\(category)"
+}
+public func maintenanceUrgencyKey(_ urgency: String) -> String { "maintenance.urgency.\(urgency)" }
+
+/// The button that makes a move (`ACTION_KEY`).
+public func maintenanceActionKey(_ status: String) -> String {
+  switch status {
+  case "open":
+    return "maintenance.action.reopen"
+  case "acknowledged":
+    return "maintenance.action.acknowledge"
+  case "scheduled":
+    return "maintenance.action.schedule"
+  case "resolved":
+    return "maintenance.action.markResolved"
+  case "closed":
+    return "maintenance.action.close"
+  default:
+    return "maintenance.action.decline"
+  }
+}
+
+// MARK: The card's reading (`maintenanceCardProps`)
+
+/// The card's category: its own where the card has a glyph, `other` for structural, pest and security (the label still says which).
+public func cardCategory(_ category: String) -> String {
+  switch category {
+  case "plumbing", "electrical", "heating", "other":
+    return category
+  case "appliance":
+    return "appliances"
+  default:
+    return "other"
+  }
+}
+
+/// The card's priority: low, medium (normal), high, urgent (emergency).
+public func cardPriority(_ urgency: String) -> String {
+  switch urgency {
+  case "low":
+    return "low"
+  case "high":
+    return "high"
+  case "emergency":
+    return "urgent"
+  default:
+    return "medium"
+  }
+}
+
+/// The card's stage: open is reported, closed is resolved, a declined request stays acknowledged.
+public func cardStage(_ status: String) -> String {
+  switch status {
+  case "acknowledged", "declined":
+    return "acknowledged"
+  case "scheduled":
+    return "scheduled"
+  case "resolved", "closed":
+    return "resolved"
+  default:
+    return "reported"
+  }
+}
+
+/// "1 Jun" (`d MMM`).
+public func shortDay(_ text: String?) -> String? { apiDate(text).map { shortDayText($0) } }
+
+/// "1 Jun, 18:30" (`d MMM, HH:mm`).
+public func dayAndTime(_ text: String) -> String {
+  guard let date = apiDate(text) else { return text }
+  return date.formatted(
+    .dateTime.day().month(.abbreviated).hour().minute(.twoDigits),
+    locale: Locale.current.identifier,
+  )
+}
+
+/// When each stage was reached (`stageEntries`): reported when it was raised (a reopen never moves it), then each event's stage, the
+/// scheduled day, the resolution.
+public func stageDates(_ request: MaintenanceRequest) -> [String: String] {
+  var dates: [String: String] = [:]
+  if let raised = shortDay(request.createdAt) { dates["reported"] = raised }
+  for event in request.events {
+    let stage = cardStage(event.to)
+    if stage == "reported" { continue }
+    if let day = shortDay(event.createdAt) { dates[stage] = day }
+  }
+  if let day = shortDay(request.scheduledFor) { dates["scheduled"] = day }
+  if dates["resolved"] == none, let day = shortDay(request.resolvedAt) { dates["resolved"] = day }
+  return dates
+}
+
+// MARK: The API
+
+let MAINTENANCE = "/api/maintenance"
+
+/// A page of requests.
+public struct MaintenancePage: Equatable {
+  public let requests: [MaintenanceRequest]
+  public let total: Int
+}
+
+/// The viewer's requests, one lease's with `leaseId`, the open ones only with `openOnly`.
+public func listMaintenance(
+  leaseId: String? = none,
+  openOnly: Bool = false,
+  cancellation: TaskSignal?,
+) async throws -> MaintenancePage {
+  let body = try await HomiioApi.shared.get(
+    MAINTENANCE,
+    query: queryOf(["leaseId": leaseId, "openOnly": openOnly ? "true" : none]),
+    requireAuth: true,
+    cancellation: cancellation,
+  )
+  let requests = Array.decodeLenient(
+    dataOf(body) ?? JSONValue.null,
+    "data",
+    MaintenanceRequest.decode,
+  )
+  return MaintenancePage(
+    requests: requests,
+    total: body?["pagination"]?["total"]?.int ?? body?["total"]?.int ?? requests.count,
+  )
+}
+
+func requestAnswer(_ body: JSONValue?) throws -> MaintenanceRequest {
+  guard let request = decodeAs(MaintenanceRequest.self, dataOf(body)) else {
+    throw ApiError(
+      message: "The maintenance response carried no request.",
+      status: none,
+      body: body,
+    )
+  }
+  return request
+}
+
+/// One request, with its thread and history.
+public func fetchMaintenance(
+  _ id: String,
+  cancellation: TaskSignal?,
+) async throws -> MaintenanceRequest {
+  try requestAnswer(
+    try await HomiioApi.shared.get(
+      "\(MAINTENANCE)/\(id)",
+      requireAuth: true,
+      cancellation: cancellation,
+    ),
+  )
+}
+
+/// Reports a repair on a lease, as `owner`.
+public func reportRepair(
+  leaseId: String,
+  category: String,
+  urgency: String,
+  title: String,
+  description: String,
+  owner: String?,
+) async throws -> MaintenanceRequest {
+  let body = try await HomiioApi.shared.post(
+    MAINTENANCE,
+    json: jsonObject(
+      [
+        "leaseId": String.encode(leaseId),
+        "category": String.encode(category),
+        "urgency": String.encode(urgency),
+        "title": String.encode(title),
+        "description": String.encode(description),
+      ],
+    ),
+    requireAuth: true,
+    as: owner,
+  )
+  return try requestAnswer(body)
+}
+
+/// Moves a request along its state machine, as `owner`. `scheduledFor` is what the server requires for `scheduled` and refuses for
+/// every other move.
+public func transitionRepair(
+  _ id: String,
+  to status: String,
+  scheduledFor: Date? = none,
+  owner: String?,
+) async throws -> MaintenanceRequest {
+  var fields: [String: JSONValue] = ["status": String.encode(status)]
+  if let when = scheduledFor { fields["scheduledFor"] = String.encode(when.iso8601) }
+  let body = try await HomiioApi.shared.post(
+    "\(MAINTENANCE)/\(id)/status",
+    json: jsonObject(fields),
+    requireAuth: true,
+    as: owner,
+  )
+  return try requestAnswer(body)
+}
+
+/// Whether a failure is "the request moved on since you looked" (409), which a screen answers by reading again.
+public func isTransitionConflict(_ error: Error) -> Bool { apiErrorOf(error).status == 409 }
+
+/// Adds a comment to the thread, as `owner`.
+public func commentOnRepair(_ id: String, body: String, owner: String?) async throws {
+  try await HomiioApi.shared.post(
+    "\(MAINTENANCE)/\(id)/comments",
+    json: jsonObject(["body": String.encode(body)]),
+    requireAuth: true,
+    as: owner,
+  )
+}
+
+/// Attaches one photo (the `photo` part), as `owner`; the server re-encodes it.
+public func attachRepairPhoto(
+  _ id: String,
+  file: URL,
+  filename: String,
+  mimeType: String?,
+  owner: String?,
+) async throws -> MaintenanceAttachment {
+  let body = try await HomiioApi.shared.upload(
+    "\(MAINTENANCE)/\(id)/attachments",
+    file: file,
+    field: "photo",
+    name: filename,
+    mimeType: mimeType ?? "image/jpeg",
+    as: owner,
+  )
+  guard let attachment = decodeAs(MaintenanceAttachment.self, dataOf(body)) else {
+    throw ApiError(
+      message: "The attachment response carried no attachment.",
+      status: none,
+      body: body,
+    )
+  }
+  return attachment
+}
+
+// MARK: Reads, by key
+
+public let MAINTENANCE_LIST_KEY = "maintenanceRequests"
+public let MAINTENANCE_DETAIL_KEY = "maintenanceRequest"
+
+/// One lease's requests, for `account`.
+public func maintenanceListQuery(
+  _ account: String?,
+  leaseId: String,
+) -> QuerySpec<MaintenancePage> {
+  QuerySpec(
+    key: [MAINTENANCE_LIST_KEY, account ?? "", leaseId],
+    enabled: account != none && !leaseId.isEmpty,
+    staleTime: .seconds(30),
+  ) { signal in try await listMaintenance(leaseId: leaseId, cancellation: signal) }
+}
+
+/// One request, for `account`.
+public func maintenanceQuery(_ account: String?, _ id: String) -> QuerySpec<MaintenanceRequest> {
+  QuerySpec(
+    key: [MAINTENANCE_DETAIL_KEY, account ?? "", id],
+    enabled: account != none && !id.isEmpty,
+    staleTime: .seconds(15),
+  ) { signal in try await fetchMaintenance(id, cancellation: signal) }
+}
+
+/// After any write, or a refused move: every list and the request read again.
+@MainActor
+public func maintenanceChanged() {
+  QueryCache.shared.invalidate([MAINTENANCE_LIST_KEY])
+  QueryCache.shared.invalidate([MAINTENANCE_DETAIL_KEY])
+}

@@ -1,0 +1,369 @@
+import ApplicationViews
+import Applications
+import DataTable
+import Dates
+import HomiioApi
+import HostStatus
+import People
+import PropertyGlance
+import Session
+import States
+
+/// 28 points.
+private let SIZE_28 = 28.0
+
+/// The landlord's applicant inbox (`/landlord/applications`, `app/(pages)/landlord/applications/index.tsx`): from `lg` Bloom's
+/// `DataTable` (sortable applicant, income, move-in and submission, the status filter and the applicant search in its toolbar, open
+/// and create-lease per row); below it a search, the status chips and the cards grouped by listing. Hosts only.
+struct LandlordApplicationsScreen: View {
+  private let session = Session.shared
+  @State private var filter = "all"
+  @State private var search = ""
+  @Query private var applications: [TenantApplication] = landlordApplicationsQuery(
+    Session.shared.accountId,
+    filter: filter,
+  )
+  @Query private var host: Bool = hostStatusQuery(Session.shared.accountId)
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        if !session.resolved || (session.signedIn && host.isLoading) {
+          ApplicationListSkeleton()
+        } else if !session.signedIn {
+          SignedOutState(
+            title: String(localized: "applications.landlord.signInTitle"),
+            description: String(localized: "applications.landlord.signInDescription"),
+            actionLabel: String(localized: "applications.list.signIn"),
+          )
+        } else if !(host.value ?? false) {
+          HomiioEmptyState(
+            title: String(localized: "applications.landlord.hostsOnlyTitle"),
+            description: String(localized: "applications.landlord.hostsOnlyDescription"),
+            art: .people,
+          )
+        } else {
+          LandlordInbox(
+            applications: applications.value ?? [],
+            loading: applications.isLoading,
+            failed: applications.isFailed,
+            failure: applications.error.map { apiErrorOf($0).message },
+            filter: $filter,
+            search: $search,
+            retry: { Task { try? await applications.refetch() } },
+          )
+        }
+      }
+      .padding(.all, .lg)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(String(localized: "applications.landlord.inboxTitle")))
+  }
+}
+
+/// A row of the wide table: the application and its applicant as Oxy names them.
+private struct ApplicantRow {
+  let application: TenantApplication
+  let name: String
+  let avatar: String?
+}
+
+/// The inbox once the person is a host: its heading, the narrow and the wide faces.
+private struct LandlordInbox: View {
+  let applications: [TenantApplication]
+  let loading: Bool
+  let failed: Bool
+  let failure: String?
+  @Binding var filter: String
+  @Binding var search: String
+  let retry: () -> Void
+  @Query private var people: [String: Person] = peopleQuery(
+    applications.map { $0.applicantOxyUserId },
+  )
+
+  var body: some View {
+    let found = people.value ?? [:]
+    let fallback = String(localized: "applications.card.applicantFallback")
+    let shown = searchApplicants(
+      applications,
+      search,
+      name: { found[$0.applicantOxyUserId]?.name ?? fallback },
+    )
+    VStack(alignment: .leading, spacing: .lg) {
+      VStack(alignment: .leading, spacing: .xs) {
+        Text(String(localized: "applications.landlord.inboxEyebrow"))
+        .font(.caption2)
+        .weight(.semibold)
+        .textCase(.uppercase)
+        .foregroundStyle(.muted)
+        Text(String(localized: "applications.landlord.title"))
+        .font(.title1)
+        .weight(.bold)
+        .role(.header)
+        Text(String(localized: "applications.landlord.subtitle"))
+        .font(.body)
+        .foregroundStyle(.muted)
+      }
+      // Below `lg`: the search and the status chips.
+      VStack(alignment: .leading, spacing: .lg) {
+        Search($search).label(String(localized: "applications.landlord.searchLabel"))
+        HStack(spacing: .sm) {
+          for id in LANDLORD_FILTERS {
+            Chip(Text(String.localized(landlordFilterLabelKey(id))))
+            .style(.outline)
+            .selected(filter == id)
+            .onPress { filter = id }
+            .id(id)
+          }
+        }
+        .wrap()
+      }
+      .frame(width: .full)
+      .when(.lg) { v in v.hidden() }
+      if loading {
+        ApplicationListSkeleton()
+      } else if failed {
+        FailedState(
+          title: String(localized: "applications.landlord.loadError"),
+          description: failure ?? String(localized: "applications.list.tryAgain"),
+          icon: .alert,
+          retry: retry,
+        )
+      } else {
+        // From `lg`: the table.
+        VStack(alignment: .leading, spacing: .none) {
+          ApplicantsTable(
+            rows: shown.map {
+              ApplicantRow(
+                application: $0,
+                name: found[$0.applicantOxyUserId]?.name ?? fallback,
+                avatar: found[$0.applicantOxyUserId]?.avatarURL,
+              )
+            },
+            filter: $filter,
+            search: $search,
+          )
+        }
+        .frame(width: .full)
+        .hidden()
+        .when(.lg) { v in v.hidden(false) }
+        // Below `lg`: the cards, grouped by listing.
+        VStack(alignment: .leading, spacing: .lg) {
+          if shown.isEmpty {
+            HomiioEmptyState(
+              title: String(localized: "applications.landlord.emptyTitle"),
+              description: String(localized: "applications.landlord.emptyDescription"),
+              art: .people,
+            )
+          } else {
+            for group in groupByProperty(shown) {
+              ListingApplicants(
+                propertyId: group.propertyId,
+                applications: group.items,
+                people: found,
+              )
+              .id(group.propertyId)
+            }
+          }
+        }
+        .frame(width: .full)
+        .when(.lg) { v in v.hidden() }
+      }
+    }
+    .frame(width: .full)
+  }
+}
+
+/// One listing's applicants: its name, then a card for each (`PropertyGroupBlock`).
+private struct ListingApplicants: View {
+  let propertyId: String
+  let applications: [TenantApplication]
+  let people: [String: Person]
+  @Query private var property: PropertyGlance? = propertyQuery(propertyId)
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      VStack(alignment: .leading, spacing: .xs) {
+        Text(String(localized: "applications.card.propertyFallback"))
+        .font(.caption2)
+        .weight(.semibold)
+        .textCase(.uppercase)
+        .foregroundStyle(.muted)
+        Text(
+          property.value.flatMap { $0 }.map { propertyTitle($0) } ??
+            String(localized: "applications.card.propertyFallback"),
+        )
+        .font(.xl)
+        .weight(.bold)
+      }
+      .padding(.horizontal, .xs)
+      for application in applications {
+        ApplicationCard(
+          application: application,
+          variant: .landlord,
+          href: "/landlord/applications/\(application.id)",
+          applicant: people[application.applicantOxyUserId],
+        )
+        .id(application.id)
+      }
+    }
+    .frame(width: .full)
+  }
+}
+
+/// The listing's title in a table cell, read through the shared listing query.
+private struct PropertyTitleCell: View {
+  let propertyId: String
+  @Query private var property: PropertyGlance? = propertyQuery(propertyId)
+
+  var body: some View {
+    Text(
+      property.value.flatMap { $0 }.map { propertyTitle($0) } ??
+        String(localized: "applications.card.propertyFallback"),
+    )
+    .font(.body)
+    .foregroundStyle(.muted)
+    .lineLimit(1)
+  }
+}
+
+/// The wide inbox (`ApplicantsTable`): sorted by submission, newest first; 20 to a page.
+private struct ApplicantsTable: View {
+  let rows: [ApplicantRow]
+  @Binding var filter: String
+  @Binding var search: String
+
+  var body: some View {
+    let title = String(localized: "applications.landlord.title")
+    DataTable(
+      rows: rows,
+      columns: [
+        DataColumn(
+          id: "applicant",
+          header: String(localized: "applications.card.applicantFallback"),
+          value: { .text($0.name) },
+          cell: {
+            row in
+            HStack(spacing: .sm) {
+              Avatar(row.avatar, { name: row.name }).frame(width: SIZE_28, height: SIZE_28)
+              Text(row.name).font(.body).weight(.semibold).lineLimit(1)
+            }
+            .align(.center)
+          },
+          basis: 220.0,
+        ),
+        DataColumn(
+          id: "property",
+          header: String(localized: "applications.card.propertyFallback"),
+          cell: { row in PropertyTitleCell(propertyId: row.application.propertyId) },
+          basis: 220.0,
+          sortable: false,
+        ),
+        DataColumn(
+          id: "income",
+          header: String(localized: "applications.field.monthlyIncome"),
+          value: { .number($0.application.monthlyIncome) },
+          cell: { row in Text(incomeText(row.application.monthlyIncome)).font(.body).lineLimit(1) },
+          basis: 140.0,
+        ),
+        DataColumn(
+          id: "employment",
+          header: String(localized: "applications.field.employment"),
+          value: { .text($0.application.employmentStatus) },
+          cell: {
+            row in
+            Text(
+              String.localized(
+                "profile.edit.options.employmentStatus.\(row.application.employmentStatus)",
+              ),
+            )
+            .font(.body)
+            .lineLimit(1)
+          },
+          basis: 140.0,
+        ),
+        DataColumn(
+          id: "moveIn",
+          header: String(localized: "applications.card.moveIn"),
+          value: {
+            row in
+            apiDate(row.application.moveInDate).map { DataValue.instant($0) } ?? DataValue.empty
+          },
+          cell: { row in Text(dayTextOf(row.application.moveInDate)).font(.body).lineLimit(1) },
+          basis: 120.0,
+        ),
+        DataColumn(
+          id: "submitted",
+          header: String(localized: "statusBadge.application.submitted"),
+          value: {
+            row in
+            apiDate(row.application.submittedAt).map { DataValue.instant($0) } ?? DataValue.empty
+          },
+          cell: { row in Text(dayTextOf(row.application.submittedAt)).font(.body).lineLimit(1) },
+          basis: 120.0,
+        ),
+        DataColumn(
+          id: "status",
+          header: String(localized: "applications.landlord.columnStatus"),
+          value: { .text($0.application.status.rawValue) },
+          cell: { row in ApplicationStatusBadge(status: row.application.status) },
+          basis: 120.0,
+        ),
+        DataColumn(
+          id: "actions",
+          header: "",
+          headerLabel: String(localized: "applications.landlord.openApplication"),
+          cell: { row in RowActions(name: row.name, actions: rowActions(row.application)) },
+          width: 96.0,
+          align: .end,
+          sortable: false,
+        ),
+      ],
+      id: { $0.application.id },
+      label: title,
+      title: title,
+      summary: "\(rows.count)",
+      toolbar: HStack(spacing: .smPlus) {
+        DataTableFilter(
+          value: $filter,
+          label: String(localized: "applications.landlord.filterLabel"),
+          options: LANDLORD_FILTERS.map {
+            DataTableOption(value: $0, label: String.localized(landlordFilterLabelKey($0)))
+          },
+        )
+        DataTableSearch(
+          text: $search,
+          label: String(localized: "applications.landlord.searchLabel"),
+        )
+      },
+      defaultSort: DataSort(columnId: "submitted", direction: .descending),
+      pageSize: 20,
+      emptyState: Text(String(localized: "applications.landlord.emptyDescription"))
+        .font(.body)
+        .foregroundStyle(.muted),
+      minWidth: 1000.0,
+    )
+  }
+
+  /// Open, and once approved, create the lease (`/contracts/new?application=<id>`, the one way a lease is made).
+  func rowActions(_ application: TenantApplication) -> [RowActionItem] {
+    var actions = [
+      RowActionItem(
+        icon: .arrowRightUp,
+        label: String(localized: "applications.landlord.openApplication"),
+        onPress: { push(href: "/landlord/applications/\(application.id)") },
+      ),
+    ]
+    if application.status == .approved {
+      actions
+      .append(
+        RowActionItem(
+          icon: .edit,
+          label: String(localized: "applications.landlord.createLease"),
+          onPress: { push(href: "/contracts/new?application=\(application.id)") },
+        ),
+      )
+    }
+    return actions
+  }
+}

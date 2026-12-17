@@ -1,0 +1,179 @@
+import Applications
+import HomiioApi
+
+// The Expo app's applicationChecklist.test.ts: requirements, uploads and verification as three facts (#518 §7.4), and the list's
+// buckets and roles.
+
+func doc(
+  _ type: String,
+  _ verification: DocumentVerification,
+  _ id: String? = none,
+) -> ApplicationDocument {
+  ApplicationDocument(
+    id: id ?? "\(type)-\(verification.rawValue)",
+    type: type,
+    filename: "\(type).pdf",
+    verification: verification,
+  )
+}
+
+test("a requirement with nothing against it is missing") {
+  let items = applicationChecklist(required: ["id"], documents: [])
+  #expect(items.count == 1)
+  #expect(items[0].required)
+  #expect(items[0].status == ChecklistStatus.missing)
+}
+
+test("an unread upload is NOT done, and only a verified one is") {
+  #expect(
+    applicationChecklist(required: ["id"], documents: [doc("id", .pending)])[0].status ==
+      ChecklistStatus.awaitingReview,
+  )
+  #expect(
+    applicationChecklist(required: ["id"], documents: [doc("id", .verified)])[0].status ==
+      ChecklistStatus.verified,
+  )
+}
+
+test("a rejection keeps its reason") {
+  var rejected = doc("id", .rejected)
+  rejected.rejectionReason = "The photo is cut off"
+  let line = applicationChecklist(required: ["id"], documents: [rejected])[0]
+  #expect(line.status == ChecklistStatus.rejected)
+  #expect(line.documents[0].rejectionReason == "The photo is cut off")
+}
+
+test("a line with several documents takes the best outcome, and is awaiting review while anything is unread") {
+  let verified = applicationChecklist(
+    required: ["income"],
+    documents: [doc("income", .rejected), doc("income", .verified)],
+  )[0]
+  #expect(verified.status == ChecklistStatus.verified)
+  #expect(verified.documents.count == 2)
+  #expect(
+    applicationChecklist(
+      required: ["income"],
+      documents: [doc("income", .rejected), doc("income", .pending)],
+    )[0].status ==
+      ChecklistStatus.awaitingReview,
+  )
+}
+
+test("a volunteered document shows, after the landlord's order") {
+  let items = applicationChecklist(
+    required: ["income", "id"],
+    documents: [doc("reference", .pending), doc("id", .pending)],
+  )
+  #expect(items.map { $0.type } == ["income", "id", "reference"])
+  #expect(!items[2].required)
+  #expect(items[2].status == ChecklistStatus.awaitingReview)
+  #expect(applicationChecklist(required: [], documents: []).isEmpty)
+}
+
+test("a landlord can decide only once every requirement is verified") {
+  #expect(
+    !everyRequirementVerified(
+      applicationChecklist(
+        required: ["id", "income"],
+        documents: [doc("id", .verified), doc("income", .pending)],
+      ),
+    ),
+  )
+  #expect(
+    everyRequirementVerified(
+      applicationChecklist(
+        required: ["id"],
+        documents: [doc("id", .verified), doc("reference", .pending)],
+      ),
+    ),
+  )
+  #expect(
+    everyRequirementVerified(applicationChecklist(required: [], documents: [doc("id", .pending)])),
+  )
+}
+
+func application(
+  _ id: String,
+  _ status: ApplicationStatus,
+  submitted: String = "2026-01-01T10:00:00.000Z",
+) -> TenantApplication {
+  TenantApplication(
+    id: id,
+    propertyId: "p-\(id)",
+    applicantOxyUserId: "tenant",
+    landlordOxyUserId: "landlord",
+    status: status,
+    submittedAt: submitted,
+  )
+}
+
+test("the filter buckets active, decided and withdrawn, all in that order") {
+  let items = [
+    application("w", .withdrawn),
+    application("a", .approved),
+    application("s", .submitted),
+    application("r", .reviewing),
+  ]
+  #expect(filterApplications(items, .all).map { $0.id } == ["s", "r", "a", "w"])
+  #expect(filterApplications(items, .active).map { $0.id } == ["s", "r"])
+  #expect(filterApplications(items, .decided).map { $0.id } == ["a"])
+  #expect(filterApplications(items, .withdrawn).map { $0.id } == ["w"])
+}
+
+test("the list reads today, this week, then earlier") {
+  let now = Calendar.current.date(year: 2026, month: 12, day: 16, hour: 15)
+  let today = Calendar.current.date(year: 2026, month: 12, day: 16, hour: 9).iso8601
+  let monday = Calendar.current.date(year: 2026, month: 12, day: 14, hour: 9).iso8601
+  let groups = groupByDate(
+    [
+      application("old", .submitted),
+      application("t", .submitted, submitted: today),
+      application("m", .submitted, submitted: monday),
+    ],
+    now: now,
+  )
+  #expect(groups.map { $0.bucket } == ["today", "thisWeek", "earlier"])
+  #expect(groups[0].items[0].id == "t")
+  #expect(
+    groupByDate([application("t", .submitted, submitted: today)], now: now).map { $0.bucket } ==
+      ["today"],
+  )
+}
+
+test("the viewer's part decides the withdraw and create-lease actions") {
+  let submitted = application("x", .submitted)
+  #expect(applicationRole(submitted, viewer: "tenant") == ApplicationRole.applicant)
+  #expect(applicationRole(submitted, viewer: "landlord") == ApplicationRole.landlord)
+  #expect(applicationRole(submitted, viewer: "stranger") == none)
+  #expect(applicationRole(submitted, viewer: none) == none)
+  #expect(canWithdraw(submitted, role: .applicant))
+  #expect(!canWithdraw(submitted, role: .landlord))
+  #expect(!canWithdraw(application("y", .approved), role: .applicant))
+  #expect(canCreateLease(application("y", .approved), role: .landlord))
+  #expect(!canCreateLease(application("y", .approved), role: .applicant))
+}
+
+test("the inbox groups by listing in the order listings first appear, and searches applicants by name") {
+  let items = [
+    application("1", .submitted),
+    application("2", .submitted),
+    application("1b", .submitted),
+  ]
+  var mixed = items
+  mixed[2] = TenantApplication(id: "1b", propertyId: "p-1", status: .submitted)
+  #expect(groupByProperty(mixed).map { $0.propertyId } == ["p-1", "p-2"])
+  #expect(groupByProperty(mixed)[0].items.count == 2)
+  let found = searchApplicants(mixed, "  ANA ", name: { $0.id == "2" ? "Ana Pérez" : "Bo" })
+  #expect(found.map { $0.id } == ["2"])
+  #expect(searchApplicants(mixed, "", name: { _ in "" }).count == 3)
+}
+
+test("an application reads from the API's JSON, an unknown status as other") {
+  let json = try JSON.parse(
+    "{\"id\":\"a1\",\"propertyId\":\"p1\",\"status\":\"paused\",\"monthlyIncome\":2500,\"leaseTermMonths\":12,\"documents\":[{\"id\":\"d\",\"type\":\"id\",\"downloadPath\":\"/x\",\"filename\":\"id.pdf\",\"verification\":\"verified\"}]}",
+  )
+  let read = decodeAs(TenantApplication.self, json)
+  #expect(read?.status == ApplicationStatus.other)
+  #expect(read?.monthlyIncome == 2500.0)
+  #expect(read?.documents[0].verification == DocumentVerification.verified)
+}

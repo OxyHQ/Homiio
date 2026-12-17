@@ -1294,7 +1294,12 @@
         "fri": "Vie",
         "sat": "Sáb"
       }
-    }
+    },
+    "signInTitle": "Inicia sesión para ver tus visitas",
+    "signInDescription": "Programa visitas a viviendas y sigue las respuestas de los anfitriones.",
+    "eyebrow": "Próximas visitas",
+    "heading": "Tus visitas",
+    "subtitle": "Sigue cada visita que has pedido y cámbiala o cancélala con un toque."
   },
   "payments": {
     "dueDate": "Vencimiento",
@@ -1451,6 +1456,20 @@
         "document_added": "Documento añadido",
         "terminated": "Preaviso de resolución entregado",
         "renewed": "Renovado"
+      },
+      "duration": {
+        "seconds_one": "{{count}} segundo",
+        "seconds_other": "{{count}} segundos",
+        "minutes_one": "{{count}} minuto",
+        "minutes_other": "{{count}} minutos",
+        "hours_one": "{{count}} hora",
+        "hours_other": "{{count}} horas",
+        "days_one": "{{count}} día",
+        "days_other": "{{count}} días",
+        "months_one": "{{count}} mes",
+        "months_other": "{{count}} meses",
+        "years_one": "{{count}} año",
+        "years_other": "{{count}} años"
       }
     }
   },
@@ -2504,7 +2523,12 @@
     },
     "detail": {
       "viewStatus": "View status",
-      "alreadySubmitted": "Application submitted"
+      "alreadySubmitted": "Application submitted",
+      "title": "Solicitud",
+      "withdraw": "Retirar solicitud",
+      "withdrawTitle": "¿Retirar la solicitud?",
+      "withdrawMessage": "El propietario verá esta solicitud como retirada. Después podrás enviar una nueva para esta vivienda.",
+      "withdrawConfirm": "Retirar"
     },
     "actions": {
       "submit": "Submit application"

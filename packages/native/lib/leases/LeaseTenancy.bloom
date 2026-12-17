@@ -1,0 +1,527 @@
+// A lease read for a person (the Expo app's `components/tenancy/leaseTenancy.ts`): its summary (the parties, the period and how much of
+// it has gone, the rent, the deposit and the next payment), its payments with this year's total and what is overdue, its documents
+// (marking only the one a signature names), its history from the recorded events (falling back to the pre-0028 derivation when it has
+// none), and what a person is told they are signing. Plain values the tenancy views draw; every date in the app's language, every
+// amount in the lease's currency without cents. `words` is the catalog (a test passes its own).
+
+import Dates
+
+/// How a key and its values become words: the catalog by default.
+public typealias Words = (String, [String: String]) -> String
+
+/// The app's catalog.
+public func catalogWords(_ key: String, _ args: [String: String]) -> String {
+  if let count = args["count"].flatMap({ Double($0) }) {
+    return String.localized(key, args: args, count: count)
+  }
+  return String.localized(key, args: args)
+}
+
+/// A party as a row shows them.
+public struct PartyIdentity: Equatable {
+  public let name: String
+  public var avatar: String? = none
+}
+
+/// What a lease view needs besides the lease: the words, who each party is, and now.
+public struct LeaseFormat {
+  public var words: Words = catalogWords
+  public var party: (String) -> PartyIdentity? = { _ in none }
+  public var now: Date = Date.now
+  /// The time zone dates are written in (`""`: the device's).
+  public var timeZone: String = ""
+}
+
+/// "Due soon" is a week or less away.
+public let DUE_SOON_DAYS = 7
+
+/// "1 Jun 2026", or "—" for no date (`formatLeaseDate`).
+public func leaseDay(_ text: String?, _ format: LeaseFormat) -> String {
+  guard let date = apiDate(text) else { return "—" }
+  return date.formatted(
+    .dateTime.day().month(.abbreviated).year(),
+    locale: Locale.current.identifier,
+    timeZone: format.timeZone,
+  )
+}
+
+/// "June 2026" (`LLLL yyyy`).
+public func monthYear(_ date: Date, _ format: LeaseFormat) -> String {
+  date
+  .formatted(
+    .dateTime.month(.wide).year(),
+    locale: Locale.current.identifier,
+    timeZone: format.timeZone,
+  )
+}
+
+/// An amount in the lease's currency, without cents.
+public func leaseMoney(_ amount: Double?, _ lease: Lease) -> String {
+  (amount ?? 0.0)
+  .formatted(
+    fractionDigits: 0...0,
+    currency: lease.rentDetails.currency,
+    locale: Locale.current.identifier,
+  )
+}
+
+/// A party of the lease with their seat's name.
+public struct LeasePartyRow: Equatable {
+  public let name: String
+  public let role: String
+  public var avatar: String? = none
+}
+
+/// The payment the summary leads with.
+public struct NextPaymentFacts: Equatable {
+  public let amount: String
+  public let date: String
+  /// `upcoming`, `due` (a week or less) or `overdue`.
+  public let status: String
+  public let statusLabel: String
+}
+
+/// The lease's summary, what `LeaseSummaryCard` draws.
+public struct LeaseSummaryFacts: Equatable {
+  public let title: String
+  public let parties: [LeasePartyRow]
+  public let startDate: String
+  public let endDate: String
+  public let periodLabel: String
+  /// How much of the period has gone (0 to 1), while an active lease runs.
+  public let progress: Double?
+  public let remainingLabel: String?
+  public let rent: String
+  public let rentLabel: String
+  public let deposit: String?
+  public let depositLabel: String
+  public let nextPayment: NextPaymentFacts?
+  public let nextPaymentLabel: String
+}
+
+/// Whole calendar days from `now`'s day to `date`'s (`differenceInCalendarDays`).
+public func calendarDaysBetween(_ now: Date, _ date: Date) -> Int {
+  let calendar = Calendar.current
+  let seconds = calendar.startOfDay(date).timeIntervalSince(calendar.startOfDay(now))
+  return Int((seconds / 86400.0).rounded())
+}
+
+/// The distance from `now` to `end` in its largest whole unit (`formatDistanceStrict`): seconds, minutes, hours, days, months (30
+/// days) or years (365 days), rounded, in the catalog's words.
+public func strictDistance(_ end: Date, _ now: Date, _ words: Words) -> String {
+  let seconds = abs(end.timeIntervalSince(now))
+  let minutes = seconds / 60.0
+  let hours = minutes / 60.0
+  let days = hours / 24.0
+  if seconds < 60.0 {
+    return words("contracts.tenancy.duration.seconds", ["count": "\(Int(seconds.rounded()))"])
+  }
+  if minutes < 60.0 {
+    return words("contracts.tenancy.duration.minutes", ["count": "\(Int(minutes.rounded()))"])
+  }
+  if hours < 24.0 {
+    return words("contracts.tenancy.duration.hours", ["count": "\(Int(hours.rounded()))"])
+  }
+  if days < 30.0 {
+    return words("contracts.tenancy.duration.days", ["count": "\(Int(days.rounded()))"])
+  }
+  let months = Int((days / 30.0).rounded())
+  if months < 12 { return words("contracts.tenancy.duration.months", ["count": "\(months)"]) }
+  return words(
+    "contracts.tenancy.duration.years",
+    ["count": "\(max(1, Int((days / 365.0).rounded())))"],
+  )
+}
+
+/// The parties the summary shows (`leaseParties`): each one Oxy names, with their seat.
+public func leaseParties(_ lease: Lease, _ format: LeaseFormat) -> [LeasePartyRow] {
+  var seats: [(String, String)] = [
+    (lease.landlordOxyUserId, format.words("contracts.detail.landlord", [:])),
+    (lease.tenantOxyUserId, format.words("contracts.detail.tenant", [:])),
+  ]
+  for coTenant in lease.coTenants {
+    seats.append((coTenant.oxyUserId, format.words("contracts.tenancy.coTenant", [:])))
+  }
+  var rows: [LeasePartyRow] = []
+  for (id, role) in seats {
+    if id.isEmpty { continue }
+    if let identity = format.party(id) {
+      rows.append(LeasePartyRow(name: identity.name, role: role, avatar: identity.avatar))
+    }
+  }
+  return rows
+}
+
+/// The soonest payment still owed (`nextOwedPayment`): pending or overdue, earliest due first.
+public func nextOwedPayment(_ lease: Lease) -> LeasePayment? {
+  lease.paymentSchedule
+  .filter { $0.status == "pending" || $0.status == "overdue" }
+  .sorted {
+    (apiDate($0.dueDate)?.timeIntervalSince1970 ?? 0.0)
+      < (apiDate($1.dueDate)?.timeIntervalSince1970 ?? 0.0)
+  }.first
+}
+
+/// The next payment's line (`nextPayment`): what is still owed of it, its day, and whether it is overdue, due within a week or upcoming.
+public func nextPaymentFacts(_ lease: Lease, _ format: LeaseFormat) -> NextPaymentFacts? {
+  guard let payment = nextOwedPayment(lease), let due = apiDate(payment.dueDate) else {
+    return none
+  }
+  let days = calendarDaysBetween(format.now, due)
+  let status = payment.status == "overdue" || days < 0 ? "overdue" : (days <=
+    DUE_SOON_DAYS ? "due" : "upcoming")
+  return NextPaymentFacts(
+    amount: leaseMoney(payment.amount - (payment.paidAmount ?? 0.0), lease),
+    date: due.formatted(
+      .dateTime.day().month(.abbreviated),
+      locale: Locale.current.identifier,
+      timeZone: format.timeZone,
+    ),
+    status: status,
+    statusLabel: due.formatted(.relative, locale: Locale.current.identifier, now: format.now),
+  )
+}
+
+/// The summary (`leaseSummaryProps`).
+public func leaseSummary(
+  _ lease: Lease,
+  title: String,
+  _ format: LeaseFormat,
+) -> LeaseSummaryFacts {
+  let start = apiDate(lease.leaseTerms.startDate)
+  let end = apiDate(lease.leaseTerms.endDate)
+  var progress: Double? = none
+  var remaining: String? = none
+  if lease.status == .active, let from = start, let to = end {
+    if to.isAfter(from) && !format.now.isBefore(from) && !format.now.isAfter(to) {
+      progress = format.now.timeIntervalSince(from) / to.timeIntervalSince(from)
+      remaining = format.words(
+        "contracts.tenancy.remaining",
+        ["duration": strictDistance(to, format.now, format.words)],
+      )
+    }
+  }
+  let deposit = lease.rentDetails.securityDeposit ?? 0.0
+  return LeaseSummaryFacts(
+    title: title,
+    parties: leaseParties(lease, format),
+    startDate: leaseDay(lease.leaseTerms.startDate, format),
+    endDate: leaseDay(lease.leaseTerms.endDate, format),
+    periodLabel: format.words("contracts.tenancy.period", [:]),
+    progress: progress,
+    remainingLabel: remaining,
+    rent: leaseMoney(lease.rentDetails.monthlyRent, lease),
+    rentLabel: format.words("contracts.detail.monthlyRent", [:]),
+    deposit: deposit > 0.0 ? leaseMoney(deposit, lease) : none,
+    depositLabel: format.words("contracts.detail.securityDeposit", [:]),
+    nextPayment: nextPaymentFacts(lease, format),
+    nextPaymentLabel: format.words("contracts.tenancy.nextPayment", [:]),
+  )
+}
+
+/// A payment's row (`RentPayment`).
+public struct RentPaymentRow: Equatable {
+  public let id: String
+  public let month: String
+  public let dueDate: String
+  public let amount: String
+  public var method: String? = none
+  /// `paid`, `pending`, `overdue` or `partial`.
+  public let status: String
+}
+
+/// The payments, newest due first, a cancelled one left out (`rentPayments`): a deposit, fee or utility named as such, rent by its
+/// month; a part-paid one "paid of total".
+public func rentPaymentRows(_ lease: Lease, _ format: LeaseFormat) -> [RentPaymentRow] {
+  lease.paymentSchedule
+  .filter { $0.status != "cancelled" }
+  .sorted {
+    (apiDate($0.dueDate)?.timeIntervalSince1970 ?? 0.0)
+      > (apiDate($1.dueDate)?.timeIntervalSince1970 ?? 0.0)
+  }
+  .map { payment in
+    let due = apiDate(payment.dueDate)
+    let paid = payment.paidAmount ?? 0.0
+    let partial = payment.status != "paid" && paid > 0.0 && paid < payment.amount
+    let month: String
+    if payment.type == "deposit" {
+      month = format.words("contracts.detail.securityDeposit", [:])
+    } else if payment.type != "rent" {
+      month = format.words("contracts.tenancy.paymentType.\(payment.type)", [:])
+    } else if let day = due {
+      month = monthYear(day, format)
+    } else {
+      month = format.words("contracts.detail.monthlyRent", [:])
+    }
+    return RentPaymentRow(
+      id: payment.id,
+      month: month,
+      dueDate: leaseDay(payment.dueDate, format),
+      amount: partial ? format.words(
+        "contracts.tenancy.partialAmount",
+        ["paid": leaseMoney(paid, lease), "total": leaseMoney(payment.amount, lease)],
+      ) : leaseMoney(payment.amount, lease),
+      method: (payment.paymentMethod ?? "").isEmpty ? none : payment.paymentMethod,
+      status: partial ? "partial" : payment.status,
+    )
+  }
+}
+
+/// This year's paid total and what is overdue (`rentTotals`).
+public struct RentTotals: Equatable {
+  public let paidThisYear: String
+  public let outstanding: String
+  public let hasOutstanding: Bool
+}
+
+public func rentTotals(_ lease: Lease, _ format: LeaseFormat) -> RentTotals {
+  var paid = 0.0
+  var outstanding = 0.0
+  let year = format.now.components().year
+  for payment in lease.paymentSchedule {
+    let paidOn = apiDate(payment.paidDate) ?? apiDate(payment.dueDate)
+    if payment.status == "paid" && paidOn?.components().year == year {
+      paid += payment.paidAmount ?? payment.amount
+    }
+    if payment.status == "overdue" { outstanding += payment.amount - (payment.paidAmount ?? 0.0) }
+  }
+  return RentTotals(
+    paidThisYear: leaseMoney(paid, lease),
+    outstanding: leaseMoney(outstanding, lease),
+    hasOutstanding: outstanding > 0.0,
+  )
+}
+
+/// A document's row (`TenancyDocument`).
+public struct LeaseDocumentRow: Equatable {
+  public let id: String
+  public let name: String
+  /// `pdf`, `image`, `document` or `other`, from its name.
+  public let type: String
+  public let date: String
+  /// `signed` when a signature names this document.
+  public var status: String? = none
+  public var statusLabel: String? = none
+  public let downloadPath: String
+}
+
+/// The kind of file a document's name says.
+public func documentKind(_ name: String) -> String {
+  let lowered = name.lowercased().components(separatedBy: "?")[0].trimmed()
+  if lowered.hasSuffix(".pdf") { return "pdf" }
+  for ext in [".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif", ".avif"] {
+    if lowered.hasSuffix(ext) { return "image" }
+  }
+  for ext in [".doc", ".docx", ".odt", ".rtf"] { if lowered.hasSuffix(ext) { return "document" } }
+  return "other"
+}
+
+/// The documents (`leaseDocuments`): a document a signature names is marked signed; nothing is inferred from the lease being signed.
+public func leaseDocumentRows(_ lease: Lease, _ format: LeaseFormat) -> [LeaseDocumentRow] {
+  let signedIds = (lease.signatureRecords ?? []).compactMap { $0.documentId }
+  return lease.documents.map { document in
+    let parts = [
+      format.words("contracts.documentType.\(document.type)", [:]),
+      leaseDay(document.uploadedDate, format),
+    ].filter { !$0.isEmpty && $0 != "—" }
+    let signed = signedIds.contains(document.id)
+    return LeaseDocumentRow(
+      id: document.id,
+      name: document.name,
+      type: documentKind(document.name),
+      date: parts.joined(separator: " · "),
+      status: signed ? "signed" : none,
+      statusLabel: signed ? format.words("contracts.tenancy.documentSigned", [:]) : none,
+      downloadPath: document.downloadPath,
+    )
+  }
+}
+
+/// A history entry (`TenancyTimelineEvent`).
+public struct TimelineEntry: Equatable {
+  public let id: String
+  public let title: String
+  public var date: String? = none
+  public var actor: String? = none
+  public var description: String? = none
+  /// `complete`, `current` or `upcoming`; none for an entry with no state (a legacy draft's creation).
+  public var state: String? = none
+  /// `success`, `warning` or `error`.
+  public var tone: String? = none
+}
+
+func eventTone(_ type: String) -> String? {
+  switch type {
+  case "signed", "activated":
+    return "success"
+  case "amended":
+    return "warning"
+  case "terminated":
+    return "error"
+  default:
+    return none
+  }
+}
+
+/// What a signature bound (`signatureDescription`): the document with its bytes, a document recorded before hashing, or the terms
+/// alone; "signed before the latest change" when the lease was amended past it.
+func signatureDescription(_ signature: LeaseSignatureRecord, _ words: Words) -> String {
+  let bound: String
+  if let name = signature.documentName {
+    bound = signature.documentSha256 != none ? words(
+      "contracts.tenancy.signedDocument",
+      ["name": name],
+    ) : words("contracts.tenancy.signedDocumentUnhashed", ["name": name])
+  } else {
+    bound = words("contracts.tenancy.signedTermsOnly", [:])
+  }
+  return signature.bindsCurrentTerms ? bound : "\(bound) · \(words("contracts.tenancy.signatureStale", [:]))"
+}
+
+func recordedEntry(_ event: LeaseEvent, _ lease: Lease, _ format: LeaseFormat) -> TimelineEntry {
+  let signature = (lease.signatureRecords ?? []).first(
+    where: { event.type == "signed" && $0.signerOxyUserId == event.actorOxyUserId },
+  )
+  let actor = event.actorOxyUserId.flatMap { format.party($0) }
+  var description: String? = none
+  if event.type == "signed", let record = signature {
+    description = signatureDescription(record, format.words)
+  } else if event.type == "amended" {
+    description = format.words("contracts.tenancy.amendedInvalidates", [:])
+  } else if event.type == "document_added" || event.type == "terminated" {
+    description = event.detail
+  }
+  return TimelineEntry(
+    id: "event-\(event.id)",
+    title: format.words("contracts.tenancy.event.\(event.type)", [:]),
+    date: leaseDay(event.occurredAt, format),
+    actor: actor?.name,
+    description: description,
+    state: "complete",
+    tone: eventTone(event.type),
+  )
+}
+
+func pendingSignatories(_ lease: Lease, _ format: LeaseFormat) -> [TimelineEntry] {
+  let signed = (lease.signatureRecords ?? []).map { $0.signerOxyUserId }
+  var seats: [(String, String, String)] = [
+    ("landlord", lease.landlordOxyUserId, "contracts.tenancy.landlordPending"),
+    ("tenant", lease.tenantOxyUserId, "contracts.tenancy.tenantPending"),
+  ]
+  for (index, coTenant) in lease.coTenants.enumerated() {
+    seats.append(("cotenant-\(index)", coTenant.oxyUserId, "contracts.tenancy.coTenantPending"))
+  }
+  return seats
+    .filter { !$0.1.isEmpty && !signed.contains($0.1) }
+    .map {
+      seat in
+      TimelineEntry(
+        id: "pending-\(seat.0)",
+        title: format.words(seat.2, [:]),
+        actor: format.party(seat.1)?.name,
+        state: "current",
+        tone: "warning",
+      )
+    }
+}
+
+/// The history (`leaseTimeline`): every recorded event in order (each one happened), then each party still to sign, then the term's
+/// start and, unless the lease ended early, its end; a lease with no events falls back to `legacyLeaseTimeline`.
+public func leaseTimeline(_ lease: Lease, _ format: LeaseFormat) -> [TimelineEntry] {
+  let recorded = lease.events ?? []
+  if recorded.isEmpty { return legacyLeaseTimeline(lease, format) }
+  let closed = lease.status == .terminated || lease.status == .cancelled
+  var entries = recorded.map { recordedEntry($0, lease, format) } +
+    pendingSignatories(lease, format)
+  let start = apiDate(lease.leaseTerms.startDate)
+  entries
+  .append(
+    TimelineEntry(
+      id: "start",
+      title: format.words("contracts.tenancy.starts", [:]),
+      date: leaseDay(lease.leaseTerms.startDate, format),
+      state: start.map { !$0.isAfter(format.now) } ?? false ? "complete" : "upcoming",
+    ),
+  )
+  if !closed {
+    let end = apiDate(lease.leaseTerms.endDate)
+    entries
+    .append(
+      TimelineEntry(
+        id: "end",
+        title: format.words("contracts.tenancy.ends", [:]),
+        date: leaseDay(lease.leaseTerms.endDate, format),
+        state: end.map { !$0.isAfter(format.now) } ?? false ? "complete" : "upcoming",
+      ),
+    )
+  }
+  return entries
+}
+
+/// The pre-0028 history, from the lease's summary fields (`legacyLeaseTimeline`).
+public func legacyLeaseTimeline(_ lease: Lease, _ format: LeaseFormat) -> [TimelineEntry] {
+  let awaiting = lease.status == .draft || lease.status == .pendingSignatures
+  func signature(_ seat: String, _ record: LeaseSignature) -> TimelineEntry {
+    TimelineEntry(
+      id: "signed-\(seat)",
+      title: format.words(
+        record.signed ? "contracts.tenancy.\(seat)Signed" : "contracts.tenancy.\(seat)Pending",
+        [:],
+      ),
+      date: record.signed ? leaseDay(record.signedDate, format) : none,
+      state: record.signed ? "complete" : (awaiting ? "current" : "upcoming"),
+      tone: record.signed ? "success" : "warning",
+    )
+  }
+  func dated(_ id: String, _ key: String, _ text: String) -> TimelineEntry {
+    let date = apiDate(text)
+    let past = date.map { !$0.isAfter(format.now) } ?? false
+    return TimelineEntry(
+      id: id,
+      title: format.words(key, [:]),
+      date: leaseDay(text, format),
+      state: past && !awaiting ? "complete" : "upcoming",
+    )
+  }
+  var entries = [
+    TimelineEntry(
+      id: "created",
+      title: format.words("contracts.tenancy.created", [:]),
+      date: leaseDay(lease.createdAt, format),
+    ),
+    signature("landlord", lease.signatures.landlord),
+    signature("tenant", lease.signatures.tenant),
+    dated("start", "contracts.tenancy.starts", lease.leaseTerms.startDate),
+  ]
+  if lease.status == .terminated || lease.status == .cancelled {
+    entries
+    .append(
+      TimelineEntry(
+        id: "outcome",
+        title: format.words(
+          lease.status == .terminated ? "statusBadge.terminated" : "statusBadge.cancelled",
+          [:],
+        ),
+        tone: "error",
+      ),
+    )
+  } else {
+    entries.append(dated("end", "contracts.tenancy.ends", lease.leaseTerms.endDate))
+  }
+  return entries
+}
+
+/// What a person is told they are signing (`signingSubject`): the newest lease agreement, the one the server binds the signature to,
+/// else the terms alone.
+public func signingSubject(_ lease: Lease, _ words: Words) -> String {
+  let contract = lease.documents
+    .filter { $0.type == "lease_agreement" }
+    .sorted {
+      (apiDate($0.uploadedDate)?.timeIntervalSince1970 ?? 0.0)
+        > (apiDate($1.uploadedDate)?.timeIntervalSince1970 ?? 0.0)
+    }.first
+  if let document = contract {
+    return words("contracts.tenancy.signingDocument", ["name": document.name])
+  }
+  return words("contracts.tenancy.signingTermsOnly", [:])
+}

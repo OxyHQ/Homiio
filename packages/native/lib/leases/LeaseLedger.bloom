@@ -1,0 +1,179 @@
+// The rent ledger (#518 §7.2, #519 §7.2; the Expo app's `services/leaseLedgerService.ts`, `hooks/useLeaseLedgerQueries.ts` and
+// shared-types' `leasePayment.ts`): the obligations of a lease and the movements against them. The tenant declares a payment (a claim,
+// pending, which settles nothing); the landlord confirms it (the one thing that moves a balance) or rejects it with a reason the tenant
+// reads; a confirmed payment has a private receipt.
+//
+// Every write carries an idempotency key derived from what it is about (the action, the obligation, the amount in cents), never random
+// and never from the clock: a double tap, a retry after a timeout and a resend after a reload send the same key and get the same
+// movement. No write is optimistic: a refetch of the ledger and the lease is one round trip and always right.
+
+import HomiioApi
+
+/// A movement of money against an obligation (`LeasePaymentMovement`).
+public struct LeasePaymentMovement: Codable, Equatable {
+  public let id: String
+  public var leaseId: String = ""
+  public var obligationId: String = ""
+  /// `payment` or `refund`.
+  public var direction: String = "payment"
+  /// `manual_declaration` or `processor`.
+  public var kind: String = "manual_declaration"
+  /// `initiated`, `pending`, `succeeded` or `failed`.
+  public var state: String = "pending"
+  public var amount: Double = 0.0
+  public var currency: String = "EUR"
+  public var createdByOxyUserId: String = ""
+  public var confirmedAt: String? = none
+  public var failureReason: String? = none
+  public var note: String? = none
+  public var createdAt: String = ""
+}
+
+/// What one obligation adds up to (`LeaseObligationSummary`), as the server computes it.
+public struct LeaseObligationSummary: Codable, Equatable {
+  public let obligationId: String
+  public var amount: Double = 0.0
+  public var settledAmount: Double = 0.0
+  public var outstandingAmount: Double = 0.0
+  public var declaredAmount: Double = 0.0
+  public var settled: Bool = false
+  public var settledAt: String? = none
+}
+
+/// The ledger of a lease.
+public struct LeaseLedger: Codable, Equatable {
+  public var movements: [LeasePaymentMovement] = []
+  public var obligations: [LeaseObligationSummary] = []
+}
+
+/// What is still owed across the obligations (`leaseOutstandingTotal`).
+public func leaseOutstandingTotal(_ summaries: [LeaseObligationSummary]) -> Double {
+  summaries.reduce(0.0) { $0 + $1.outstandingAmount }
+}
+
+/// The tenant's pending claim against each obligation (the latest one read).
+public func pendingDeclarations(_ ledger: LeaseLedger) -> [String: LeasePaymentMovement] {
+  var claims: [String: LeasePaymentMovement] = [:]
+  for movement in ledger.movements where movement.state == "pending" &&
+    movement.direction == "payment" { claims[movement.obligationId] = movement }
+  return claims
+}
+
+/// The confirmed payment of each obligation (the one a receipt is for).
+public func settledPayments(_ ledger: LeaseLedger) -> [String: LeasePaymentMovement] {
+  var settled: [String: LeasePaymentMovement] = [:]
+  for movement in ledger.movements where movement.state == "succeeded" &&
+    movement.direction == "payment" { settled[movement.obligationId] = movement }
+  return settled
+}
+
+/// A stable key for one intent (`idempotencyKeyFor`): the action, the subject and the amount in cents (`full` for the whole), with
+/// anything but letters, digits, `_` and `-` dropped, at most 64 long.
+public func idempotencyKey(_ action: String, _ subjectId: String, _ amount: Double?) -> String {
+  let cents = amount.map { "\(Int(($0 * 100.0).rounded()))" } ?? "full"
+  var key = ""
+  for character in "\(action)-\(subjectId)-\(cents)" {
+    let text = String(character)
+    if "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-".contains(text) {
+      key += text
+    }
+  }
+  return String(key.prefix(64))
+}
+
+/// The ledger of `leaseId` (`GET /api/leases/:id/ledger`).
+public func fetchLeaseLedger(
+  _ leaseId: String,
+  cancellation: TaskSignal?,
+) async throws -> LeaseLedger {
+  let body = try await HomiioApi.shared.get(
+    "/api/leases/\(leaseId)/ledger",
+    requireAuth: true,
+    cancellation: cancellation,
+  )
+  guard let ledger = decodeAs(LeaseLedger.self, dataOf(body)) else {
+    throw ApiError(message: "The ledger response carried no data.", status: none, body: body)
+  }
+  return ledger
+}
+
+func movementAnswer(_ body: JSONValue?, _ failure: String) throws -> LeasePaymentMovement {
+  guard let movement = decodeAs(LeasePaymentMovement.self, dataOf(body)) else {
+    throw ApiError(message: failure, status: none, body: body)
+  }
+  return movement
+}
+
+/// The tenant says they paid the whole obligation (a pending claim that settles nothing), as `owner`.
+public func declarePayment(
+  _ leaseId: String,
+  obligationId: String,
+  owner: String?,
+) async throws -> LeasePaymentMovement {
+  let body = try await HomiioApi.shared.post(
+    "/api/leases/\(leaseId)/obligations/\(obligationId)/declarations",
+    json: jsonObject(
+      ["idempotencyKey": String.encode(idempotencyKey("declare", obligationId, none))],
+    ),
+    requireAuth: true,
+    as: owner,
+  )
+  return try movementAnswer(body, "The declaration response carried no movement.")
+}
+
+/// The landlord agrees the money arrived: the one write that moves a balance, as `owner`.
+public func confirmPayment(
+  _ leaseId: String,
+  movementId: String,
+  owner: String?,
+) async throws -> LeasePaymentMovement {
+  let body = try await HomiioApi.shared.post(
+    "/api/leases/\(leaseId)/movements/\(movementId)/confirm",
+    json: jsonObject([:]),
+    requireAuth: true,
+    as: owner,
+  )
+  return try movementAnswer(body, "The confirmation response carried no movement.")
+}
+
+/// The landlord says it did not arrive, with the reason the tenant reads, as `owner`.
+public func rejectPayment(
+  _ leaseId: String,
+  movementId: String,
+  reason: String,
+  owner: String?,
+) async throws -> LeasePaymentMovement {
+  let body = try await HomiioApi.shared.post(
+    "/api/leases/\(leaseId)/movements/\(movementId)/reject",
+    json: jsonObject(["reason": String.encode(reason)]),
+    requireAuth: true,
+    as: owner,
+  )
+  return try movementAnswer(body, "The rejection response carried no movement.")
+}
+
+/// Where to ask for a confirmed payment's receipt: a path the private-document opener reads with the session, never a link.
+public func receiptPath(_ leaseId: String, _ movementId: String) -> String {
+  "/api/leases/\(leaseId)/movements/\(movementId)/receipt"
+}
+
+/// The ledger's key: every ledger read starts with it.
+public let LEDGER_KEY = "leaseLedger"
+
+/// The ledger of `leaseId`, for `account`.
+public func leaseLedgerQuery(_ account: String?, _ leaseId: String) -> QuerySpec<LeaseLedger> {
+  QuerySpec(
+    key: [LEDGER_KEY, account ?? "", leaseId],
+    enabled: account != none && !leaseId.isEmpty,
+    staleTime: .seconds(15),
+  ) { signal in try await fetchLeaseLedger(leaseId, cancellation: signal) }
+}
+
+/// After any ledger write, and after a refused one (a 409 means the movement moved on: reading again shows what it moved to): the
+/// ledger, the lease and the lease lists read again, so no screen shows a confirmed payment beside an unchanged balance.
+@MainActor
+public func ledgerChanged() {
+  QueryCache.shared.invalidate([LEDGER_KEY])
+  QueryCache.shared.invalidate([LEASE_KEY])
+  QueryCache.shared.invalidate([LEASES_KEY])
+}

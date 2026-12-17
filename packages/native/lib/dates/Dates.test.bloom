@@ -1,0 +1,32 @@
+import Dates
+
+test("a range is empty when either end names no date") {
+  #expect(dateRangeText("nope", "2026-06-08T00:00:00.000Z") == "")
+  #expect(dateRangeText("2026-06-01T00:00:00.000Z", "") == "")
+  #expect(
+    dateRangeText("2026-06-01T00:00:00.000Z", "2026-06-08T00:00:00.000Z").contains(RANGE_SEPARATOR),
+  )
+}
+
+test("a calendar day reads as local midnight, and a day that is not one reads as none") {
+  let day = parseCalendarDate("2026-06-01")
+  #expect(day != none)
+  #expect(day?.components().day == 1)
+  #expect(day?.components().hour == 0)
+  #expect(parseCalendarDate("2026-6-1")?.components().month == 6)
+  #expect(parseCalendarDate("0000-01-01") == none)
+  #expect(parseCalendarDate("2026-02-30") == none)
+  #expect(parseCalendarDate("2026-13-01") == none)
+  #expect(parseCalendarDate("June 1") == none)
+  #expect(calendarDayText(parseCalendarDate("2026-06-01") ?? Date()) == "2026-06-01")
+}
+
+test("this week starts on Monday") {
+  let wednesday = Calendar.current.date(year: 2026, month: 12, day: 16, hour: 10)
+  #expect(isSameWeek(Calendar.current.date(year: 2026, month: 12, day: 14, hour: 1), wednesday))
+  #expect(isSameWeek(Calendar.current.date(year: 2026, month: 12, day: 20, hour: 23), wednesday))
+  #expect(!isSameWeek(Calendar.current.date(year: 2026, month: 12, day: 13, hour: 23), wednesday))
+  #expect(!isSameWeek(Calendar.current.date(year: 2026, month: 12, day: 21, hour: 0), wednesday))
+  let sunday = Calendar.current.date(year: 2026, month: 12, day: 20, hour: 10)
+  #expect(isSameWeek(Calendar.current.date(year: 2026, month: 12, day: 14, hour: 1), sunday))
+}
