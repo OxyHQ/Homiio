@@ -1,0 +1,341 @@
+// The eviction board's reads and writes (the Expo app's `services/evictionService.ts` and `hooks/useEvictionQueries.ts`, as Homiio
+// #891 left them on main): the board's list (public, by scope), a case, its comments, the attend and follow toggles, the reader's
+// report, the case team and its chat on Allo, the jurisdiction's resources. The team chat is Allo's team address,
+// `https://allo.you/team/homiio/<caseId>`, which the API hands out to the owner and to collaborators; adding or removing a collaborator
+// of a case with a team chat begins the change through `POST /api/evictions/:id/team-chat/operations` and opens that address, where
+// Allo finishes it. Homiio never talks to Allo.
+
+import HomiioApi
+import Session
+
+let EVICTIONS = "/api/evictions"
+/// A page of the board, and of a case's comments.
+public let EVICTION_PAGE = 20
+public let EVICTION_COMMENTS_PAGE = 20
+/// How long each read stays fresh (`LIST_STALE_TIME`, `DETAIL_STALE_TIME`).
+public let EVICTION_LIST_STALE = Duration.minutes(1)
+public let EVICTION_DETAIL_STALE = Duration.seconds(30)
+/// The only origin a team chat may open.
+public let ALLO_ORIGIN = "https://allo.you"
+
+/// The board's scope (`EvictionBoardScope`).
+public enum EvictionBoardScope: Equatable {
+  case global
+  case city(String)
+  case bbox(swLat: Double, swLng: Double, neLat: Double, neLng: Double)
+  case radius(lat: Double, lng: Double, radiusMeters: Double)
+  case following
+  case attending
+}
+
+/// The board's sorts (`EvictionBoardSort`), in the sort menu's order.
+public let EVICTION_SORTS = ["soonest", "distance", "recently_updated", "newest"]
+
+/// A query's scope parameters (`scopeParams`).
+public func evictionScopeQuery(_ scope: EvictionBoardScope) -> [String: String] {
+  switch scope {
+  case .global:
+    return ["global": "true"]
+  case let .city(name):
+    return ["city": name]
+  case let .bbox(swLat, swLng, neLat, neLng):
+    return ["swLat": "\(swLat)", "swLng": "\(swLng)", "neLat": "\(neLat)", "neLng": "\(neLng)"]
+  case let .radius(lat, lng, radiusMeters):
+    return ["lat": "\(lat)", "lng": "\(lng)", "radius": "\(radiusMeters)"]
+  case .following:
+    return ["following": "true"]
+  case .attending:
+    return ["attending": "true"]
+  }
+}
+
+/// The board's filters.
+public struct EvictionBoardFilters: Equatable {
+  public var status: EvictionCaseStatus? = none
+  public var sort: String? = none
+  public var helpNeed: String? = none
+}
+
+/// A board's query: the scope, the filters and the page.
+public func evictionListQuery(_ scope: EvictionBoardScope, _ filters: EvictionBoardFilters, page: Int) -> [String: String] {
+  var query = evictionScopeQuery(scope)
+  if let s = filters.status { query["status"] = s.rawValue }
+  if let s = filters.sort { query["sort"] = s }
+  if let h = filters.helpNeed { query["helpNeed"] = h }
+  query["page"] = "\(page)"
+  query["limit"] = "\(EVICTION_PAGE)"
+  return query
+}
+
+/// A page of the board.
+public struct EvictionPage: Equatable {
+  public let cases: [EvictionCase]
+  public let page: Int
+  public let total: Int
+  public let hasMore: Bool
+}
+
+/// A board page from its answer (`{ evictions, pagination, hasMore }`, flat).
+public func evictionPageOf(_ body: JSONValue?, page: Int) -> EvictionPage {
+  let cases = (body?["evictions"]?.array ?? []).compactMap { decodeAs(EvictionCase.self, $0) }
+  return EvictionPage(
+    cases: cases,
+    page: body?["pagination"]?["page"]?.int ?? page,
+    total: body?["pagination"]?["total"]?.int ?? cases.count,
+    hasMore: body?["hasMore"]?.bool ?? false,
+  )
+}
+
+/// The board's key: its scope's parameters and its filters, so each board is its own read.
+public func evictionListKey(_ scope: EvictionBoardScope, _ filters: EvictionBoardFilters) -> QueryKey {
+  var key: QueryKey = ["evictions"]
+  for (name, value) in evictionListQuery(scope, filters, page: 1).sorted(by: { $0.key < $1.key }) where name != "page" {
+    key.append(String.encode("\(name)=\(value)"))
+  }
+  return key
+}
+
+/// `GET /api/evictions` (public).
+@MainActor
+public func loadEvictions(_ scope: EvictionBoardScope, _ filters: EvictionBoardFilters, page: Int, cancellation: TaskSignal? = none) async throws -> EvictionPage {
+  evictionPageOf(try await HomiioApi.shared.get(EVICTIONS, query: evictionListQuery(scope, filters, page: page), cancellation: cancellation), page: page)
+}
+
+/// A case's key (`['eviction', id]`).
+public func evictionKey(_ id: String) -> QueryKey { ["eviction", id] }
+
+/// `GET /api/evictions/:id` (public; the reader's own flags when signed in).
+@MainActor
+public func loadEviction(_ id: String, cancellation: TaskSignal? = none) async throws -> EvictionCase {
+  let body = try await HomiioApi.shared.get("\(EVICTIONS)/\(percentEncoded(id))", cancellation: cancellation)
+  guard let found = decodeAs(EvictionCase.self, dataOf(body)) else {
+    throw ApiError(message: body?["message"]?.string ?? "Eviction case not found", status: 404, body: body)
+  }
+  return found
+}
+
+/// A case's comment (`EvictionComment`).
+public struct EvictionComment: Codable, Equatable {
+  public let id: String
+  public var oxyUserId: String = ""
+  public var body: String = ""
+  public var createdAt: String = ""
+}
+
+/// A page of a case's comments.
+public struct EvictionCommentsPage: Equatable {
+  public let comments: [EvictionComment]
+  public let page: Int
+  public let total: Int
+  public let hasMore: Bool
+}
+
+public func evictionCommentsKey(_ id: String) -> QueryKey { ["eviction-comments", id] }
+
+/// `GET /api/evictions/:id/comments` (public).
+@MainActor
+public func loadEvictionComments(_ id: String, page: Int, cancellation: TaskSignal? = none) async throws -> EvictionCommentsPage {
+  let body = try await HomiioApi.shared.get(
+    "\(EVICTIONS)/\(percentEncoded(id))/comments",
+    query: ["page": "\(page)", "limit": "\(EVICTION_COMMENTS_PAGE)"],
+    cancellation: cancellation,
+  )
+  let comments = (body?["comments"]?.array ?? []).compactMap { decodeAs(EvictionComment.self, $0) }
+  return EvictionCommentsPage(
+    comments: comments,
+    page: body?["pagination"]?["page"]?.int ?? page,
+    total: body?["pagination"]?["total"]?.int ?? comments.count,
+    hasMore: body?["hasMore"]?.bool ?? false,
+  )
+}
+
+/// `POST /api/evictions/:id/comments`.
+@MainActor
+public func postEvictionComment(_ id: String, _ text: String) async throws {
+  _ = try await HomiioApi.shared.post("\(EVICTIONS)/\(percentEncoded(id))/comments", json: jsonObject(["body": String.encode(text)]), requireAuth: true)
+}
+
+/// `DELETE /api/evictions/:id/comments/:commentId`.
+@MainActor
+public func deleteEvictionComment(_ id: String, _ commentId: String) async throws {
+  _ = try await HomiioApi.shared.delete("\(EVICTIONS)/\(percentEncoded(id))/comments/\(percentEncoded(commentId))", requireAuth: true)
+}
+
+/// The case with the reader's attendance flipped, as drawn before the server answers.
+public func flippingAttendance(_ c: EvictionCase) -> EvictionCase {
+  var next = c
+  let attending = !(c.isAttending ?? false)
+  next.isAttending = attending
+  next.attendeeCount = max(0, c.attendeeCount + (attending ? 1 : -1))
+  return next
+}
+
+/// `POST /api/evictions/:id/attend`: the reader's attendance and the count, as the server holds them.
+@MainActor
+public func toggleEvictionAttend(_ id: String) async throws -> (attending: Bool, attendeeCount: Int) {
+  let body = dataOf(try await HomiioApi.shared.post("\(EVICTIONS)/\(percentEncoded(id))/attend", requireAuth: true))
+  return (attending: body?["attending"]?.bool ?? false, attendeeCount: body?["attendeeCount"]?.int ?? 0)
+}
+
+/// `POST /api/evictions/:id/follow`: whether the reader follows the case now.
+@MainActor
+public func toggleEvictionFollow(_ id: String) async throws -> Bool {
+  dataOf(try await HomiioApi.shared.post("\(EVICTIONS)/\(percentEncoded(id))/follow", requireAuth: true))?["following"]?.bool ?? false
+}
+
+/// Why a reader reports a case (`EvictionReportReason`), in the sheet's order.
+public let EVICTION_REPORT_REASONS = ["false_information", "personal_data_exposed", "location_too_precise", "outdated", "harassment", "spam", "dangerous_contact"]
+
+/// The reasons that hide the location and the description at once (`EVICTION_PRECAUTIONARY_HOLD_REASONS`).
+public let EVICTION_HOLD_REASONS = ["personal_data_exposed", "location_too_precise"]
+
+/// `POST /api/evictions/:id/report`.
+@MainActor
+public func reportEviction(_ id: String, reason: String, details: String) async throws {
+  var fields: [String: JSONValue] = ["reason": String.encode(reason)]
+  let words = details.trimmed()
+  if !words.isEmpty { fields["details"] = String.encode(words) }
+  _ = try await HomiioApi.shared.post("\(EVICTIONS)/\(percentEncoded(id))/report", json: jsonObject(fields), requireAuth: true)
+}
+
+/// The case's team as the reader sees it (`EvictionCaseTeam`).
+public struct EvictionCaseTeam: Codable, Equatable {
+  public var hasTeamChat: Bool? = none
+  public var isOwner: Bool = false
+  public var canEdit: Bool = false
+  public var collaborators: [EvictionCollaborator] = []
+}
+
+public struct EvictionCollaborator: Codable, Equatable {
+  public let oxyUserId: String
+  public var addedAt: String = ""
+}
+
+/// The team's key, for the account in front (`['eviction-team', caseId, accountId]`).
+@MainActor
+public func evictionTeamKey(_ id: String) -> QueryKey { ["eviction-team", id, Session.shared.accountId ?? ""] }
+
+/// `GET /api/evictions/:id/team`.
+@MainActor
+public func loadEvictionTeam(_ id: String, cancellation: TaskSignal? = none) async throws -> EvictionCaseTeam {
+  let body = try await HomiioApi.shared.get("\(EVICTIONS)/\(percentEncoded(id))/team", requireAuth: true, cancellation: cancellation)
+  guard let team = decodeAs(EvictionCaseTeam.self, dataOf(body)) else { throw ApiError(message: "Case team unavailable", status: 404, body: body) }
+  return team
+}
+
+/// Whether an address is a team chat the app may open: Allo's origin, nothing else.
+public func isAlloTeamChat(_ url: String) -> Bool {
+  guard let parsed = URL.parse(url) else { return false }
+  return "\(parsed.scheme)://\(parsed.host)" == ALLO_ORIGIN && parsed.port == none
+}
+
+/// `GET /api/evictions/:id/team-chat`: Allo's team address for the case; anything else is refused.
+@MainActor
+public func evictionTeamChatURL(_ id: String) async throws -> String {
+  let url = dataOf(try await HomiioApi.shared.get("\(EVICTIONS)/\(percentEncoded(id))/team-chat", requireAuth: true))?["url"]?.string ?? ""
+  if !isAlloTeamChat(url) { throw ApiError(message: "Team chat unavailable", status: none, body: none) }
+  return url
+}
+
+/// `POST /api/evictions/:id/team-chat/operations`: begins adding or removing a collaborator, which Allo finishes at the team address.
+@MainActor
+public func beginTeamChange(_ id: String, action: String, oxyUserId: String) async throws {
+  var fields: [String: JSONValue] = ["action": String.encode(action), "oxyUserId": String.encode(oxyUserId)]
+  if action == "add" { fields["acknowledgeExactLocationAccess"] = Bool.encode(true) }
+  _ = try await HomiioApi.shared.post("\(EVICTIONS)/\(percentEncoded(id))/team-chat/operations", json: jsonObject(fields), requireAuth: true)
+}
+
+/// `POST /api/evictions/:id/collaborators` (a case with no team chat).
+@MainActor
+public func addCollaborator(_ id: String, oxyUserId: String) async throws {
+  _ = try await HomiioApi.shared.post(
+    "\(EVICTIONS)/\(percentEncoded(id))/collaborators",
+    json: jsonObject(["oxyUserId": String.encode(oxyUserId), "acknowledgeExactLocationAccess": Bool.encode(true)]),
+    requireAuth: true,
+  )
+}
+
+/// `DELETE /api/evictions/:id/collaborators/:oxyUserId` (a case with no team chat).
+@MainActor
+public func removeCollaborator(_ id: String, oxyUserId: String) async throws {
+  _ = try await HomiioApi.shared.delete("\(EVICTIONS)/\(percentEncoded(id))/collaborators/\(percentEncoded(oxyUserId))", requireAuth: true)
+}
+
+/// The household-authorized exact location (`EvictionLocationPrivate`): read into the panel that shows it, never into a cache.
+public struct EvictionPrivateLocation: Codable, Equatable {
+  public var exactCoordinates: [Double]? = none
+  public var exactAddress: String? = none
+}
+
+/// `GET /api/evictions/:id/location/exact`.
+@MainActor
+public func loadExactLocation(_ id: String) async throws -> EvictionPrivateLocation {
+  let body = try await HomiioApi.shared.get("\(EVICTIONS)/\(percentEncoded(id))/location/exact", requireAuth: true)
+  guard let found = decodeAs(EvictionPrivateLocation.self, dataOf(body)) else { throw ApiError(message: "Exact location unavailable", status: 404, body: body) }
+  return found
+}
+
+/// `PUT /api/evictions/:id` with `fields`: the case as the server holds it now.
+@MainActor
+public func updateEviction(_ id: String, _ fields: [String: JSONValue]) async throws -> EvictionCase {
+  let body = try await HomiioApi.shared.put("\(EVICTIONS)/\(percentEncoded(id))", json: jsonObject(fields), requireAuth: true)
+  guard let saved = decodeAs(EvictionCase.self, dataOf(body)?["eviction"]) else {
+    throw ApiError(message: body?["message"]?.string ?? "Could not update the eviction case", status: none, body: body)
+  }
+  return saved
+}
+
+/// `POST /api/evictions/:id/updates`: an organiser's update (a note, a new date, a new status).
+@MainActor
+public func postEvictionUpdate(_ id: String, _ fields: [String: JSONValue]) async throws -> EvictionCase {
+  let body = try await HomiioApi.shared.post("\(EVICTIONS)/\(percentEncoded(id))/updates", json: jsonObject(fields), requireAuth: true)
+  guard let saved = decodeAs(EvictionCase.self, dataOf(body)?["eviction"]) else {
+    throw ApiError(message: body?["message"]?.string ?? "Could not post the update", status: none, body: body)
+  }
+  return saved
+}
+
+/// A legal or housing resource of a jurisdiction (`JurisdictionResourceWithId`).
+public struct JurisdictionResource: Codable, Equatable {
+  public let id: String
+  public var resourceType: String = "official_info"
+  public var title: String = ""
+  public var url: String = ""
+  public var source: String = ""
+  public var verifiedAt: String = ""
+}
+
+/// A jurisdiction's resources and the disclaimer they come with.
+public struct JurisdictionResources: Equatable {
+  public let resources: [JurisdictionResource]
+  public let disclaimer: String?
+}
+
+public func resourcesKey(_ countryCode: String) -> QueryKey { ["eviction-resources", countryCode] }
+
+/// `GET /api/evictions/resources?countryCode=` (public): the CASE's country, never the reader's.
+@MainActor
+public func loadJurisdictionResources(_ countryCode: String, cancellation: TaskSignal? = none) async throws -> JurisdictionResources {
+  let body = dataOf(try await HomiioApi.shared.get("\(EVICTIONS)/resources", query: ["countryCode": countryCode], cancellation: cancellation))
+  return JurisdictionResources(
+    resources: (body?["resources"]?.array ?? []).compactMap { decodeAs(JurisdictionResource.self, $0) },
+    disclaimer: body?["disclaimer"]?.string,
+  )
+}
+
+/// What a create answers (`EvictionWriteResult`): the case, and the privacy rules the server applied (never the removed values).
+public struct EvictionWriteResult: Equatable {
+  public let eviction: EvictionCase
+  public let removedForPrivacy: [String]
+}
+
+/// `POST /api/evictions`.
+@MainActor
+public func createEviction(_ fields: [String: JSONValue]) async throws -> EvictionWriteResult {
+  let body = try await HomiioApi.shared.post(EVICTIONS, json: jsonObject(fields), requireAuth: true)
+  let data = dataOf(body)
+  guard let created = decodeAs(EvictionCase.self, data?["eviction"]) else {
+    throw ApiError(message: body?["message"]?.string ?? "Could not create the eviction case", status: none, body: body)
+  }
+  return EvictionWriteResult(eviction: created, removedForPrivacy: (data?["removedForPrivacy"]?.array ?? []).compactMap { $0.string })
+}

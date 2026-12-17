@@ -440,7 +440,12 @@
     "unavailable": "Article unavailable",
     "missingSlug": "This tip could not be loaded.",
     "loadFailed": "This tip could not be loaded.",
-    "related": "Related tips"
+    "related": "Related tips",
+    "readTime_one": "{{count}} мин чтения",
+    "readTime_few": "{{count}} мин чтения",
+    "readTime_many": "{{count}} мин чтения",
+    "readTime_other": "{{count}} мин чтения",
+    "defaultAuthor": "Homiio"
   },
   "search": {
     "error": {
@@ -2185,7 +2190,12 @@
           "Integrate innovative payment methods like FairCoin",
           "Provide legal support through our Sindi integration",
           "Build sustainable, community-driven solutions"
-        ]
+        ],
+        "goal1": "Fight against rental abuse and hidden fees",
+        "goal2": "Create transparent processes for tenants and landlords",
+        "goal3": "Integrate innovative payment methods like FairCoin",
+        "goal4": "Provide legal support through our Sindi integration",
+        "goal5": "Build sustainable, community-driven solutions"
       }
     }
   },
@@ -3771,7 +3781,10 @@
         "unit_designator": "a floor or door",
         "phone": "a phone number",
         "email": "an email address"
-      }
+      },
+      "phonePlaceholder": "600 000 000",
+      "telegramPlaceholder": "@канал",
+      "emailPlaceholder": "solidarity@example.org"
     },
     "countInScope": "{{count}} case in this area",
     "countInScope_other": "{{count}} cases in this area",

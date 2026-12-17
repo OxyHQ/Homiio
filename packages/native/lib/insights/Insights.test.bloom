@@ -1,0 +1,11 @@
+import Insights
+
+test("the stats read wrapped or flat, and a ratio of nothing is a dash") {
+  let s = appStatsOf(try JSON.parse("{\"data\":{\"totals\":{\"properties\":120,\"cities\":4},\"pricing\":{\"averageRent\":950},\"topCities\":[{\"city\":\"Girona\",\"state\":\"\",\"properties\":30,\"averageRent\":800}],\"priceBuckets\":[{\"bucket\":\"500-1000\",\"count\":60}]}}"))
+  #expect(s.properties == 120)
+  #expect(s.averageRent == 950)
+  #expect(cityLabel(s.topCities[0]) == "Girona")
+  #expect(s.priceBuckets[0].count == 60)
+  #expect(perText(120, 4) == "30")
+  #expect(perText(1, 0) == "—")
+}

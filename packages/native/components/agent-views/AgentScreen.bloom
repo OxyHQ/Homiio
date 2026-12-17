@@ -1,0 +1,474 @@
+// "Earn with Homiio" (the Expo app's `app/(pages)/agent/index.tsx` and `components/agent/*`): the agent programme's recruitment page
+// and, for a partner, their link and dashboard. Everything follows from the partner state (`GET /api/partners/me`) and the session:
+//
+//   signed out              Start earning opens Oxy's sign-in;
+//   signed in, not a partner Start earning joins (the answer is written into the cache: the link and dashboard appear);
+//   a partner               Share your link shares it.
+//
+// Sections: the hero, how it works, the calculator, the rewards, (a partner's) the link and the dashboard, the closing banner.
+
+import ChartCards
+import CtaBanner
+import HomiioApi
+import Partner
+import Property
+import Session
+import States
+import SettingsDialog
+import StatCards
+
+/// An amount of the ledger in its own currency, whole ("€36"): never converted.
+func wholeMoney(_ amount: Double, _ currency: String) -> String { formatMoney(amount, currency, maximumFractionDigits: 0) }
+
+/// "120 pts".
+func pointsText(_ points: Double) -> String { String(localized: "agent.dashboard.pointsValue", count: points) }
+
+func tierName(_ key: String) -> String { String.localized("agent.rewards.tiers.\(key)") }
+
+/// The page's column (`maxWidth: 1100`), and a card's (`maxWidth: 720`), centred.
+let AGENT_COLUMN = 1100.0
+let AGENT_CARD = 720.0
+/// The hero's least height, and its title's and line's measures.
+let HERO_MIN_HEIGHT = 520.0
+let HERO_TITLE_MAX = 640.0
+let HERO_LINE_MAX = 520.0
+/// A reward tier's medal, and its card's width.
+let MEDAL = 48.0
+let TIER_CARD_WIDTH = 240.0
+
+/// Shares the referral link (`shareReferralLink`): the system's share sheet, else the clipboard, said with a toast.
+func shareLink(_ link: String) {
+  Task {
+    let outcome = await share(
+      url: link,
+      title: String(localized: "agent.referral.shareTitle"),
+      text: String(localized: "agent.referral.shareMessage", args: ["link": link]),
+    )
+    if outcome == .copied {
+      toast.success(String(localized: "agent.referral.copied"))
+    } else if outcome == .failed {
+      toast.error(String(localized: "agent.referral.shareFailed"))
+    }
+  }
+}
+
+/// The hero (`AgentHero`): the photo under a scrim, the title, the line, the one button and the trust line.
+struct AgentHero: View {
+  let ctaLabel: String
+  let loading: Bool
+  let onPress: () -> Void
+
+  var body: some View {
+    ZStack {
+      Image("agent-hero", "").contentFit(.cover).frame(width: .full, height: .full)
+      LinearGradient(colors: [.black.opacity(0.6), .black.opacity(0.2)], startPoint: .bottom, endPoint: .topTrailing)
+        .frame(width: .full, height: .full)
+      VStack(alignment: .center, spacing: .none) {
+        VStack(alignment: .leading, spacing: "2xl") {
+          VStack(alignment: .leading, spacing: .md) {
+            Text(String(localized: "agent.hero.title")).font(.display4).weight(.bold).foregroundStyle(.white).frame(maxWidth: HERO_TITLE_MAX)
+            Text(String(localized: "agent.hero.subtitle")).font(.lg).foregroundStyle(.white).opacity("90").frame(maxWidth: HERO_LINE_MAX)
+          }
+          VStack(alignment: .leading, spacing: .lg) {
+            Button(ctaLabel).size(.large).style(.solid).loading(loading).disabled(loading).onPress { onPress() }
+            Text(String(localized: "agent.hero.trust")).font(.sm).foregroundStyle(.white).opacity("85")
+          }
+        }
+        .frame(width: .full, maxWidth: AGENT_COLUMN)
+      }
+      .justify(.end)
+      .padding(.horizontal, .md)
+      .padding(.vertical, "2xl")
+      .frame(width: .full, minHeight: HERO_MIN_HEIGHT)
+    }
+    .frame(width: .full)
+    .background(.mutedFill)
+  }
+}
+
+/// A step of how it works: its photo with its number, its title and its line.
+struct AgentStep: View {
+  let index: Int
+  let key: String
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      ZStack {
+        Image("agent-step-\(key)", "").contentFit(.cover).frame(width: .full, height: .full)
+        Badge("\(index)").size(.lg).tint(.accent).padding(.md).layerAlignment(x: 0.0, y: 0.0)
+      }
+      .aspectRatio(5.0 / 3.0)
+      .frame(width: .full)
+      .background(.mutedFill)
+      .corner(.xl)
+      .clipped()
+      Text(String.localized("agent.how.steps.\(key).title")).font(.headline).weight(.bold)
+      Text(String.localized("agent.how.steps.\(key).body")).foregroundStyle(.muted)
+    }
+    .grow()
+  }
+}
+
+/// How it works (`AgentHowItWorks`): three steps in a row from `md`, stacked below it.
+struct AgentHowItWorks: View {
+  var body: some View {
+    VStack(alignment: .leading, spacing: "2xl") {
+      Text(String(localized: "agent.how.title")).font(.title1).weight(.bold)
+      Grid {
+        AgentStep(index: 1, key: "find")
+        AgentStep(index: 2, key: "list")
+        AgentStep(index: 3, key: "earn")
+      }
+      .columns(3)
+      .minCellWidth("2xs")
+      .spacing("2xl")
+    }
+    .frame(width: .full, maxWidth: AGENT_COLUMN)
+  }
+}
+
+/// What you could earn (`EarningsCalculator`): an offering, the monthly rent for a rental (the only payout that varies), and the payout.
+struct EarningsCalculator: View {
+  @State private var offering: String = "rent"
+  @State private var rent: Double = RENT_DEFAULT
+
+  var body: some View {
+    let title = String(localized: "agent.calculator.title")
+    Card {
+      VStack(alignment: .leading, spacing: .xl) {
+        Text(title).font(.title2).weight(.bold)
+        Segmented($offering) {
+          for key in COMMISSION_OFFERINGS { Option(key, String.localized("agent.calculator.offerings.\(key)")) }
+        }
+        .label(title)
+        if offering == "rent" {
+          VStack(alignment: .leading, spacing: .sm) {
+            HStack(alignment: .center, spacing: .md) {
+              Text(String(localized: "agent.calculator.monthlyRent")).weight(.medium).grow()
+              Text("\(wholeMoney(rent, COMMISSION_CURRENCY)) / \(String(localized: "agent.calculator.perMonth"))").weight(.semibold).monospacedDigit()
+            }
+            Slider($rent)
+              .bounds(RENT_MIN, RENT_MAX)
+              .step(RENT_STEP)
+              .showsValue(false)
+              .label(String(localized: "agent.calculator.monthlyRent"))
+          }
+        } else {
+          Text(String(localized: offering == "sale" ? "agent.calculator.flatNoteSale" : "agent.calculator.flatNoteExchange")).foregroundStyle(.muted)
+        }
+        Divider()
+        VStack(alignment: .center, spacing: .xs) {
+          Text(String(localized: "agent.calculator.result").uppercased()).font(.caption1).weight(.semibold).foregroundStyle(.muted)
+          Text(wholeMoney(commissionAmount(offering, rent), COMMISSION_CURRENCY)).font(.display2).weight(.bold).foregroundStyle(.primaryText).monospacedDigit()
+          Text(String(localized: "agent.calculator.caption")).font(.body2).foregroundStyle(.muted).textAlign(.center)
+        }
+        .frame(width: .full)
+      }
+      .padding(.lg)
+    }
+    .style(.outline)
+    .radius("2xl")
+    .frame(width: .full, maxWidth: AGENT_CARD)
+  }
+}
+
+/// A reward tier's card (`TierCard`): its medal, name and threshold, and its perks, ticked once reached.
+struct RewardTierCard: View {
+  let tier: RewardTier
+  let reached: Bool
+  let current: Bool
+
+  var body: some View {
+    Card {
+      VStack(alignment: .leading, spacing: .md) {
+        VStack(alignment: .center, spacing: .none) { Icon(.vipCrown).size(.lg).foregroundStyle(reached ? .primaryText : .muted) }
+          .justify(.center)
+          .frame(width: MEDAL, height: MEDAL)
+          .background(reached ? .primarySubtle : .mutedFill)
+          .corner(.full)
+        VStack(alignment: .leading, spacing: "2xs") {
+          Text(tierName(tier.key)).font(.headline).weight(.bold)
+          Text(String(localized: "agent.rewards.pointsLabel", count: tier.minPoints)).font(.body2).weight(.semibold).foregroundStyle(.muted)
+        }
+        VStack(alignment: .leading, spacing: .sm) {
+          for perk in tier.perkKeys {
+            HStack(alignment: .center, spacing: .sm) {
+              Icon(reached ? .checkboxCircleFill : .checkboxBlankCircle).size(.sm).foregroundStyle(reached ? .successText : .textTertiary)
+              Text(String.localized("agent.rewards.perks.\(perk)")).foregroundStyle(.muted).grow()
+            }
+          }
+        }
+      }
+      .padding(.xl)
+    }
+    .style(.outline)
+    .outline(current ? .medium : .hairline)
+    .radius(.lg)
+    .frame(width: TIER_CARD_WIDTH)
+  }
+}
+
+/// Level up, get rewarded (`RewardsTeaser`): the tiers in a rail; with a partner's points, the reached ones ticked and theirs outlined.
+struct RewardsTeaser: View {
+  let points: Double?
+
+  var body: some View {
+    let current = points.map { tierForPoints($0).key }
+    VStack(alignment: .leading, spacing: .xl) {
+      VStack(alignment: .leading, spacing: .xs) {
+        Text(String(localized: "agent.rewards.title")).font(.title1).weight(.bold)
+        Text(String(localized: "agent.rewards.subtitle")).foregroundStyle(.muted).frame(maxWidth: HERO_LINE_MAX)
+      }
+      ScrollArea {
+        HStack(alignment: .top, spacing: .lg) {
+          for tier in REWARD_TIERS {
+            RewardTierCard(tier: tier, reached: points.map { $0 >= tier.minPoints } ?? false, current: current == tier.key)
+          }
+        }
+        .padding(.vertical, .xs)
+      }
+      .axis(.horizontal)
+    }
+    .frame(width: .full, maxWidth: AGENT_COLUMN)
+  }
+}
+
+/// The partner's link (`ReferralLinkCard`), with Copy and Share.
+struct ReferralLinkCard: View {
+  let link: String
+  @State private var copied: Bool = false
+
+  var body: some View {
+    Card {
+      VStack(alignment: .leading, spacing: .md) {
+        Text(String(localized: "agent.referral.title").uppercased()).font(.caption1).weight(.semibold).foregroundStyle(.muted)
+        HStack(alignment: .center, spacing: .sm) {
+          Icon(.link).size(.md)
+          Text(link).weight(.medium).lineLimit(1).grow()
+        }
+        .padding(.horizontal, .md)
+        .padding(.vertical, .smPlus)
+        .background(.mutedFill)
+        .corner(.md)
+        HStack(alignment: .center, spacing: .smPlus) {
+          Button(Icon(copied ? .check : .fileCopy), Text(String(localized: copied ? "agent.referral.copiedShort" : "agent.referral.copy")))
+            .style(.solid)
+            .grow()
+            .onPress {
+              Task {
+                await Pasteboard.general.setString(link)
+                copied = true
+                toast.success(String(localized: "agent.referral.copied"))
+              }
+            }
+          Button(Icon(.share2), Text(String(localized: "agent.referral.share"))).style(.outline).grow().onPress { shareLink(link) }
+        }
+        .wrap()
+      }
+      .padding(.lg)
+    }
+    .style(.outline)
+    .radius("2xl")
+    .frame(width: .full, maxWidth: AGENT_CARD)
+  }
+}
+
+/// A titled list of the dashboard: its rows, a skeleton while read, a short empty state.
+struct DashboardList: View {
+  let title: String
+  let loading: Bool
+  let isEmpty: Bool
+  let emptyText: String
+  let content: View
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      Divider()
+      Text(title).font(.headline).weight(.semibold)
+      if loading {
+        ListSkeleton(count: 2)
+      } else if isEmpty {
+        HomiioEmptyState(title: "", description: emptyText, art: .people, compact: true)
+      } else {
+        content
+      }
+    }
+  }
+}
+
+/// A commission's ledger status as its chip's tone.
+func statusTone(_ status: String) -> Tone {
+  switch status {
+  case "paid":
+    return .success
+  case "approved":
+    return .info
+  case "cancelled":
+    return .danger
+  default:
+    return .warning
+  }
+}
+
+/// The partner's dashboard (`PartnerDashboard`): four figures, their points and tier with the bar toward the next, their last four
+/// listings and commissions.
+struct PartnerDashboard: View {
+  let stats: PartnerStats
+  let points: Double
+  @Query(key: partnerKey("referrals"), staleTime: PARTNER_STALE)
+  private var referrals: [ReferredListing] = { signal in try await loadReferrals(cancellation: signal) }
+  @Query(key: partnerKey("earnings"), staleTime: PARTNER_STALE)
+  private var earnings: [Commission] = { signal in try await loadEarnings(cancellation: signal) }
+
+  var body: some View {
+    let tier = tierForPoints(points)
+    let next = nextTier(tier)
+    let total = stats.pendingEarnings + stats.paidEarnings
+    let recentReferrals = Array((referrals.value ?? []).prefix(4))
+    let recentEarnings = Array((earnings.value ?? []).prefix(4))
+    Card {
+      VStack(alignment: .leading, spacing: .xl) {
+        Text(String(localized: "agent.dashboard.title")).font(.title2).weight(.bold)
+        StatCards(
+          stats: [
+            StatCardsItem(
+              icon: .userAdd,
+              label: String(localized: "agent.dashboard.referrals"),
+              value: "\(stats.referredCount)",
+              delta: ChartDelta(label: pointsText(points), tone: points > 0 ? .positive : .neutral),
+            ),
+            StatCardsItem(
+              icon: .building2,
+              label: String(localized: "agent.dashboard.listings"),
+              value: "\(stats.activeListings)",
+              delta: ChartDelta(label: shareOf(Double(stats.activeListings), Double(stats.referredCount)).formatted(fractionDigits: 0...1, percent: true), tone: .neutral),
+            ),
+            StatCardsItem(
+              icon: .coins,
+              label: String(localized: "agent.dashboard.pending"),
+              value: wholeMoney(stats.pendingEarnings, stats.currency),
+              delta: ChartDelta(label: shareOf(stats.pendingEarnings, total).formatted(fractionDigits: 0...1, percent: true), tone: .neutral),
+            ),
+            StatCardsItem(
+              icon: .coins,
+              label: String(localized: "agent.dashboard.earned"),
+              value: wholeMoney(stats.paidEarnings, stats.currency),
+              delta: ChartDelta(label: tierName(tier.key), tone: stats.paidEarnings > 0 ? .positive : .neutral),
+            ),
+          ],
+          columns: 2,
+        )
+        VStack(alignment: .leading, spacing: .sm) {
+          HStack(alignment: .center, spacing: .md) {
+            Icon(.vipCrown).size(.md).foregroundStyle(.primaryText)
+            Text(tierName(tier.key)).font(.headline).weight(.semibold).grow()
+            Chip(Text(pointsText(points)))
+          }
+          StatBar(
+            next.map { n in
+              String(localized: "agent.dashboard.toNext", args: ["points": "\(Int(max(n.minPoints - points, 0)))", "tier": tierName(n.key)])
+            } ?? String(localized: "agent.dashboard.maxTier"),
+            tierProgress(points),
+            1,
+          )
+          .thickness(.sm)
+        }
+        DashboardList(
+          title: String(localized: "agent.dashboard.recentReferrals"),
+          loading: referrals.isLoading,
+          isEmpty: recentReferrals.isEmpty,
+          emptyText: String(localized: "agent.dashboard.noReferrals"),
+          content: VStack(alignment: .leading, spacing: .none) {
+            for listing in recentReferrals {
+              ListItem(listing.label).prefix(Icon(.home4).size(.md)).density(.compact)
+            }
+          },
+        )
+        DashboardList(
+          title: String(localized: "agent.dashboard.recentEarnings"),
+          loading: earnings.isLoading,
+          isEmpty: recentEarnings.isEmpty,
+          emptyText: String(localized: "agent.dashboard.noEarnings"),
+          content: VStack(alignment: .leading, spacing: .none) {
+            for commission in recentEarnings {
+              ListItem(wholeMoney(commission.amount, commission.currency))
+                .supporting(
+                  "\(String.localized("agent.calculator.offerings.\(commission.basis.offering)")) · \(Date.parse(iso8601: commission.createdAt)?.formatted(date: .abbreviated, time: .omitted) ?? "")",
+                )
+                .trailing(Chip(Text(String.localized("agent.dashboard.status.\(commission.status)"))).style(.subtle).tint(statusTone(commission.status)))
+                .density(.compact)
+            }
+          },
+        )
+      }
+      .padding(.lg)
+    }
+    .style(.outline)
+    .radius("2xl")
+    .frame(width: .full, maxWidth: AGENT_CARD)
+  }
+}
+
+/// `/agent`.
+public struct AgentPage: View {
+  private let session = Session.shared
+  @Query(key: partnerKey("me"), enabled: Session.shared.signedIn, staleTime: PARTNER_STALE)
+  private var me: PartnerMe = { signal in try await loadPartnerMe(cancellation: signal) }
+  @State private var joining: Bool = false
+
+  /// The hero's and the banner's press, by state.
+  func cta() {
+    if !session.signedIn {
+      session.signIn()
+      return
+    }
+    if let link = me.value?.link, me.value?.partner != none {
+      shareLink(link)
+      return
+    }
+    let key = partnerKey("me")
+    joining = true
+    Task {
+      do {
+        let joined = try await joinPartner()
+        QueryCache.shared.set(key, joined)
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "agent.join.error")) }
+      }
+      joining = false
+    }
+  }
+
+  public var body: some View {
+    let partner = session.signedIn ? me.value?.partner : none
+    let label = partner == none ? String(localized: "agent.cta.start") : String(localized: "agent.cta.share")
+    ScrollView {
+      VStack(alignment: .center, spacing: .none) {
+        AgentHero(ctaLabel: label, loading: joining, onPress: { cta() })
+        VStack(alignment: .center, spacing: "2xl") {
+          AgentHowItWorks()
+          EarningsCalculator()
+          RewardsTeaser(points: partner?.points)
+          if let p = partner, let link = me.value?.link {
+            ReferralLinkCard(link: link)
+            if let stats = me.value?.stats { PartnerDashboard(stats: stats, points: p.points) }
+          }
+          CtaBanner(
+            title: String(localized: "agent.banner.title"),
+            subtitle: String(localized: "agent.banner.subtitle"),
+            ctaLabel: String(localized: "agent.banner.cta"),
+            image: "cta-agent",
+            onPress: { cta() },
+            trustLine: String(localized: "agent.banner.trust"),
+          )
+          .frame(width: .full, maxWidth: AGENT_COLUMN)
+        }
+        .padding(.horizontal, .md)
+        .padding(.top, "2xl")
+        .padding(.bottom, "5xl")
+      }
+    }
+    .topToolbar(TopToolbar(String(localized: "agent.menu.title")))
+    .scrollEdge(.soft)
+  }
+}

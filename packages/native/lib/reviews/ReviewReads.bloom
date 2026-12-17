@@ -1,0 +1,251 @@
+// The review reads and writes (the Expo app's `services/reviewService.ts`, `hooks/useAddressReviews.ts`, `useAgencyReviews.ts` and
+// `useReviewMutations.ts`): an address's reviews (public, one key the address page and the property detail share), an agency's profile
+// and reviews, the helpful vote (optimistic, the server's count kept) and the reader's report. Each body is read as the route answers
+// it: the review routes answer flat (`{ success, reviews, … }`).
+
+import HomiioApi
+
+/// How long a review list stays fresh.
+public let REVIEWS_STALE = Duration.minutes(2)
+/// An agency's reviews per page.
+public let AGENCY_REVIEWS_PAGE = 10
+
+/// An address's reviews: the building's, then its units' (`getReviewsByAddress`).
+public struct AddressReviews: Equatable {
+  public let reviews: [Review]
+  public let totalReviews: Int
+}
+
+/// The key of an address's reviews, shared by every view that reads them (`['addressReviews', addressId]`).
+public func addressReviewsKey(_ addressId: String) -> QueryKey { ["addressReviews", addressId] }
+
+/// The reviews in an answer's `key`.
+func reviewsOf(_ body: JSONValue?, _ key: String) -> [Review] {
+  (body?[key]?.array ?? []).compactMap { decodeAs(Review.self, $0) }
+}
+
+/// An address's reviews from its answer.
+public func addressReviewsOf(_ body: JSONValue?) -> AddressReviews {
+  let reviews = reviewsOf(body, "buildingReviews") + reviewsOf(body, "unitReviews")
+  return AddressReviews(reviews: reviews, totalReviews: body?["totalReviews"]?.int ?? reviews.count)
+}
+
+/// `GET /api/reviews/address/:addressId` (public).
+@MainActor
+public func loadAddressReviews(_ addressId: String, cancellation: TaskSignal? = none) async throws -> AddressReviews {
+  let body = try await HomiioApi.shared.get(
+    "/api/reviews/address/\(percentEncoded(addressId))",
+    query: ["page": "1", "limit": "10"],
+    cancellation: cancellation,
+  )
+  return addressReviewsOf(body)
+}
+
+/// The address reviews' shared read (`useAddressReviews`).
+@MainActor
+public func addressReviewsQuery(_ addressId: String) -> QuerySpec<AddressReviews> {
+  QuerySpec(key: addressReviewsKey(addressId), enabled: !addressId.isEmpty, staleTime: REVIEWS_STALE) { signal in
+    try await loadAddressReviews(addressId, cancellation: signal)
+  }
+}
+
+/// An agency (`AgencySummary`) and its figures (`AgencyStats`).
+public struct AgencyStats: Codable, Equatable {
+  public var averageRating: Double = 0
+  public var totalReviews: Int = 0
+  public var recommendationPercentage: Double = 0
+  public var depositFullPct: Double? = none
+  public var listingsCount: Int? = none
+  public var distinctAuthors: Int? = none
+}
+
+public struct AgencyProfile: Equatable {
+  public let agency: ReviewAgency
+  public let stats: AgencyStats
+}
+
+/// `GET /api/agencies/:slug` (public).
+@MainActor
+public func loadAgency(_ slug: String, cancellation: TaskSignal? = none) async throws -> AgencyProfile {
+  let body = try await HomiioApi.shared.get("/api/agencies/\(percentEncoded(slug))", cancellation: cancellation)
+  guard let agency = decodeAs(ReviewAgency.self, body?["agency"]) else {
+    throw ApiError(message: "Agency not found", status: 404, body: body)
+  }
+  return AgencyProfile(agency: agency, stats: decodeAs(AgencyStats.self, body?["stats"]) ?? AgencyStats())
+}
+
+/// A page of an agency's reviews.
+public struct AgencyReviewsPage: Equatable, PageOfItems {
+  public let reviews: [Review]
+  public let page: Int
+  public let hasMore: Bool
+
+  public func replacingItems(_ items: [Review]) -> AgencyReviewsPage { AgencyReviewsPage(reviews: items, page: page, hasMore: hasMore) }
+  public var items: [Review] { reviews }
+}
+
+/// The key of an agency's reviews.
+public func agencyReviewsKey(_ slug: String) -> QueryKey { ["agencyReviews", slug] }
+
+/// `GET /api/agencies/:slug/reviews?page=&limit=` (public).
+@MainActor
+public func loadAgencyReviews(_ slug: String, page: Int, cancellation: TaskSignal? = none) async throws -> AgencyReviewsPage {
+  let body = try await HomiioApi.shared.get(
+    "/api/agencies/\(percentEncoded(slug))/reviews",
+    query: ["page": "\(page)", "limit": "\(AGENCY_REVIEWS_PAGE)"],
+    cancellation: cancellation,
+  )
+  return AgencyReviewsPage(
+    reviews: reviewsOf(body, "reviews"),
+    page: body?["pagination"]?["currentPage"]?.int ?? page,
+    hasMore: body?["hasMore"]?.bool ?? false,
+  )
+}
+
+/// What the helpful vote leaves (`HelpfulResult`).
+public struct HelpfulResult: Equatable {
+  public let helpfulCount: Int
+  public let viewerHasVotedHelpful: Bool
+}
+
+/// The review with the reader's vote flipped, as drawn before the server answers.
+public func flippingHelpful(_ review: Review) -> Review {
+  var next = review
+  next.viewerHasVotedHelpful = !review.viewerHasVotedHelpful
+  next.helpfulCount = max(0, review.helpfulCount + (review.viewerHasVotedHelpful ? -1 : 1))
+  return next
+}
+
+/// The review with the server's count and vote.
+public func settingHelpful(_ review: Review, _ result: HelpfulResult) -> Review {
+  var next = review
+  next.viewerHasVotedHelpful = result.viewerHasVotedHelpful
+  next.helpfulCount = result.helpfulCount
+  return next
+}
+
+/// Applies `change` to the review `id` wherever a review list holds it: every address's list and every agency's pages.
+@MainActor
+public func updateReviewEverywhere(_ cache: QueryCache, _ id: String, _ change: (Review) -> Review) {
+  let edit = { (review: Review) in review.id == id ? change(review) : review }
+  cache.update(where: { key in key.first == String.encode("addressReviews") }) { (list: AddressReviews) in
+    AddressReviews(reviews: list.reviews.map(edit), totalReviews: list.totalReviews)
+  }
+  cache.update(where: { key in key.first == String.encode("agencyReviews") }) { (paged: Paged<AgencyReviewsPage>) in
+    paged.mapItems(edit)
+  }
+}
+
+/// `POST /api/reviews/:id/helpful`: the reader's vote toggled.
+@MainActor
+public func toggleHelpful(_ reviewId: String) async throws -> HelpfulResult {
+  let body = try await HomiioApi.shared.post("/api/reviews/\(percentEncoded(reviewId))/helpful", requireAuth: true)
+  return HelpfulResult(helpfulCount: body?["helpfulCount"]?.int ?? 0, viewerHasVotedHelpful: body?["viewerHasVotedHelpful"]?.bool ?? false)
+}
+
+/// Why a reader reports a review (`ReviewReportReason`), in the order the sheet lists them.
+public let REVIEW_REPORT_REASONS = ["fake", "offensive", "personal_data", "spam", "other"]
+
+/// Whether a report can be sent: a reason, and words when it is "other".
+public func reportReady(_ reason: String?, details: String) -> Bool {
+  guard let r = reason else { return false }
+  return r != "other" || !details.trimmed().isEmpty
+}
+
+/// `POST /api/reviews/:id/report`: a reader's community report (never a moderator's action).
+@MainActor
+public func reportReview(_ reviewId: String, reason: String, details: String) async throws {
+  let words = details.trimmed()
+  var fields: [String: JSONValue] = ["reason": String.encode(reason)]
+  if !words.isEmpty { fields["details"] = String.encode(words) }
+  _ = try await HomiioApi.shared.post("/api/reviews/\(percentEncoded(reviewId))/report", json: jsonObject(fields), requireAuth: true)
+}
+
+/// An agency of the directory (`AgencyDirectoryResult`): its Oxy account and name.
+public struct AgencyDirectoryEntry: Codable, Equatable {
+  public let oxyAccountId: String
+  public let name: String
+}
+
+/// `GET /api/agencies/search?q=` (public): the directory's agencies matching `q`.
+@MainActor
+public func searchAgencies(_ q: String, cancellation: TaskSignal? = none) async throws -> [AgencyDirectoryEntry] {
+  let body = try await HomiioApi.shared.get("/api/agencies/search", query: ["q": q], cancellation: cancellation)
+  return (body?["agencies"]?.array ?? []).compactMap { decodeAs(AgencyDirectoryEntry.self, $0) }
+}
+
+/// An address as `/api/addresses/:id` answers it (`AddressData`).
+public struct AddressData: Codable, Equatable {
+  public let id: String
+  public var street: String = ""
+  @CodingKey("postal_code") public var postalCode: String? = none
+  public var cityName: String? = none
+  public var regionName: String? = none
+  public var countryName: String? = none
+  public var neighborhoodName: String? = none
+  public var location: String? = none
+}
+
+/// An address's title: its street, city and region, else its location line, else "Address".
+public func addressTitle(_ address: AddressData?) -> String {
+  guard let a = address else { return String(localized: "addresses.detail.title") }
+  let parts = [a.street, a.cityName ?? "", a.regionName ?? ""].filter { !$0.isEmpty }
+  if !parts.isEmpty { return parts.joined(separator: ", ") }
+  if let l = a.location, !l.isEmpty { return l }
+  return String(localized: "addresses.detail.title")
+}
+
+/// The toolbar's title: the address's, cut to 35 characters.
+public func addressToolbarTitle(_ title: String) -> String {
+  title.count > 35 ? "\(title.prefix(32))..." : title
+}
+
+/// The one line the address is copied and opened in maps as (`formattedAddress`).
+public func addressLine(_ a: AddressData) -> String {
+  "\(a.street), \(a.cityName ?? ""), \(a.regionName ?? "") \(a.postalCode ?? "")"
+}
+
+/// `GET /api/addresses/:id`: the address (`{ address }`, or the body itself).
+@MainActor
+public func loadAddress(_ id: String, cancellation: TaskSignal? = none) async throws -> AddressData {
+  let body = try await HomiioApi.shared.get("/api/addresses/\(percentEncoded(id))", cancellation: cancellation)
+  guard let found = decodeAs(AddressData.self, body?["address"]) ?? decodeAs(AddressData.self, body) else {
+    throw ApiError(message: "Address not found", status: 404, body: body)
+  }
+  return found
+}
+
+/// Whether an agency's shares may be published (ADR 0003 §4.4): enough records AND enough distinct authors, the authors counted by the
+/// SERVER over the real author (a per-building pseudonym would over-count across an agency's buildings); an older answer with no count
+/// withholds.
+public func agencySharesPublish(_ stats: AgencyStats) -> Bool {
+  stats.totalReviews >= AGGREGATE_MIN_RECORDS && (stats.distinctAuthors ?? 0) >= AGGREGATE_MIN_AUTHORS
+}
+
+/// The agency's summary figures: the shares only above the floor, the deposit share only when the server gave one.
+public func agencyReviewStats(_ stats: AgencyStats) -> PlaceReviewStats {
+  if !agencySharesPublish(stats) { return PlaceReviewStats(averageRating: stats.averageRating, totalReviews: stats.totalReviews) }
+  return PlaceReviewStats(
+    averageRating: stats.averageRating,
+    totalReviews: stats.totalReviews,
+    recommendRate: stats.recommendationPercentage / 100,
+    depositReturnedRate: stats.depositFullPct.map { $0 / 100 },
+  )
+}
+
+/// `POST /api/reviews`: the review the server stored (its address is where the reader goes next).
+@MainActor
+public func createReview(_ payload: JSONValue) async throws -> Review {
+  let body = try await HomiioApi.shared.post("/api/reviews", json: payload, requireAuth: true)
+  guard let review = decodeAs(Review.self, body?["review"]) else {
+    throw ApiError(message: body?["message"]?.string ?? String(localized: "reviews.write.submitFailed"), status: none, body: body)
+  }
+  return review
+}
+
+/// `GET /api/addresses/:id`, raw, for the wizard's prefill (what it serves depends on who asks).
+@MainActor
+public func loadAddressBody(_ id: String, cancellation: TaskSignal? = none) async throws -> JSONValue? {
+  let body = try await HomiioApi.shared.get("/api/addresses/\(percentEncoded(id))", cancellation: cancellation)
+  return body?["address"] ?? body
+}

@@ -1,0 +1,47 @@
+// Eviction contact phones (the Expo app's `components/evictions/evictionPhone.ts`), over Bloom's `PhoneNumber`: the form draws each
+// phone with `PhoneNumberField`, which keeps one `+<dial> <number>` string and writes it only when the person edits it. The stored
+// value is free text: cases were written before the country select existed, and many hold a number with no `+`. Guessing a dial
+// code for those would rewrite contact data on the next save, so an untouched field goes back exactly as read. What is left here is
+// which country a field starts in, from Bloom's country table (`PhoneCountry`: iso2, English name, dial).
+
+import PhoneNumber
+
+/// The select's last resort when neither the case nor the device names a region (PhoneInput's own default).
+public let FALLBACK_PHONE_COUNTRY = "US"
+
+/// An ISO code for a place given as a code or an English country name.
+public func countryCodeFromPlace(_ place: String?) -> String? {
+  guard let value = place?.trimmed(), !value.isEmpty else { return none }
+  if value.count == 2 { return PhoneCountry.find(value)?.iso2 }
+  return PhoneCountry.find(name: value)?.iso2
+}
+
+/// The region of a BCP 47 tag (`es-ES` is `ES`), when it names one the table lists.
+public func regionFromLocaleTag(_ tag: String?) -> String? {
+  guard let t = tag else { return none }
+  let parts = t.replacingOccurrences(of: "_", with: "-").components(separatedBy: "-").dropFirst()
+  guard let region = parts.first(where: { isRegionCode($0) }) else { return none }
+  return PhoneCountry.find(region)?.iso2
+}
+
+/// Two letters, as a BCP 47 region is.
+func isRegionCode(_ part: String) -> Bool {
+  if part.count != 2 { return false }
+  for ch in part where !ch.isLetter { return false }
+  return true
+}
+
+/// The country a phone field starts in (`resolveDefaultPhoneCountry`): the case's own, then the picked address's, then the device's
+/// region, then the locale's, then the fallback. Never a market written in code.
+public func resolveDefaultPhoneCountry(caseCountryCode: String? = none, addressCountry: String? = none, deviceRegion: String? = none, localeTag: String? = none) -> String {
+  countryCodeFromPlace(caseCountryCode)
+    ?? countryCodeFromPlace(addressCountry)
+    ?? countryCodeFromPlace(deviceRegion)
+    ?? regionFromLocaleTag(localeTag)
+    ?? FALLBACK_PHONE_COUNTRY
+}
+
+/// The string to store for a phone field, or none when it is blank; anything else exactly as the field holds it.
+public func storedEvictionPhone(_ value: String) -> String? {
+  value.trimmed().isEmpty ? none : value
+}

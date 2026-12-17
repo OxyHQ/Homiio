@@ -2148,7 +2148,12 @@
           "Integrar métodos de pago innovadores como FairCoin",
           "Proporcionar soporte legal a través de nuestra integración con Sindi",
           "Construir soluciones sostenibles impulsadas por la comunidad"
-        ]
+        ],
+        "goal1": "Luchar contra el abuso de alquiler y las tarifas ocultas",
+        "goal2": "Crear procesos transparentes para inquilinos y propietarios",
+        "goal3": "Integrar métodos de pago innovadores como FairCoin",
+        "goal4": "Proporcionar soporte legal a través de nuestra integración con Sindi",
+        "goal5": "Construir soluciones sostenibles impulsadas por la comunidad"
       }
     }
   },
@@ -2398,7 +2403,10 @@
     "unavailable": "Article unavailable",
     "missingSlug": "This tip could not be loaded.",
     "loadFailed": "This tip could not be loaded.",
-    "related": "Related tips"
+    "related": "Related tips",
+    "readTime_one": "{{count}} min de lectura",
+    "readTime_other": "{{count}} min de lectura",
+    "defaultAuthor": "Homiio"
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -3739,7 +3747,10 @@
         "unit_designator": "a floor or door",
         "phone": "a phone number",
         "email": "an email address"
-      }
+      },
+      "phonePlaceholder": "600 000 000",
+      "telegramPlaceholder": "@canal",
+      "emailPlaceholder": "solidaridad@example.org"
     },
     "countInScope": "{{count}} case in this area",
     "countInScope_other": "{{count}} cases in this area",

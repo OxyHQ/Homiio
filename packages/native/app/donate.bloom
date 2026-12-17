@@ -1,0 +1,6 @@
+import DonateViews
+
+/// Donate to Homiio (`/donate`).
+struct DonateScreen: View {
+  var body: some View { DonatePage() }
+}

@@ -1,0 +1,12 @@
+import NeighborhoodRating
+
+test("a property's neighborhood is read first, else one by name; neither reads nothing") {
+  #expect(neighborhoodLookup(propertyId: "p1", name: "Gràcia", city: none) == NeighborhoodLookup.property("p1"))
+  #expect(neighborhoodLookup(propertyId: none, name: "  Gràcia ", city: "Barcelona") == NeighborhoodLookup.named("Gràcia", city: "Barcelona"))
+  #expect(neighborhoodLookup(propertyId: "", name: " ", city: none) == none)
+}
+
+test("the comparison with the city says by how much, or on par") {
+  #expect(vsCityText(NeighborhoodVsCity(percentDiff: -12)).contains("12"))
+  #expect(vsCityText(NeighborhoodVsCity(percentDiff: 0)) == String(localized: "property.neighborhood.onParWithCity"))
+}

@@ -1,0 +1,195 @@
+// Donate (the Expo app's `app/(pages)/donate.tsx`): the hero, the contribution picker (a frequency, a tier, one button whose words
+// follow the tier), what the support enables and the mission. The button opens the tier's Stripe checkout
+// (`POST /api/billing/checkout`), which needs a session: signed out, it opens Oxy's sign-in instead of failing.
+
+import Donations
+import HomiioApi
+import Property
+import Session
+
+/// A tier's words (`donations.page.tiers.<words>.<part>`).
+func tierText(_ tier: DonationTier, _ part: String) -> String {
+  String.localized("donations.page.tiers.\(tier.words).\(part)")
+}
+
+/// "€10", in the reader's way.
+func tierPrice(_ tier: DonationTier) -> String { formatMoney(tier.amount, DONATION_CURRENCY, maximumFractionDigits: 0) }
+
+/// "Monthly supporter · €10/mo".
+func tierTitle(_ tier: DonationTier) -> String {
+  let period = tier.frequency == .monthly ? String(localized: "donations.page.frequency.perMonth") : ""
+  return "\(tierText(tier, "title")) · \(tierPrice(tier))\(period)"
+}
+
+/// What the support enables (`impactAreas`): a glyph and the area's catalog key.
+struct ImpactArea {
+  let glyph: Glyph
+  let key: String
+}
+
+let IMPACT_AREAS: [ImpactArea] = [
+  ImpactArea(glyph: .tools, key: "development"),
+  ImpactArea(glyph: .shieldCheck, key: "safety"),
+  ImpactArea(glyph: .fileText, key: "legal"),
+  ImpactArea(glyph: .lightbulb, key: "innovation"),
+  ImpactArea(glyph: .group, key: "community"),
+]
+
+/// A section of the page: its title, its sentence and its content, a rule above every section but the first.
+struct DonateSection: View {
+  let title: String
+  var subtitle: String? = none
+  var first: Bool = false
+  let content: View
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .lg) {
+      VStack(alignment: .leading, spacing: .xs) {
+        Text(title).font(.title3).weight(.bold)
+        if let line = subtitle { Text(line).font(.sm).foregroundStyle(.muted) }
+      }
+      content
+    }
+    .padding(.top, first ? "3xl" : "2xl")
+    .padding(.bottom, "2xl")
+    .border(first ? .transparent : .border, .hairline, .top)
+  }
+}
+
+/// A tier to choose (`RadioCard`): its radio mark, its title with the price and its sentence.
+struct TierCard: View {
+  let tier: DonationTier
+  let chosen: Bool
+  let onChoose: () -> Void
+
+  var body: some View {
+    Card {
+      HStack(alignment: .top, spacing: .md) {
+        RadioIndicator(chosen)
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(tierTitle(tier)).font(.md).weight(.semibold)
+          Text(tierText(tier, "subtitle")).font(.sm).foregroundStyle(.muted)
+        }
+        .grow()
+      }
+      .padding(.md)
+    }
+    .style(chosen ? .subtle : .outline)
+    .outline(chosen ? .medium : .hairline)
+    .role(.radio)
+    .label(tierTitle(tier))
+    .onPress { onChoose() }
+  }
+}
+
+/// `/donate`.
+public struct DonatePage: View {
+  @State private var frequency: DonationFrequency = .monthly
+  @State private var selected: String = DEFAULT_TIER
+  @State private var opening: Bool = false
+  @Environment(\.openURL) private var openURL
+  private let session = Session.shared
+
+  /// Flips the frequency, choosing the first tier it offers.
+  func choose(_ next: DonationFrequency) {
+    frequency = next
+    if let first = tiersOf(next).first { selected = first.id }
+  }
+
+  func donate(_ tier: DonationTier) {
+    if !session.signedIn {
+      session.signIn()
+      return
+    }
+    opening = true
+    Task {
+      do {
+        let address = try await checkoutURL(product: tier.product)
+        if let url = URL.parse(address) { openURL(url) }
+      } catch let error as CheckoutError {
+        toast.error(
+          String(localized: "donations.page.error.title"),
+          description: error.message ?? String(localized: "donations.page.error.generic"),
+        )
+      } catch {
+        if !isCancelled(error) {
+          toast.error(String(localized: "donations.page.error.title"), description: apiErrorOf(error).message)
+        }
+      }
+      opening = false
+    }
+  }
+
+  public var body: some View {
+    let tier = chosenTier(selected, frequency)
+    ScrollView {
+      VStack(alignment: .leading, spacing: .none) {
+        VStack(alignment: .center, spacing: .md) {
+          Icon(.heartFill).size(.xxl)
+          Text(String(localized: "donations.page.subtitle")).font(.title2).weight(.bold).textAlign(.center)
+          Text(String(localized: "donations.page.description")).font(.md).textAlign(.center)
+        }
+        .foregroundStyle(.infoText)
+        .padding(.vertical, "2xl")
+        .padding(.horizontal, "2xl")
+        .background(.infoSubtle)
+        .corner(.full)
+        .frame(width: .full)
+        DonateSection(
+          title: String(localized: "donations.page.chooseContribution"),
+          first: true,
+          content: VStack(alignment: .leading, spacing: .xl) {
+            Segmented(Binding(get: frequency, set: { next in choose(next) })) {
+              Option(DonationFrequency.monthly, String(localized: "donations.page.frequency.monthly"))
+              Option(DonationFrequency.oneTime, String(localized: "donations.page.frequency.oneTime"))
+            }
+            .label(String(localized: "donations.page.frequency.label"))
+            VStack(alignment: .leading, spacing: .sm) {
+              for option in tiersOf(frequency) {
+                TierCard(tier: option, chosen: tier?.id == option.id, onChoose: { selected = option.id })
+              }
+            }
+            Button(Icon(.heartFill), Text(tier.map { tierText($0, "button") } ?? String(localized: "donations.page.tiers.monthly.button")))
+              .size(.large)
+              .style(.solid)
+              .loading(opening)
+              .disabled(tier == none)
+              .frame(width: .full)
+              .onPress { if let t = tier { donate(t) } }
+          },
+        )
+        DonateSection(
+          title: String(localized: "donations.page.impact.title"),
+          content: Grid {
+            for area in IMPACT_AREAS {
+              HStack(alignment: .center, spacing: .md) {
+                Icon(area.glyph).size(.md)
+                Text(String.localized("donations.page.impact.areas.\(area.key).title")).font(.md)
+              }
+            }
+          }
+          .columns(2)
+          .minCellWidth("2xs")
+          .spacing(.md),
+        )
+        DonateSection(
+          title: String(localized: "donations.page.mission.title"),
+          subtitle: String(localized: "donations.page.mission.description"),
+          content: VStack(alignment: .leading, spacing: .md) {
+            for goal in ["goal1", "goal2", "goal3", "goal4", "goal5"] {
+              HStack(alignment: .top, spacing: .md) {
+                Icon(.checkboxCircleFill).size(.md).foregroundStyle(.primary)
+                Text(String.localized("donations.page.mission.\(goal)")).font(.md).grow()
+              }
+            }
+          },
+        )
+      }
+      .padding(.horizontal, .lg)
+      .padding(.top, .lg)
+      .padding(.bottom, "5xl")
+    }
+    .topToolbar(TopToolbar(String(localized: "donations.page.title")))
+    .scrollEdge(.soft)
+  }
+}

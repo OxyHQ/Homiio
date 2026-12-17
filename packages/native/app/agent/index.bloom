@@ -1,0 +1,6 @@
+import AgentViews
+
+/// Earn with Homiio (`/agent`).
+struct AgentScreen: View {
+  var body: some View { AgentPage() }
+}

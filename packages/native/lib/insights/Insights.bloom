@@ -1,0 +1,64 @@
+// The marketplace overview (the Expo app's `services/analyticsService.ts` `getAppStats` and `app/(pages)/insights/index.tsx`'s
+// figures): Homiio's own counts, rents and cities, `GET /api/analytics/stats` (public). A failed read is a failure the screen says,
+// never zeros drawn as if they were the market (the original's fallback).
+
+import HomiioApi
+
+/// What the stats answer (`AppStats`).
+public struct AppStats: Equatable {
+  public var properties: Double = 0
+  public var cities: Double = 0
+  public var saves: Double = 0
+  public var uniqueSavers: Double = 0
+  public var averageRent: Double = 0
+  public var minRent: Double = 0
+  public var maxRent: Double = 0
+  public var topCities: [TopCity] = []
+  public var priceBuckets: [PriceBucket] = []
+}
+
+public struct TopCity: Equatable {
+  public let city: String
+  public let state: String
+  public let properties: Double
+  public let averageRent: Double
+}
+
+public struct PriceBucket: Equatable {
+  public let bucket: String
+  public let count: Double
+}
+
+/// The stats from their answer (`{ data }` or flat).
+public func appStatsOf(_ body: JSONValue?) -> AppStats {
+  let s = dataOf(body)
+  var out = AppStats()
+  out.properties = s?["totals"]?["properties"]?.number ?? 0
+  out.cities = s?["totals"]?["cities"]?.number ?? 0
+  out.saves = s?["totals"]?["saves"]?.number ?? 0
+  out.uniqueSavers = s?["totals"]?["uniqueSavers"]?.number ?? 0
+  out.averageRent = s?["pricing"]?["averageRent"]?.number ?? 0
+  out.minRent = s?["pricing"]?["minRent"]?.number ?? 0
+  out.maxRent = s?["pricing"]?["maxRent"]?.number ?? 0
+  out.topCities = (s?["topCities"]?.array ?? []).map { c in
+    TopCity(city: c["city"]?.string ?? "", state: c["state"]?.string ?? "", properties: c["properties"]?.number ?? 0, averageRent: c["averageRent"]?.number ?? 0)
+  }
+  out.priceBuckets = (s?["priceBuckets"]?.array ?? []).map { b in
+    PriceBucket(bucket: b["bucket"]?.string ?? (b["bucket"]?.number).map { "\($0)" } ?? "", count: b["count"]?.number ?? 0)
+  }
+  return out
+}
+
+/// `GET /api/analytics/stats`.
+@MainActor
+public func loadAppStats(cancellation: TaskSignal? = none) async throws -> AppStats {
+  appStatsOf(try await HomiioApi.shared.get("/api/analytics/stats", cancellation: cancellation))
+}
+
+/// A ratio with one decimal at most, "—" when the whole is nothing (`per`).
+public func perText(_ part: Double, _ whole: Double) -> String {
+  whole > 0 ? (part / whole).formatted(fractionDigits: 0...1) : "—"
+}
+
+/// A city's line: "city, state", or the city.
+public func cityLabel(_ c: TopCity) -> String { c.state.isEmpty ? c.city : "\(c.city), \(c.state)" }

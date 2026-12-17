@@ -1,0 +1,303 @@
+// An eviction case as the API publishes it (`@homiio/shared-types`' eviction.ts), and the pure rules the board and the detail draw it
+// by (the Expo app's `components/evictions/evictionUtils.ts`): the status and timeline mappings, the card's day, time and area lines,
+// and the contact links. The published location is street-or-coarser by construction: nothing here holds a door number.
+
+/// Where a case stands (`EvictionCaseStatus`).
+@unknownCase(upcoming)
+public enum EvictionCaseStatus: String, Codable, Equatable, CaseIterable {
+  case upcoming
+  case stopped
+  case postponed
+  case executed
+  case cancelled
+}
+
+/// The statuses each one may move to (`EVICTION_STATUS_TRANSITIONS`): executed and cancelled are final.
+public func evictionStatusTransitions(_ from: EvictionCaseStatus) -> [EvictionCaseStatus] {
+  switch from {
+  case .upcoming:
+    return [.postponed, .stopped, .executed, .cancelled]
+  case .postponed:
+    return [.upcoming, .stopped, .executed, .cancelled]
+  case .stopped:
+    return [.upcoming, .postponed, .executed, .cancelled]
+  case .executed, .cancelled:
+    return []
+  }
+}
+
+/// The published location (`EvictionLocationPublic`): a label, a city, and the centre of a published disc, never a door.
+public struct EvictionLocation: Codable, Equatable {
+  public var label: String = ""
+  public var city: String? = none
+  public var countryCode: String? = none
+  /// `[longitude, latitude]` of the disc's centre; absent under a precautionary hold.
+  public var approximateCoordinates: [Double]? = none
+  /// `street`, `neighborhood` or `approximate_radius`.
+  public var precision: String = "approximate_radius"
+  public var radiusMeters: Double? = none
+}
+
+/// What the community's reports did to the case (`EvictionModerationState`).
+public struct EvictionModeration: Codable, Equatable {
+  public var precautionaryHold: Bool = false
+  public var disputed: Bool = false
+}
+
+/// The organiser's ways to be reached (`EvictionContactInfo`).
+public struct EvictionContactInfo: Codable, Equatable {
+  public var phone: String? = none
+  public var email: String? = none
+  public var telegram: String? = none
+  public var whatsapp: String? = none
+  public var instructions: String? = none
+}
+
+/// One entry of the case's history (`EvictionTimelineEvent`).
+public struct EvictionTimelineEvent: Codable, Equatable {
+  public let id: String
+  public var position: Int = 0
+  public var eventType: String = "note"
+  /// `{ kind: 'organizer' | 'system' }`.
+  public var actor: JSONValue? = none
+  public var message: String = ""
+  public var createdAt: String = ""
+}
+
+/// What the household needs (`EvictionHelpNeed`).
+public struct EvictionHelpNeed: Codable, Equatable {
+  public let type: String
+  public var note: String? = none
+}
+
+/// The help-need types, in the form's and the filter's order (`EvictionHelpNeedType`).
+public let EVICTION_HELP_NEEDS = ["presence", "legal_support", "translation", "transport", "temporary_housing", "outreach", "organization_contact"]
+
+/// An organisation's public channel.
+public struct EvictionOrganizationChannel: Codable, Equatable {
+  public let kind: String
+  public let value: String
+  public var label: String? = none
+}
+
+/// The organisation a case names (`EvictionOrganization`).
+public struct EvictionOrganization: Codable, Equatable {
+  public let id: String
+  public var name: String = ""
+  public var publicChannels: [EvictionOrganizationChannel] = []
+  public var channelsVerified: Bool = false
+  public var verifiedAt: String? = none
+  public var verificationSource: String? = none
+}
+
+/// A case's cover picture.
+public struct EvictionCover: Codable, Equatable {
+  public var imageId: String? = none
+  public var url: String? = none
+}
+
+/// An eviction case (`EvictionCase`).
+public struct EvictionCase: Codable, Equatable {
+  public let id: String
+  public var oxyUserId: String = ""
+  public var title: String = ""
+  public var description: String? = none
+  public var location: EvictionLocation = EvictionLocation()
+  public var exactLocationAvailable: Bool = false
+  public var scheduledAt: String = ""
+  public var status: EvictionCaseStatus = .upcoming
+  public var moderation: EvictionModeration = EvictionModeration()
+  public var organization: EvictionOrganization? = none
+  public var helpNeeds: [EvictionHelpNeed] = []
+  public var contactInfo: EvictionContactInfo? = none
+  public var contactLocked: Bool? = none
+  /// `not_attending`, `not_confirmed` or `revoked`.
+  public var contactLockReason: String? = none
+  public var coverImage: EvictionCover? = none
+  public var timeline: [EvictionTimelineEvent] = []
+  public var attendeeCount: Int = 0
+  public var isAttending: Bool? = none
+  public var isFollowing: Bool? = none
+  public var isOwner: Bool? = none
+  public var distanceMeters: Double? = none
+  public var createdAt: String = ""
+  public var updatedAt: String = ""
+}
+
+/// The disc's centre as a coordinate pair, none when the case publishes no point.
+public func evictionPin(_ location: EvictionLocation) -> (longitude: Double, latitude: Double)? {
+  guard let c = location.approximateCoordinates, c.count == 2 else { return none }
+  return (longitude: c[0], latitude: c[1])
+}
+
+/// A case's report-card tone (Bloom's eviction family's): `stopped` reads as suspended (success), `executed` as the solid neutral.
+public enum EvictionCardStatus: String, Equatable {
+  case scheduled
+  case postponed
+  case suspended
+  case executed
+  case cancelled
+}
+
+/// The card's status for a case's (`EVICTION_STATUS_META`), and Homiio's own word for it.
+public func evictionCardStatus(_ status: EvictionCaseStatus) -> EvictionCardStatus {
+  switch status {
+  case .upcoming: return .scheduled
+  case .stopped: return .suspended
+  case .postponed: return .postponed
+  case .executed: return .executed
+  case .cancelled: return .cancelled
+  }
+}
+
+public func evictionStatusKey(_ status: EvictionCaseStatus) -> String { "evictions.status.\(status.rawValue)" }
+
+/// A history entry's marker (`EVICTION_EVENT_KIND`): the administrative events (a location or contact change, a correction, a hold,
+/// a note, a resource) all read as an update.
+public func evictionEventKind(_ eventType: String) -> String {
+  switch eventType {
+  case "case_created": return "published"
+  case "date_changed": return "date-set"
+  case "postponed": return "postponed"
+  case "stopped": return "suspended"
+  case "executed": return "executed"
+  case "cancelled": return "cancelled"
+  case "organization_verified": return "mobilisation"
+  default: return "update"
+  }
+}
+
+/// Whether an entry was written by Homiio itself (a report threshold firing), never by a person.
+public func evictionEventBySystem(_ event: EvictionTimelineEvent) -> Bool {
+  event.actor?["kind"]?.string == "system"
+}
+
+/// The history oldest first by `position` (unique per case, where two entries can share a millisecond).
+public func evictionTimelineInOrder(_ events: [EvictionTimelineEvent]) -> [EvictionTimelineEvent] {
+  events.sorted { $0.position < $1.position }
+}
+
+/// The scheduled day as the card's heading ("Tuesday, 23 September"), the year only when it is not this year's; empty when unreadable.
+public func evictionDay(_ iso: String, now: Date = Date()) -> String {
+  guard let date = Date.parse(iso8601: iso) else { return "" }
+  if date.components().year == now.components().year {
+    return date.formatted(.dateTime.weekday(.wide).day().month(.wide))
+  }
+  return date.formatted(.dateTime.weekday(.wide).day().month(.wide).year())
+}
+
+/// The scheduled time ("09:00").
+public func evictionTime(_ iso: String) -> String {
+  guard let date = Date.parse(iso8601: iso) else { return "" }
+  return date.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits))
+}
+
+/// The whole day and time (the detail's "when" line).
+public func evictionFullDate(_ iso: String) -> String {
+  guard let date = Date.parse(iso8601: iso) else { return "" }
+  return date.formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits))
+}
+
+/// A history entry's stamp: the day AND the time ("14 Aug, 09:30"), since two entries of the day that matters must be told apart.
+public func evictionDateTime(_ iso: String) -> String {
+  guard let date = Date.parse(iso8601: iso) else { return "" }
+  return date.formatted(.dateTime.day().month(.abbreviated).hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits))
+}
+
+/// A map marker's short date ("15 Jul"), the abbreviation's dot dropped.
+public func evictionShortDate(_ iso: String) -> String {
+  guard let date = Date.parse(iso8601: iso) else { return "" }
+  return date.formatted(.dateTime.day().month(.abbreviated)).replacingOccurrences(of: ".", with: "")
+}
+
+/// The PUBLISHED area line (`formatEvictionArea`): the label and the city, the city left out when the label already says it.
+public func evictionArea(_ location: EvictionLocation) -> String {
+  let label = location.label.trimmed()
+  let city = (location.city ?? "").trimmed()
+  if city.isEmpty || label.lowercased().contains(city.lowercased()) { return label.isEmpty ? city : label }
+  return label.isEmpty ? city : "\(label), \(city)"
+}
+
+/// A tappable way to reach the organiser (`EvictionContactAction`).
+public struct EvictionContactAction: Equatable {
+  /// `phone`, `whatsapp`, `telegram` or `email`.
+  public let kind: String
+  public let value: String
+  public let url: String
+}
+
+/// A WhatsApp link: a link as given, else `wa.me/<digits>`.
+public func whatsAppURL(_ value: String) -> String {
+  let lower = value.lowercased()
+  if lower.contains("wa.me/") || lower.contains("api.whatsapp.com") { return value }
+  var digits = ""
+  for ch in value where ch.isNumber { digits += String(ch) }
+  return "https://wa.me/\(digits)"
+}
+
+/// A Telegram link: a link as given, else `t.me/<handle>` without its `@`.
+public func telegramURL(_ value: String) -> String {
+  let trimmed = value.trimmed()
+  let lower = trimmed.lowercased()
+  if lower.hasPrefix("http://") || lower.hasPrefix("https://") { return trimmed }
+  return "https://t.me/\(trimmed.hasPrefix("@") ? String(trimmed.dropFirst()) : trimmed)"
+}
+
+/// The organiser's ways to be reached, in order (`buildEvictionContactActions`): only what the reporter gave, never invented.
+public func evictionContactActions(_ contact: EvictionContactInfo?) -> [EvictionContactAction] {
+  guard let c = contact else { return [] }
+  var actions: [EvictionContactAction] = []
+  if let p = c.phone?.trimmed(), !p.isEmpty { actions.append(EvictionContactAction(kind: "phone", value: p, url: "tel:\(p)")) }
+  if let w = c.whatsapp?.trimmed(), !w.isEmpty { actions.append(EvictionContactAction(kind: "whatsapp", value: w, url: whatsAppURL(w))) }
+  if let t = c.telegram?.trimmed(), !t.isEmpty { actions.append(EvictionContactAction(kind: "telegram", value: t, url: telegramURL(t))) }
+  if let e = c.email?.trimmed(), !e.isEmpty { actions.append(EvictionContactAction(kind: "email", value: e, url: "mailto:\(e)")) }
+  return actions
+}
+
+/// A typed `HH:mm`, or none.
+public func timeOfDay(_ text: String) -> (hour: Int, minute: Int)? {
+  let parts = text.trimmed().components(separatedBy: ":")
+  guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]), parts[1].count == 2, (0...23).contains(h), (0...59).contains(m) else {
+    return none
+  }
+  return (hour: h, minute: m)
+}
+
+/// A case's marker on the board's map: from the SAME cases the list draws, so the map and the list never disagree.
+public struct EvictionMarker: Equatable {
+  public let id: String
+  public let longitude: Double
+  public let latitude: Double
+  /// "15 Jul".
+  public let label: String
+}
+
+/// The board's markers (`markers`): one per case that publishes a point; a case under a hold has none, and the list still shows it.
+public func evictionMarkers(_ cases: [EvictionCase]) -> [EvictionMarker] {
+  cases.compactMap { c in
+    evictionPin(c.location).map { pin in
+      EvictionMarker(id: c.id, longitude: pin.longitude, latitude: pin.latitude, label: evictionShortDate(c.scheduledAt))
+    }
+  }
+}
+
+/// The board's markers as the map draws them: each case's point and its date.
+public func evictionMapMarkers(_ markers: [EvictionMarker]) -> [MapMarker] {
+  markers.map { m in MapMarker(id: m.id, coordinate: GeoCoordinate(latitude: m.latitude, longitude: m.longitude), label: m.label) }
+}
+
+/// The board's status filters, one paginated server status at a time.
+public let EVICTION_STATUS_FILTERS: [EvictionCaseStatus] = [.upcoming, .stopped, .postponed, .executed, .cancelled]
+
+/// The help needs the board filters by (every one but an organisation's contact).
+public let EVICTION_HELP_FILTERS = ["presence", "legal_support", "translation", "transport", "temporary_housing", "outreach"]
+
+/// The sorts a scope allows: `distance` only with a centre (a radius or a box), since without one the server refuses it.
+public func evictionSortsAllowed(hasCentre: Bool) -> [String] {
+  ["soonest", "distance", "recently_updated", "newest"].filter { $0 != "distance" || hasCentre }
+}
+
+/// The sort in force: `distance` falls back to `soonest` without a centre.
+public func evictionEffectiveSort(_ sort: String, hasCentre: Bool) -> String {
+  sort == "distance" && !hasCentre ? "soonest" : sort
+}

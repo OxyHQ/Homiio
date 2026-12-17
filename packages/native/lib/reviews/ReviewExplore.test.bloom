@@ -1,0 +1,17 @@
+import Reviews
+
+test("a building is named by its street and number") {
+  #expect(buildingTitle(ExploreBuilding(buildingLevelId: "b", street: "Carrer Gran", number: "12")) == "Carrer Gran, 12")
+  #expect(buildingTitle(ExploreBuilding(buildingLevelId: "b", street: "Carrer Gran")) == "Carrer Gran")
+}
+
+test("a buildings page reads its page and whether another follows") {
+  let body = try JSON.parse(
+    "{\"success\":true,\"buildings\":[{\"buildingLevelId\":\"b1\",\"street\":\"Gran\",\"reviewCount\":3,\"averageRating\":4.5,\"recommendationPercentage\":66.7}],\"pagination\":{\"currentPage\":2,\"totalPages\":3},\"hasMore\":true}",
+  )
+  let page = explorePageOf(body, page: 1)
+  #expect(page.page == 2)
+  #expect(page.hasMore)
+  #expect(page.buildings.first?.reviewCount == 3)
+  #expect(explorePageOf(none, page: 4) == ExploreBuildingsPage(buildings: [], page: 4, hasMore: false))
+}

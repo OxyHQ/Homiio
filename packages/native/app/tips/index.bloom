@@ -1,0 +1,6 @@
+import TipsViews
+
+/// Rental tips (`/tips`).
+struct TipsScreen: View {
+  var body: some View { TipsIndex() }
+}

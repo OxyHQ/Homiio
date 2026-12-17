@@ -1,0 +1,123 @@
+// Rental tips (the Expo app's `services/tipsService.ts`): the Homiio tips of Oxy's Newsroom, read from the website API at
+// https://website-api.oxy.so (`WEBSITE_API_URL`), never from Homiio's API. A post is read in the reader's language (the Newsroom's
+// locale codes are the base of Homiio's: `es-ES` is `es`), and drawn as a `TipArticle`.
+
+/// The website API the Newsroom answers on (`WEBSITE_API_URL`'s value in every build of the Expo app).
+let WEBSITE_API = "https://website-api.oxy.so"
+/// The Newsroom's product and category of Homiio's tips.
+let HOMIIO_PRODUCT = "homiio"
+let TIPS_CATEGORY = "Tips"
+/// Every request's deadline (`fetchWithTimeout`'s).
+let TIPS_TIMEOUT = Duration.seconds(10)
+
+/// A tip as the screens draw it (`TipArticle`).
+public struct TipArticle: Equatable, Codable {
+  public let slug: String
+  public let title: String
+  public let description: String
+  public let content: String
+  public let coverImageUrl: String?
+  /// The byline; none when the post names nobody (the screen says Homiio).
+  public let author: String?
+  public let tags: [String]
+  /// The post's first category, else Tips.
+  public let category: String
+  public let featured: Bool
+  /// When it was published, ISO 8601; empty when the post says nothing.
+  public let publishedAt: String
+  /// Minutes it takes to read, at 200 words a minute, at least one.
+  public let readMinutes: Int
+}
+
+/// The Newsroom's locale for a Homiio language (`toNewsroomLocale`): its base, lower-cased; English when there is none.
+public func newsroomLocale(_ language: String?) -> String {
+  guard let lang = language else { return "en" }
+  let base = (lang.components(separatedBy: "-").first ?? "").lowercased().trimmed()
+  return base.isEmpty ? "en" : base
+}
+
+/// Minutes to read `content` (`deriveReadTime`): its words at 200 a minute, rounded, at least one.
+public func readMinutes(_ content: String) -> Int {
+  let text = content.trimmed()
+  let words = text.isEmpty ? 0 : ((try? Regex("\\s+"))?.split(text) ?? [text]).filter { !$0.isEmpty }.count
+  return max(1, Int((Double(words) / 200.0).rounded()))
+}
+
+/// A Newsroom post as a tip (`mapNewsroomPost`); none when it has no slug or title.
+public func tipOf(_ post: JSONValue) -> TipArticle? {
+  guard let slug = post["slug"]?.string, let title = post["title"]?.string else { return none }
+  let resume = (post["resume"]?.string ?? "").trimmed()
+  let summary = (post["description"]?.string ?? "").trimmed()
+  let content = post["content"]?.string ?? ""
+  let author = (post["author"]?.string ?? "").trimmed()
+  return TipArticle(
+    slug: slug,
+    title: title,
+    description: resume.isEmpty ? summary : resume,
+    content: content,
+    coverImageUrl: post["coverImage"]?["url"]?.string,
+    author: author.isEmpty ? none : author,
+    tags: (post["tags"]?.array ?? []).compactMap { $0.string },
+    category: post["categories"]?[0]?.string ?? TIPS_CATEGORY,
+    featured: post["featured"]?.bool ?? false,
+    publishedAt: post["publishedAt"]?.string ?? post["createdAt"]?.string ?? "",
+    readMinutes: readMinutes(content),
+  )
+}
+
+/// The tags of `tips`, each once, sorted (the index's filter chips).
+public func tipTags(_ tips: [TipArticle]) -> [String] {
+  uniqued(tips.flatMap { $0.tags }).sorted()
+}
+
+/// The tips with `tag`, or all of them with none.
+public func tipsTagged(_ tips: [TipArticle], _ tag: String?) -> [TipArticle] {
+  guard let t = tag else { return tips }
+  return tips.filter { $0.tags.contains(t) }
+}
+
+/// The tip the index leads with: the first featured one, else the first.
+public func featuredTip(_ tips: [TipArticle]) -> TipArticle? {
+  tips.first(where: { $0.featured }) ?? tips.first
+}
+
+/// Up to three other tips, those that share the most tags with `slug`'s first (the article's Related tips).
+public func relatedTips(_ tips: [TipArticle], slug: String, tags: [String]) -> [TipArticle] {
+  let others = tips.filter { $0.slug != slug }
+  let scored = others.enumerated().map { entry in
+    (tip: entry.element, overlap: entry.element.tags.filter { tags.contains($0) }.count, order: entry.offset)
+  }
+  let sorted = scored.sorted { a, b in a.overlap != b.overlap ? a.overlap > b.overlap : a.order < b.order }
+  return Array(sorted.prefix(3)).map { $0.tip }
+}
+
+/// The day a tip was published, as the reader writes dates ("Dec 17, 2026"); empty when it has none.
+public func publishedDay(_ iso: String) -> String {
+  guard let date = Date.parse(iso8601: iso) else { return "" }
+  return date.formatted(date: .abbreviated, time: .omitted)
+}
+
+/// A Newsroom answer that is no post.
+public enum TipsError: Error {
+  case notAPost
+}
+
+func newsroom() -> HTTPClient {
+  HTTPClient(baseURL: URL.parse(WEBSITE_API) ?? fatal("no website API URL")).timeout(TIPS_TIMEOUT)
+}
+
+/// The Homiio tips in `locale` (`getTips`).
+public func loadTips(locale: String, cancellation: TaskSignal? = none) async throws -> [TipArticle] {
+  let query = ["product": HOMIIO_PRODUCT, "category": TIPS_CATEGORY, "locale": locale]
+  let body = try await newsroom().send(.get, "api/newsroom", query: query, cancellation: cancellation).json()
+  return (body["posts"]?.array ?? []).compactMap { tipOf($0) }
+}
+
+/// One tip by its slug, in `locale` (`getTipBySlug`); a 404 is the `HTTPError` the screen says is unavailable.
+public func loadTip(_ slug: String, locale: String, cancellation: TaskSignal? = none) async throws -> TipArticle {
+  let body = try await newsroom()
+    .send(.get, "api/newsroom/\(percentEncoded(slug))", query: ["locale": locale], cancellation: cancellation)
+    .json()
+  guard let tip = tipOf(body) else { throw TipsError.notAPost }
+  return tip
+}

@@ -1,0 +1,116 @@
+import HomiioApi
+import Reviews
+
+func review(
+  _ id: String,
+  identity: ReviewAuthorIdentity = .pseudonymous,
+  key: String? = none,
+  account: String? = none,
+  rating: Double = 4,
+  recommends: Bool = true,
+  deposit: String? = none,
+) -> Review {
+  Review(id: id, authorIdentity: identity, oxyUserId: account, authorKey: key, rating: rating, recommendation: recommends, depositReturned: deposit)
+}
+
+test("an identified author is shown by their account; a pseudonym by its reference; anyone else as a resident") {
+  #expect(reviewAuthorShown(review("1", identity: .identified, account: "oxy-1")) == ReviewAuthorShown.identified("oxy-1"))
+  #expect(reviewAuthorShown(review("2", key: "4f2ab91c0d")) == ReviewAuthorShown.pseudonymous("4F2A"))
+  #expect(reviewAuthorShown(review("3", identity: .verifiedAnonymousResident, key: "should-not-be-read")) == ReviewAuthorShown.anonymousResident)
+  // A pseudonym that did not travel publishes less, never the account.
+  #expect(reviewAuthorShown(review("4", account: "oxy-1")) == ReviewAuthorShown.anonymousResident)
+}
+
+func money(_ amount: Double, _ currency: String) -> String { "\(currency)\(Int(amount))" }
+
+test("the rent is the band on someone else's review, its own key for the open top band, the figure for the author") {
+  var banded = review("1")
+  banded.priceBand = ReviewPriceBand(min: 1250, max: 1500, currency: "EUR")
+  #expect(reviewRentLabel(banded, money: money) == "EUR1250–EUR1500/month")
+  var top = review("2")
+  top.priceBand = ReviewPriceBand(min: 3000, currency: "EUR")
+  #expect(reviewRentLabel(top, money: money) == "EUR3000 or more/month")
+  var own = banded
+  own.price = 1337
+  #expect(reviewRentLabel(own, money: money) == "1,337 EUR/month")
+  #expect(reviewRentLabel(review("3"), money: money) == none)
+}
+
+test("a tenancy month is a day at noon UTC, or none for any other shape") {
+  #expect(tenancyMonthDate("2024-03")?.iso8601 == "2024-03-01T12:00:00.000Z")
+  #expect(tenancyMonthDate("2024-3") == none)
+  #expect(tenancyMonthDate("2024-13") == none)
+}
+
+test("the floor under-counts: handle-less reviews are one author") {
+  let anonymous = (1...5).map { review("a\($0)", identity: .verifiedAnonymousResident) }
+  #expect(distinctPublishedAuthors(anonymous) == 1)
+  #expect(placeReviewStats(anonymous).recommendRate == none)
+  let named = [review("1", key: "aa"), review("2", key: "bb"), review("3", key: "cc"), review("4", key: "aa"), review("5", key: "bb")]
+  #expect(distinctPublishedAuthors(named) == 3)
+  let stats = placeReviewStats(named)
+  #expect(stats.totalReviews == 5)
+  #expect(stats.recommendRate == 1.0)
+  // No deposit answers: no deposit share, never 0%.
+  #expect(stats.depositReturnedRate == none)
+}
+
+test("the deposit share counts only the reviews that answered, over the floor") {
+  let set = [
+    review("1", key: "a", deposit: "full"), review("2", key: "b", deposit: "full"), review("3", key: "c", deposit: "partial"),
+    review("4", key: "d", deposit: "no"), review("5", key: "e", deposit: "full"),
+  ]
+  #expect(placeReviewStats(set).depositReturnedRate == 0.6)
+  #expect(placeReviewStats([]).averageRating == 0)
+}
+
+test("a section's distribution lists only the answers given, in order; the building adds tourists and services") {
+  var a = review("1")
+  a.noise = "quiet"
+  a.services = ["gym", "internet"]
+  a.touristApartments = true
+  var b = review("2")
+  b.noise = "noisy"
+  b.services = ["internet"]
+  let apartment = sectionDistribution([a, b], .apartment)
+  #expect(apartment.map { $0.titleKey } == ["reviews.write.fields.noise"])
+  #expect(apartment[0].entries.map { $0.labelKey } == ["reviews.enums.noise.quiet", "reviews.enums.noise.noisy"])
+  let building = sectionDistribution([a, b], .building)
+  #expect(building.map { $0.titleKey } == ["reviews.write.fields.touristApartments", "reviews.write.fields.services"])
+  #expect(building[1].entries == [DistributionEntry(labelKey: "reviews.enums.services.internet", count: 2), DistributionEntry(labelKey: "reviews.enums.services.gym", count: 1)])
+  #expect(reviewHasSection(a, .building))
+  #expect(!reviewHasSection(b, .area))
+}
+
+test("the helpful vote flips before the server answers, then takes the server's count") {
+  var r = review("1")
+  r.helpfulCount = 2
+  let flipped = flippingHelpful(r)
+  #expect(flipped.viewerHasVotedHelpful && flipped.helpfulCount == 3)
+  #expect(flippingHelpful(flipped).helpfulCount == 2)
+  #expect(settingHelpful(flipped, HelpfulResult(helpfulCount: 7, viewerHasVotedHelpful: true)).helpfulCount == 7)
+}
+
+test("a report needs a reason, and words for other") {
+  #expect(!reportReady(none, details: "x"))
+  #expect(reportReady("spam", details: ""))
+  #expect(!reportReady("other", details: "  "))
+  #expect(reportReady("other", details: "why"))
+}
+
+test("an address's reviews are the building's then the units'") {
+  let body = try JSON.parse("{\"success\":true,\"buildingReviews\":[{\"id\":\"b\",\"rating\":5}],\"unitReviews\":[{\"id\":\"u\",\"rating\":3}]}")
+  let read = addressReviewsOf(body)
+  #expect(read.reviews.map { $0.id } == ["b", "u"])
+  #expect(read.totalReviews == 2)
+}
+
+test("an agency's shares publish only with enough records and enough authors counted by the server") {
+  let few = AgencyStats(averageRating: 4, totalReviews: 4, recommendationPercentage: 80, distinctAuthors: 4)
+  #expect(agencyReviewStats(few).recommendRate == none)
+  let unknownAuthors = AgencyStats(averageRating: 4, totalReviews: 9, recommendationPercentage: 80)
+  #expect(agencyReviewStats(unknownAuthors).recommendRate == none)
+  let enough = AgencyStats(averageRating: 4, totalReviews: 9, recommendationPercentage: 80, depositFullPct: 50, distinctAuthors: 5)
+  #expect(agencyReviewStats(enough).recommendRate == 0.8)
+  #expect(agencyReviewStats(enough).depositReturnedRate == 0.5)
+}

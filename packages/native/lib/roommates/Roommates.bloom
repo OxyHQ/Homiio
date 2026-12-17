@@ -1,0 +1,265 @@
+// Roommate matching (the Expo app's `services/roommateService.ts` and `hooks/useRoommate.ts`): the profiles open to matching, the
+// person's requests and relationships, their matching switch and preferences, and the request, accept, decline and end verbs. Every
+// read but the discover list needs a session; writes take the person from it.
+
+import HomiioApi
+
+let ROOMMATES = "/api/roommates"
+public let ROOMMATE_STALE = Duration.seconds(30)
+
+/// The matching preferences a profile keeps (`RoommateMatchingPreferences`), read leniently from its JSON.
+public struct RoommatePrefs: Equatable {
+  public var budgetMin: Double? = none
+  public var budgetMax: Double? = none
+  public var ageMin: Double? = none
+  public var ageMax: Double? = none
+  public var gender: String = "any"
+  public var smoking: String = "prefer_not"
+  public var pets: String = "prefer_not"
+  public var partying: String = "prefer_not"
+  public var cleanliness: String = "clean"
+  public var schedule: String = "flexible"
+  public var moveInDate: String = ""
+  public var leaseDuration: String = "flexible"
+}
+
+/// The preferences a JSON value holds; none when it is none.
+public func roommatePrefsOf(_ v: JSONValue?) -> RoommatePrefs? {
+  guard let p = v, p.object != none else { return none }
+  var prefs = RoommatePrefs()
+  prefs.budgetMin = p["budget"]?["min"]?.number
+  prefs.budgetMax = p["budget"]?["max"]?.number
+  prefs.ageMin = p["ageRange"]?["min"]?.number
+  prefs.ageMax = p["ageRange"]?["max"]?.number
+  prefs.gender = p["gender"]?.string ?? "any"
+  prefs.smoking = p["lifestyle"]?["smoking"]?.string ?? "prefer_not"
+  prefs.pets = p["lifestyle"]?["pets"]?.string ?? "prefer_not"
+  prefs.partying = p["lifestyle"]?["partying"]?.string ?? "prefer_not"
+  prefs.cleanliness = p["lifestyle"]?["cleanliness"]?.string ?? "clean"
+  prefs.schedule = p["lifestyle"]?["schedule"]?.string ?? "flexible"
+  prefs.moveInDate = p["moveInDate"]?.string ?? ""
+  prefs.leaseDuration = p["leaseDuration"]?.string ?? "flexible"
+  return prefs
+}
+
+/// A profile open to matching (`RoommateProfile`): the person, their match score, their bio and preferences, their trust facts.
+public struct RoommateProfile: Equatable {
+  public let id: String
+  public let oxyUserId: String
+  public var displayName: String? = none
+  public var matchScore: Int? = none
+  public var bio: String? = none
+  public var occupation: String? = none
+  public var location: String? = none
+  public var prefs: RoommatePrefs? = none
+  public var verified: Bool = false
+  public var hasReferences: Bool = false
+  public var rentalHistory: Bool = false
+}
+
+func nonEmpty(_ s: String?) -> String? {
+  guard let v = s?.trimmed(), !v.isEmpty else { return none }
+  return v
+}
+
+/// "City, State" when both are known.
+func roommatePlace(_ city: String?, _ state: String?) -> String? {
+  guard let c = city, let s = state else { return none }
+  return "\(c), \(s)"
+}
+
+/// A profile from the API's JSON; none without an id.
+public func roommateProfileOf(_ v: JSONValue?) -> RoommateProfile? {
+  guard let p = v, let id = p["id"]?.string ?? p["_id"]?.string else { return none }
+  let personal = p["personalProfile"]
+  let verification = personal?["verification"]
+  let place = personal?["preferences"]?["preferredLocations"]?[0]
+  let city = nonEmpty(place?["city"]?.string)
+  let state = nonEmpty(place?["state"]?.string)
+  return RoommateProfile(
+    id: id,
+    oxyUserId: p["oxyUserId"]?.string ?? id,
+    displayName: nonEmpty(p["displayName"]?.string),
+    matchScore: (p["matchPercentage"]?.number ?? p["matchScore"]?.number).map { Int($0.rounded()) },
+    bio: nonEmpty(p["userData"]?["bio"]?.string) ?? nonEmpty(personal?["personalInfo"]?["bio"]?.string),
+    occupation: nonEmpty(personal?["personalInfo"]?["occupation"]?.string),
+    location: nonEmpty(p["userData"]?["location"]?.string) ?? roommatePlace(city, state),
+    prefs: roommatePrefsOf(personal?["settings"]?["roommate"]?["preferences"]),
+    verified: verification?["identity"]?.bool ?? false,
+    hasReferences: (personal?["references"]?.array?.count ?? 0) > 0 || (verification?["references"]?.bool ?? false),
+    rentalHistory: (personal?["rentalHistory"]?.array?.count ?? 0) > 0 || (verification?["rentalHistory"]?.bool ?? false),
+  )
+}
+
+/// A compatibility's word and tone: excellent from 80, good from 60, else fair.
+public func matchBand(_ score: Int) -> String {
+  score >= 80 ? "excellent" : (score >= 60 ? "good" : "fair")
+}
+
+/// A request (`RoommateRequestDTO`).
+public struct RoommateRequest: Equatable {
+  public let id: String
+  public let sender: RoommateProfile?
+  public let receiver: RoommateProfile?
+  /// `pending`, `accepted`, `declined`, `expired`.
+  public let status: String
+  public let message: String?
+  public let matchScore: Int
+  public let createdAt: String
+}
+
+public func roommateRequestOf(_ v: JSONValue) -> RoommateRequest? {
+  guard let id = v["id"]?.string ?? v["_id"]?.string else { return none }
+  return RoommateRequest(
+    id: id,
+    sender: roommateProfileOf(v["sender"]),
+    receiver: roommateProfileOf(v["receiver"]),
+    status: v["status"]?.string ?? "pending",
+    message: nonEmpty(v["message"]?.string),
+    matchScore: Int((v["matchScore"]?.number ?? 0).rounded()),
+    createdAt: v["createdAt"]?.string ?? "",
+  )
+}
+
+/// A relationship (`RoommateRelationshipDTO`).
+public struct RoommateRelationship: Equatable {
+  public let id: String
+  public let profile1: RoommateProfile?
+  public let profile2: RoommateProfile?
+  /// `active`, `inactive`, `ended`.
+  public let status: String
+  public let matchScore: Int
+  public let startDate: String
+  public let endDate: String?
+}
+
+public func roommateRelationshipOf(_ v: JSONValue) -> RoommateRelationship? {
+  guard let id = v["id"]?.string ?? v["_id"]?.string else { return none }
+  return RoommateRelationship(
+    id: id,
+    profile1: roommateProfileOf(v["profile1"]),
+    profile2: roommateProfileOf(v["profile2"]),
+    status: v["status"]?.string ?? "active",
+    matchScore: Int((v["matchScore"]?.number ?? 0).rounded()),
+    startDate: v["startDate"]?.string ?? "",
+    endDate: nonEmpty(v["endDate"]?.string),
+  )
+}
+
+/// The other person of a relationship, for the account `me`.
+public func otherRoommate(_ r: RoommateRelationship, me: String?) -> RoommateProfile? {
+  r.profile1?.oxyUserId == me ? r.profile2 : r.profile1
+}
+
+/// How long a relationship lasted ("12 days", "1 month", "3 months", "1 year").
+public func relationshipDurationKey(days: Int) -> (key: String, count: Int) {
+  if days < 30 { return (key: "roommates.relationship.durationDays", count: days) }
+  if days < 365 {
+    let months = days / 30
+    return (key: months == 1 ? "roommates.relationship.durationMonth" : "roommates.relationship.durationMonths", count: months)
+  }
+  let years = days / 365
+  return (key: years == 1 ? "roommates.relationship.durationYear" : "roommates.relationship.durationYears", count: years)
+}
+
+/// `GET /api/roommates`: the profiles open to matching.
+@MainActor
+public func loadRoommateProfiles(cancellation: TaskSignal? = none) async throws -> [RoommateProfile] {
+  let body = try await HomiioApi.shared.get(ROOMMATES, cancellation: cancellation)
+  return (body?["profiles"]?.array ?? []).compactMap { roommateProfileOf($0) }
+}
+
+/// `GET /api/roommates/requests`: what the person sent and received.
+@MainActor
+public func loadRoommateRequests(cancellation: TaskSignal? = none) async throws -> (sent: [RoommateRequest], received: [RoommateRequest]) {
+  let data = dataOf(try await HomiioApi.shared.get("\(ROOMMATES)/requests", requireAuth: true, cancellation: cancellation))
+  return (
+    sent: (data?["sent"]?.array ?? []).compactMap { roommateRequestOf($0) },
+    received: (data?["received"]?.array ?? []).compactMap { roommateRequestOf($0) },
+  )
+}
+
+/// `GET /api/roommates/relationships`.
+@MainActor
+public func loadRoommateRelationships(cancellation: TaskSignal? = none) async throws -> [RoommateRelationship] {
+  let data = dataOf(try await HomiioApi.shared.get("\(ROOMMATES)/relationships", requireAuth: true, cancellation: cancellation))
+  return (data?.array ?? []).compactMap { roommateRelationshipOf($0) }
+}
+
+/// `GET /api/roommates/status`: whether the person's matching is on.
+@MainActor
+public func loadRoommateStatus(cancellation: TaskSignal? = none) async throws -> Bool {
+  let body = try await HomiioApi.shared.get("\(ROOMMATES)/status", requireAuth: true, cancellation: cancellation)
+  guard let on = body?["hasRoommateMatching"]?.bool else { throw ApiError(message: "Invalid roommate status response", status: none, body: body) }
+  return on
+}
+
+/// `GET /api/roommates/preferences`: the person's matching preferences, none when they have none.
+@MainActor
+public func loadRoommatePreferences(cancellation: TaskSignal? = none) async throws -> RoommatePrefs? {
+  let body = try await HomiioApi.shared.get("\(ROOMMATES)/preferences", requireAuth: true, cancellation: cancellation)
+  return roommatePrefsOf(body?["data"])
+}
+
+/// The preferences as the API takes them, flat, with the switch (`updateRoommatePreferences`).
+public func roommatePrefsBody(_ p: RoommatePrefs, enabled: Bool) -> JSONValue {
+  var fields: [String: JSONValue] = [
+    "budget": jsonObject(["min": Double.encode(p.budgetMin ?? 0), "max": Double.encode(p.budgetMax ?? 0)]),
+    "ageRange": jsonObject(["min": Double.encode(p.ageMin ?? 0), "max": Double.encode(p.ageMax ?? 0)]),
+    "gender": String.encode(p.gender),
+    "lifestyle": jsonObject([
+      "smoking": String.encode(p.smoking),
+      "pets": String.encode(p.pets),
+      "partying": String.encode(p.partying),
+      "cleanliness": String.encode(p.cleanliness),
+      "schedule": String.encode(p.schedule),
+    ]),
+    "leaseDuration": String.encode(p.leaseDuration),
+    "enabled": Bool.encode(enabled),
+  ]
+  if !p.moveInDate.trimmed().isEmpty { fields["moveInDate"] = String.encode(p.moveInDate.trimmed()) }
+  return jsonObject(fields)
+}
+
+/// `PUT /api/roommates/preferences`.
+@MainActor
+public func saveRoommatePreferences(_ p: RoommatePrefs, enabled: Bool) async throws {
+  _ = try await HomiioApi.shared.put("\(ROOMMATES)/preferences", json: roommatePrefsBody(p, enabled: enabled), requireAuth: true)
+}
+
+/// `PATCH /api/roommates/toggle`: the switch as the server holds it now.
+@MainActor
+public func toggleRoommateMatching(_ enabled: Bool) async throws -> Bool {
+  let body = try await HomiioApi.shared.patch("\(ROOMMATES)/toggle", json: jsonObject(["enabled": Bool.encode(enabled)]), requireAuth: true)
+  return body?["enabled"]?.bool ?? enabled
+}
+
+/// `POST /api/roommates/:oxyUserId/request`.
+@MainActor
+public func sendRoommateRequest(_ oxyUserId: String, message: String) async throws {
+  var fields: [String: JSONValue] = [:]
+  if !message.trimmed().isEmpty { fields["message"] = String.encode(message.trimmed()) }
+  _ = try await HomiioApi.shared.post("\(ROOMMATES)/\(percentEncoded(oxyUserId))/request", json: jsonObject(fields), requireAuth: true)
+}
+
+/// `POST /api/roommates/requests/:id/accept` or `decline`, with an optional response.
+@MainActor
+public func answerRoommateRequest(_ id: String, accept: Bool, response: String) async throws {
+  var fields: [String: JSONValue] = [:]
+  if !response.trimmed().isEmpty { fields["responseMessage"] = String.encode(response.trimmed()) }
+  _ = try await HomiioApi.shared.post("\(ROOMMATES)/requests/\(percentEncoded(id))/\(accept ? "accept" : "decline")", json: jsonObject(fields), requireAuth: true)
+}
+
+/// `DELETE /api/roommates/relationships/:id`.
+@MainActor
+public func endRoommateRelationship(_ id: String) async throws {
+  _ = try await HomiioApi.shared.delete("\(ROOMMATES)/relationships/\(percentEncoded(id))", requireAuth: true)
+}
+
+/// `GET /api/profiles/oxy/:oxyUserId`: a person's Homiio profile (public).
+@MainActor
+public func loadRoommateProfile(_ oxyUserId: String, cancellation: TaskSignal? = none) async throws -> RoommateProfile {
+  let body = try await HomiioApi.shared.get("/api/profiles/oxy/\(percentEncoded(oxyUserId))", cancellation: cancellation)
+  guard let found = roommateProfileOf(dataOf(body)) else { throw ApiError(message: "Profile not found", status: 404, body: body) }
+  return found
+}

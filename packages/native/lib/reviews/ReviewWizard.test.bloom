@@ -1,0 +1,60 @@
+import Reviews
+
+func ready() -> ReviewWizardData {
+  var d = ReviewWizardData()
+  d.street = "Carrer Gran"
+  d.city = "Barcelona"
+  d.postalCode = "08001"
+  d.country = "Spain"
+  d.price = "950"
+  d.livedFrom = Date.parse(iso8601: "2023-03-01T12:00:00Z")
+  d.livedTo = Date.parse(iso8601: "2024-02-01T12:00:00Z")
+  d.title = "Quiet flat"
+  d.opinion = "Good light, slow landlord."
+  d.rating = 4
+  d.recommendation = true
+  return d
+}
+
+test("the required steps gate Next; the dimension steps never do") {
+  var d = ReviewWizardData()
+  #expect(!reviewStepReady(0, d))
+  #expect(reviewStepReady(1, d) && reviewStepReady(4, d))
+  d = ready()
+  #expect(reviewStepReady(0, d) && reviewStepReady(5, d) && reviewStepReady(6, d) && reviewStepReady(7, d))
+  d.price = "0"
+  #expect(!reviewStepReady(5, d))
+  d = ready()
+  d.title = "Hi"
+  #expect(!reviewStepReady(6, d))
+  d = ready()
+  d.recommendation = none
+  #expect(!reviewStepReady(7, d))
+}
+
+test("an agency typed but not chosen from the directory holds the review back") {
+  var d = ready()
+  #expect(reviewComplete(d))
+  d.agencyName = "Agencia X"
+  #expect(!reviewComplete(d))
+  d.agencyOxyAccountId = "acc-1"
+  #expect(reviewComplete(d))
+}
+
+test("an address prefills the form, its floor and unit only when served") {
+  let d = reviewPrefill(try JSON.parse("{\"street\":\"Gran\",\"cityName\":\"Barcelona\",\"postal_code\":\"08001\",\"countryName\":\"Spain\",\"coordinates\":{\"coordinates\":[2.1,41.3]}}"))
+  #expect(d.street == "Gran" && d.city == "Barcelona" && d.floor == "" && d.unit == "")
+  #expect(d.latitude == 41.3 && d.longitude == 2.1)
+}
+
+test("the payload sends the author's choice and the answers, never the months lived") {
+  var d = ready()
+  d.answers = ["noise": "quiet"]
+  d.authorIdentity = .pseudonymous
+  let body = reviewPayload(d)
+  #expect(body["authorIdentity"]?.string == "pseudonymous")
+  #expect(body["noise"]?.string == "quiet")
+  #expect(body["livedFrom"]?.string == "2023-03-01")
+  #expect(body["livedForMonths"] == none)
+  #expect(body["address"]?["floor"] == none)
+}

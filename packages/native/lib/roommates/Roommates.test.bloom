@@ -1,0 +1,39 @@
+import Roommates
+
+test("a profile reads its score, bio, preferences and trust facts; nothing is invented") {
+  let p = roommateProfileOf(try JSON.parse(
+    "{\"id\":\"p1\",\"oxyUserId\":\"u1\",\"matchPercentage\":82.4,\"personalProfile\":{\"personalInfo\":{\"bio\":\"Quiet reader\"},\"verification\":{\"identity\":true},\"settings\":{\"roommate\":{\"enabled\":true,\"preferences\":{\"budget\":{\"min\":400,\"max\":700},\"lifestyle\":{\"pets\":\"yes\"}}}}}}",
+  ))
+  #expect(p?.matchScore == 82)
+  #expect(p?.bio == "Quiet reader")
+  #expect(p?.prefs?.budgetMax == 700)
+  #expect(p?.prefs?.pets == "yes")
+  #expect(p?.verified == true)
+  #expect(p?.hasReferences == false)
+  #expect(p?.occupation == none)
+  #expect(p?.location == none)
+  #expect(roommateProfileOf(try JSON.parse("{}")) == none)
+}
+
+test("a compatibility reads excellent from 80, good from 60, else fair") {
+  #expect(matchBand(80) == "excellent")
+  #expect(matchBand(79) == "good")
+  #expect(matchBand(59) == "fair")
+}
+
+test("a relationship lasts in days, months, then years") {
+  #expect(relationshipDurationKey(days: 12).key == "roommates.relationship.durationDays" && relationshipDurationKey(days: 12).count == 12)
+  #expect(relationshipDurationKey(days: 45).key == "roommates.relationship.durationMonth")
+  #expect(relationshipDurationKey(days: 100).count == 3)
+  #expect(relationshipDurationKey(days: 800).key == "roommates.relationship.durationYears")
+}
+
+test("the preferences go flat, with the switch, and no move-in when none") {
+  var prefs = RoommatePrefs()
+  prefs.budgetMin = 300
+  let body = roommatePrefsBody(prefs, enabled: true)
+  #expect(body["enabled"]?.bool == true)
+  #expect(body["budget"]?["min"]?.number == 300)
+  #expect(body["lifestyle"]?["schedule"]?.string == "flexible")
+  #expect(body["moveInDate"] == none)
+}

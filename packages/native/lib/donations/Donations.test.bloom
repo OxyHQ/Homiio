@@ -1,0 +1,18 @@
+import Donations
+
+test("each frequency offers its tiers, and the choice falls back to the first of them") {
+  #expect(tiersOf(.oneTime).map { $0.id } == ["one-time-5"])
+  #expect(tiersOf(.monthly).map { $0.product } == ["plus", "founder"])
+  #expect(chosenTier("founder-25", .monthly)?.id == "founder-25")
+  #expect(chosenTier("monthly-10", .oneTime)?.id == "one-time-5")
+}
+
+test("a checkout's answer is its url when it succeeded, else the server's words") {
+  #expect(try checkoutAddress(try JSON.parse("{\"success\":true,\"url\":\"https://checkout.stripe.com/c/1\"}")) == "https://checkout.stripe.com/c/1")
+  do {
+    _ = try checkoutAddress(try JSON.parse("{\"success\":false,\"error\":{\"message\":\"Invalid product\"}}"))
+    #expect(false)
+  } catch let error as CheckoutError {
+    #expect(error.message == "Invalid product")
+  }
+}

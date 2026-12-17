@@ -1,0 +1,164 @@
+// The write-review wizard's state and rules (the Expo app's `app/(pages)/reviews/write.tsx` and `components/reviews/write/types.ts`):
+// one form, eight steps (address, apartment, management, building, area, price and dates, words, photos and rating), the required
+// steps gating Next and Submit (the address, the price and dates, the title and opinion, the rating and recommendation; every
+// dimension step may be skipped), the `?addressId=` prefill, and the payload. `livedForMonths` is not sent: the server derives it.
+
+import ImageUpload
+
+/// The steps, in order: each one's words are `reviews.write.steps.<key>`.
+public let REVIEW_STEPS = ["address", "apartment", "management", "building", "area", "priceDates", "texts", "photos"]
+public let MIN_TITLE_LENGTH = 5
+public let MIN_OPINION_LENGTH = 10
+public let TITLE_MAX_LENGTH = 120
+public let MAX_REVIEW_PHOTOS = 6
+/// The currencies a rent is given in.
+public let REVIEW_CURRENCIES = ["EUR", "USD", "GBP", "CAD"]
+/// How a review's author may be published, in the picker's order (the most private first).
+public let AUTHOR_IDENTITIES: [ReviewAuthorIdentity] = [.verifiedAnonymousResident, .pseudonymous, .identified]
+
+/// The wizard's form (`ReviewWizardData`). A dimension's answer is held by its field's name.
+public struct ReviewWizardData: Equatable {
+  public var street: String = ""
+  public var number: String = ""
+  public var buildingName: String = ""
+  public var floor: String = ""
+  public var unit: String = ""
+  public var city: String = ""
+  public var state: String = ""
+  public var postalCode: String = ""
+  public var country: String = ""
+  public var neighborhood: String = ""
+  public var latitude: Double? = none
+  public var longitude: Double? = none
+
+  /// The picked point, when the address step has one.
+  public var point: GeoCoordinate? {
+    guard let lat = latitude, let lng = longitude else { return none }
+    return GeoCoordinate(latitude: lat, longitude: lng)
+  }
+  /// Each answered dimension (`noise`: `quiet`…).
+  public var answers: [String: String] = [:]
+  public var agencyName: String = ""
+  public var agencyOxyAccountId: String = ""
+  public var adviceToAgency: String = ""
+  public var adviceToLandlord: String = ""
+  public var touristApartments: Bool? = none
+  public var services: [String] = []
+  public var price: String = ""
+  public var currency: String = "EUR"
+  public var livedFrom: Date? = none
+  public var livedTo: Date? = none
+  public var title: String = ""
+  public var opinion: String = ""
+  public var prosItems: [String] = []
+  public var consItems: [String] = []
+  public var images: [UploadedImage] = []
+  public var rating: Int = 0
+  public var recommendation: Bool? = none
+  /// Required, never left unasked (ADR 0003 §5.2): the most private form until the author chooses.
+  public var authorIdentity: ReviewAuthorIdentity = .verifiedAnonymousResident
+
+  public init() {}
+}
+
+func filled(_ s: String) -> Bool { !s.trimmed().isEmpty }
+
+/// The address step's fields are given: street, city, postcode and country.
+public func reviewAddressReady(_ d: ReviewWizardData) -> Bool {
+  filled(d.street) && filled(d.city) && filled(d.postalCode) && filled(d.country)
+}
+
+/// Whether Next (Submit on the last step) may be pressed on `step`.
+public func reviewStepReady(_ step: Int, _ d: ReviewWizardData) -> Bool {
+  switch step {
+  case 0: return reviewAddressReady(d)
+  case 5: return (Double(d.price.trimmed()) ?? 0) > 0 && d.livedFrom != none && d.livedTo != none
+  case 6: return d.title.trimmed().count >= MIN_TITLE_LENGTH && d.opinion.trimmed().count >= MIN_OPINION_LENGTH
+  case 7: return d.rating > 0 && d.recommendation != none
+  default: return true
+  }
+}
+
+/// Whether the whole review can be sent: every required step, and an agency typed only when it was chosen from the directory.
+public func reviewComplete(_ d: ReviewWizardData) -> Bool {
+  (!filled(d.agencyName) || !d.agencyOxyAccountId.isEmpty)
+    && reviewAddressReady(d) && reviewStepReady(5, d) && reviewStepReady(6, d) && reviewStepReady(7, d)
+}
+
+/// The form an existing address seeds (`prefillFromAddress`): its floor and unit only when the endpoint served them (the person owns a
+/// listing there, or rents there); for everybody else they are absent by design, and the author names the flat THEY lived in.
+public func reviewPrefill(_ address: JSONValue?) -> ReviewWizardData {
+  var d = ReviewWizardData()
+  guard let a = address else { return d }
+  func text(_ keys: [String]) -> String {
+    for k in keys { if let v = a[k]?.string, !v.isEmpty { return v } }
+    return ""
+  }
+  d.street = text(["street"])
+  d.city = text(["cityName", "city"])
+  d.state = text(["regionName", "state"])
+  d.postalCode = text(["postal_code", "zipCode"])
+  d.country = text(["countryName", "country"])
+  d.number = text(["number"])
+  d.buildingName = text(["building_name"])
+  d.floor = text(["floor"])
+  d.unit = text(["unit"])
+  d.neighborhood = text(["neighborhoodName", "neighborhood"])
+  if let pair = a["coordinates"]?["coordinates"]?.array, pair.count == 2 {
+    d.longitude = pair[0].number
+    d.latitude = pair[1].number
+  }
+  return d
+}
+
+/// A day as the API's `YYYY-MM-DD`.
+public func reviewDay(_ date: Date) -> String {
+  let c = date.components()
+  let m = c.month < 10 ? "0\(c.month)" : "\(c.month)"
+  let day = c.day < 10 ? "0\(c.day)" : "\(c.day)"
+  return "\(c.year)-\(m)-\(day)"
+}
+
+/// The review's body (`CreateReviewPayload`).
+public func reviewPayload(_ d: ReviewWizardData) -> JSONValue {
+  func optional(_ s: String) -> JSONValue? { filled(s) ? String.encode(s.trimmed()) : none }
+  var address: [String: JSONValue] = [
+    "street": String.encode(d.street.trimmed()),
+    "postal_code": String.encode(d.postalCode.trimmed()),
+    "city": String.encode(d.city.trimmed()),
+    "country": String.encode(d.country.trimmed()),
+  ]
+  address["number"] = optional(d.number)
+  address["building_name"] = optional(d.buildingName)
+  address["floor"] = optional(d.floor)
+  address["unit"] = optional(d.unit)
+  address["state"] = optional(d.state)
+  address["neighborhood"] = optional(d.neighborhood)
+  if let lat = d.latitude, let lng = d.longitude {
+    address["latitude"] = Double.encode(lat)
+    address["longitude"] = Double.encode(lng)
+  }
+  var fields: [String: JSONValue] = [
+    "address": jsonObject(address),
+    "title": String.encode(d.title.trimmed()),
+    "opinion": String.encode(d.opinion.trimmed()),
+    "rating": Int.encode(d.rating),
+    "recommendation": Bool.encode(d.recommendation == true),
+    "authorIdentity": String.encode(d.authorIdentity.rawValue),
+    "price": Double.encode(Double(d.price.trimmed()) ?? 0),
+    "currency": String.encode(d.currency),
+    "prosItems": Array.encode(d.prosItems, { String.encode($0) }),
+    "consItems": Array.encode(d.consItems, { String.encode($0) }),
+    // The display URL: reviews have no server-side image pipeline, so the card draws it as it is.
+    "images": Array.encode(d.images.map { $0.url("medium") }, { String.encode($0) }),
+  ]
+  if let from = d.livedFrom { fields["livedFrom"] = String.encode(reviewDay(from)) }
+  if let to = d.livedTo { fields["livedTo"] = String.encode(reviewDay(to)) }
+  if !d.agencyOxyAccountId.isEmpty { fields["agencyOxyAccountId"] = String.encode(d.agencyOxyAccountId) }
+  fields["adviceToAgency"] = optional(d.adviceToAgency)
+  fields["adviceToLandlord"] = optional(d.adviceToLandlord)
+  for (field, answer) in d.answers { fields[field] = String.encode(answer) }
+  if let t = d.touristApartments { fields["touristApartments"] = Bool.encode(t) }
+  if !d.services.isEmpty { fields["services"] = Array.encode(d.services, { String.encode($0) }) }
+  return jsonObject(fields)
+}

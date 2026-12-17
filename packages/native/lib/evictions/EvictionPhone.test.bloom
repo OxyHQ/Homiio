@@ -1,0 +1,17 @@
+import Evictions
+
+test("a phone field is stored as held, blank is none") {
+  for stored in ["600 000 000", "0033 6 12 34 56 78", "  612-345-678 ", "+999 123", "+34600000000"] {
+    #expect(storedEvictionPhone(stored) == stored)
+  }
+  #expect(storedEvictionPhone("") == none)
+  #expect(storedEvictionPhone("   ") == none)
+}
+
+test("the default country is the case's, the address's, the device's, the locale's, else the fallback") {
+  #expect(resolveDefaultPhoneCountry(caseCountryCode: "pt") == "PT")
+  #expect(resolveDefaultPhoneCountry(addressCountry: "Spain") == "ES")
+  #expect(resolveDefaultPhoneCountry(localeTag: "ca-ES") == "ES")
+  #expect(resolveDefaultPhoneCountry() == FALLBACK_PHONE_COUNTRY)
+  #expect(regionFromLocaleTag("en") == none)
+}

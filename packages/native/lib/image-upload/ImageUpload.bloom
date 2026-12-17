@@ -1,0 +1,85 @@
+// A photo sent to Homiio (the Expo app's `services/imageUploadService.ts`): `POST /api/images/upload` with the file as its `image`
+// part and the `folder` it belongs to; Homiio stores it as an Oxy file of the uploader's (ADR 0043) and answers its renditions. Only a
+// signed-in person uploads. The type is shared: the listing's photos (`upload-multiple`, added here once Bloom sends several files in
+// one request) read the same answer.
+
+import HomiioApi
+
+/// One uploaded photo (`UploadedImage`).
+public struct UploadedImage: Equatable {
+  /// The photo's identity within a picker (the Oxy file id the upload answered); never an `images` row id.
+  public let imageId: String
+  /// The Oxy file the upload stored it as, in the uploader's own Oxy account.
+  public var fileId: String? = none
+  /// The canonical `images` row, set only for photos loaded back from the server.
+  public var storedImageId: String? = none
+  /// `small`, `medium`, `large`, `original`.
+  public var urls: [String: String] = [:]
+  /// The upload's storage keys: `original` and the processed `variants`.
+  public var originalKey: String = ""
+  public var variantKeys: [String: String] = [:]
+  public var originalSize: Double = 0.0
+  public var originalFormat: String = ""
+  public var uploadedAt: String = ""
+  public var width: Double? = none
+  public var height: Double? = none
+  public var isPrimary: Bool = false
+  public var caption: String = ""
+
+  /// The URL of a rendition, else the original.
+  public func url(_ variant: String) -> String {
+    let named = urls[variant] ?? ""
+    return named.isEmpty ? (urls["original"] ?? "") : named
+  }
+}
+
+func textOf(_ value: JSONValue?) -> String? {
+  guard let s = value?.string?.trimmed(), !s.isEmpty else { return none }
+  return s
+}
+
+func stringsOf(_ value: JSONValue?) -> [String: String] {
+  var out: [String: String] = [:]
+  for (key, item) in value?.object ?? [:] {
+    if let s = item.string { out[key] = s }
+  }
+  return out
+}
+
+/// A photo as an upload answers it (`data`), or none when it names none.
+public func uploadedImageOf(_ value: JSONValue?) -> UploadedImage? {
+  guard let v = value, let id = textOf(v["imageId"]) else { return none }
+  let keys = v["keys"]
+  let meta = v["metadata"]
+  return UploadedImage(
+    imageId: id,
+    fileId: textOf(v["fileId"]),
+    storedImageId: textOf(v["storedImageId"]),
+    urls: stringsOf(v["urls"]),
+    originalKey: keys?["original"]?.string ?? "",
+    variantKeys: stringsOf(keys?["variants"]),
+    originalSize: meta?["originalSize"]?.number ?? 0.0,
+    originalFormat: meta?["originalFormat"]?.string ?? "",
+    uploadedAt: meta?["uploadedAt"]?.string ?? "",
+    width: meta?["width"]?.number,
+    height: meta?["height"]?.number,
+    isPrimary: v["isPrimary"]?.bool ?? false,
+    caption: v["caption"]?.string ?? "",
+  )
+}
+
+/// A refused upload: the server's words when it said any.
+public struct ImageUploadError: Error, Equatable {
+  public let message: String
+}
+
+/// `POST /api/images/upload`: the file at `file` (a picked photo) into `folder` (`evictions`, `reviews`, `properties`).
+@MainActor
+public func uploadImage(_ file: URL, name: String, mimeType: String? = none, folder: String) async throws -> UploadedImage {
+  let body = try await HomiioApi.shared.upload("/api/images/upload", file: file, field: "image", name: name, mimeType: mimeType, fields: ["folder": folder])
+  if body?["success"]?.bool != true {
+    throw ImageUploadError(message: body?["message"]?.string ?? "Upload failed")
+  }
+  guard let image = uploadedImageOf(body?["data"]) else { throw ImageUploadError(message: "Upload failed") }
+  return image
+}

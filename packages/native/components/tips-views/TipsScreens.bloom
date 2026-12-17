@@ -1,0 +1,281 @@
+// Rental tips (the Expo app's `app/(pages)/tips/index.tsx` and `[slug].tsx`): the index, a magazine of Newsroom posts that leads with
+// the featured one and filters by tag, and the article reader with up to three related tips. Both read the Newsroom in the reader's
+// language (lib/tips), public, the same signed in or not.
+
+import QueryContent
+import States
+import Routes
+import Tips
+
+/// The language the Newsroom is asked in: the reader's (`i18n.language`).
+func readerLocale() -> String { newsroomLocale(Locale.current.identifier) }
+
+/// "4 min read".
+func readTime(_ tip: TipArticle) -> String { String(localized: "tips.readTime", count: tip.readMinutes) }
+
+/// The byline: the post's author, else Homiio.
+func byline(_ tip: TipArticle) -> String { tip.author ?? String(localized: "tips.defaultAuthor") }
+
+/// A tip's cover, its category over its corner; the Newsroom's glyph when it has no picture.
+struct TipCover: View {
+  let tip: TipArticle
+  let height: Double
+
+  var body: some View {
+    ZStack {
+      if let url = tip.coverImageUrl {
+        Image(url, tip.title).contentFit(.cover).frame(width: .full, height: height)
+      } else {
+        VStack(alignment: .center, spacing: .none) { Icon(.fileText).size(.xl).foregroundStyle(.muted) }
+          .justify(.center)
+          .frame(width: .full, height: height)
+          .background(.mutedFill)
+      }
+      Chip(Text(tip.category)).size(.sm).style(.solid).padding(.md).layerAlignment(x: 0.0, y: 0.0)
+    }
+    .frame(width: .full, height: height)
+  }
+}
+
+/// The reading time and the day, each with its glyph.
+struct TipMeta: View {
+  let tip: TipArticle
+  var author: Bool = false
+
+  var body: some View {
+    HStack(alignment: .center, spacing: .lg) {
+      if author {
+        HStack(alignment: .center, spacing: .xs) {
+          Icon(.user).size(.xs)
+          Text(byline(tip)).font(.xs)
+        }
+      }
+      HStack(alignment: .center, spacing: .xs) {
+        Icon(.time).size(.xs)
+        Text(readTime(tip)).font(.xs)
+      }
+      if !tip.publishedAt.isEmpty {
+        HStack(alignment: .center, spacing: .xs) {
+          Icon(.calendar).size(.xs)
+          Text(publishedDay(tip.publishedAt)).font(.xs)
+        }
+      }
+    }
+    .foregroundStyle(.muted)
+    .wrap()
+  }
+}
+
+/// One tip of the index: its cover, title, summary and meta; the featured one larger.
+struct TipCard: View {
+  let tip: TipArticle
+  var featured: Bool = false
+
+  var body: some View {
+    Card {
+      TipCover(tip: tip, height: featured ? 260.0 : 180.0)
+      VStack(alignment: .leading, spacing: .sm) {
+        Text(tip.title).font(featured ? .title2 : .title3).weight(.bold)
+        Text(tip.description).font(featured ? .md : .sm).foregroundStyle(.muted).lineLimit(featured ? 3 : 2)
+        TipMeta(tip: tip)
+      }
+      .padding(.lg)
+    }
+    .style(.subtle)
+    .radius(featured ? .xl : .lg)
+    .clipped()
+    .label(tip.title)
+    .onPress { push(Route.tipsSlug(slug: tip.slug)) }
+  }
+}
+
+/// The index's skeleton (`TipsSkeleton`): the featured card, then four.
+struct TipsSkeleton: View {
+  var body: some View {
+    SkeletonGroup(
+      VStack(alignment: .leading, spacing: .xl) {
+        TipCardSkeleton(height: 260.0)
+        for _ in 0..<4 { TipCardSkeleton(height: 180.0) }
+      },
+    )
+  }
+}
+
+struct TipCardSkeleton: View {
+  let height: Double
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      Skeleton("box").frame(width: .full, height: height)
+      Skeleton("text").frame(width: "90%").font(.title3)
+      Skeleton("text").frame(width: .full)
+      Skeleton("text").frame(width: "85%")
+    }
+  }
+}
+
+/// `/tips`: the tips, led by the featured one, filtered by a tag.
+public struct TipsIndex: View {
+  @State private var tag: String? = none
+  @Query(key: ["tips", readerLocale()], staleTime: .minutes(5))
+  private var tips: [TipArticle] = { signal in try await loadTips(locale: readerLocale(), cancellation: signal) }
+
+  public var body: some View {
+    let all = tips.value ?? []
+    let shown = tipsTagged(all, tag)
+    let lead = featuredTip(shown)
+    let rest = shown.filter { $0.slug != lead?.slug }
+    let tags = tipTags(all)
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(String(localized: "home.tips.eyebrow")).font(.xs).weight(.semibold).foregroundStyle(.primaryText)
+          Text(String(localized: "home.tips.title")).font(.title2).weight(.bold)
+          Text(String(localized: "home.tips.subtitle")).font(.sm).foregroundStyle(.muted)
+        }
+        if !tags.isEmpty {
+          ChipRow {
+            Chip(Text(String(localized: "tips.all"))).selected(tag == none).onPress { tag = none }
+            for name in tags {
+              Chip(Text(name)).selected(tag == name).onPress { tag = tag == name ? none : name }
+            }
+          }
+        }
+        QueryContent(
+          loading: tips.isLoading,
+          failed: tips.isFailed,
+          isEmpty: shown.isEmpty,
+          retry: { try? await tips.refetch() },
+          skeleton: TipsSkeleton(),
+          failure: FailedState(
+            title: String(localized: "tips.loadError"),
+            description: String(localized: "tips.tryAgain"),
+            icon: .alert,
+            retry: { Task { try? await tips.refetch() } },
+          ),
+          empty: HomiioEmptyState(
+            title: String(localized: "tips.emptyTitle"),
+            description: String(localized: "tips.emptyDescription"),
+            art: .collections,
+            actionLabel: tag == none ? none : String(localized: "tips.all"),
+            onAction: { tag = none },
+          ),
+        ) {
+          VStack(alignment: .leading, spacing: .xl) {
+            if let first = lead { TipCard(tip: first, featured: true) }
+            if !rest.isEmpty {
+              Grid {
+                for tip in rest { TipCard(tip: tip) }
+              }
+              .columns(2)
+              .spacing(.md)
+            }
+          }
+        }
+      }
+      .padding(.lg)
+      .padding(.bottom, "4xl")
+    }
+    .topToolbar(TopToolbar(String(localized: "home.tips.title")))
+    .scrollEdge(.soft)
+  }
+}
+
+/// The article's skeleton (`TipDetailSkeleton`).
+struct TipArticleSkeleton: View {
+  var body: some View {
+    SkeletonGroup(
+      VStack(alignment: .leading, spacing: "2xl") {
+        Skeleton("box").frame(width: .full, height: "280").corner(.xl)
+        VStack(alignment: .leading, spacing: .sm) {
+          Skeleton("text").frame(width: "1/4")
+          Skeleton("text").frame(width: "95%").font(.title1)
+          Skeleton("text").frame(width: "3/4")
+          Skeleton("text").frame(width: .full)
+          Skeleton("text").frame(width: "70%")
+        }
+        VStack(alignment: .leading, spacing: .md) {
+          Skeleton("text").frame(width: .full)
+          Skeleton("text").frame(width: .full)
+          Skeleton("text").frame(width: "70%")
+          Skeleton("text").frame(width: .full)
+          Skeleton("text").frame(width: "85%")
+          Skeleton("text").frame(width: "60%")
+        }
+      },
+    )
+  }
+}
+
+/// A related tip under the article: its thumbnail, title and reading time.
+struct RelatedTipCard: View {
+  let tip: TipArticle
+
+  var body: some View {
+    Card {
+      TipCover(tip: tip, height: 120.0)
+      VStack(alignment: .leading, spacing: .xs) {
+        Text(tip.title).font(.sm).weight(.semibold).lineLimit(2)
+        Text(readTime(tip)).font(.xs).foregroundStyle(.muted)
+      }
+      .padding(.md)
+    }
+    .style(.outline)
+    .radius(.lg)
+    .clipped()
+    .label(tip.title)
+    .onPress { push(Route.tipsSlug(slug: tip.slug)) }
+  }
+}
+
+/// `/tips/<slug>`: one tip in full, and up to three related ones once it is read.
+public struct TipArticleView: View {
+  let slug: String
+  @Query(key: ["tip", slug, readerLocale()], staleTime: .minutes(5))
+  private var tip: TipArticle = { signal in try await loadTip(slug, locale: readerLocale(), cancellation: signal) }
+  @Query(key: ["tips", readerLocale()], enabled: tip.value != none, staleTime: .minutes(5))
+  private var all: [TipArticle] = { signal in try await loadTips(locale: readerLocale(), cancellation: signal) }
+
+  public var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: "2xl") {
+        if let article = tip.value {
+          let related = relatedTips(all.value ?? [], slug: slug, tags: article.tags)
+          TipCover(tip: article, height: 280.0).corner(.xl).clipped()
+          VStack(alignment: .leading, spacing: .sm) {
+            Text(article.category).font(.xs).weight(.semibold).foregroundStyle(.primaryText)
+            Text(article.title).font(.title1).weight(.bold)
+            TipMeta(tip: article, author: true)
+            Text(article.description).font(.md).italic().foregroundStyle(.muted)
+          }
+          Markdown(article.content)
+          if related.count >= 2 {
+            VStack(alignment: .leading, spacing: .md) {
+              Text(String(localized: "tips.related")).font(.title3).weight(.bold)
+              Grid {
+                for other in related { RelatedTipCard(tip: other) }
+              }
+              .columns(3)
+              .minCellWidth("2xs")
+              .spacing(.md)
+            }
+          }
+        } else if tip.isLoading {
+          TipArticleSkeleton()
+        } else {
+          FailedState(
+            title: String(localized: "tips.unavailable"),
+            description: String(localized: "tips.loadFailed"),
+            icon: .fileText,
+            retryLabel: String(localized: "common.goBack"),
+            retry: { dismiss() },
+          )
+        }
+      }
+      .padding(.lg)
+      .padding(.bottom, "4xl")
+    }
+    .topToolbar(TopToolbar(String(localized: "tips.article")))
+    .scrollEdge(.soft)
+  }
+}
