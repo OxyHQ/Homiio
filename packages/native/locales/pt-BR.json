@@ -2987,7 +2987,7 @@
       },
       "plus": {
         "title": "Homiio+ Subscription",
-        "price": "9.99 €/month",
+        "price": "10 €/mês",
         "description": "Includes up to 10 contracts per month free. From the 11th contract onwards: 2.50 € each.",
         "activeBadge": "Active subscription",
         "canceledBadge": "Canceled on {{date}}",
@@ -3000,7 +3000,7 @@
       },
       "founder": {
         "title": "Founder supporter",
-        "price": "Contribution from 10 €/month",
+        "price": "25 €/mês",
         "description": "Support Homiio's independence. Get recognition in the app + early access to features.",
         "becomeSupporter": "Become a Supporter"
       },
