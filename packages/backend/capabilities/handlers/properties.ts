@@ -13,6 +13,7 @@ import {
   listMyProperties,
   listPropertiesByOwner,
   markPropertyTransacted,
+  setListingAvailabilityWindows,
   setPropertyPublication,
   updateProperty,
 } from '../../domain/properties';
@@ -71,6 +72,16 @@ export const PROPERTY_HANDLERS: HomiioToolHandlers = {
     const body = requiredObject(input, 'property');
     await runRouteValidation(validation.validateProperty, { body, params: { propertyId } });
     return { data: await updateProperty(accountId, propertyId, body) };
+  },
+
+  async setAvailabilityWindows(input, { accountId }) {
+    const propertyId = requiredString(input, 'propertyId');
+    const body = { availabilityWindows: input.availabilityWindows };
+    await runRouteValidation(validation.validateAvailabilityWindows, {
+      body,
+      params: { propertyId },
+    });
+    return { data: await setListingAvailabilityWindows(accountId, propertyId, body) };
   },
 
   async publishProperty(input, { accountId }) {

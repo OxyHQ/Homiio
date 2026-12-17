@@ -27,6 +27,17 @@ router.put(
 );
 router.delete('/:propertyId', asyncHandler(propertyController.deleteProperty));
 
+// The listing calendar replaced on its own (block or free dates), without
+// re-sending the whole listing the edit above validates. Owner-scoped in the
+// repository query, so somebody else's listing answers 404. The PUBLIC half is
+// `GET /api/properties/:id/availability` on `routes/public.ts`, which never
+// carries a window's private `reason`.
+router.put(
+  '/:propertyId/availability-windows',
+  validation.validateAvailabilityWindows,
+  asyncHandler(propertyController.putAvailabilityWindows),
+);
+
 // Close a deal (rented/sold/exchanged) — owner only; fires the partner
 // commission trigger (idempotent: at most one commission per property).
 router.post(

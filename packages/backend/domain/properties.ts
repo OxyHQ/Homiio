@@ -297,6 +297,47 @@ export async function createProperty(oxyUserId: string, body: Body): Promise<Ser
   }
 }
 
+/** The listing calendar, as the owner reads it back after a replace. */
+export interface ListingCalendar {
+  readonly propertyId: string;
+  readonly availabilityWindows: unknown;
+}
+
+/**
+ * Replace the LISTING calendar of one of `oxyUserId`'s listings, and nothing
+ * else: `PUT /properties/:propertyId/availability-windows` and the
+ * `setAvailabilityWindows` tool. The listing edit (`updateProperty`) needs the
+ * whole form re-sent; blocking a few dates is not editing the listing.
+ *
+ * The window members go through the same whitelist as the edit, the ownership
+ * predicate rides on the write, so a listing that is not theirs answers 404
+ * with nothing changed, and the answer is the owner's own read of the calendar
+ * (`{ id, start, end, status, reason? }` per window). The exchange calendar is
+ * left as it is.
+ */
+export async function setListingAvailabilityWindows(
+  oxyUserId: string,
+  propertyId: string,
+  body: Body,
+): Promise<ListingCalendar> {
+  const picked = pickAvailabilityWindowFields(
+    pickFields<{ availabilityWindows: unknown }>(body, ['availabilityWindows']),
+  );
+  if (!Array.isArray(picked.availabilityWindows)) {
+    throw new AppError('availabilityWindows must be an array', 400, 'VALIDATION_ERROR');
+  }
+  const updated = await updatePropertyRow(
+    propertyId,
+    { availabilityWindows: picked.availabilityWindows },
+    { ownedBy: oxyUserId },
+  );
+  if (!updated) throw new AppError('Property not found', 404, 'PROPERTY_NOT_FOUND');
+  return {
+    propertyId: updated.property.id,
+    availabilityWindows: serializeProperty(updated, 'owner').availabilityWindows,
+  };
+}
+
 /**
  * Edit one of `oxyUserId`'s listings with an update body (the route's
  * `req.body`): only {@link EDITABLE_PROPERTY_FIELDS} reach the row, an inline

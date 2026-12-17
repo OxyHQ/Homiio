@@ -12,6 +12,8 @@ import type {
   UpdatePropertyData,
   Commission,
   PriceDescriptor,
+  ListingAvailabilityCalendar,
+  OwnerAvailabilityWindow,
 } from '@homiio/shared-types';
 import { formatPrice } from '@homiio/shared-types/format/money';
 import type { Formatting } from '@/utils/format';
@@ -429,6 +431,22 @@ class PropertyService {
     } catch (error) {
       throw error;
     }
+  }
+
+  /**
+   * Replace the listing's stay calendar, and nothing else, as its owner:
+   * `PUT /api/properties/:id/availability-windows`. Each window may carry the
+   * host's private `reason`, which only the owner ever reads back. Errors
+   * propagate so the caller owns the toast.
+   */
+  async setAvailabilityWindows(
+    propertyId: string,
+    availabilityWindows: OwnerAvailabilityWindow[],
+  ): Promise<ListingAvailabilityCalendar> {
+    const response = await api.put(`${this.baseUrl}/${propertyId}/availability-windows`, {
+      availabilityWindows,
+    });
+    return response.data.data;
   }
 
   // Delete property

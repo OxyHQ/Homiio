@@ -212,6 +212,7 @@ All under `/api`, behind `createOxyAuthMiddleware(oxy)`. Source:
 | `POST` | `/api/properties` |
 | `PUT` | `/api/properties/:propertyId` |
 | `DELETE` | `/api/properties/:propertyId` — soft delete, status → `archived` |
+| `PUT` | `/api/properties/:propertyId/availability-windows` — owner only; replaces the listing calendar alone (`{ availabilityWindows }`), each window's private `reason` served back to the owner only |
 | `POST` | `/api/properties/:propertyId/mark-transacted` — owner only, idempotent commission trigger |
 | `POST` | `/api/properties/:propertyId/track-view` |
 | `POST` | `/api/properties/:propertyId/report` |

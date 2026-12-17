@@ -8,6 +8,7 @@ export const PROPERTY_ROUTE_COVERAGE: RouteCoverage = {
       'A test endpoint that duplicates listing creation and also posts to the Telegram group; createProperty is the person action.',
   },
   'PUT /api/properties/:propertyId': 'updateProperty',
+  'PUT /api/properties/:propertyId/availability-windows': 'setAvailabilityWindows',
   'DELETE /api/properties/:propertyId': 'deleteProperty',
   'POST /api/properties/:propertyId/mark-transacted': 'markPropertyTransacted',
   'GET /api/properties/me/list': 'listMyProperties',

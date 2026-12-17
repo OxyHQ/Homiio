@@ -5,7 +5,11 @@
 
 import type { Request, Response, NextFunction } from 'express';
 import { body, param, query, validationResult } from 'express-validator';
-import { AVAILABILITY_WINDOW_REASON_MAX_LENGTH, LISTING_CURRENCIES } from '@homiio/shared-types';
+import {
+  AVAILABILITY_WINDOW_REASON_MAX_LENGTH,
+  AVAILABILITY_WINDOWS_MAX,
+  LISTING_CURRENCIES,
+} from '@homiio/shared-types';
 import { isLiveEntityId } from '../db/ids';
 import { logger } from './logging';
 
@@ -67,6 +71,61 @@ const handleValidationErrors = (req: Request, res: Response, next: NextFunction)
   }
   next();
 };
+
+/** The host's private note on one calendar window. `null` clears it. */
+function reasonRule(path: string) {
+  return body(path)
+    .optional({ values: 'null' })
+    .isString()
+    .withMessage('Each availability window reason must be a string')
+    .bail()
+    .isLength({ max: AVAILABILITY_WINDOW_REASON_MAX_LENGTH })
+    .withMessage(
+      `Each availability window reason must be at most ${AVAILABILITY_WINDOW_REASON_MAX_LENGTH} characters`,
+    );
+}
+
+/**
+ * The listing calendar's `availabilityWindows[]`, shared by the listing edit
+ * (`validateProperty`, where the calendar is optional) and the calendar's own
+ * replace (`validateAvailabilityWindows`, where it is the whole body, so the
+ * array and each window's start and end are required).
+ */
+function availabilityWindowRules({ required }: { required: boolean }) {
+  const field = (path: string) => (required ? body(path) : body(path).optional());
+  return [
+    field('availabilityWindows')
+      .isArray(required ? { max: AVAILABILITY_WINDOWS_MAX } : undefined)
+      .withMessage(
+        required
+          ? `availabilityWindows must be an array of at most ${AVAILABILITY_WINDOWS_MAX} windows`
+          : 'availabilityWindows must be an array',
+      ),
+    field('availabilityWindows.*.start')
+      .isISO8601()
+      .withMessage('Each availability window start must be a valid ISO-8601 date'),
+    field('availabilityWindows.*.end')
+      .isISO8601()
+      .withMessage('Each availability window end must be a valid ISO-8601 date'),
+    body('availabilityWindows.*.status')
+      .optional()
+      .isIn(['available', 'blocked', 'booked'])
+      .withMessage('Invalid availability window status'),
+    reasonRule('availabilityWindows.*.reason'),
+    body('availabilityWindows')
+      .optional()
+      .custom((windows: unknown) => {
+        if (!Array.isArray(windows)) return true;
+        for (const window of windows) {
+          const w = window as { start?: string; end?: string };
+          if (w.start && w.end && new Date(w.end) <= new Date(w.start)) {
+            throw new Error('Each availability window end must be after start');
+          }
+        }
+        return true;
+      }),
+  ];
+}
 
 /**
  * Property validation rules
@@ -208,44 +267,9 @@ const validateProperty = [
     .optional()
     .isInt({ min: 1 })
     .withMessage('maxGuests must be a positive integer'),
-  body('availabilityWindows')
-    .optional()
-    .isArray()
-    .withMessage('availabilityWindows must be an array'),
-  body('availabilityWindows.*.start')
-    .optional()
-    .isISO8601()
-    .withMessage('Each availability window start must be a valid ISO-8601 date'),
-  body('availabilityWindows.*.end')
-    .optional()
-    .isISO8601()
-    .withMessage('Each availability window end must be a valid ISO-8601 date'),
-  body('availabilityWindows.*.status')
-    .optional()
-    .isIn(['available', 'blocked', 'booked'])
-    .withMessage('Invalid availability window status'),
-  // The host's private note on a window, on either calendar. `null` clears it.
-  body(['availabilityWindows.*.reason', 'exchange.availabilityWindows.*.reason'])
-    .optional({ values: 'null' })
-    .isString()
-    .withMessage('Each availability window reason must be a string')
-    .bail()
-    .isLength({ max: AVAILABILITY_WINDOW_REASON_MAX_LENGTH })
-    .withMessage(
-      `Each availability window reason must be at most ${AVAILABILITY_WINDOW_REASON_MAX_LENGTH} characters`,
-    ),
-  body('availabilityWindows')
-    .optional()
-    .custom((windows: unknown) => {
-      if (!Array.isArray(windows)) return true;
-      for (const window of windows) {
-        const w = window as { start?: string; end?: string };
-        if (w.start && w.end && new Date(w.end) <= new Date(w.start)) {
-          throw new Error('Each availability window end must be after start');
-        }
-      }
-      return true;
-    }),
+  ...availabilityWindowRules({ required: false }),
+  // The exchange calendar's windows carry the same private note.
+  reasonRule('exchange.availabilityWindows.*.reason'),
   // Optional partner referral code captured from the share link. Validated
   // loosely (a short slug); resolved to a partner in the create controller.
   body('referralCode')
@@ -362,9 +386,19 @@ const validateFileUpload = (req: Request, res: Response, next: NextFunction): vo
   next();
 };
 
+/**
+ * `PUT /api/properties/:propertyId/availability-windows` — the listing
+ * calendar replaced on its own, with the same window rules as the listing edit.
+ */
+const validateAvailabilityWindows = [
+  ...availabilityWindowRules({ required: true }),
+  handleValidationErrors,
+];
+
 export {
   handleValidationErrors,
   validateProperty,
+  validateAvailabilityWindows,
   validateLease,
   validatePayment,
   validatePagination,
