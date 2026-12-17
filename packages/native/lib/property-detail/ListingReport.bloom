@@ -1,0 +1,51 @@
+// Reporting a listing (`app/(pages)/properties/[id]/report.tsx`, `services/reportService.ts`): a reason, details (required for
+// "Something else", at most 4,000 characters) and an optional reply-to email, sent as the person (`POST /api/properties/:id/report`).
+// Reports are community-level moderation: per-user, confidential, never an admin queue.
+
+import HomiioApi
+
+/// Why a listing is reported (`ListingReportReason`), in the order the form offers them.
+public let LISTING_REPORT_REASONS: [String] = ["inaccurate", "scam", "inappropriate", "unavailable", "privacy", "unsafe", "other"]
+
+/// The longest details the API takes.
+public let REPORT_DETAILS_MAX = 4000
+
+/// An email as the form accepts it (`/\S+@\S+\.\S+/`): something, an at, something, a dot, something, no spaces around them.
+public func isReportEmail(_ text: String) -> Bool {
+  let value = text.trimmed()
+  guard let at = value.firstIndex(of: "@"), at > 0 else { return false }
+  let domain = value.dropFirst(at + 1)
+  guard let dot = domain.lastIndex(of: "."), dot > 0, dot < domain.count - 1 else { return false }
+  return !value.contains(" ")
+}
+
+/// Whether the report can be sent: a reason, details for "other", the details within the limit, and any email well formed.
+public func reportIsValid(reason: String?, details: String, email: String) -> Bool {
+  guard let r = reason, LISTING_REPORT_REASONS.contains(r) else { return false }
+  let d = details.trimmed()
+  if r == "other" && d.isEmpty { return false }
+  if d.count > REPORT_DETAILS_MAX { return false }
+  let e = email.trimmed()
+  return e.isEmpty || isReportEmail(e)
+}
+
+/// The words for what the API refused (`extractError`): its code's, else its message, else the generic words.
+public func reportErrorWords(_ error: ApiError) -> String {
+  switch error.code ?? "" {
+  case "INVALID_REASON": return String(localized: "property.report.error.invalidReason")
+  case "DETAILS_REQUIRED": return String(localized: "property.report.error.detailsRequired")
+  case "AUTHENTICATION_REQUIRED": return String(localized: "property.report.error.auth")
+  case "NOT_FOUND": return String(localized: "property.report.error.notFound")
+  default: return error.message.isEmpty ? String(localized: "property.report.error.generic") : error.message
+  }
+}
+
+/// Sends the report; the details and the email are left out when empty.
+public func sendListingReport(_ propertyId: String, reason: String, details: String, email: String) async throws {
+  var fields: [String: JSONValue] = ["reason": String.encode(reason)]
+  let d = details.trimmed()
+  let e = email.trimmed()
+  if !d.isEmpty { fields["details"] = String.encode(d) }
+  if !e.isEmpty { fields["contactEmail"] = String.encode(e) }
+  _ = try await HomiioApi.shared.post("/api/properties/\(percentEncoded(propertyId))/report", json: jsonObject(fields), requireAuth: true)
+}

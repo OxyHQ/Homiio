@@ -120,3 +120,45 @@ test("a viewing still counts while it is pending or approved") {
   #expect(!hasActiveViewing(mine, propertyId: "a"))
   #expect(hasActiveViewing(mine, propertyId: "b"))
 }
+
+test("a report needs a reason, details for 'other', and any email well formed") {
+  #expect(!reportIsValid(reason: none, details: "", email: ""))
+  #expect(reportIsValid(reason: "scam", details: "", email: ""))
+  #expect(!reportIsValid(reason: "other", details: "  ", email: ""))
+  #expect(reportIsValid(reason: "other", details: "Photos are stock", email: "a@b.co"))
+  #expect(!reportIsValid(reason: "scam", details: "", email: "nope"))
+  #expect(!reportIsValid(reason: "bogus", details: "", email: ""))
+  #expect(isReportEmail(" me@homiio.com "))
+  #expect(!isReportEmail("me@homiio"))
+  #expect(!isReportEmail("@homiio.com"))
+}
+
+test("a viewing's clock time is HH:mm, and a withdrawn slot leaves the form empty") {
+  #expect(parseMinuteOfDay("17:30") == 1050)
+  #expect(parseMinuteOfDay("7:30") == none)
+  #expect(parseMinuteOfDay("24:00") == none)
+  let slots = [ViewingSlot(startsAt: "a", date: "2027-01-04", time: "10:00", durationMinutes: 30, modality: "in_person")]
+  #expect(activeViewingTime("10:00", published: true, daySlots: slots) == "10:00")
+  #expect(activeViewingTime("17:00", published: true, daySlots: slots) == "")
+  #expect(activeViewingTime("17:00", published: false, daySlots: []) == "17:00")
+}
+
+test("the slots group by day for one modality, and only the offered modalities are chips") {
+  let slots = [
+    ViewingSlot(startsAt: "a", date: "2027-01-04", time: "10:00", durationMinutes: 30, modality: "in_person"),
+    ViewingSlot(startsAt: "b", date: "2027-01-04", time: "11:00", durationMinutes: 30, modality: "video"),
+    ViewingSlot(startsAt: "c", date: "2027-01-05", time: "10:00", durationMinutes: 30, modality: "in_person"),
+  ]
+  #expect(slotsByDate(slots, modality: "in_person")["2027-01-04"]?.count == 1)
+  #expect(slotsByDate(slots, modality: "in_person").count == 2)
+  let availability = ViewingAvailability(timeZone: "Europe/Madrid", timeZoneSource: "property", published: true, windowModalities: ["video", "in_person"], slots: slots)
+  #expect(offeredModalities(availability) == ["in_person", "video"])
+  #expect(offeredModalities(none).isEmpty)
+}
+
+test("a civil day goes to the device's midnight and back") {
+  let day = civilToLocalDate("2027-03-09")
+  #expect(day != none)
+  #expect(localDateToCivil(day ?? Date.now) == "2027-03-09")
+  #expect(civilToLocalDate("09/03/2027") == none)
+}

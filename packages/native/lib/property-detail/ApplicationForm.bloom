@@ -1,0 +1,154 @@
+// Applying to rent (`app/(pages)/properties/[id]/apply.tsx`, `services/applicationService.ts`): the form's rules and the send. The move-in
+// day is within the next six months, the lease 1 to 60 months, the income a number of at least 0, one to three references each with
+// a name, a phone and an email; up to ten documents of at most 10 MB, each with its kind.
+//
+// The send is `POST /api/applications` (the server takes JSON, or a multipart with the documents) and, for the documents,
+// `POST /api/applications/:id/documents`, the route the server keeps for "the rest of a submission whose documents do not fit one
+// request". Each document goes as one part with its kind until Bloom's `HTTPClient.uploadFiles` (several files in one multipart)
+// lands; then they go in the one request the Expo app sent.
+
+import HomiioApi
+
+public let MIN_LEASE_MONTHS = 1
+public let MAX_LEASE_MONTHS = 60
+public let LEASE_PRESET_MONTHS: [Int] = [3, 6, 12, 18, 24]
+public let MOVE_IN_MAX_OFFSET_DAYS = 180
+public let MAX_REFERENCES = 3
+public let APPLICATION_DOCUMENT_MAX_COUNT = 10
+public let APPLICATION_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
+public let APPLICATION_NOTES_MAX = 4000
+
+public let EMPLOYMENT_STATUSES: [String] = ["employed", "self_employed", "student", "retired", "unemployed", "other"]
+public let REFERENCE_RELATIONSHIPS: [String] = ["landlord", "employer", "personal", "other"]
+public let APPLICATION_DOCUMENT_TYPES: [String] = ["id", "income", "reference", "other"]
+
+/// The words key of an employment status (`applications.employment.*`).
+public func employmentKey(_ status: String) -> String {
+  switch status {
+  case "self_employed": return "applications.employment.selfEmployed"
+  default: return "applications.employment.\(status)"
+  }
+}
+
+/// One reference on the form.
+public struct ReferenceDraft: Equatable {
+  public var name: String = ""
+  public var relationship: String = "personal"
+  public var phone: String = ""
+  public var phoneCountry: String = "ES"
+  public var email: String = ""
+}
+
+/// One document on the form.
+public struct DocumentDraft: Equatable {
+  public let id: String
+  public let url: URL
+  public let filename: String
+  public var mimeType: String? = none
+  public var sizeBytes: Int? = none
+  public var type: String = "other"
+}
+
+/// The kind a file's name suggests (`inferDocumentType`): an ID, income, a reference, else other.
+public func inferDocumentType(_ filename: String) -> String {
+  let lower = filename.lowercased()
+  if lower.contains("id") || lower.contains("passport") || lower.contains("license") { return "id" }
+  if lower.contains("pay") || lower.contains("salary") || lower.contains("income") || lower.contains("tax") { return "income" }
+  if lower.contains("reference") || lower.contains("letter") { return "reference" }
+  return "other"
+}
+
+/// A size as people read it: "512 B", "3.4 KB", "1.2 MB".
+public func documentSizeText(_ bytes: Int?) -> String? {
+  guard let b = bytes else { return none }
+  if b < 1024 { return "\(b) B" }
+  if b < 1024 * 1024 { return "\((Double(b) / 1024.0).formatted(fractionDigits: 1...1)) KB" }
+  return "\((Double(b) / 1048576.0).formatted(fractionDigits: 1...1)) MB"
+}
+
+/// The lease's months: the preset chosen, or the custom number typed (none when it is no number).
+public func effectiveLeaseMonths(preset: Int, custom: String, usingCustom: Bool) -> Int? {
+  if !usingCustom { return preset }
+  return Int(custom.trimmed())
+}
+
+/// The income typed ("2400", "2400,50"), none when it is no number.
+public func parseIncome(_ text: String) -> Double? {
+  let cleaned = text.trimmed().replacingOccurrences(of: ",", with: ".")
+  if cleaned.isEmpty { return none }
+  return Double(cleaned)
+}
+
+/// The move-in day as the API takes it: noon UTC of that civil day, so no zone moves it to another day.
+public func moveInISO(_ civil: String) -> String? {
+  let parts = civil.components(separatedBy: "-")
+  guard parts.count == 3, let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]), y > 0, m > 0, d > 0 else { return none }
+  let pad = { (n: Int) in "\(n)".paddingStart(to: 2, with: "0") }
+  return "\(y)-\(pad(m))-\(pad(d))T12:00:00.000Z"
+}
+
+/// Whether the move-in day is today or within the next 180 days.
+public func moveInWithinBounds(_ civil: String, now: Date) -> Bool {
+  guard let day = civilToLocalDate(civil) else { return false }
+  let today = Calendar.current.startOfDay(now)
+  let last = today.adding(.days(Double(MOVE_IN_MAX_OFFSET_DAYS)))
+  return !day.isBefore(today) && !day.isAfter(last)
+}
+
+/// Whether the form can be sent (`formIsValid`).
+public func applicationIsValid(moveIn: String, leaseMonths: Int?, income: Double?, references: [ReferenceDraft], now: Date) -> Bool {
+  if moveIn.isEmpty || moveInISO(moveIn) == none || !moveInWithinBounds(moveIn, now: now) { return false }
+  guard let months = leaseMonths, months >= MIN_LEASE_MONTHS, months <= MAX_LEASE_MONTHS else { return false }
+  guard let money = income, money >= 0 else { return false }
+  if references.isEmpty { return false }
+  return references.allSatisfy { r in !r.name.trimmed().isEmpty && !r.phone.trimmed().isEmpty && isReportEmail(r.email) }
+}
+
+/// The words for what the API refused (`extractError`).
+public func applicationErrorWords(_ error: ApiError) -> String {
+  switch error.code ?? "" {
+  case "ALREADY_APPLIED": return String(localized: "applications.error.alreadyApplied")
+  case "EXTERNAL_PROPERTY": return String(localized: "applications.error.external")
+  case "NOT_APPLICABLE": return String(localized: "applications.error.notApplicable")
+  case "AUTHENTICATION_REQUIRED": return String(localized: "applications.error.auth")
+  default: return error.message.isEmpty ? String(localized: "applications.error.generic") : error.message
+  }
+}
+
+/// The application, sent: its id. The documents follow it, each with its kind.
+public func sendApplication(
+  propertyId: String,
+  moveInISO: String,
+  leaseMonths: Int,
+  income: Double,
+  employment: String,
+  references: [(String, String, String, String)],
+  notes: String,
+  documents: [DocumentDraft],
+) async throws -> String {
+  var fields: [String: JSONValue] = [
+    "propertyId": String.encode(propertyId),
+    "moveInDate": String.encode(moveInISO),
+    "leaseTermMonths": Int.encode(leaseMonths),
+    "monthlyIncome": Double.encode(income),
+    "employmentStatus": String.encode(employment),
+    "referenceContacts": Array.encode(references.map { r in
+      jsonObject(["name": String.encode(r.0), "relationship": String.encode(r.1), "phone": String.encode(r.2), "email": String.encode(r.3)])
+    }, { $0 }),
+  ]
+  let note = notes.trimmed()
+  if !note.isEmpty { fields["notes"] = String.encode(note) }
+  let body = try await HomiioApi.shared.post("/api/applications", json: jsonObject(fields), requireAuth: true)
+  guard let id = dataOf(body)?["id"]?.string ?? dataOf(body)?["_id"]?.string else { throw ApiError(message: "Empty application response", status: 500, body: body) }
+  for document in documents {
+    _ = try await HomiioApi.shared.upload(
+      "/api/applications/\(percentEncoded(id))/documents",
+      file: document.url,
+      field: "documents",
+      name: document.filename,
+      mimeType: document.mimeType,
+      fields: ["documentTypes": "[\"\(document.type)\"]"],
+    )
+  }
+  return id
+}
