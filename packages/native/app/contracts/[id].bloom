@@ -1,0 +1,244 @@
+import ApplicationViews
+import HomiioApi
+import Leases
+import People
+import PropertyGlance
+import QueryContent
+import Session
+import States
+import TenancyViews
+
+/// A lease document is at most 10 MB (the server's cap), said before the upload rather than after it.
+private let MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
+/// The wide layout's side column.
+private let ASIDE_WIDTH = 340.0
+private let DETAIL_SKELETON_HEIGHT = 280.0
+
+/// One contract (`/contracts/<id>`, `app/(pages)/contracts/[id].tsx`): its status, the summary with Sign (the dialog names what is
+/// signed, and the signature binds the terms shown), Terminate and Delete draft; the history, the payments and the documents with Add.
+/// From `lg` the photo and a compact history stand beside it.
+struct ContractScreen: View {
+  let id: String
+  @Query private var lease: Lease = leaseQuery(Session.shared.accountId, id)
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: .none) {
+        QueryContent(
+          loading: lease.isLoading,
+          failed: lease.isFailed,
+          retry: { try? await lease.refetch() },
+          skeleton: SkeletonGroup { Skeleton("box").frame(width: .full, height: DETAIL_SKELETON_HEIGHT).corner(.lg) },
+          failure: FailedState(
+            title: String(localized: "contracts.detail.unavailableTitle"),
+            description: lease.error.map { apiErrorOf($0).message } ?? String(localized: "contracts.detail.unavailableDescription"),
+            retryLabel: String(localized: "contracts.detail.goBack"),
+            retry: { dismiss() },
+          ),
+        ) {
+          if let shown = lease.value {
+            ContractDetail(lease: shown)
+          }
+        }
+      }
+      .padding(.all, .lg)
+      .padding(.bottom, .xxxxl)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(String(localized: "contracts.detail.title")))
+  }
+}
+
+/// The lease once read.
+private struct ContractDetail: View {
+  let lease: Lease
+  @Query private var fetched: PropertyGlance? = propertyQuery(lease.propertyId)
+  @Query private var people: [String: Person] = peopleQuery(leasePartyIds(lease))
+  @State private var busy = false
+  @State private var uploading = false
+
+  var body: some View {
+    let me = Session.shared.accountId
+    let role = leaseRole(lease, viewer: me)
+    let format = leaseFormat(people.value ?? [:])
+    let listing = lease.listing ?? fetched.value.flatMap { $0 }
+    let title = listing.map { propertyTitle($0) } ?? String(localized: "contracts.detail.propertyFallback")
+    let party = role == .landlord || role == .tenant
+    let canSign = canSignLease(lease, viewer: me)
+    let canTerminate = party && (lease.status == .active || lease.status == .pendingSignatures)
+    let canDelete = role == .landlord && lease.status == .draft
+    let cityLine = listing.map { propertyCityCountry($0) } ?? ""
+    let photo = listing.flatMap { propertyCoverURL($0) }
+    HStack(alignment: .top, spacing: .xxl) {
+      VStack(alignment: .leading, spacing: .lg) {
+        if let url = photo {
+          PropertyThumbnail(url: url).aspectRatio(16.0 / 9.0).frame(width: .full).corner(.xxl).clipped().when(.lg) { v in v.hidden() }
+        }
+        HStack(spacing: .none) { ContractStatusBadge(status: lease.status) }
+        LeaseSummary(
+          facts: leaseSummary(lease, title: title, format),
+          subtitle: cityLine.isEmpty ? none : cityLine,
+          actions: canSign || canTerminate || canDelete
+            ? {
+              HStack(spacing: .sm) {
+                if canSign {
+                  Button(String(localized: "contracts.detail.signLease")).style(.solid).tint(.accent).size(.compact).disabled(busy).onPress { sign(format) }
+                }
+                if canTerminate {
+                  Button(String(localized: "contracts.detail.terminate")).style(.outline).tint(.neutral).size(.compact).disabled(busy).onPress { terminate() }
+                }
+                if canDelete {
+                  Button(String(localized: "contracts.detail.deleteDraft")).style(.subtle).tint(.accent).size(.compact).disabled(busy).onPress { remove() }
+                }
+              }
+              .wrap()
+            }
+            : none,
+        )
+        VStack(alignment: .leading, spacing: .none) { LeaseHistorySection(lease: lease, format: format) }
+          .frame(width: .full)
+          .when(.lg) { v in v.hidden() }
+        LeasePaymentsSection(lease: lease, format: format)
+        if role != none {
+          LeaseDocumentsSection(
+            lease: lease,
+            format: format,
+            action: Button(Icon(.add), Text(String(localized: "contracts.detail.addShort")))
+              .style(.outline)
+              .tint(.neutral)
+              .size(.compact)
+              .loading(uploading)
+              .disabled(uploading)
+              .onPress { addDocument() },
+          )
+        } else {
+          LeaseDocumentsSection(lease: lease, format: format)
+        }
+      }
+      .grow()
+      .shrink(.normal)
+      VStack(alignment: .leading, spacing: .lg) {
+        if let url = photo {
+          PropertyThumbnail(url: url).aspectRatio(16.0 / 9.0).frame(width: .full).corner(.xxl).clipped()
+        }
+        LeaseHistorySection(lease: lease, format: format, compact: true)
+      }
+      .frame(width: ASIDE_WIDTH)
+      .hidden()
+      .when(.lg) { v in v.hidden(false) }
+    }
+    .frame(width: .full)
+  }
+
+  /// Signs, after a dialog that names what is signed: the contract document the server binds to, else the terms alone (#518 §7.4).
+  func sign(_ format: LeaseFormat) {
+    let who = Session.shared.accountId
+    let digest = lease.termsSha256
+    Task {
+      let sure = await confirm(
+        title: String(localized: "contracts.detail.confirmSignTitle"),
+        message: "\(String(localized: "contracts.detail.confirmSignExtended"))\n\n\(signingSubject(lease, format.words))",
+        confirmLabel: String(localized: "contracts.detail.confirmSignAction"),
+        cancelLabel: String(localized: "common.cancel"),
+      )
+      if !sure { return }
+      busy = true
+      do {
+        let signed = try await signLease(lease.id, termsSha256: digest, owner: who)
+        leaseChanged(signed, account: who)
+        toast.success(String(localized: "contracts.detail.toastSigned"))
+      } catch {
+        if !isCancelled(error) {
+          // The terms changed since this screen read them: the lease is read again, so what is signed next is what is shown.
+          if isTermsChanged(error) { leaseStale(lease.id) }
+          toast.error(apiErrorOf(error).status == none ? String(localized: "contracts.detail.toastSignFailed") : apiErrorOf(error).message)
+        }
+      }
+      busy = false
+    }
+  }
+
+  func terminate() {
+    let who = Session.shared.accountId
+    Task {
+      let sure = await confirm(
+        title: String(localized: "contracts.detail.confirmTerminateShortTitle"),
+        message: String(localized: "contracts.detail.confirmTerminateExtended"),
+        confirmLabel: String(localized: "contracts.detail.terminate"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !sure { return }
+      busy = true
+      do {
+        let ended = try await terminateLease(lease.id, reason: none, effectiveDate: none, owner: who)
+        leaseChanged(ended, account: who)
+        toast.success(String(localized: "contracts.detail.toastTerminated"))
+      } catch {
+        if !isCancelled(error) {
+          toast.error(apiErrorOf(error).status == none ? String(localized: "contracts.detail.toastTerminateFailed") : apiErrorOf(error).message)
+        }
+      }
+      busy = false
+    }
+  }
+
+  func remove() {
+    let who = Session.shared.accountId
+    Task {
+      let sure = await confirm(
+        title: String(localized: "contracts.detail.confirmDeleteTitle"),
+        message: String(localized: "contracts.detail.confirmDeleteExtended"),
+        confirmLabel: String(localized: "contracts.detail.confirmDeleteAction"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !sure { return }
+      busy = true
+      do {
+        try await deleteLease(lease.id, owner: who)
+        QueryCache.shared.invalidate([LEASES_KEY])
+        toast.success(String(localized: "contracts.detail.toastDeleted"))
+        dismiss()
+      } catch {
+        if !isCancelled(error) {
+          toast.error(apiErrorOf(error).status == none ? String(localized: "contracts.detail.toastDeleteFailed") : apiErrorOf(error).message)
+        }
+        busy = false
+      }
+    }
+  }
+
+  /// Adds one document (a PDF or an image), filed under its own name; one larger than the server's cap is refused before sending.
+  func addDocument() {
+    let who = Session.shared.accountId
+    Task {
+      guard let picked = (try? await DocumentPicker.pick([.pdf, .image]))?.first else { return }
+      if let size = picked.size, size > MAX_DOCUMENT_BYTES {
+        toast.error(String(localized: "contracts.detail.documentTooLarge", args: ["name": picked.name]))
+        picked.release()
+        return
+      }
+      uploading = true
+      do {
+        _ = try await uploadLeaseDocument(
+          lease.id,
+          file: picked.url,
+          filename: picked.name,
+          label: picked.name,
+          type: "other",
+          mimeType: picked.mimeType,
+          owner: who,
+        )
+        leaseStale(lease.id)
+        toast.success(String(localized: "contracts.detail.toastDocumentAdded"))
+      } catch {
+        if !isCancelled(error) {
+          toast.error(apiErrorOf(error).status == none ? String(localized: "contracts.detail.toastDocumentFailed") : apiErrorOf(error).message)
+        }
+      }
+      picked.release()
+      uploading = false
+    }
+  }
+}

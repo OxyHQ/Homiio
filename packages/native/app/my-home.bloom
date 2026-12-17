@@ -1,0 +1,144 @@
+import ApplicationViews
+import HomiioApi
+import Leases
+import People
+import PropertyGlance
+import Session
+import States
+import TenancyViews
+
+/// The wide layout's side column, and the placeholder cards' height.
+private let ASIDE_WIDTH = 340.0
+private let HOME_SKELETON_HEIGHT = 180.0
+
+/// My home (`/my-home`, `app/(pages)/my-home.tsx`): the tenancy the person rents (a chip each when they rent several): the lease
+/// summary with View contract, the history, the rent ledger, the payments, the repairs and the documents; from `lg` the photo and a
+/// compact history beside them. Only active leases the person rents or co-rents are shown here; one they let is a contract.
+struct MyHomeScreen: View {
+  private let session = Session.shared
+  @State private var selectedId: String? = none
+  @Query private var leases: LeasePage = leasesQuery(Session.shared.accountId, status: "active")
+
+  var body: some View {
+    let me = session.accountId
+    let homes = (leases.value?.leases ?? []).filter { lease in
+      lease.status == .active && me != none
+        && (lease.tenantOxyUserId == me || lease.coTenants.contains(where: { $0.oxyUserId == me }))
+    }
+    let lease = homes.first(where: { $0.id == selectedId }) ?? homes.first
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        if !session.resolved {
+          HomeSkeleton()
+        } else if !session.signedIn {
+          SignedOutState(
+            title: String(localized: "myHome.signInTitle"),
+            description: String(localized: "myHome.signInDescription"),
+            actionLabel: String(localized: "applications.list.signIn"),
+          )
+        } else if leases.isLoading {
+          HomeSkeleton()
+        } else if leases.isFailed {
+          FailedState(
+            title: String(localized: "contracts.list.loadError"),
+            description: leases.error.map { apiErrorOf($0).message },
+            retry: { Task { try? await leases.refetch() } },
+          )
+        } else if let home = lease {
+          if homes.count > 1 {
+            HStack(spacing: .sm) {
+              for each in homes {
+                Chip(Text(homeTitle(each))).selected(each.id == home.id).onPress { selectedId = each.id }.id(each.id)
+              }
+            }
+            .wrap()
+          }
+          HomeTenancy(lease: home).id(home.id)
+        } else {
+          HomiioEmptyState(
+            title: String(localized: "myHome.emptyTitle"),
+            description: String(localized: "myHome.emptyDescription"),
+            art: .people,
+            actionLabel: String(localized: "sidebar.navigation.explore"),
+            actionIcon: .compass3,
+            onAction: { push(href: "/explore") },
+          )
+        }
+      }
+      .padding(.all, .lg)
+      .padding(.bottom, .xxxxl)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(String(localized: "sidebar.navigation.myHome")))
+  }
+}
+
+/// A home's title: its listing's, else the catalog's "Property".
+private func homeTitle(_ lease: Lease) -> String {
+  lease.listing.map { propertyTitle($0) } ?? String(localized: "contracts.detail.propertyFallback")
+}
+
+/// One tenancy, in full.
+private struct HomeTenancy: View {
+  let lease: Lease
+  @Query private var people: [String: Person] = peopleQuery(leasePartyIds(lease))
+
+  var body: some View {
+    let format = leaseFormat(people.value ?? [:])
+    let listing = lease.listing
+    let photo = listing.flatMap { propertyCoverURL($0) }
+    let cityLine = listing.map { propertyCityCountry($0) } ?? ""
+    HStack(alignment: .top, spacing: .xxl) {
+      VStack(alignment: .leading, spacing: .lg) {
+        if let url = photo {
+          PropertyThumbnail(url: url).aspectRatio(16.0 / 9.0).frame(width: .full).corner(.xxl).clipped().when(.lg) { v in v.hidden() }
+        }
+        LeaseSummary(
+          facts: leaseSummary(lease, title: homeTitle(lease), format),
+          subtitle: cityLine.isEmpty ? none : cityLine,
+          actions: {
+            Button(Text(String(localized: "myHome.viewContract")), Icon(.arrowRightS))
+              .style(.outline)
+              .tint(.neutral)
+              .size(.compact)
+              .onPress { push(href: "/contracts/\(lease.id)") }
+          },
+        )
+        VStack(alignment: .leading, spacing: .none) { LeaseHistorySection(lease: lease, format: format) }
+          .frame(width: .full)
+          .when(.lg) { v in v.hidden() }
+        // The ledger above the schedule: "how much do I still owe?" is what somebody opens this screen with. Only tenancies the
+        // person rents are shown here, so they are never its landlord.
+        LeaseLedgerSection(lease: lease, viewerIsLandlord: false)
+        LeasePaymentsSection(lease: lease, format: format)
+        // A repair is something happening now, a lease's paperwork is reference.
+        MaintenanceSection(leaseId: lease.id)
+        LeaseDocumentsSection(lease: lease, format: format)
+      }
+      .grow()
+      .shrink(.normal)
+      VStack(alignment: .leading, spacing: .lg) {
+        if let url = photo {
+          PropertyThumbnail(url: url).aspectRatio(16.0 / 9.0).frame(width: .full).corner(.xxl).clipped()
+        }
+        LeaseHistorySection(lease: lease, format: format, compact: true)
+      }
+      .frame(width: ASIDE_WIDTH)
+      .hidden()
+      .when(.lg) { v in v.hidden(false) }
+    }
+    .frame(width: .full)
+  }
+}
+
+/// Three cards' shape while the leases are read.
+private struct HomeSkeleton: View {
+  var body: some View {
+    SkeletonGroup {
+      VStack(spacing: .lg) {
+        for index in 0..<3 { Skeleton("box").frame(width: .full, height: HOME_SKELETON_HEIGHT).corner(.lg).id(index) }
+      }
+      .frame(width: .full)
+    }
+  }
+}

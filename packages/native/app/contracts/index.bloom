@@ -1,0 +1,299 @@
+import DataTable
+import Dates
+import HomiioApi
+import Leases
+import People
+import PropertyGlance
+import Session
+import States
+import TenancyViews
+
+/// The contract filter.
+private let CONTRACT_FILTERS = ["all", "active", "pending_signatures", "expired", "draft"]
+
+/// A filter's chip and option words.
+private func contractFilterKey(_ id: String) -> String {
+  switch id {
+  case "active": return "contracts.list.filterActive"
+  case "pending_signatures": return "contracts.list.filterPending"
+  case "expired": return "contracts.list.filterExpired"
+  case "draft": return "contracts.list.filterDrafts"
+  default: return "contracts.list.filterAll"
+  }
+}
+
+/// A filter's status word, in the empty sentence (`statusBadge.<status>`).
+private func contractFilterWord(_ id: String) -> String {
+  String.localized(id == "pending_signatures" ? "statusBadge.pendingSignatures" : "statusBadge.\(id)")
+}
+
+/// The placeholder card's height.
+private let CONTRACT_SKELETON_HEIGHT = 280.0
+
+/// A row of the wide table.
+private struct ContractRow {
+  let lease: Lease
+  let propertyName: String
+  let landlordName: String
+  let tenantName: String
+}
+
+/// The listing's title of a lease, from the listing the server populated (`leasePropertyTitle`); the catalog's "Property" without one
+/// (the original wrote it in English).
+private func leasePropertyName(_ lease: Lease) -> String {
+  lease.listing.map { propertyTitle($0) } ?? String(localized: "contracts.detail.propertyFallback")
+}
+
+/// Rental contracts (`/contracts`, `app/(pages)/contracts/index.tsx`): every lease the person issues or signs. From `lg` Bloom's
+/// `DataTable` (property, status, parties, dates, rent; the status filter and a search in its toolbar), below it the status chips and
+/// the contract cards; New contract leads to `/contracts/new`, the one way a lease is made.
+struct ContractsScreen: View {
+  @State private var filter = "all"
+  @State private var search = ""
+  @Query private var leases: LeasePage = leasesQuery(Session.shared.accountId)
+  @Query private var owned: Int = ownsPropertiesQuery(Session.shared.accountId)
+
+  var body: some View {
+    let all = leases.value?.leases ?? []
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        if !leases.isLoading && !owned.isLoading && (owned.value ?? 0) == 0 && !leases.isFailed && all.isEmpty {
+          HomiioEmptyState(
+            title: String(localized: "contracts.list.noRentalPropertiesTitle"),
+            description: String(localized: "contracts.list.noRentalPropertiesDescription"),
+            art: .people,
+            actionLabel: String(localized: "contracts.list.browseProperties"),
+            actionIcon: .home,
+            onAction: { push(href: "/") },
+          )
+        } else {
+          ContractsBody(
+            leases: all,
+            loading: leases.isLoading || owned.isLoading,
+            failed: leases.isFailed,
+            failure: leases.error.map { apiErrorOf($0).message },
+            filter: $filter,
+            search: $search,
+            retry: { Task { try? await leases.refetch() } },
+          )
+        }
+      }
+      .padding(.all, .lg)
+      .padding(.bottom, .xxxxl)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(String(localized: "contracts.list.title")))
+    .bottomToolbar(
+      VStack(alignment: .leading, spacing: .none) {
+        Button(Icon(.add), Text(String(localized: "contracts.list.newContract")))
+          .style(.solid)
+          .tint(.accent)
+          .size(.large)
+          .frame(width: .full)
+          .onPress { push(href: "/contracts/new") }
+      }
+      .padding(.all, .lg)
+      .frame(width: .full)
+      .when(.lg) { v in v.hidden() },
+    )
+  }
+}
+
+/// The list once the person has contracts, or properties to issue them on.
+private struct ContractsBody: View {
+  let leases: [Lease]
+  let loading: Bool
+  let failed: Bool
+  let failure: String?
+  @Binding var filter: String
+  @Binding var search: String
+  let retry: () -> Void
+  @Query private var people: [String: Person] = peopleQuery(leases.flatMap { leasePartyIds($0) })
+
+  var body: some View {
+    let found = people.value ?? [:]
+    let format = leaseFormat(found)
+    let rows = leases.map { lease in
+      ContractRow(
+        lease: lease,
+        propertyName: leasePropertyName(lease),
+        landlordName: found[lease.landlordOxyUserId]?.name ?? "—",
+        tenantName: found[lease.tenantOxyUserId]?.name ?? "—",
+      )
+    }
+    let byStatus = filter == "all" ? rows : rows.filter { $0.lease.status.rawValue == filter }
+    let needle = search.trimmed().lowercased()
+    let shown = needle.isEmpty
+      ? byStatus
+      : byStatus.filter { row in [row.propertyName, row.landlordName, row.tenantName].contains(where: { $0.lowercased().contains(needle) }) }
+    let nothing = !loading && !failed && rows.isEmpty
+    let emptyDescription = filter == "all"
+      ? String(localized: "contracts.list.emptyAllDescription")
+      : String(localized: "contracts.list.emptyFilteredDescription", args: ["filter": contractFilterWord(filter)])
+    VStack(alignment: .leading, spacing: .lg) {
+      HStack(spacing: .lg) {
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(String(localized: "contracts.list.eyebrow")).font(.caption2).weight(.semibold).textCase(.uppercase).foregroundStyle(.muted)
+          Text(String(localized: "contracts.list.title")).font(.title1).weight(.bold).role(.header)
+          Text(String(localized: "contracts.list.subtitle")).font(.body).foregroundStyle(.muted)
+        }
+        .grow()
+        Button(Icon(.add), Text(String(localized: "contracts.list.newContract")))
+          .style(.solid)
+          .tint(.accent)
+          .hidden()
+          .when(.lg) { v in v.hidden(false) }
+          .onPress { push(href: "/contracts/new") }
+      }
+      .align(.end)
+      .frame(width: .full)
+      ScrollArea {
+        HStack(spacing: .sm) {
+          for id in CONTRACT_FILTERS {
+            Chip(Text(String.localized(contractFilterKey(id)))).size(.lg).selected(filter == id).onPress { filter = id }.id(id)
+          }
+        }
+        .padding(.vertical, .xs)
+      }
+      .axis(.horizontal)
+      .when(.lg) { v in v.hidden() }
+      if loading {
+        SkeletonGroup {
+          VStack(spacing: .lg) {
+            for index in 0..<3 { Skeleton("box").frame(width: .full, height: CONTRACT_SKELETON_HEIGHT).corner(.lg).id(index) }
+          }
+        }
+      } else if failed {
+        FailedState(
+          title: String(localized: "contracts.list.loadError"),
+          description: failure ?? String(localized: "contracts.list.tryAgain"),
+          icon: .alert,
+          retry: retry,
+        )
+      } else {
+        if !nothing {
+          VStack(alignment: .leading, spacing: .none) {
+            ContractsTable(rows: shown, filter: $filter, search: $search, emptyText: search.trimmed().isEmpty ? emptyDescription : String(localized: "contracts.list.emptyTitle"))
+          }
+          .frame(width: .full)
+          .hidden()
+          .when(.lg) { v in v.hidden(false) }
+        }
+        if shown.isEmpty {
+          VStack(alignment: .leading, spacing: .none) {
+            HomiioEmptyState(
+              title: String(localized: "contracts.list.emptyTitle"),
+              description: emptyDescription,
+              art: .people,
+              actionLabel: String(localized: "contracts.list.createNew"),
+              actionIcon: .add,
+              onAction: { push(href: "/contracts/new") },
+            )
+          }
+          .frame(width: .full)
+          .when(.lg) { v in v.hidden(nothing) }
+        } else {
+          VStack(spacing: .md) {
+            for row in shown {
+              ContractCard(lease: row.lease, title: row.propertyName, format: format, onPress: { push(href: "/contracts/\(row.lease.id)") }).id(row.lease.id)
+            }
+          }
+          .frame(width: .full)
+          .when(.lg) { v in v.hidden() }
+        }
+      }
+    }
+    .frame(width: .full)
+  }
+}
+
+/// The wide list: newest start first, 20 to a page.
+private struct ContractsTable: View {
+  let rows: [ContractRow]
+  @Binding var filter: String
+  @Binding var search: String
+  let emptyText: String
+
+  var body: some View {
+    DataTable(
+      rows: rows,
+      columns: [
+        DataColumn(
+          id: "property",
+          header: String(localized: "contracts.detail.propertyFallback"),
+          value: { .text($0.propertyName) },
+          cell: { row in Text(row.propertyName).font(.body).weight(.semibold).lineLimit(1) },
+          basis: 260.0,
+        ),
+        DataColumn(
+          id: "status",
+          header: String(localized: "contracts.list.columnStatus"),
+          value: { .text($0.lease.status.rawValue) },
+          cell: { row in ContractStatusBadge(status: row.lease.status) },
+          basis: 150.0,
+        ),
+        DataColumn(id: "landlord", header: String(localized: "contracts.card.landlord"), value: { .text($0.landlordName) }, basis: 160.0),
+        DataColumn(id: "tenant", header: String(localized: "contracts.card.tenant"), value: { .text($0.tenantName) }, basis: 160.0),
+        DataColumn(
+          id: "start",
+          header: String(localized: "contracts.card.start"),
+          value: { row in apiDate(row.lease.leaseTerms.startDate).map { DataValue.instant($0) } ?? DataValue.empty },
+          cell: { row in Text(contractDay(row.lease.leaseTerms.startDate)).font(.body) },
+          basis: 120.0,
+        ),
+        DataColumn(
+          id: "end",
+          header: String(localized: "contracts.card.end"),
+          value: { row in apiDate(row.lease.leaseTerms.endDate).map { DataValue.instant($0) } ?? DataValue.empty },
+          cell: { row in Text(contractDay(row.lease.leaseTerms.endDate)).font(.body) },
+          basis: 120.0,
+        ),
+        DataColumn(
+          id: "rent",
+          header: String(localized: "contracts.detail.monthlyRent"),
+          value: { .number($0.lease.rentDetails.monthlyRent) },
+          cell: { row in
+            Text(row.lease.rentDetails.monthlyRent.formatted(currency: row.lease.rentDetails.currency, locale: Locale.current.identifier))
+              .font(.body)
+              .weight(.semibold)
+          },
+          basis: 130.0,
+          align: .end,
+        ),
+        DataColumn(
+          id: "actions",
+          header: "",
+          headerLabel: String(localized: "contracts.actions.view"),
+          cell: { row in
+            RowActions(
+              name: row.propertyName,
+              actions: [RowActionItem(icon: .eye, label: String(localized: "contracts.actions.view"), onPress: { push(href: "/contracts/\(row.lease.id)") })],
+            )
+          },
+          width: 64.0,
+          sortable: false,
+        ),
+      ],
+      id: { $0.lease.id },
+      label: String(localized: "contracts.list.title"),
+      toolbar: HStack(spacing: .smPlus) {
+        DataTableFilter(
+          value: $filter,
+          label: String(localized: "contracts.list.filterLabel"),
+          options: CONTRACT_FILTERS.map { DataTableOption(value: $0, label: String.localized(contractFilterKey($0))) },
+        )
+        DataTableSearch(text: $search, label: String(localized: "contracts.list.searchLabel"), placeholder: String(localized: "common.search"))
+      },
+      defaultSort: DataSort(columnId: "start", direction: .descending),
+      pageSize: 20,
+      emptyState: HomiioEmptyState(title: "", description: emptyText, art: .people, compact: true),
+      minWidth: 1000.0,
+    )
+  }
+}
+
+/// "Jun 1, 2026", or the text itself, or "—" (`formatDate`).
+private func contractDay(_ text: String) -> String {
+  if text.isEmpty { return "—" }
+  return dayTextOf(text)
+}

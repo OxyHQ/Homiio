@@ -1,0 +1,127 @@
+import ApplicationViews
+import Applications
+import Dates
+import HomiioApi
+import Leases
+import PropertyGlance
+import QueryContent
+import Session
+import States
+
+/// A new contract (`/contracts/new?application=<id>`, `app/(pages)/contracts/new.tsx`): the one way a lease is made, a draft seeded
+/// from an approved application by the server. Without an application it says where to start.
+struct NewContractScreen: View {
+  @query("application") let application: String?
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        if let applicationId = application, !applicationId.isEmpty {
+          NewContractForm(applicationId: applicationId)
+        } else {
+          HomiioEmptyState(
+            title: String(localized: "contracts.new.noApplicationTitle"),
+            description: String(localized: "contracts.new.noApplicationDescription"),
+            art: .people,
+            actionLabel: String(localized: "contracts.new.viewApplications"),
+            actionIcon: .gallery,
+            onAction: { replace(href: "/applications") },
+          )
+        }
+      }
+      .padding(.all, .lg)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(String(localized: "contracts.new.title")))
+  }
+}
+
+/// The seeded terms of the application, and Create draft lease.
+private struct NewContractForm: View {
+  let applicationId: String
+  @Query private var application: TenantApplication = applicationQuery(Session.shared.accountId, applicationId)
+  @State private var creating = false
+
+  var body: some View {
+    QueryContent(
+      loading: application.isLoading,
+      failed: application.isFailed,
+      retry: { try? await application.refetch() },
+      skeleton: SkeletonGroup {
+        VStack(alignment: .leading, spacing: .lg) {
+          Skeleton("box").aspectRatio(16.0 / 9.0).frame(width: .full).corner(.xxl)
+          Skeleton("box").frame(width: .full, height: "120").corner(.lg)
+        }
+        .frame(width: .full)
+      },
+      failure: FailedState(
+        title: String(localized: "contracts.new.applicationUnavailableTitle"),
+        description: application.error.map { apiErrorOf($0).message } ?? String(localized: "contracts.new.loadFailedDescription"),
+        retryLabel: String(localized: "contracts.new.goBack"),
+        retry: { dismiss() },
+      ),
+    ) {
+      if let shown = application.value {
+        SeededTerms(application: shown, creating: creating, onCreate: { create() })
+      }
+    }
+  }
+
+  func create() {
+    let who = Session.shared.accountId
+    creating = true
+    Task {
+      do {
+        let lease = try await createLeaseFromApplication(applicationId, owner: who)
+        QueryCache.shared.invalidate([LEASES_KEY])
+        toast.success(String(localized: "contracts.new.toastCreated"))
+        replace(href: "/contracts/\(lease.id)")
+      } catch {
+        if isCancelled(error) { return }
+        toast.error(apiErrorOf(error).status == none ? String(localized: "contracts.new.toastCreateFailed") : apiErrorOf(error).message)
+        creating = false
+      }
+    }
+  }
+}
+
+/// The listing, the terms the lease will start from, and the button, which only an approved application enables.
+private struct SeededTerms: View {
+  let application: TenantApplication
+  let creating: Bool
+  let onCreate: () -> Void
+  @Query private var property: PropertyGlance? = propertyQuery(application.propertyId)
+
+  var body: some View {
+    let listing = property.value.flatMap { $0 }
+    let approved = application.status == .approved
+    VStack(alignment: .leading, spacing: .lg) {
+      PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) }).aspectRatio(16.0 / 9.0).frame(width: .full).corner(.xxl).clipped()
+      Card {
+        Text(listing.map { propertyTitle($0) } ?? String(localized: "contracts.new.propertyFallback")).font(.xxl).weight(.bold).role(.header)
+        Text(String(localized: "contracts.new.subtitle")).font(.sm).foregroundStyle(.muted)
+      }
+      .style(.outline)
+      .radius(.lg)
+      .spacing(.xs)
+      .padding(.all, .xl)
+      DetailGroup(title: String(localized: "contracts.new.seededTerms")) {
+        GroupedSectionItem(String(localized: "contracts.new.moveIn")).value(applicationDay(application.moveInDate))
+        GroupedSectionItem(String(localized: "contracts.new.leaseTerm"))
+          .value(String(localized: "contracts.new.leaseTermMonths", count: application.leaseTermMonths))
+      }
+      if !approved {
+        Admonition(Text(String(localized: "contracts.new.notApprovedWarning"))).style(.warning)
+      }
+      Button(String(localized: "contracts.new.createButton"))
+        .style(.solid)
+        .tint(.accent)
+        .size(.large)
+        .loading(creating)
+        .disabled(!approved || creating)
+        .frame(width: .full)
+        .onPress { onCreate() }
+    }
+    .frame(width: .full)
+  }
+}

@@ -4147,6 +4147,11 @@
       "permission": "O Homiio precisa de acesso às suas fotos para anexar uma.",
       "uploadFailed": "Não foi possível anexar essa foto. Tente novamente.",
       "openFailed": "Não foi possível abrir essa foto."
+    },
+    "schedule": {
+      "title": "Escolha um dia",
+      "message": "O dia marcado para o reparo. O inquilino o verá na solicitação.",
+      "confirm": "Agendar"
     }
   },
   "ledger": {

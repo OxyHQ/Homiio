@@ -1,0 +1,250 @@
+import Dates
+import HomiioApi
+import Maintenance
+import PrivateDocument
+import QueryContent
+import Session
+import States
+import TenancyViews
+
+/// The day a new schedule starts from: a week ahead (the original always sent it; now it is only the date the picker opens on).
+private let DEFAULT_SCHEDULE_DAYS = 7.0
+private let DETAIL_SKELETON_HEIGHT = 120.0
+
+/// One repair request (`/maintenance/<id>`, `app/(pages)/maintenance/[id].tsx`): the card with the moves the server allows, the
+/// photos (each opened through the session; Add while under the server's ceiling), the thread with a comment box, the history, and
+/// My home. Schedule asks for its day (from today on, a week ahead to start) instead of always sending a week from now.
+struct MaintenanceScreen: View {
+  let id: String
+  @Query private var request: MaintenanceRequest = maintenanceQuery(Session.shared.accountId, id)
+
+  var body: some View {
+    let title = request.value.map { $0.title } ?? String(localized: "maintenance.section.title")
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        QueryContent(
+          loading: request.isLoading,
+          failed: request.isFailed,
+          retry: { try? await request.refetch() },
+          skeleton: SkeletonGroup {
+            VStack(spacing: .md) {
+              for index in 0..<3 { Skeleton("box").frame(width: .full, height: DETAIL_SKELETON_HEIGHT).corner(.lg).id(index) }
+            }
+            .frame(width: .full)
+          },
+          failure: FailedState(
+            title: String(localized: "maintenance.errors.loadFailed"),
+            retryLabel: String(localized: "common.retry"),
+            retry: { Task { try? await request.refetch() } },
+          ),
+        ) {
+          if let shown = request.value {
+            RepairDetail(request: shown)
+          }
+        }
+      }
+      .padding(.all, .lg)
+      .padding(.bottom, .xxxl)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(title))
+  }
+}
+
+/// The request once read.
+private struct RepairDetail: View {
+  let request: MaintenanceRequest
+  @State private var moving = false
+  @State private var scheduling = false
+  @State private var day: Date? = none
+  @State private var draft = ""
+  @State private var sending = false
+  @State private var attaching = false
+  @State private var openingId: String? = none
+
+  var body: some View {
+    let photos = request.attachments
+    let comments = request.comments ?? []
+    VStack(alignment: .leading, spacing: .lg) {
+      RepairCard(
+        request: request,
+        actions: {
+          HStack(spacing: .sm) {
+            for status in request.availableTransitions {
+              Button(String.localized(maintenanceActionKey(status)))
+                .style(.outline)
+                .tint(.neutral)
+                .size(.compact)
+                .disabled(moving)
+                .label(String.localized(maintenanceActionKey(status)))
+                .onPress { act(status) }
+                .id(status)
+            }
+          }
+          .wrap()
+        },
+      )
+      // Photos before the thread: what is broken is the first thing somebody opening a repair wants to see.
+      VStack(alignment: .leading, spacing: .xs) {
+        Text(String(localized: "maintenance.photos.title", count: photos.count)).font(.sm).foregroundStyle(.muted)
+        if photos.isEmpty {
+          HomiioEmptyState(title: "", description: String(localized: "maintenance.photos.empty"), art: .people, compact: true)
+        } else {
+          for attachment in photos {
+            Button(String(localized: "maintenance.photos.row", args: photoArgs(attachment)))
+              .style(.outline)
+              .tint(.neutral)
+              .size(.compact)
+              .disabled(openingId != none)
+              .loading(openingId == attachment.id)
+              .label(String(localized: "maintenance.photos.openAccessible", args: photoArgs(attachment)))
+              .onPress { open(attachment) }
+              .id(attachment.id)
+          }
+        }
+        if photos.count < MAINTENANCE_PHOTOS_MAX {
+          Button(String(localized: "maintenance.photos.add"))
+            .style(.outline)
+            .tint(.neutral)
+            .size(.compact)
+            .disabled(attaching)
+            .loading(attaching)
+            .label(String(localized: "maintenance.photos.addAccessible"))
+            .onPress { addPhoto() }
+        } else {
+          // Said rather than silently hidden: the ceiling is the server's rule.
+          Text(String(localized: "maintenance.photos.full", count: MAINTENANCE_PHOTOS_MAX)).font(.sm).foregroundStyle(.muted)
+        }
+      }
+      .padding(.horizontal, .md)
+      VStack(alignment: .leading, spacing: .md) {
+        if comments.isEmpty {
+          HomiioEmptyState(title: "", description: String(localized: "maintenance.comments.empty"), art: .inbox, compact: true)
+        } else {
+          for entry in comments {
+            VStack(alignment: .leading, spacing: .xs) {
+              Text("\(String.localized("maintenance.role.\(entry.role)")) · \(dayAndTime(entry.createdAt))").font(.xs).foregroundStyle(.muted)
+              Text(entry.body).font(.body)
+            }
+            .id(entry.id)
+          }
+        }
+      }
+      Field(String(localized: "maintenance.comments.add")) {
+        TextEditor($draft).placeholder(String(localized: "maintenance.comments.placeholder")).maxLength(MAINTENANCE_COMMENT_MAX)
+      }
+      HStack(spacing: .sm) {
+        Button(String(localized: "maintenance.comments.send"))
+          .style(.solid)
+          .tint(.accent)
+          .disabled(draft.trimmed().isEmpty || sending)
+          .loading(sending)
+          .label(String(localized: "maintenance.comments.sendAccessible"))
+          .onPress { send() }
+      }
+      VStack(alignment: .leading, spacing: .xs) {
+        Text(String(localized: "maintenance.history.title")).font(.sm).foregroundStyle(.muted)
+        for event in request.events {
+          Text(
+            "\(dayAndTime(event.createdAt)) · \(String.localized("maintenance.role.\(event.role)")) · \(String.localized(maintenanceStatusKey(event.to)))",
+          )
+          .font(.xs)
+          .foregroundStyle(.muted)
+          .id(event.id)
+        }
+      }
+      HStack(spacing: .sm) {
+        Button(String(localized: "maintenance.report.goToMyHome"))
+          .style(.subtle)
+          .tint(.accent)
+          .size(.compact)
+          .label(String(localized: "maintenance.report.goToMyHome"))
+          .onPress { replace(href: "/my-home") }
+      }
+    }
+    .frame(width: .full)
+    .dialog(
+      $scheduling,
+      Dialog {
+        DatePicker($day)
+          .bounds(Calendar.current.startOfDay(Date.now), none)
+          .placeholder(String(localized: "maintenance.schedule.title"))
+      }
+      .title(String(localized: "maintenance.schedule.title"))
+      .message(String(localized: "maintenance.schedule.message"))
+      .buttons(
+        [
+          { label: String(localized: "common.cancel"), color: "cancel" },
+          { label: String(localized: "maintenance.schedule.confirm"), disabled: day == none, onPress: { schedule() } },
+        ],
+      ),
+    )
+  }
+
+  /// A photo's row words: who added it and when.
+  func photoArgs(_ attachment: MaintenanceAttachment) -> [String: String] {
+    ["role": String.localized("maintenance.role.\(attachment.role)"), "date": dayAndTime(attachment.createdAt)]
+  }
+
+  func act(_ status: String) {
+    if status == "scheduled" {
+      // The day the visit is booked for is chosen, a week ahead to start with.
+      day = Calendar.current.startOfDay(Date.now.addingTimeInterval(DEFAULT_SCHEDULE_DAYS * 86400.0))
+      scheduling = true
+      return
+    }
+    Task { await moveRepair(request.id, to: status, onBusy: { busy in moving = busy }) }
+  }
+
+  /// Schedules for the chosen day, at its local noon so the day never shifts across time zones.
+  func schedule() {
+    guard let chosen = day else { return }
+    let noon = Calendar.current.startOfDay(chosen).addingTimeInterval(12.0 * 3600.0)
+    Task { await moveRepair(request.id, to: "scheduled", scheduledFor: noon, onBusy: { busy in moving = busy }) }
+  }
+
+  func open(_ attachment: MaintenanceAttachment) {
+    openingId = attachment.id
+    Task {
+      do {
+        try await openPrivateDocument(attachment.downloadPath)
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "maintenance.photos.openFailed")) }
+      }
+      openingId = none
+    }
+  }
+
+  func addPhoto() {
+    let who = Session.shared.accountId
+    Task {
+      guard let photo = (await PhotoPicker.pick(limit: 1)).first else { return }
+      attaching = true
+      do {
+        _ = try await attachRepairPhoto(request.id, file: photo.url, filename: photo.name, mimeType: photo.mimeType, owner: who)
+        maintenanceChanged()
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "maintenance.photos.uploadFailed")) }
+      }
+      photo.release()
+      attaching = false
+    }
+  }
+
+  func send() {
+    let who = Session.shared.accountId
+    let body = draft.trimmed()
+    if body.isEmpty { return }
+    sending = true
+    Task {
+      do {
+        try await commentOnRepair(request.id, body: body, owner: who)
+        draft = ""
+        maintenanceChanged()
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "maintenance.errors.commentFailed")) }
+      }
+      sending = false
+    }
+  }
+}

@@ -4141,6 +4141,11 @@
       "permission": "Homiio memerlukan akses ke foto Anda untuk melampirkan satu.",
       "uploadFailed": "Foto itu tidak dapat dilampirkan. Coba lagi.",
       "openFailed": "Foto itu tidak dapat dibuka."
+    },
+    "schedule": {
+      "title": "Pilih hari",
+      "message": "Hari perbaikan dijadwalkan. Penyewa melihatnya di permintaan.",
+      "confirm": "Jadwalkan"
     }
   },
   "ledger": {
