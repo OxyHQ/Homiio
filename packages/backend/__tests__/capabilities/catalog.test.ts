@@ -18,8 +18,8 @@ const catalog = HOMIIO_CAPABILITY_CATALOG;
  * copy the new pair here.
  */
 const PINNED = {
-  version: '1.1.0',
-  digest: '41d6b666e46b765cf8dd1391650cd980d0c9d4b470e4bc8b312d6f7b7a8f2ae1',
+  version: '1.2.0',
+  digest: '6e30661f4b41ce78bc12753fff2711cb90bcf3084f5a4562b450b33a53caa142',
 };
 
 describe('HOMIIO_CAPABILITY_CATALOG', () => {

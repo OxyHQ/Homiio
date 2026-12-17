@@ -1,8 +1,14 @@
 import type { CatalogTool } from '@oxy.so/contracts';
 import {
+  AVAILABILITY_WINDOW_REASON_MAX_LENGTH,
+  AVAILABILITY_WINDOWS_MAX,
+  AvailabilityWindowStatus,
+} from '@homiio/shared-types';
+import {
   actTool,
   enumInput,
   idInput,
+  isoDateInput,
   limitInput,
   objectInput,
   openObjectInput,
@@ -70,6 +76,36 @@ export const PROPERTY_TOOLS: readonly CatalogTool[] = [
       'propertyId',
       'property',
     ]),
+  }),
+  actTool({
+    name: 'setAvailabilityWindows',
+    description:
+      "Replace the stay calendar of one of the person's own listings (block or free dates) without re-sending the listing. Each window is half-open [start, end) in ISO-8601 with a status (`blocked`, `available`, `booked`) and an optional private `reason` only the owner ever sees; an empty list clears the calendar. The exchange calendar is left as it is. Someone else's listing answers PROPERTY_NOT_FOUND.",
+    capability: 'housing.properties.manage',
+    capabilityPackage: 'administer',
+    input: objectInput(
+      {
+        propertyId: idInput,
+        availabilityWindows: {
+          type: 'array',
+          maxItems: AVAILABILITY_WINDOWS_MAX,
+          items: objectInput(
+            {
+              start: isoDateInput,
+              end: isoDateInput,
+              status: enumInput(Object.values(AvailabilityWindowStatus)),
+              reason: {
+                type: ['string', 'null'],
+                maxLength: AVAILABILITY_WINDOW_REASON_MAX_LENGTH,
+                description: "The owner's private note on why the dates are closed.",
+              },
+            },
+            ['start', 'end'],
+          ),
+        },
+      },
+      ['propertyId', 'availabilityWindows'],
+    ),
   }),
   actTool({
     name: 'publishProperty',

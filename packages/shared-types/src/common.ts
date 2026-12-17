@@ -133,6 +133,9 @@ export interface AvailabilityWindow {
   status: AvailabilityWindowStatus;
 }
 
+/** The most windows one calendar may carry in a single replace. */
+export const AVAILABILITY_WINDOWS_MAX = 500;
+
 /** The longest private note a host may keep on one calendar window. */
 export const AVAILABILITY_WINDOW_REASON_MAX_LENGTH = 500;
 
@@ -149,6 +152,15 @@ export interface OwnerAvailabilityWindow extends AvailabilityWindow {
   id?: string;
   /** At most {@link AVAILABILITY_WINDOW_REASON_MAX_LENGTH} characters; absent when the host wrote none. */
   reason?: string | null;
+}
+
+/**
+ * The answer of `PUT /api/properties/:id/availability-windows`: the listing
+ * calendar as its owner reads it back after the replace.
+ */
+export interface ListingAvailabilityCalendar {
+  propertyId: string;
+  availabilityWindows: OwnerAvailabilityWindow[];
 }
 
 export enum EmploymentStatus {

@@ -89,6 +89,7 @@ import { Screen, ScreenScrollView } from '@oxy.so/bloom/screen';
 import type {
   AvailabilityWindow,
   ExchangeRequest,
+  OwnerAvailabilityWindow,
   Property,
   Reservation,
 } from '@homiio/shared-types';
@@ -369,19 +370,25 @@ export default function HostCalendarScreen() {
     if (!effectivePropertyId || !range) return;
     setSubmitting(true);
     try {
+      // The owner's own read: it carries each window's private `reason`, so
+      // re-sending the windows keeps the notes already written.
       const property = await propertyService.getPropertyById(effectivePropertyId);
       if (!property) {
         throw new Error(t('host.calendar.propertyNotFound'));
       }
-      const next: AvailabilityWindow = {
+      const reason = blockState.reason.trim();
+      const next: OwnerAvailabilityWindow = {
         start: startOfDay(range.start).toISOString(),
         // Half-open [start, end): include the last chosen day.
         end: addDays(startOfDay(range.end), 1).toISOString(),
         status: AvailabilityWindowStatus.BLOCKED,
+        ...(reason ? { reason } : {}),
       };
-      await propertyService.updateProperty(effectivePropertyId, {
-        availabilityWindows: [...(property.availabilityWindows ?? []), next],
-      });
+      // The calendar's own route: the listing edit needs the whole form.
+      await propertyService.setAvailabilityWindows(effectivePropertyId, [
+        ...(property.availabilityWindows ?? []),
+        next,
+      ]);
       queryClient.invalidateQueries({
         queryKey: reservationKeys.availability(effectivePropertyId),
       });
@@ -393,7 +400,7 @@ export default function HostCalendarScreen() {
     } finally {
       setSubmitting(false);
     }
-  }, [blockState.range, closeDialog, effectivePropertyId, queryClient, t]);
+  }, [blockState.range, blockState.reason, closeDialog, effectivePropertyId, queryClient, t]);
 
   const header = (
     <PageHeader
