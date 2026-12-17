@@ -1,0 +1,10 @@
+import Geocoding
+
+test("a picked place reads as its whole address, else street and number, else neighborhood, else city") {
+  #expect(pickedAddressLabel(GeocodedAddress(street: "Rua A", houseNumber: "5", city: "Lisboa", fullAddress: "Rua A 5, Lisboa")) == "Rua A 5, Lisboa")
+  #expect(pickedAddressLabel(GeocodedAddress(street: "Rua A", houseNumber: "5", city: "Lisboa")) == "Rua A 5")
+  #expect(pickedAddressLabel(GeocodedAddress(houseNumber: "5", city: "Lisboa")) == "5")
+  #expect(pickedAddressLabel(GeocodedAddress(neighborhood: "Alfama", city: "Lisboa")) == "Alfama")
+  #expect(pickedAddressLabel(GeocodedAddress(city: "Lisboa")) == "Lisboa")
+  #expect(pickedAddressLabel(GeocodedAddress()) == none)
+}

@@ -19,6 +19,17 @@ public struct GeocodedAddress: Equatable {
   public var state: String? = none
   public var country: String? = none
   public var postalCode: String? = none
+  /// The provider's whole display string.
+  public var fullAddress: String? = none
+}
+
+/// The words a picked place reads as (`handleAddressSelect` of the eviction form): its whole address, else street and number, else
+/// its neighborhood, else its city; none when the geocoder named none of them.
+public func pickedAddressLabel(_ address: GeocodedAddress) -> String? {
+  if let full = address.fullAddress { return full }
+  let street = [address.street, address.houseNumber].compactMap { $0 }.joined(separator: " ")
+  if !street.isEmpty { return street }
+  return address.neighborhood ?? address.city
 }
 
 /// `GET /api/geocoding/reverse` (`lookupAddress`): the address at a point, best effort: none for no address and for any failure, so a
@@ -38,6 +49,7 @@ public func lookupAddress(latitude: Double, longitude: Double) async -> Geocoded
       state: geoText(data["state"]),
       country: geoText(data["country"]),
       postalCode: geoText(data["postalCode"]),
+      fullAddress: geoText(data["fullAddress"]),
     )
   } catch {
     return none
