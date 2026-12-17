@@ -1,7 +1,8 @@
 // The owner's side of a listing on the API (the Expo app's `services/propertyService.ts`, `hooks/usePropertyQueries.ts`,
-// `hooks/usePartner.ts` and `components/map/lookupAddress.ts`): publish, save, delete, close a deal, the owner's own listings, and
-// the address under a point on the map. Every write takes the owner from the session on the server; nothing here names one.
+// `hooks/usePartner.ts`): publish, save, delete, close a deal, the owner's own listings, and the form with the address found under
+// a point on the map (`lib/geocoding` finds it). Every write takes the owner from the session on the server; nothing here names one.
 
+import Geocoding
 import HomiioApi
 import Property
 import ShellKit
@@ -60,40 +61,6 @@ public func fetchMyListings(cancellation: TaskSignal? = none) async throws -> [P
 
 /// The owner's listings' cache entry (`['my-properties']`).
 public let MY_LISTINGS_KEY: QueryKey = ["my-properties"]
-
-/// The address the reverse geocoder found under a point (`GeocodedAddress`).
-public struct GeocodedAddress: Equatable {
-  public var street: String? = none
-  public var houseNumber: String? = none
-  public var neighborhood: String? = none
-  public var city: String? = none
-  public var state: String? = none
-  public var country: String? = none
-  public var postalCode: String? = none
-}
-
-/// `GET /api/geocoding/reverse` (`lookupAddress`): the address at a point, best effort: none for no address and for any failure, so a
-/// tap on the sea is not an error.
-public func lookupAddress(latitude: Double, longitude: Double) async -> GeocodedAddress? {
-  do {
-    let body = try await HomiioApi.shared.get(
-      "/api/geocoding/reverse",
-      query: ["longitude": "\(longitude)", "latitude": "\(latitude)"],
-    )
-    guard body?["success"]?.bool == true, let data = body?["data"], data.object != none else { return none }
-    return GeocodedAddress(
-      street: formText(data["street"]),
-      houseNumber: formText(data["houseNumber"]),
-      neighborhood: formText(data["neighborhood"]),
-      city: formText(data["city"]),
-      state: formText(data["state"]),
-      country: formText(data["country"]),
-      postalCode: formText(data["postalCode"]),
-    )
-  } catch {
-    return none
-  }
-}
 
 /// The form with a picked point and the address found there (`handleAddressSelect`): the point always, each address field only when
 /// the geocoder found it.

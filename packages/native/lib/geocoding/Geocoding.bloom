@@ -1,0 +1,45 @@
+// The address under a point on the map (the Expo app's `components/map/lookupAddress.ts`): Homiio's own reverse geocoder,
+// `GET /api/geocoding/reverse` (Nominatim-backed, public). One reader for every screen that fills an address from a tap on a map: the
+// listing's Location step, a new eviction case, the review wizard.
+
+import HomiioApi
+
+/// A non-empty string, else none.
+func geoText(_ value: JSONValue?) -> String? {
+  guard let text = value?.string else { return none }
+  return text.isEmpty ? none : text
+}
+
+/// The address the reverse geocoder found under a point (`GeocodedAddress`).
+public struct GeocodedAddress: Equatable {
+  public var street: String? = none
+  public var houseNumber: String? = none
+  public var neighborhood: String? = none
+  public var city: String? = none
+  public var state: String? = none
+  public var country: String? = none
+  public var postalCode: String? = none
+}
+
+/// `GET /api/geocoding/reverse` (`lookupAddress`): the address at a point, best effort: none for no address and for any failure, so a
+/// tap on the sea is not an error.
+public func lookupAddress(latitude: Double, longitude: Double) async -> GeocodedAddress? {
+  do {
+    let body = try await HomiioApi.shared.get(
+      "/api/geocoding/reverse",
+      query: ["longitude": "\(longitude)", "latitude": "\(latitude)"],
+    )
+    guard body?["success"]?.bool == true, let data = body?["data"], data.object != none else { return none }
+    return GeocodedAddress(
+      street: geoText(data["street"]),
+      houseNumber: geoText(data["houseNumber"]),
+      neighborhood: geoText(data["neighborhood"]),
+      city: geoText(data["city"]),
+      state: geoText(data["state"]),
+      country: geoText(data["country"]),
+      postalCode: geoText(data["postalCode"]),
+    )
+  } catch {
+    return none
+  }
+}
