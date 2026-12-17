@@ -280,6 +280,11 @@ public func evictionMarkers(_ cases: [EvictionCase]) -> [EvictionMarker] {
   }
 }
 
+/// The board's markers as the map draws them: each case's point and its date.
+public func evictionMapMarkers(_ markers: [EvictionMarker]) -> [MapMarker] {
+  markers.map { m in MapMarker(id: m.id, coordinate: GeoCoordinate(latitude: m.latitude, longitude: m.longitude), label: m.label) }
+}
+
 /// The board's status filters, one paginated server status at a time.
 public let EVICTION_STATUS_FILTERS: [EvictionCaseStatus] = [.upcoming, .stopped, .postponed, .executed, .cancelled]
 

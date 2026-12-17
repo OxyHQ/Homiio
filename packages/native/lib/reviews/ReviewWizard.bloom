@@ -30,6 +30,12 @@ public struct ReviewWizardData: Equatable {
   public var neighborhood: String = ""
   public var latitude: Double? = none
   public var longitude: Double? = none
+
+  /// The picked point, when the address step has one.
+  public var point: GeoCoordinate? {
+    guard let lat = latitude, let lng = longitude else { return none }
+    return GeoCoordinate(latitude: lat, longitude: lng)
+  }
   /// Each answered dimension (`noise`: `quiet`…).
   public var answers: [String: String] = [:]
   public var agencyName: String = ""
