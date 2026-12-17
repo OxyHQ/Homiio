@@ -55,23 +55,23 @@ private func spanColor(_ kind: SpanKind) -> CalendarViewEventColor {
   }
 }
 
-/// A span's legend chip.
+/// A span's legend tone: the tone the month grid paints its events in (Calendars' `calendarEventTint`), so the legend reads as the grid.
+private func spanTone(_ kind: SpanKind) -> Tone {
+  switch spanColor(kind) {
+  case .blue: return .accent
+  case .purple: return .support
+  case .pink: return .vivid
+  case .lime: return .warning
+  case .emerald: return .success
+  }
+}
+
+/// A span's legend badge.
 private struct SpanChip: View {
   let kind: SpanKind
 
   var body: some View {
-    switch kind {
-    case .confirmed:
-      Chip(Text(spanLabel(kind))).size(.sm).hue(.lime)
-    case .pending:
-      Chip(Text(spanLabel(kind))).size(.sm).hue(.blue)
-    case .blocked:
-      Chip(Text(spanLabel(kind))).size(.sm).hue(.rose)
-    case .exchangeConfirmed:
-      Chip(Text(spanLabel(kind))).size(.sm).hue(.cyan)
-    case .exchangePending:
-      Chip(Text(spanLabel(kind))).size(.sm).hue(.purple)
-    }
+    Badge(spanLabel(kind)).tint(spanTone(kind)).style(.subtle).size(.sm)
   }
 }
 
