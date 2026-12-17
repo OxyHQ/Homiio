@@ -419,7 +419,7 @@ export async function deliverAlert(
   }
 
   const narrative = alertNarrative(explanation, watch.pushPrivacyMode);
-  const notification = await notificationDispatchService.createForUser(watch.oxyUserId, {
+  const outcome = await notificationDispatchService.dispatch(watch.oxyUserId, {
     type: HOUSING_ALERT_NOTIFICATION_TYPE,
     title: narrative.title,
     message: narrative.message,
@@ -434,14 +434,22 @@ export async function deliverAlert(
     }),
   });
 
-  if (!notification) {
-    // The chokepoint swallows its own failures and answers `null` — that is its
-    // contract, so this is the only place the failure is visible. `failed`
-    // rather than `delivered` so the digest sweep retries it, and rather than
-    // `suppressed` because nothing was decided against.
+  if (outcome.status === 'switched_off') {
+    // The person switched property alerts off on their profile: a decision
+    // against delivery, so `suppressed` (never retried), and `muted` because
+    // that is what they did — to every watch at once.
+    await markAlertSuppressed(db, alert.id, 'muted');
+    return 'suppressed';
+  }
+  if (outcome.status === 'failed') {
+    // The chokepoint swallows its own failures — that is its contract, so this
+    // is the only place the failure is visible. `failed` rather than
+    // `delivered` so the digest sweep retries it, and rather than `suppressed`
+    // because nothing was decided against.
     await markAlertFailed(db, alert.id);
     return 'failed';
   }
+  const { notification } = outcome;
 
   await markAlertDelivered(db, alert.id, channels, notification.id);
   return 'delivered';

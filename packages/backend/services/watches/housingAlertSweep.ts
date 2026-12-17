@@ -233,17 +233,24 @@ export async function deliverDueDigests(
         pushPrivacyMode: bundle.pushPrivacyMode === 'detailed' ? 'detailed' : 'discreet',
       });
 
-      const notification = await notificationDispatchService.createForUser(bundle.oxyUserId, {
+      const outcome = await notificationDispatchService.dispatch(bundle.oxyUserId, {
         type: HOUSING_ALERT_NOTIFICATION_TYPE,
         title: narrative.title,
         message: narrative.message,
         data: narrative.data,
       });
 
-      if (!notification) {
+      if (outcome.status === 'switched_off') {
+        // Property alerts switched off on the profile: decided against, never
+        // retried. See the same branch in `housingAlertMatcher.ts`.
+        for (const id of bundle.alertIds) await markAlertSuppressed(db, id, 'muted');
+        continue;
+      }
+      if (outcome.status === 'failed') {
         for (const id of bundle.alertIds) await markAlertFailed(db, id);
         continue;
       }
+      const { notification } = outcome;
 
       // One notification, several alerts, all pointing at it. That is what makes
       // "enlace a todos" work: the digest row carries the ids, and the history
