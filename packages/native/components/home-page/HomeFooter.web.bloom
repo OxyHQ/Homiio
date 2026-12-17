@@ -19,8 +19,8 @@ public struct HomeFooter: View {
     VStack(alignment: .center, spacing: .sm) {
       Text(InlineMarkdown(madeByMarkdown(String(localized: "home.footer.madeBy")))).font(.sm).foreground(.muted)
       HStack(spacing: .lg) {
-        for (href, key) in FOOTER_LINKS {
-          Text(String(localized: key)).font(.sm).foreground(.muted).underline().link(href)
+        for link in FOOTER_LINKS {
+          Text(String(localized: link.1)).font(.sm).foreground(.muted).underline().link(link.0)
         }
       }
       .wrap()

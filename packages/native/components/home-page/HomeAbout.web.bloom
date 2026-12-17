@@ -17,8 +17,8 @@ public struct HomeAbout: View {
         }
       }
       HStack(spacing: .lg) {
-        for (href, key) in ABOUT_LINKS {
-          Text(String(localized: "home.about.links.\(key)")).font(.sm).underline().link(href)
+        for link in ABOUT_LINKS {
+          Text(String(localized: "home.about.links.\(link.1)")).font(.sm).underline().link(link.0)
         }
       }
       .wrap()

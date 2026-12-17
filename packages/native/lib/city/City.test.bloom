@@ -1,0 +1,28 @@
+// A city as the API sends it, its cover and its destination selection (`destinationSelection` of `HomeDiscoveryBoard.tsx`).
+
+import City
+import LocationScope
+
+test("a city reads its populated region and country, its centre and its cover") {
+  let city = City.read(try! JSON.parse("{\"id\":\"c1\",\"name\":\"Barcelona\",\"regionId\":{\"id\":\"r1\",\"name\":\"Catalonia\"},\"countryId\":{\"id\":\"es\",\"name\":\"Spain\",\"code\":\"es\"},\"coordinates\":{\"lat\":41.38,\"lng\":2.17},\"coverImageId\":{\"urls\":{\"medium\":\"https://cdn/x-m.webp\",\"small\":\"\"}},\"propertiesCount\":12}"))
+  #expect(city?.regionName == "Catalonia")
+  #expect(city?.countryCode == "es")
+  #expect(city?.center == Coordinate(longitude: 2.17, latitude: 41.38))
+  #expect(cityImageURL(city, variant: .small) == "https://cdn/x-m.webp")
+  #expect(cityImageURL(City.read(try! JSON.parse("{\"id\":\"c\",\"name\":\"X\",\"regionId\":\"r9\"}"))) == none)
+  #expect(City.read(try! JSON.parse("{\"id\":\"c\"}")) == none)
+}
+
+test("a destination is the Homiio city by id, its country code upper-cased or left empty, its centre or its area") {
+  let city = City.read(try! JSON.parse("{\"id\":\"c1\",\"name\":\"Barcelona\",\"regionId\":{\"name\":\"Catalonia\"},\"countryId\":{\"code\":\"es\"},\"coordinates\":{\"lat\":41.38,\"lng\":2.17}}")) ?? fatal("no city")
+  let s = destinationSelection(city)
+  #expect(s.homiioEntity?.id == "c1")
+  #expect(s.label == "Barcelona")
+  #expect(s.secondaryLabel == "Catalonia")
+  #expect(s.countryCode == "ES")
+  #expect(s.precision == "centroid")
+  let bare = destinationSelection(City(id: "c2", name: "Nowhere"))
+  #expect(bare.countryCode == "")
+  #expect(bare.precision == "area")
+  #expect(bare.center == none)
+}
