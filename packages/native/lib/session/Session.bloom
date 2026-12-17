@@ -1,0 +1,122 @@
+// Whether the person is signed in, and who: Homiio's one session, on Android and on the web, as Gemies', Inbosh's and Mention's
+// are. A thin face over ONE `OxyAccount` (oxy's `OxyHost` package) on Homiio's Oxy application (the Expo app's `OxyProvider`
+// with `OXY_CLIENT_ID`): the account boots, signs in with Oxy, signs out, switches, refreshes the bearer and loads `GET /users/me`;
+// this store only names it as the screens read it.
+//
+// On Android the account runs on `OxyNativeHost` (the Keystore, Commons' identity, the device session the other Oxy apps share); on
+// the web on `OxyWebHost` (this origin's credential). Every "Sign in" opens Oxy's account dialog (`signIn()`), which the root draws
+// once (OxyServices' `OxyAccountSheet`). The app acts for the person with what Oxy's first-party registry declares: it never asks for
+// a permission.
+
+import BuildConfig
+import OxyClient
+import OxyCore
+import OxyHost
+
+/// Homiio's application on Oxy: the build's (`bloom.json`'s `config.oxyClientId`), the development one in a debug build and the
+/// production one in a release build, as the Expo app's `config.ts` chose by `__DEV__`.
+public let homiioOxyClientId = BuildConfig.oxyClientId
+
+/// The Oxy API the account signs in on and every avatar comes from: production in every build, since Oxy owns the account.
+public let oxyAPIBase = BuildConfig.oxyApi
+
+/// Oxy's CDN (`OXY_CLOUD_URL`).
+let oxyCloud = "https://cloud.oxy.so"
+
+/// Where the session is. `resolving` is the cold boot, before anything is known: screens draw their skeleton, never a spinner.
+public enum SessionPhase: Equatable {
+  case resolving
+  case signedOut
+  case signedIn(String)
+}
+
+/// A picture of an Oxy asset at a rendition (`oxyServices.assets.publicUrl(id, variant)`): an absolute URL as it is, else Oxy's
+/// CDN at `variant` (`thumb` for an avatar). None for no reference.
+public func oxyImageURL(_ ref: String?, variant: String) -> String? {
+  guard let r = ref else { return none }
+  if r.isEmpty { return none }
+  if r.hasPrefix("http://") || r.hasPrefix("https://") { return r }
+  return "\(oxyCloud)/\(r)?variant=\(variant)"
+}
+
+@Observable
+@MainActor
+public final class Session {
+  /// The app's one session.
+  public static let shared = Session(account: OxyAccount(clientId: homiioOxyClientId, apiURL: oxyAPIBase))
+
+  /// The Oxy account every read and verb below hands to.
+  public let account: OxyAccount
+
+  /// A session over `account`: the app's is `shared`; a test gives one that asks no server.
+  public init(account: OxyAccount) { self.account = account }
+
+  public var phase: SessionPhase {
+    switch account.phase {
+    case .resolving:
+      return .resolving
+    case .signedOut:
+      return .signedOut
+    case let .signedIn(id):
+      return .signedIn(id)
+    }
+  }
+
+  /// Someone is signed in (`useAuth().isAuthenticated`).
+  public var signedIn: Bool {
+    account.isSignedIn
+  }
+
+  /// The cold boot has decided (`useAuth().isAuthResolved`): the sidebar shows its account rows only then.
+  public var resolved: Bool {
+    account.phase != OxyAccountPhase.resolving
+  }
+
+  /// The signed-in account's id, or none: the scope every piece of the person's data is kept under.
+  public var accountId: String? {
+    if case let .signedIn(id) = account.phase { return id }
+    return none
+  }
+
+  /// The signed-in account (`GET /users/me`), once loaded.
+  public var user: OxyUser? {
+    account.user
+  }
+
+  /// The language Oxy shows the person in: the account's primary one, else none (the device's).
+  public var language: String {
+    account.user?.languages.first ?? ""
+  }
+
+  /// The account's own colour (`color`, else `themePreference.colorPreset`), once read: the colour every Oxy app wears for them
+  /// (`useAccountColor`).
+  public var accountColor: String? {
+    guard let user = account.user else { return none }
+    return user.color ?? user.raw.object?["themePreference"]?.object?["colorPreset"]?.string
+  }
+
+  /// The colour the app wears: the account's own, else Homiio's yellow (`BloomProvider defaultColorPreset="yellow"`).
+  public var colorPreset: ColorPreset {
+    accountColor.flatMap { namedColorPreset($0) } ?? .yellow
+  }
+
+  /// The cold boot, once: the account this app or the device holds, or nobody. It never signs in by itself.
+  public func start() async { await account.start() }
+
+  /// Opens Oxy's sign-in dialog, from the press (`openAccountDialog('signin')`).
+  public func signIn() { account.openSignIn() }
+
+  /// Opens one of Oxy's account screens (`showBottomSheet('ManageAccount')`, `openAccountDialog('accounts')`…).
+  public func showAccountScreen(_ name: String) { account.showScreen(name) }
+
+  /// Opens Oxy's account menu (`openAccountDialog('accounts')`): the switcher, adding an account, signing out.
+  public func openAccountMenu() { account.openMenu() }
+
+  /// Signs the account out of this device (`logout()`). The screen changes once it has ended.
+  public func signOut() async { await account.signOut() }
+
+  /// The `Authorization` value a request carries now, none signed out.
+  public func authorization() async -> String? {
+    await account.authorization()
+  }
+}

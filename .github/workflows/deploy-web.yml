@@ -1,0 +1,94 @@
+name: Deploy Web (Bloom)
+
+# Releases the Homiio web app, pure Bloom (`packages/native`, `bloom build web --renderer dom --release`), to https://homiio.com:
+# the Worker `homiio-web-production` of `deploy/web/wrangler.production.toml`. The beta (`beta.homiio.com`, the Worker
+# `homiio-web`) is `deploy-web-beta.yml`'s, from every push to `bloom`; this workflow never deploys it and it never deploys this
+# one (`.github/scripts/check-web-worker-targets.mjs`).
+#
+# PREPARED, NOT ACTIVE. GitHub starts a `workflow_run` workflow only from the file on the DEFAULT branch, and a manual run is held
+# to `main` below, so on `bloom` this file never runs. Once `bloom` is merged into `main`, the repository variable
+# `vars.BLOOM_WEB_DEPLOY` is the switch: nothing releases until it is `true`. Setting it is the cutover (docs/bloom-app.md,
+# "Production"): this Worker takes the custom domain `homiio.com` from `homiio-frontend`, the Expo web app's Worker.
+#
+# The same gate as the Expo app's `deploy-frontends.yml`: only after CI succeeded on a push to `main`, whose `deploy-backend` job
+# released the API this page calls. It fails open like that one: every green `main` push rebuilds it (about two minutes).
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  WRANGLER_VERSION: '4.130.0'
+
+jobs:
+  deploy-web:
+    if: >-
+      vars.BLOOM_WEB_DEPLOY == 'true' &&
+      github.repository == 'OxyHQ/Homiio' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.head_branch == 'main'))
+    # One upload to the production Worker at a time; never cancelled mid-upload. Its own group: the beta's Worker is another one.
+    concurrency:
+      group: deploy-homiio-web-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          path: Homiio
+          persist-credentials: false
+      - uses: ./Homiio/.github/actions/bloom-app
+      # The gate: nothing is uploaded unless the targets are Homiio's own Workers and the app checks, passes its tests, builds,
+      # and its Worker answers the site's files and statuses (deploy/web/site.test.mjs).
+      - name: Check the Worker targets
+        working-directory: Homiio
+        run: node .github/scripts/check-web-worker-targets.mjs
+      - name: Check the app for the web
+        working-directory: Homiio/packages/native
+        run: bloom check --platform web
+      - name: Test the app
+        working-directory: Homiio/packages/native
+        run: bloom test
+      - name: Build the web app
+        working-directory: Homiio
+        env:
+          BLOOM_CMD: bloom
+        run: deploy/web/build.sh
+      - name: Test the built Worker
+        working-directory: Homiio
+        run: node --test deploy/web/site.test.mjs
+      - name: Deploy the Worker
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm exec --yes --package="wrangler@$WRANGLER_VERSION" -- wrangler deploy \
+            --config "$GITHUB_WORKSPACE/Homiio/deploy/web/wrangler.production.toml" \
+            --tag "$RELEASE_SHA" --message "Homiio web $RELEASE_SHA"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+      - name: Smoke the deployment
+        working-directory: Homiio/deploy/web
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 12); do
+            code="$(curl --silent --max-time 20 --output /dev/null --write-out '%{http_code}' https://homiio.com/ || true)"
+            [[ "$code" == 200 ]] && break
+            if [[ "$attempt" -eq 12 ]]; then echo "::error::https://homiio.com/ answered $code"; exit 1; fi
+            sleep 10
+          done
+          ./verify.sh homiio.com
+          echo "Deployed to https://homiio.com" >>"$GITHUB_STEP_SUMMARY"

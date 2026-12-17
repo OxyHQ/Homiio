@@ -1,0 +1,19 @@
+import Sidebar
+
+/// The Expo app's legal links (`constants/siteLinks.json`).
+let PRIVACY_URL = "https://oxy.so/transparency/legal/privacy/"
+let HEALTH_PRIVACY_URL = "https://oxy.so/transparency/legal/health-privacy/"
+let TERMS_URL = "https://oxy.so/transparency/legal/terms/"
+
+func openExternal(_ address: String) {
+  if let url = URL.parse(address) { let _ = Browser.open(url) }
+}
+
+/// The legal pages, the web's secondary rows: Privacy, Consumer Health Data Privacy and Terms, each opened outside the app.
+func legalRows() -> [SidebarNavItem] {
+  [
+    navRow("privacy", String(localized: "sidebar.menu.privacy"), .shield, onPress: { openExternal(PRIVACY_URL) }, secondary: true),
+    navRow("health-privacy", String(localized: "sidebar.menu.healthPrivacy"), .heartPulse, onPress: { openExternal(HEALTH_PRIVACY_URL) }, secondary: true),
+    navRow("terms", String(localized: "sidebar.menu.terms"), .contract, onPress: { openExternal(TERMS_URL) }, secondary: true),
+  ]
+}

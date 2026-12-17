@@ -1,0 +1,128 @@
+# Parity: the Expo app and the Bloom app
+
+This matrix compares every route, shell part and platform feature of the Expo app (`packages/frontend`) with the Bloom app
+(`packages/native`). The cutover waits until every row is **done** or **n/a**, with the reason stated ([bloom-app.md](./bloom-app.md), F8).
+
+Rules for the port:
+
+- Port from the Expo code, never from screenshots.
+- Add no new screens.
+- Keep the same addresses and words: the locales keep their keys.
+- An oddity of the original is fixed at its root, not copied. The [oddities](#oddities-of-the-original) list says how each one is handled.
+
+**Status values:**
+
+- **done:** ported, with its tests, and checked on the web and on Android.
+- **partial:** ported with a named gap.
+- **todo:** not ported yet.
+- **n/a:** not carried over, with the reason given.
+
+**Phases:** F1 shell, F2 discovery, F3 listing, F4 the person, F5 tenancy, F6 community, F7 platforms.
+
+## Shell and platform
+
+| Item | Expo source | Bloom | Phase | Status |
+| --- | --- | --- | --- | --- |
+| Oxy session: cold boot, sign in, sign out, account switch | `app/_layout.tsx` (`OxyProvider`), `utils/api.ts` (`bindApiToOxy`) | `lib/session/Session.bloom`, `app/_layout.bloom` | F0 | partial: the owner tests sign-in on the Pixel |
+| Linked API client: bearer, 5 s deadline, `requireAuth` refused before sending, error with status and message | `utils/api.ts` | `lib/homiio-api/HomiioApi.bloom` | F0 | done |
+| Multipart with several files (`upload-multiple`, applications) | `utils/api.ts` (FormData) | Bloom `HTTPClient.upload` sends one file | F3 | todo: Bloom gap, a multipart with several files |
+| Reads dropped when the account changes or signs out | `hooks/useFollowSignedInAccount.ts` | `app/_layout.bloom` (`QueryCache.invalidate`) | F0 | done |
+| Retry only on no answer, 408, 425, 429 or 5xx | `app/_layout.tsx` (`isRetriable`) | `HomiioApi.isRetriable` | F0 | partial: queries still need to use it |
+| Account colour, else yellow; light/dark/system | `useAccountColor`, `BloomProvider` | `Session.colorPreset`, `.colorPreset` | F0 | done |
+| Language: the account's, else the device's; 12 catalogs | `useFollowOxyLanguage`, `locales/*` | `locales/*` (same keys) | F0 | partial: following Oxy's language still to do |
+| AppShell: framed, docked from `lg`, reveal drawer, gutter 8 | `AppFrame` | `components/shell/HomiioShell.bloom` | F1 | done |
+| Sidebar logo and wordmark | `SideBar` (`LogoIcon`) | `.homiio` glyph | F1 | done (Bloom #2195) |
+| Browse modes Long-term, Vacation, Buy, Exchange (⌥⌃1…4), kept between launches | `RentalModeContext`, `SideBar` | `state/shell-kit/RentalMode.bloom`, `HomiioSidebar` | F1 | partial: the search query must follow the offering (F2) |
+| Destinations, gated by mode, role and session | `SideBar` `items` | `HomiioSidebar`, `ShellRoles` | F1 | done (tested) |
+| Sign in row, and the legal rows on the web | `SideBar` `secondaryItems` | `LegalRows.web.bloom` | F1 | done |
+| Account card: Profile, Settings, Account | `SideBar` `team` | `SidebarTeam` | F1 | done (Bloom draws the card at the sidebar's top) |
+| Ask Alia (sidebar action, bottom bar action) | `@gemies/sdk` `ask('alia')` | GemiesSDK `AskAlia` | F1 | done |
+| Sindi row and the Sindi sheet: 5 host tools, tool renderers, client context, upsell | `AskAgentProvider`, `hooks/useSindi*`, `components/sindi/*` | GemiesSDK (pending) | F1 | todo: GemiesSDK gap |
+| Tree: Recently viewed (10, Today/Yesterday/Earlier), Saved folders (5) | `SideBar` `tree` | `TreeSection` | F1 | todo |
+| Bottom bar: Home, Saved, Inbox, Profile, with the Ask Alia FAB | `HomiioBottomBar.tsx` | `HomiioBottomBar.bloom` | F1 | done (tested) |
+| Right rail (350 from `lg`) for home, properties, property detail, profile, create | `RightBar.tsx`, `widgets/routeRail.ts`, `WidgetManager.tsx` | — | F2 | todo |
+| Widgets: RecentlyViewed, FeaturedProperties, Mission, NeighbourSupport, PropertyAlert, SavedSearches, NeighborhoodRating, PropertyBooking, PropertyPreview | `components/widgets/*` | — | F2 | todo |
+| Connection status toasts | `@oxy.so/bloom/connection-status` | Bloom's | F1 | todo: check it is on |
+| Terms notice banner | `TermsNoticeBanner` | OxyServices | F1 | todo |
+| Error boundary: copy error id or report | `components/ErrorBoundary.tsx` | Bloom `errorBoundary` | F1 | todo |
+| Location scope ladder: session choice, device fix without prompting, IP approximation, never a global feed by failure | `hooks/useLocationScope.ts`, `locationScopeLadder.ts` | — | F2 | todo |
+| Currency: display choice, rates (frankfurter), listing prices never converted | `store/currencyStore.ts`, `utils/exchangeRates.ts`, `utils/currency.ts` | — | F4 | todo |
+| Local notifications, badge, and the open-on-tap deep link | `utils/notifications.ts`, `NotificationContext` | Bloom `Notifications` (scheduling pending) | F4 | todo: Bloom gap |
+| Push token | none in the original | — | — | n/a: the Expo app registers none |
+| Android home-screen widget (listings, Glance) | `modules/homiio-widgets` | Bloom `app.widgets` | F7 | todo |
+| App Links (`com.homiio.app`, autoVerify homiio.com) | `worker/appAssociation.js`, `app.config.js` | `public/.well-known/assetlinks.json` | F0 | done (tested) |
+| robots.txt, llms.txt, manifest.json, sitemap.xml | `public/*`, `worker/index.js` | `public/*` | F0 | done (tested) |
+| Home page head, JSON-LD and readable body for crawlers; `noindex` on private paths | `worker/document.js`, `worker/pages.js` | Bloom document origin (`web.documents`), served by the API | F7 | todo: new public backend endpoint, ask first |
+| Splash, adaptive icon, scheme `homiio` | `app.config.js` | `bloom.json` | F0 | done |
+| OTA updates | `publish-update.yml` | — | F8 | n/a: Bloom ships through the store and the web; removed at the cutover |
+
+## Routes
+
+| Route | Expo | Bloom | Phase | Status |
+| --- | --- | --- | --- | --- |
+| `/` Home: hero, search composer and modes, area notice, discovery board, server sections, cached snapshot, Continue browsing, Saved, two CTAs, About and Footer | `(tabs)/index.tsx` | `app/index.bloom` | F2 | todo (F0 holds the panel) |
+| `/explore` results, map, filters, sort, save search, Search this area, unresolved-place states | `explore/index.tsx`, `search/*` | — | F2 | todo: needs the map |
+| `/explore/:query` → `/explore?query=` | `explore/[query].tsx` | — | F2 | todo |
+| `/search`, `/search/:query` → `/explore` | `search/*.tsx` | — | F2 | todo |
+| `/properties` list with filters, sort, Recent, create FAB | `properties/index.tsx` | — | F2 | todo |
+| `/properties/:id` detail: gallery, header, booking card, sections, map, reviews, similar, landlord, Sindi, action bar, booking bar | `properties/[id]/index.tsx`, `property/*` | — | F2 | todo: needs the map and the Sindi sheet |
+| `/properties/:id/apply` | `[id]/apply.tsx` | — | F2 | todo: needs a multipart with several files |
+| `/properties/:id/book-viewing` | `[id]/book-viewing.tsx` | — | F2 | todo |
+| `/properties/:id/report` | `[id]/report.tsx` | — | F2 | todo |
+| `/properties/:id/viewing-availability` (owner) | `[id]/viewing-availability.tsx` | — | F3 | todo |
+| `/properties/create` (`?id=` edit, `?ref=` referral) | `properties/create.tsx`, `property/create/*` | — | F3 | todo: needs the map picker |
+| `/properties/drafts` | `drafts.tsx` | — | F3 | todo |
+| `/properties/my` | `my.tsx` | — | F3 | todo |
+| `/properties/recently-viewed` | `recently-viewed.tsx` | — | F2 | todo |
+| `/properties/city/:id` | `city/[id].tsx` | — | F2 | todo |
+| `/properties/type/:type` | `type/[type].tsx` | — | F2 | todo |
+| `/inbox` notifications, search, unread filter, scheduled reminders, deep links | `(tabs)/inbox/index.tsx` | — | F4 | todo: needs scheduled local notifications |
+| `/notifications` → `/inbox` | `notifications.tsx` | — | F4 | todo |
+| `/profile` | `(tabs)/profile/index.tsx` | — | F4 | todo |
+| `/profile/edit` (5 tabs) | `(tabs)/profile/edit.tsx` | — | F4 | todo |
+| `/profile/subscriptions` | `(tabs)/profile/subscriptions.tsx` | — | F4 | todo |
+| `/saved` (searches, trips, folders, homes) | `(tabs)/saved/index.tsx`, `saved/*` | — | F4 | todo |
+| `/saved/:folderId`, `/saved/:folderId/edit` | `(tabs)/saved/[folderId]/*` | — | F4 | todo |
+| `/saved/notes` | `(tabs)/saved/notes.tsx` | — | F4 | todo |
+| `/saved/alerts`, `/saved/alerts/:alertId` | `(tabs)/saved/alerts/*` | — | F4 | todo |
+| `/saved/watches/:watchId` | `(tabs)/saved/watches/[watchId].tsx` | — | F4 | todo |
+| `/sindi/shared/:token` → the Gemies shared conversation | `(tabs)/sindi/shared/[token].tsx` | — | F1 | todo |
+| `/settings`, `/settings/currency`, `/settings/language`, `/settings/notifications` | `settings/*` | — | F4 | todo |
+| `/applications`, `/applications/:id` | `applications/*` | — | F5 | todo |
+| `/landlord/applications`, `/landlord/applications/:id` | `landlord/applications/*` | — | F5 | todo |
+| `/contracts`, `/contracts/:id`, `/contracts/new` | `contracts/*` | — | F5 | todo |
+| `/my-home` (lease, ledger, payments, maintenance, documents, upcoming bookings) | `my-home.tsx`, `tenancy/*` | — | F5 | todo |
+| `/maintenance/new`, `/maintenance/:id` | `maintenance/*` | — | F5 | todo |
+| `/reservations/:id` | `reservations/[id].tsx` | — | F5 | todo |
+| `/stays` | `stays/index.tsx` | — | F5 | todo |
+| `/exchange/requests`, `/exchange/:id` | `exchange/*` | — | F5 | todo |
+| `/host/calendar`, `/host/reservations` | `host/*` | — | F5 | todo |
+| `/viewings` | `viewings/index.tsx` | — | F5 | todo |
+| `/evictions` (scope, filters, list, clustered map) | `evictions/index.tsx` | — | F6 | todo: needs the map |
+| `/evictions/:id` (case, help, contacts, map, resources, timeline, collaborators, owner controls, comments, RSVP and Follow) | `evictions/[id].tsx`, `evictions/*` | — | F6 | todo |
+| Case team chat: everyone opens Allo's team address `allo.you/team/homiio/<caseId>`; adding and removing goes through the operations endpoint | Homiio #891 | — | F6 | todo: carry #891's behaviour as merged |
+| `/evictions/new` (`?edit=`) | `evictions/new.tsx` | — | F6 | todo: needs the map picker |
+| `/reviews`, `/reviews/city/:cityId`, `/reviews/neighborhood/:neighborhoodId` | `reviews/*` | — | F6 | todo |
+| `/reviews/write` (8-step wizard) | `reviews/write.tsx`, `reviews/write/*` | — | F6 | todo: needs the map picker |
+| `/addresses/:id` | `addresses/[id].tsx` | — | F6 | todo |
+| `/agency/:slug` | `agency/[slug].tsx` | — | F6 | todo |
+| `/roommates`, `/roommates/:id`, `/roommates/preferences` | `roommates/*` | — | F6 | todo |
+| `/tips`, `/tips/:slug` (Newsroom API) | `tips/*` | — | F6 | todo |
+| `/insights` | `insights/index.tsx` | — | F6 | todo |
+| `/agent` | `agent/index.tsx`, `agent/*` | — | F6 | todo |
+| `/donate` | `donate.tsx` | — | F6 | todo |
+| any other address: not found, Go back or Go home | `+not-found.tsx` | `app/+not-found.bloom` | F0 | done |
+
+## Oddities of the original
+
+The coordinator ruled: do not port bugs, fix them at the root.
+
+| Oddity | How it is handled |
+| --- | --- |
+| Hard-coded English in `/viewings` and `/applications/:id` | Localized strings, with new keys in every catalog. |
+| `/host/calendar` asks for a block reason and never sends it | Send it. The API's `availabilityWindows` has no reason field (`AvailabilityWindow`: start, end, status), so this needs an additive backend change with a DB column. Asking the coordinator first. |
+| `/settings`: Notifications, Auto-sync and Offline mode switches with no effect; Export data, Clear cache and the three Support rows only show toasts | Wired where the backend has the setting; otherwise listed for the coordinator, not ported as dead controls (pending). |
+| `/settings/notifications` preferences kept only on the device | Same rule as the switches above (pending). |
+| `/maintenance/:id` "Schedule" always picks now + 7 days | To decide with the port (F5). |
+| `/saved/:folderId` signed out shows a skeleton forever | The signed-out state, as `/saved` has it. |
+| PropertyCard's heart signed out does nothing | Opens the sign-in, as the other signed-in actions do. |

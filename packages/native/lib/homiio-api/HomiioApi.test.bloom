@@ -1,0 +1,24 @@
+import HomiioApi
+
+test("only a failure another attempt can change is retried") {
+  #expect(isRetriable(ApiError(message: "x", status: none, body: none)))
+  #expect(isRetriable(ApiError(message: "x", status: 503, body: none)))
+  #expect(isRetriable(ApiError(message: "x", status: 429, body: none)))
+  #expect(!isRetriable(ApiError(message: "x", status: 404, body: none)))
+  #expect(!isRetriable(ApiError(message: "x", status: 401, body: none)))
+}
+
+test("a query leaves out the values that are none") {
+  #expect(queryOf(["a": "1", "b": none]) == ["a": "1"])
+}
+
+test("the envelope's data, or the body itself") {
+  #expect(dataOf(try JSON.parse("{\"data\":[1]}"))?.array?.count == 1)
+  #expect(dataOf(try JSON.parse("[1,2]"))?.array?.count == 2)
+  #expect(dataOf(none) == none)
+}
+
+test("the server's code is read where Homiio's routes put it") {
+  #expect(ApiError(message: "x", status: 409, body: try JSON.parse("{\"code\":\"TIME_CONFLICT\"}")).code == "TIME_CONFLICT")
+  #expect(ApiError(message: "x", status: 409, body: try JSON.parse("{\"error\":{\"code\":\"CANNOT_CANCEL\"}}")).code == "CANNOT_CANCEL")
+}

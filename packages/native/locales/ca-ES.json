@@ -1,0 +1,4086 @@
+{
+  "emptyStates": {
+    "goHome": "Ves a l’inici",
+    "noSavedHomes": "Encara no has desat cap habitatge",
+    "noMatchingHomes": "Cap habitatge desat coincideix",
+    "trySpecificPlace": "Prova amb una ciutat, un codi postal o una altra adreça.",
+    "applicationReferences": "Aquesta sol·licitud no inclou contactes de referència.",
+    "applicationDocuments": "Aquí apareixeran els documents compartits per a aquesta sol·licitud."
+  },
+  "agencyDirectory": {
+    "select": "Selecciona una empresa dels resultats o deixa aquest camp opcional buit.",
+    "unavailable": "El directori d’empreses no està disponible. Torna-ho a provar.",
+    "unresolved": "Aquesta referència històrica d’agència té pendent la resolució de la identitat."
+  },
+  "amenities": {
+    "categories": {
+      "essential": "Essencials",
+      "accessibility": "Accessibilitat",
+      "comfort": "Calefacció i refrigeració",
+      "kitchen": "Cuina i menjador",
+      "eco": "Sostenibilitat",
+      "outdoor": "Exterior i vistes",
+      "wellness": "Salut i benestar",
+      "technology": "Internet i treball",
+      "security": "Seguretat de la llar",
+      "storage": "Emmagatzematge",
+      "transportation": "Aparcament i transport",
+      "community": "Espais comuns",
+      "other": "Més"
+    },
+    "airConditioning": "Aire condicionat",
+    "airPurifier": "Sistema de purificació d'aire",
+    "balcony": "Balcó privat",
+    "bbqArea": "Zona de barbacoa",
+    "bikeStorage": "Emmagatzematge segur per a bicicletes",
+    "builtInShelving": "Prestatgeries encastades",
+    "cableTv": "Preparat per a TV per cable",
+    "ceilingFans": "Ventiladors de sostre",
+    "coatCloset": "Armari d'entrada",
+    "communityRoom": "Sala comunitària",
+    "conferenceRoom": "Sala de reunions",
+    "coworkingSpace": "Espai de coworking",
+    "daycare": "Llar d'infants a la finca",
+    "dimmerSwitches": "Interruptors reguladors",
+    "dishwasher": "Rentavaixelles",
+    "dogPark": "Zona d'exercici per a mascotes",
+    "doubleVanity": "Doble lavabo",
+    "dryer": "Assecadora a la vivenda",
+    "electricity": "Electricitat inclosa",
+    "elevator": "Accés amb ascensor",
+    "energyEfficient": "Electrodomèstics eficients",
+    "evCharging": "Càrrega per a vehicle elèctric",
+    "familyRoom": "Sala d'activitats familiar",
+    "fiberInternet": "Internet de fibra",
+    "firePit": "Zona amb foguera",
+    "fireSafety": "Sistema de seguretat contra incendis",
+    "garbageDisposal": "Triturador de brossa",
+    "gardenAccess": "Accés al jardí",
+    "gardenSpace": "Hort comunitari",
+    "grabBars": "Barres d'apoi",
+    "graniteCounters": "Taulells de granit",
+    "greenRoof": "Terrat verd",
+    "gym": "Gimnàs",
+    "hardwoodFloors": "Sòl de fusta",
+    "heatedFloors": "Sòl radiant",
+    "heating": "Calefacció adequada",
+    "homeOffice": "Espai d'oficina a casa",
+    "hotTub": "Banyera d'hidromassatge",
+    "humidifier": "Humidificador central",
+    "iceMaker": "Màquina de gel",
+    "insulation": "Aïllament adequat",
+    "intercom": "Porter automàtic",
+    "jettedTub": "Banyera d'hidromassatge",
+    "laundryRoom": "Bugaderia compartida",
+    "ledLighting": "Il·luminació LED",
+    "linenCloset": "Armari de roba blanca",
+    "mailRoom": "Sala de paquets i correu",
+    "microwave": "Microones",
+    "mobilityAssistance": "Accessibilitat i mobilitat",
+    "naturalLight": "Llum natural abundant",
+    "oven": "Forn",
+    "pantry": "Despensa",
+    "parkingSpace": "Plaça d'aparcament",
+    "pendantLighting": "Il·luminació de disseny",
+    "petFriendly": "S'admeten mascotes",
+    "printingStation": "Centre d'impressió i còpies",
+    "publicTransitAccess": "Accés al transport públic",
+    "rainwaterCollection": "Recollida d'aigua de pluja",
+    "rampAccess": "Accés amb rampa",
+    "recyclingProgram": "Programa de reciclatge integral",
+    "refrigerator": "Nevera de mida completa",
+    "rooftopDeck": "Terrassa a la coberta",
+    "secureEntry": "Accés controlat",
+    "securityCameras": "Càmeres de seguretat",
+    "seniorServices": "Serveis de suport per a gent gran",
+    "smartDoorbell": "Timbre amb vídeo",
+    "smartHome": "Llar intel·ligent",
+    "solarPanels": "Energia solar",
+    "stainlessAppliances": "Electrodomèstics d'acer inoxidable",
+    "storageUnit": "Espai d'emmagatzematge",
+    "stove": "Cuina",
+    "studyRoom": "Espai d'estudi tranquil",
+    "swimmingPool": "Piscina",
+    "teenRoom": "Sala d'activitats per a adolescents",
+    "tileFloors": "Sòl de rajoles",
+    "trashPickup": "Recollida de residus",
+    "usbOutlets": "Endolls USB",
+    "walkInCloset": "Vestidor",
+    "walkInShower": "Dutxa a ras de terra",
+    "washingMachine": "Rentadora a la vivenda",
+    "water": "Aigua i clavegueram inclosos",
+    "waterFilter": "Sistema de filtratge d'aigua",
+    "wheelchairAccessible": "Accessible amb cadira de rodes",
+    "wholeHouseFan": "Ventilador de tota la casa",
+    "wideDoorways": "Portes amples",
+    "wifi": "Internet d'alta velocitat",
+    "wineFridge": "Nevera per a vins",
+    "terrace": "Terrassa",
+    "sauna": "Sauna",
+    "attic": "Golfa"
+  },
+  "home": {
+    "hero": {
+      "title": {
+        "long_term": "Troba la teva llar ètica",
+        "vacation": "Troba la teva propera estada",
+        "buy": "Troba una casa per comprar",
+        "exchange": "Intercanvia casa, viatja diferent"
+      }
+    },
+    "featured": {
+      "title": "Propietats Destacades",
+      "titleIn": "Destacats a {{area}}"
+    },
+    "viewAll": "Veure Tot",
+    "recentlyViewed": {
+      "title": "Vistes Recentment",
+      "noProperties": "No hi ha propietats vistes recentment",
+      "noPropertiesDescription": "Comença a navegar per veure la teva activitat recent aquí",
+      "browseProperties": "Navegar Propietats",
+      "errorTitle": "Error al Carregar Vistes Recents",
+      "retry": "Tornar a provar",
+      "results": "Resultats",
+      "continue": "Continua explorant"
+    },
+    "saved": {
+      "title": "Propietats Desades"
+    },
+    "tips": {
+      "title": "Consells i guies de lloguer",
+      "subtitle": "Guies pràctiques de llogaters locals, experts legals i l'equip editorial de Homiio.",
+      "eyebrow": "Llogar millor"
+    },
+    "insights": {
+      "screenTitle": "Estadístiques",
+      "subtitle": "Panorama del mercat de lloguer",
+      "loadError": "No s'han pogut carregar les estadístiques",
+      "kpi": {
+        "properties": "Propietats",
+        "cities": "Ciutats",
+        "saves": "Desats",
+        "uniqueSavers": "Usuaris que desen",
+        "perCity": "{{value}} / ciutat",
+        "perListing": "{{value}} / anunci",
+        "savesEach": "{{value}} desats cadascun"
+      },
+      "averageRent": "Lloguer mitjà",
+      "min": "Mín.",
+      "max": "Màx.",
+      "priceDistribution": "Distribució de preus",
+      "listings": "Anuncis",
+      "topCities": "Ciutats principals",
+      "rent": "Lloguer",
+      "topProperties": "Propietats destacades"
+    },
+    "recommended": {
+      "title": "Habitatges recomanats",
+      "eyebrow": "Per a tu"
+    },
+    "hostCta": {
+      "long_term": {
+        "title": "Publica el teu espai i troba bons llogaters",
+        "subtitle": "Arriba a llogaters verificats de tot Espanya: publicar és gratuït, les comissions són justes i al darrere hi ha persones de veritat.",
+        "cta": "Publica el teu habitatge"
+      },
+      "vacation": {
+        "title": "Acull viatgers a casa teva",
+        "subtitle": "Comparteix el teu espai per a estades curtes: preus clars, sense comissions amagades.",
+        "cta": "Fes-te amfitrió"
+      },
+      "buy": {
+        "title": "Vens casa teva?",
+        "subtitle": "Publica-la gratis i arriba a compradors que en veuen tota la història.",
+        "cta": "Publica la teva casa"
+      },
+      "exchange": {
+        "title": "Intercanvia casa teva",
+        "subtitle": "Intercanvia casa amb gent de confiança i viatja per menys.",
+        "cta": "Ofereix un intercanvi"
+      }
+    },
+    "category": {
+      "petFriendly": "Admet mascotes"
+    },
+    "sections": {
+      "error": "No hem pogut carregar aquesta zona. No s'amaga res: la petició ha fallat.",
+      "new_in_area": {
+        "title": "Nou a la teva zona",
+        "reason": "El més recent publicat dins la zona on cerques"
+      },
+      "price_reduced": {
+        "title": "Preu rebaixat",
+        "reason": "La part venedora ha publicat una baixada de preu. Homiio no desa històric de preus de lloguer, així que això només inclou habitatges en venda"
+      },
+      "no_longer_available": {
+        "title": "Ja no disponibles",
+        "reason": "Marcats com a llogats o venuts pel seu propietari, del més recent al menys: què va marxar de debò i a quin preu"
+      },
+      "no_agency_fee": {
+        "title": "Sense honoraris d'agència",
+        "reason": "L'anunci indica que no hi ha honoraris d'agència. Els anuncis que no diuen res no s'hi inclouen"
+      },
+      "transparent_total_cost": {
+        "title": "Cost total indicat",
+        "reason": "Tots els costos recurrents són a l'anunci: el lloguer amb els subministraments inclosos i la fiança, o el preu per nit amb la neteja i les despeses de servei"
+      },
+      "with_resident_reviews": {
+        "title": "Amb ressenyes de residents",
+        "reason": "Algú que va viure en aquesta adreça hi ha escrit una ressenya"
+      },
+      "verified": {
+        "title": "Adreça o anunciant verificats",
+        "reason": "Homiio ha verificat l'adreça o qui publica l'anunci"
+      },
+      "public_housing": {
+        "title": "Habitatge públic",
+        "reason": "Publicat com a habitatge públic. Homiio encara no té un camp per a habitatge cooperatiu o comunitari, així que aquests no s'hi inclouen"
+      },
+      "loadFailedToast": "No hem pogut carregar els habitatges d'aquesta zona. No s'amaga res: la petició ha fallat."
+    },
+    "empty": {
+      "title": "Encara no hi ha res per mostrar en aquesta zona",
+      "body": "Cap anunci d'aquí encaixa amb el que Homiio pot explicar. Amplia la zona, tria un altre lloc o obre Explora i canvia els filtres.",
+      "changeFilters": "Obre Explora",
+      "changeFiltersAccessible": "Obre Explora per canviar els filtres d'aquesta zona"
+    },
+    "discovery": {
+      "title": "On t’agradaria viure?"
+    },
+    "neighbourSupport": {
+      "title": "Veïns que necessiten suport",
+      "viewAll": "Veure-les totes"
+    },
+    "mission": {
+      "title": "Som al teu costat",
+      "body": "Homiio va néixer de la mateixa crisi de l'habitatge que estàs vivint. Escoltem qui lloga i construïm amb ells.",
+      "support": "Dona suport a Homiio",
+      "readStory": "Per què existeix Homiio"
+    },
+    "footer": {
+      "madeBy": "Homiio és una creació d'<oxy>Oxy</oxy>.",
+      "privacy": "Privadesa",
+      "healthPrivacy": "Privacitat de dades de salut del consumidor",
+      "terms": "Condicions",
+      "sourceCode": "Codi font"
+    },
+    "about": {
+      "heading": "Homiio, la capa de confiança i transparència de l'habitatge",
+      "sections": {
+        "whatIs": {
+          "title": "Què és Homiio?",
+          "text": "Homiio és la capa de confiança i transparència de l'habitatge, d'Oxy. Troba un lloc, investiga'n la història, descobreix què costa de veritat, entén com era viure-hi i gestiona o defensa el lloguer."
+        },
+        "audience": {
+          "title": "Per a qui és Homiio?",
+          "text": "És per a qui busca un lloc on viure o allotjar-se, per a residents que volen explicar com era una adreça, per a llogaters i propietaris que gestionen plegats un lloguer i per a veïns que volen fer costat a algú que s'enfronta a un desnonament. Qui tingui un habitatge per llogar, vendre o intercanviar el pot publicar."
+        },
+        "homes": {
+          "title": "Quins habitatges hi ha a Homiio?",
+          "text": "Pots buscar un lloguer de llarga durada, una estada curta, un habitatge en venda o un per intercanviar. Cada cerca diu quina zona està mirant. Els anuncis recollits d'altres portals es marquen com a externs, enllacen a la seva font i no es poden sol·licitar ni reservar a través de Homiio."
+        },
+        "listing": {
+          "title": "Per què un anunci no és el mateix que un habitatge?",
+          "text": "Un anunci no és la identitat d'un habitatge. El que és permanent és un lloc (un carrer, un edifici, un pis), i un anunci és una publicitat temporal, amb una font, que hi apunta. Un habitatge pot sobreviure molts anuncis."
+        },
+        "reviews": {
+          "title": "Qui escriu les ressenyes a Homiio?",
+          "text": "Els residents ressenyen una adreça, no un anunci, de manera que la ressenya dura més que l'anunci que hi va portar algú. Les ressenyes les modera la comunitat: Homiio no té cap tauler d'administració ni cua de moderació sobre el que escriu la gent."
+        },
+        "tenancy": {
+          "title": "Es pot gestionar un lloguer a Homiio?",
+          "text": "Sí. Concerta visites i envia sol·licituds. Una sol·licitud aprovada es converteix en un contracte que es pot signar, renovar i rescindir, amb els seus pagaments, documents i peticions de reparació, de manera que el lloguer conserva el seu propi historial."
+        },
+        "evictions": {
+          "title": "Què és Alerta de desnonaments?",
+          "text": "Alerta de desnonaments és un tauler públic de solidaritat amb els propers desnonaments, on els veïns poden anar-hi els uns pels altres i unir-se per aturar-los. Les ubicacions publicades al tauler són aproximades expressament."
+        },
+        "platforms": {
+          "title": "En quines plataformes funciona Homiio?",
+          "text": "Homiio funciona al navegador a homiio.com, en telèfons i ordinadors. El mateix codi també s'adreça a iOS i Android, i les versions preliminars per a Android es publiquen amb els llançaments a GitHub."
+        },
+        "account": {
+          "title": "Com funciona l'inici de sessió amb un compte d'Oxy?",
+          "text": "No hi ha cap compte de Homiio a part: inicies sessió amb el teu compte d'Oxy, el mateix que serveix a les apps d'Oxy. Pots explorar habitatges, llegir ressenyes de residents i seguir Alerta de desnonaments sense iniciar sessió. Per desar un habitatge, escriure una ressenya o enviar una sol·licitud cal haver iniciat sessió. A Sindi, l'agent d'habitatge, se li pot preguntar des de l'app."
+        },
+        "software": {
+          "title": "Pot un altre programari fer servir Homiio?",
+          "text": "Sí. Homiio té un servidor MCP a mcp.homiio.com, que els assistents fan servir després que iniciïs sessió, i l'API dels casos de desnonament públics es descriu en un document OpenAPI a api.homiio.com."
+        },
+        "code": {
+          "title": "On és el codi de Homiio?",
+          "text": "El codi i la documentació de Homiio són a GitHub, a OxyHQ/Homiio. El codi font està disponible sota la Breathe License 1.0: qualsevol el pot llegir, estudiar i modificar segons els termes d'aquesta llicència."
+        }
+      },
+      "links": {
+        "explore": "Explora habitatges",
+        "reviews": "Ressenyes",
+        "evictions": "Alerta de desnonaments",
+        "tips": "Consells i guies de lloguer"
+      }
+    }
+  },
+  "agent": {
+    "menu": {
+      "section": "Guanya",
+      "title": "Guanya amb Homiio",
+      "description": "Porta llars a Homiio i guanya quan es lloguin o es venguin."
+    },
+    "hero": {
+      "title": "Qualsevol pot ser agent immobiliari.",
+      "subtitle": "Porta una llar a Homiio. Quan es llogui o es vengui, guanyes.",
+      "trust": "Sense llicència. Treballa des del mòbil."
+    },
+    "cta": {
+      "start": "Comença a guanyar",
+      "share": "Comparteix el teu enllaç"
+    },
+    "how": {
+      "title": "Com funciona",
+      "steps": {
+        "find": {
+          "title": "Troba una llar i el seu propietari",
+          "body": "Detecta un bon lloc: el pis d'un amic, un habitatge buit, el que sigui."
+        },
+        "list": {
+          "title": "El publiquen amb el teu enllaç",
+          "body": "El propietari publica a Homiio a través del teu referit."
+        },
+        "earn": {
+          "title": "Es lloga o es ven: cobres",
+          "body": "Guanya una recompensa cada cop que una llar que has portat es lloga o es ven."
+        }
+      }
+    },
+    "calculator": {
+      "title": "Mira quant podries guanyar",
+      "monthlyRent": "Lloguer mensual",
+      "perMonth": "mes",
+      "result": "Guanyes",
+      "caption": "Es paga quan es tanca el tracte, sense llicència.",
+      "flatNoteSale": "Recompensa fixa per cada venda tancada",
+      "flatNoteExchange": "Recompensa fixa per cada intercanvi",
+      "offerings": {
+        "rent": "Lloguer",
+        "sale": "Venda",
+        "exchange": "Intercanvi"
+      }
+    },
+    "rewards": {
+      "title": "Puja de nivell i aconsegueix recompenses",
+      "subtitle": "Com més portis, més desbloqueges.",
+      "pointsLabel": "{{count}} pts",
+      "tiers": {
+        "bronze": "Bronze",
+        "silver": "Plata",
+        "gold": "Or",
+        "platinum": "Platí"
+      },
+      "perks": {
+        "profile": "El teu perfil d'agent de Homiio",
+        "brandedPen": "Bolígraf amb la marca Homiio",
+        "prioritySupport": "Suport prioritari",
+        "businessCards": "Targetes de visita personalitzades",
+        "featuredBadge": "Insígnia d'agent destacat",
+        "swagBox": "Caixa de regals premium",
+        "higherShare": "Major percentatge de comissió"
+      }
+    },
+    "referral": {
+      "title": "El teu enllaç de referit",
+      "copy": "Copia",
+      "copiedShort": "Copiat",
+      "copied": "Enllaç copiat",
+      "copyFailed": "No s'ha pogut copiar l'enllaç",
+      "share": "Comparteix el teu enllaç",
+      "shareTitle": "Guanya amb Homiio",
+      "shareMessage": "Publica la teva llar a Homiio: {{link}}",
+      "shareFailed": "No s'ha pogut compartir l'enllaç"
+    },
+    "dashboard": {
+      "title": "El teu tauler",
+      "referrals": "Referits",
+      "listings": "Anuncis",
+      "pending": "Pendent",
+      "earned": "Guanyat",
+      "pointsValue": "{{count}} pts",
+      "toNext": "{{points}} pts per a {{tier}}",
+      "maxTier": "Has assolit el nivell màxim.",
+      "recentReferrals": "Els teus referits",
+      "noReferrals": "Encara no hi ha anuncis referits: comparteix el teu enllaç per començar.",
+      "recentEarnings": "Guanys recents",
+      "noEarnings": "Encara no hi ha guanys: veuràs els pagaments aquí quan es tanqui un tracte referit.",
+      "status": {
+        "pending": "Pendent",
+        "approved": "Aprovat",
+        "paid": "Pagat",
+        "cancelled": "Cancel·lat"
+      }
+    },
+    "banner": {
+      "title": "Comença avui. Sense llicència.",
+      "subtitle": "Converteix les llars que t'envolten en ingressos.",
+      "cta": "Fes-te agent",
+      "trust": "Sense llicència. Treballa des del mòbil."
+    },
+    "join": {
+      "error": "Could not start earning right now. Please try again."
+    }
+  },
+  "search": {
+    "error": {
+      "title": "No s'han pogut carregar les propietats"
+    },
+    "deleteSearch": "Eliminar Cerca",
+    "deleteSearchConfirm": "Estàs segur que vols eliminar la cerca \"{{name}}\"?",
+    "filters": {
+      "propertyType": "Tipus de propietat",
+      "checkIn": "Entrada",
+      "checkOut": "Sortida",
+      "addDate": "Afegir data",
+      "guests": "Hostes",
+      "instantBook": "Reserva instantània",
+      "amenities": "Comoditats",
+      "propertyTypeVacation": {
+        "wholeHouses": "Cases senceres",
+        "privateRooms": "Habitacions privades"
+      },
+      "fairPrice": "Només preu just",
+      "options": "Opcions",
+      "rooms": "Habitacions",
+      "show": "Mostra habitatges",
+      "showMore": "Mostra’n més",
+      "showLess": "Mostra’n menys",
+      "showResults_one": "Mostra {{count}} habitatge",
+      "showResults_other": "Mostra {{count}} habitatges",
+      "area": "Superfície",
+      "availability": "Disponibilitat",
+      "availableNow": "Disponible ara",
+      "availableNowHint": "A punt per entrar-hi avui",
+      "availableFrom": "Disponible des de",
+      "floor": "Planta",
+      "floorGround": "Planta baixa",
+      "floorElevator": "Amb ascensor",
+      "floorPublishedOnly": "Només es poden trobar els anuncis el propietari dels quals publica la planta.",
+      "placeKind": "Tipus d’allotjament",
+      "placeKindAny": "Qualsevol",
+      "placeKindWholeHome": "Habitatge sencer",
+      "placeKindRoom": "Una habitació",
+      "features": "Característiques"
+    },
+    "mode": {
+      "label": "Mode de cerca",
+      "longTerm": "Llarga estada",
+      "vacation": "Vacances",
+      "buy": "Comprar",
+      "exchange": "Intercanvi"
+    },
+    "types": {
+      "apartments": "Apartaments",
+      "houses": "Cases",
+      "rooms": "Habitacions",
+      "studios": "Estudis"
+    },
+    "propertyType": {
+      "apartments": "Apartaments",
+      "houses": "Cases",
+      "rooms": "Habitacions",
+      "studios": "Estudis",
+      "coliving": "Convivència",
+      "publicHousing": "Habitatge Públic",
+      "couchsurfing": "Couchsurfing",
+      "roommates": "Roommates",
+      "hostel": "Hostel",
+      "guesthouse": "Guesthouse",
+      "campsite": "Campsite",
+      "boat": "Boat",
+      "treehouse": "Treehouse",
+      "yurt": "Yurt",
+      "other": "Other"
+    },
+    "widgets": {
+      "alerts": {
+        "title": "Alertes de propietats",
+        "subtitle": "Rep avisos quan noves propietats coincideixin amb els teus criteris",
+        "location": "Ubicació",
+        "minPrice": "Preu mínim",
+        "maxPrice": "Preu màxim",
+        "locationPlaceholder": "p. ex. Barcelona, Berlín",
+        "minPricePlaceholder": "Mín €",
+        "maxPricePlaceholder": "Màx €",
+        "notify": "Avisa’m sobre noves coincidències",
+        "notifyHelper": "T’avisarem quan nous anuncis coincideixin amb aquesta alerta",
+        "create": "Crea alerta",
+        "locationOrPriceRequired": "Especifica almenys una ubicació o un interval de preus",
+        "minOverMax": "El preu mínim no pot ser superior al màxim",
+        "invalidNumber": "Introdueix un preu vàlid"
+      },
+      "savedSearches": {
+        "title": "Cerques Guardades",
+        "emptyHelper": "Desa una cerca per accedir-hi ràpidament i rebre alertes aquí",
+        "viewAllCount": "Mostra-ho tot ({{count}} més)",
+        "nameAndQueryRequired": "El nom i la consulta de cerca són obligatoris",
+        "loadFailed": "No s’han pogut carregar les cerques guardades",
+        "loadError": "No s’han pogut carregar les teves cerques guardades",
+        "saveSuccess": "Cerca «{{name}}» desada",
+        "saveFailed": "No s’ha pogut desar la cerca",
+        "updateSuccess": "Cerca actualitzada",
+        "updateFailed": "No s’ha pogut actualitzar la cerca",
+        "deleteSuccess": "Cerca eliminada",
+        "deleteSuccessNamed": "Cerca «{{name}}» eliminada",
+        "deleteFailed": "No s’ha pogut eliminar la cerca"
+      }
+    },
+    "duplicateName": "A search with this name already exists",
+    "duplicateExact": "You already saved this exact search",
+    "tryDifferentName": "Please choose a different name",
+    "actions": {
+      "save": "Save",
+      "search": "Search",
+      "clearAll": "Clear all",
+      "searchArea": "Search this area",
+      "sort": "Sort",
+      "filters": "Filters",
+      "saved": "Saved",
+      "decreaseGuests": "Redueix hostes",
+      "increaseGuests": "Augmenta hostes",
+      "backToSearchedArea": "Torna a la zona cercada"
+    },
+    "summary": {
+      "edit": "Edita la cerca",
+      "anyPrice": "Qualsevol preu",
+      "addDates": "Afegeix dates",
+      "anyType": "Qualsevol tipus",
+      "anywhere": "Qualsevol lloc",
+      "mapArea": "Àrea del mapa",
+      "typeCount": "{{count}} tipus",
+      "anyWeek": "Qualsevol setmana",
+      "addGuests": "Afegeix hostes",
+      "guestCount_one": "{{count}} hoste",
+      "guestCount_other": "{{count}} hostes"
+    },
+    "step": {
+      "dates": {
+        "title": "When?"
+      },
+      "guests": {
+        "title": "Quants hostes?"
+      },
+      "type": {
+        "title": "What type of place?"
+      },
+      "price": {
+        "max": "Maximum",
+        "any": "Any",
+        "min": "Minimum",
+        "title": "Price range",
+        "perMonth": "per month",
+        "perNight": "per night",
+        "inCurrency": "Preus en {{currency}}",
+        "otherCurrency_one": "{{count}} habitatge d'aquesta zona té el preu en una altra moneda i no apareix a dalt",
+        "otherCurrency_other": "{{count}} habitatges d'aquesta zona tenen el preu en una altra moneda i no apareixen a dalt",
+        "currencyChoice": "En quina moneda és aquest preu"
+      }
+    },
+    "header": {
+      "geocoding": "Looking up location...",
+      "noResults": "Cap propietat coincideix amb aquesta cerca",
+      "loading": "Cercant propietats...",
+      "count_one": "{{count}} propietat",
+      "count_other": "{{count}} propietats",
+      "unresolvedLocation": "No hem trobat aquest lloc",
+      "withoutMapLocation_one": "{{count}} d'aquests no té ubicació al mapa",
+      "withoutMapLocation_other": "{{count}} d'aquests no tenen ubicació al mapa"
+    },
+    "recent": {
+      "title": "Recent searches"
+    },
+    "input": {
+      "placeholder": "Search cities, neighborhoods, or addresses"
+    },
+    "panel": {
+      "title": "Search"
+    },
+    "fab": {
+      "map": "Map",
+      "list": "List"
+    },
+    "empty": {
+      "action": "Edit search",
+      "description": "Try widening your area or relaxing your filters.",
+      "title": "Cap propietat coincideix amb aquesta cerca"
+    },
+    "sort": {
+      "title": "Ordenar per",
+      "recommended": "Recomanat",
+      "priceAsc": "Preu: de menor a major",
+      "priceDesc": "Preu: de major a menor",
+      "newest": "Més recents",
+      "fairness": "Millor valor"
+    },
+    "save": {
+      "title": "Save this search",
+      "namePlaceholder": "Give your search a name",
+      "enableNotifications": "Enable notifications"
+    },
+    "where": {
+      "noResults": "Cap lloc coincideix amb aquesta cerca.",
+      "offline": "No es pot connectar amb Homiio. Comprova la connexió i torna-ho a provar.",
+      "rateLimited": "Massa cerques ara mateix. Torna-ho a provar d’aquí a un moment.",
+      "providerUnavailable": "La cerca de llocs no està disponible temporalment. Torna-ho a provar aviat.",
+      "failed": "Ara mateix no s’han pogut cercar llocs.",
+      "degraded": "Es mostren resultats d’una font alternativa; poden faltar llocs."
+    },
+    "area": {
+      "stillShowing": "Encara mostrem resultats de {{place}}"
+    },
+    "category": {
+      "previous": "Categories anteriors",
+      "next": "Categories següents"
+    },
+    "guests": {
+      "adults": "Adults",
+      "adultsDescription": "A partir de 13 anys",
+      "children": "Infants",
+      "childrenDescription": "De 2 a 12 anys",
+      "pets": "Mascotes",
+      "petsDescription": "Només habitatges que admeten mascotes"
+    },
+    "features": {
+      "elevator": "Ascensor",
+      "parking": "Aparcament",
+      "terrace": "Terrassa",
+      "garden": "Jardí",
+      "pool": "Piscina",
+      "furnished": "Moblat",
+      "pets": "S’admeten mascotes",
+      "airConditioning": "Aire condicionat",
+      "heating": "Calefacció",
+      "accessible": "Accés sense esglaons",
+      "storage": "Traster"
+    }
+  },
+  "profile": {
+    "title": "Perfil",
+    "signInRequired": "Inici de sessió requerit",
+    "signInMessage": "Si us plau inicia sessió per veure el teu perfil",
+    "sections": {
+      "account": "Account",
+      "activity": "Activity"
+    },
+    "stats": {
+      "stays": "Stays",
+      "applications": "Applications",
+      "saved": "Saved",
+      "applicationsApproved": "{{count}} aprovades"
+    },
+    "actions": {
+      "editProfile": "Editar Perfil"
+    },
+    "exchanges": "Intercanvis",
+    "exchangesDescription": "Els teus intercanvis de casa i sol·licituds d’allotjament.",
+    "edit": {
+      "noProfile": "No s'ha trobat cap perfil per actualitzar.",
+      "updateSuccess": "Perfil actualitzat correctament!",
+      "sections": {
+        "personalInformation": "Informació personal",
+        "propertyPreferences": "Property Preferences",
+        "references": "References",
+        "rentalHistory": "Rental History",
+        "settings": "Settings"
+      },
+      "labels": {
+        "notifications": "Notifications",
+        "bio": "Biografia",
+        "occupation": "Occupation",
+        "employer": "Employer",
+        "annualIncome": "Annual Income ($)",
+        "employmentStatus": "Employment Status",
+        "moveInDate": "Move-in Date",
+        "leaseDuration": "Lease Duration",
+        "maxRent": "Maximum Rent ($)",
+        "rentPeriod": "Rent Period",
+        "minBedrooms": "Min Bedrooms",
+        "minBathrooms": "Min Bathrooms",
+        "propertyTypes": "Property Types",
+        "preferredAmenities": "Preferred Amenities",
+        "additionalPreferences": "Additional Preferences",
+        "name": "Name",
+        "relationship": "Relationship",
+        "phone": "Phone",
+        "email": "Email",
+        "address": "Address",
+        "startDate": "Start Date",
+        "endDate": "End Date",
+        "monthlyRent": "Monthly Rent ($)",
+        "reasonForLeaving": "Reason for Leaving",
+        "landlordContact": "Landlord Contact",
+        "privacy": "Privacy"
+      },
+      "placeholders": {
+        "bio": "Explica'ns sobre tu...",
+        "occupation": "p. ex., Enginyer de programari",
+        "employer": "p. ex., Tech Corp",
+        "annualIncome": "p. ex., 75000",
+        "maxRent": "Introdueix el lloguer màxim",
+        "fullName": "Nom complet",
+        "phoneNumber": "Número de telèfon",
+        "emailAddress": "Correu electrònic",
+        "fullAddress": "Adreça completa",
+        "landlordName": "Nom del propietari",
+        "phone": "Telèfon",
+        "email": "Correu",
+        "monthlyRent": "p. ex., 1500"
+      },
+      "options": {
+        "employmentStatus": {
+          "employed": "Empleat",
+          "self_employed": "Autònom",
+          "student": "Estudiant",
+          "retired": "Jubilat",
+          "unemployed": "Aturat",
+          "other": "Altre"
+        },
+        "leaseDuration": {
+          "monthly": "Mensual",
+          "3_months": "3 mesos",
+          "6_months": "6 mesos",
+          "yearly": "Anual",
+          "flexible": "Flexible"
+        },
+        "priceUnit": {
+          "day": "Dia",
+          "night": "Nit",
+          "week": "Setmana",
+          "month": "Mes",
+          "year": "Any"
+        },
+        "propertyType": {
+          "apartment": "Apartament",
+          "house": "Casa",
+          "room": "Habitació",
+          "studio": "Estudi"
+        },
+        "amenity": {
+          "parking": "Aparcament",
+          "gym": "Gimnàs",
+          "pool": "Piscina",
+          "washer": "Rentadora",
+          "dishwasher": "Rentaplats",
+          "balcony": "Balcó",
+          "elevator": "Ascensor",
+          "ac": "Aire condicionat",
+          "heating": "Calefacció",
+          "internet": "Internet"
+        },
+        "referenceRelationship": {
+          "landlord": "Propietari",
+          "employer": "Empresa",
+          "personal": "Personal",
+          "other": "Altre"
+        },
+        "reasonForLeaving": {
+          "lease_ended": "Fi de contracte",
+          "bought_home": "Va comprar habitatge",
+          "job_relocation": "Trasllat laboral",
+          "family_reasons": "Motius familiars",
+          "upgrade": "Millora",
+          "other": "Altre"
+        }
+      },
+      "toggles": {
+        "emailNotifications": "Notificacions per correu",
+        "pushNotifications": "Notificacions push",
+        "petFriendly": "Admet mascotes",
+        "smokingAllowed": "Fumar permès",
+        "furnished": "Moblat",
+        "parkingRequired": "Aparcament obligatori",
+        "accessibilityFeatures": "Accessibilitat",
+        "showContactInfo": "Mostrar dades de contacte",
+        "showIncome": "Mostrar ingressos",
+        "showRentalHistory": "Mostrar historial de lloguer",
+        "showReferences": "Mostrar referències"
+      },
+      "actions": {
+        "addReference": "+ Afegir referència",
+        "addHistory": "+ Afegir historial",
+        "remove": "Eliminar",
+        "referenceLabel": "Referència {{index}}",
+        "rentalLabel": "Lloguer {{index}}"
+      }
+    },
+    "subscriptionsDescription": "Manage Homiio Plus or buy one-time file analysis.",
+    "subscriptions": "Subscriptions",
+    "stays": "Stays",
+    "applications": "My applications",
+    "loadFailedHint": "Please try again later.",
+    "loadFailed": "Failed to load profile"
+  },
+  "properties": {
+    "title": "Propietats",
+    "filters": {
+      "priceRange": "Rang de Preus",
+      "bedrooms": "Habitacions",
+      "bathrooms": "Banys",
+      "amenities": "Comoditats",
+      "apply": "Aplicar Filtres"
+    },
+    "contact": "Contactar",
+    "bookViewing": "Reservar Visita",
+    "my": {
+      "title": "Les Meves Propietats",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "deleteTitle": "Eliminar Propietat",
+      "deleteMessage": "Estàs segur que vols eliminar \"{{title}}\"? Aquesta acció no es pot desfer.",
+      "emptyTitle": "Encara No Hi Ha Propietats",
+      "emptyDescription": "Encara no has creat cap propietat. Comença afegint la teva primera llista de propietat.",
+      "createFirst": "Crear La Teva Primera Propietat",
+      "errorTitle": "Error Carregant Propietats",
+      "errorDescription": "Hi ha hagut un error carregant les teves propietats. Si us plau, torna-ho a provar.",
+      "markRented": "Mark as rented",
+      "markSold": "Mark as sold",
+      "transactMessage": "This closes \"{{title}}\" and removes it from active listings. This cannot be undone.",
+      "markRentedTitle": "Mark as rented?",
+      "markSoldTitle": "Mark as sold?",
+      "transactError": "Could not close this listing",
+      "transactDone": "Listing marked as closed",
+      "transactCommission": "Deal closed — commission recorded",
+      "viewingTimes": "Hores de visita"
+    },
+    "titles": {
+      "forRent": "en lloguer a",
+      "locationNotSpecified": "Ubicació no especificada",
+      "types": {
+        "apartment": "Apartament",
+        "house": "Casa",
+        "room": "Habitació",
+        "studio": "Estudi",
+        "duplex": "Dúplex",
+        "penthouse": "Àtic",
+        "couchsurfing": "Couchsurfing",
+        "roommates": "Companys de pis",
+        "coliving": "Coliving",
+        "hostel": "Alberg",
+        "guesthouse": "Casa d'hostes",
+        "campsite": "Càmping",
+        "boat": "Vaixell",
+        "treehouse": "Casa de l'arbre",
+        "yurt": "Iurta",
+        "other": "Altre"
+      }
+    },
+    "type": {
+      "title": "{{type}}",
+      "subtitle": "{{count}} {{type}} available",
+      "empty": "No {{type}} available at the moment",
+      "filters": {
+        "clear": "Clear All"
+      }
+    },
+    "actions": {
+      "create": "Add property",
+      "recent": "Recently viewed"
+    },
+    "empty": {
+      "action": "Clear filters",
+      "description": "Try relaxing your filters.",
+      "title": "No homes available"
+    },
+    "error": {
+      "title": "Could not load homes"
+    },
+    "header": {
+      "empty": "No homes available",
+      "loading": "Loading homes…"
+    },
+    "city": {
+      "verifiedOnly": "Verified Only",
+      "ecoFriendlyOnly": "Eco-Friendly Only",
+      "loadingProperties": "Loading properties...",
+      "notFound": "City not found",
+      "properties": "Properties",
+      "population": "Population",
+      "availableProperties": "Available Properties",
+      "propertiesFound": "properties found",
+      "sortBy": "Sort By",
+      "sortNewest": "Newest First",
+      "sortPriceAsc": "Price: Low to High",
+      "sortPriceDesc": "Price: High to Low",
+      "noPropertiesFound": "No properties found",
+      "tryAdjustFilters": "Try adjusting your filters or check back later",
+      "clearFilters": "Clear Filters",
+      "photoCredit": "Foto: {{author}} · {{license}}",
+      "photoCreditNoAuthor": "Foto: {{license}}",
+      "photoCreditSource": "Mostra la font i la llicència de la foto"
+    }
+  },
+  "property": {
+    "amenities": {
+      "title": "El que ofereix aquest lloc",
+      "showAll": "Mostrar les {{count}} comoditats"
+    },
+    "communityNotes": {
+      "title": "Notes de la comunitat",
+      "subtitle": "Notes verificades per la comunitat sobre l'edifici. L'experiència pot variar segons l'habitatge.",
+      "count_one": "{{count}} nota",
+      "count_other": "{{count}} notes",
+      "distributionLabel": "Desglossament de valoracions",
+      "sort": {
+        "label": "Ordena",
+        "recent": "Més recents",
+        "highest": "Més ben valorades",
+        "helpful": "Més útils"
+      },
+      "readMore": "Llegeix-ne més",
+      "readLess": "Llegeix-ne menys",
+      "helpful": "Útil ({{count}})",
+      "recommends": "Recomana",
+      "doesNotRecommend": "No recomana",
+      "anonymous": "Anònim",
+      "verifiedResident": "Resident verificat",
+      "verifiedBadge": "Verificada",
+      "underReview": "En revisió",
+      "livedMonths_one": "Hi va viure {{count}} mes",
+      "livedMonths_other": "Hi va viure {{count}} mesos",
+      "liked": "El que m'ha agradat",
+      "disliked": "El que no m'ha agradat",
+      "addAction": "Afegeix una nota",
+      "showAll": "Mostra les {{count}} notes",
+      "showMore": "Mostra'n més",
+      "errorTitle": "No s'han pogut carregar les notes de la comunitat",
+      "emptyTitle": "Encara no hi ha notes de la comunitat",
+      "emptyDescription": "Sigues la primera persona a explicar com va ser viure aquí."
+    },
+    "areaInsights": {
+      "title": "Preus en aquesta zona",
+      "subtitleRadius_one": "Habitatge d'{{count}} hab. a menys de {{radiusKm}} km",
+      "subtitleRadius_other": "Habitatges de {{count}} hab. a menys de {{radiusKm}} km",
+      "subtitleStudioRadius": "Estudis a menys de {{radiusKm}} km",
+      "subtitleCity_one": "Habitatge d'{{count}} hab. a {{areaLabel}}",
+      "subtitleCity_other": "Habitatges de {{count}} hab. a {{areaLabel}}",
+      "subtitleStudioCity": "Estudis a {{areaLabel}}",
+      "neighborhoodPricier": "{{neighborhood}} és ~{{percent}}% més car que {{city}}",
+      "neighborhoodCheaper": "{{neighborhood}} és ~{{percent}}% més barat que {{city}}",
+      "neighborhoodSame": "{{neighborhood}} té preus semblants a {{city}}",
+      "distributionLabel": "Distribució de preus d'habitatges propers",
+      "lowDataNote": "Encara no hi ha prou anuncis propers per comparar.",
+      "homesMetric": "Habitatges",
+      "rangeTitle": "Preus demanats per habitatges similars",
+      "thisHome": "Aquest habitatge",
+      "placement": {
+        "within": "Dins del rang de la zona",
+        "above": "{{percent}} % per sobre del rang de la zona",
+        "below": "{{percent}} % per sota del rang de la zona"
+      },
+      "confidence": {
+        "low": "Confiança baixa",
+        "medium": "Confiança mitjana",
+        "high": "Confiança alta"
+      },
+      "tooFewToPlace": "Hi ha pocs habitatges similars per situar aquest preu",
+      "askingPricesNote": "Són preus demanats, no lloguers ni preus de venda pactats.",
+      "reasonsLabel": "Com es calcula aquest rang",
+      "reason": {
+        "radiusBasis": "Anuncis a menys de {{radiusKm}} km amb el mateix tipus d'oferta i una habitació més o menys",
+        "cityBasis": "Hi ha pocs anuncis similars a menys de {{radiusKm}} km, així que es comparen habitatges de tot {{areaLabel}}",
+        "middle": "Mediana {{median}}, mitjana {{avg}}",
+        "range": "De {{min}} a {{max}} entre els habitatges comparats"
+      },
+      "method": "Comparació local d'anuncis",
+      "perSqmTitle": "Preu per m²",
+      "perSqmValue": "{{price}}/m²",
+      "areaAverage": "Mitjana de {{areaLabel}}",
+      "comparables_one": "Segons {{count}} anunci similar",
+      "comparables_other": "Segons {{count}} anuncis similars",
+      "insufficient_one": "Només hi ha {{count}} anunci similar a prop: massa pocs per comparar aquest preu.",
+      "insufficient_other": "Només hi ha {{count}} anuncis similars a prop: massa pocs per comparar aquest preu."
+    },
+    "nearbyServices": {
+      "title": "Què hi ha a prop",
+      "within": "A menys de {{distance}}",
+      "partialNote": "És possible que algunes dades properes no estiguin disponibles.",
+      "labels": {
+        "pharmacy": "Farmàcia",
+        "school": "Escola",
+        "hospital": "Hospital",
+        "police": "Policia",
+        "fire_station": "Parc de bombers",
+        "supermarket": "Supermercat",
+        "transit": "Transport públic",
+        "park": "Parc",
+        "bank": "Banc",
+        "restaurant": "Restaurant",
+        "gym": "Gimnàs",
+        "spa": "Spa"
+      }
+    },
+    "similarHomes": {
+      "title": "Habitatges semblants a prop"
+    },
+    "moveInCost": {
+      "title": "Cost d'entrada",
+      "rent": "Lloguer",
+      "deposit": "Fiança",
+      "fees": "Despeses",
+      "cleaningFee": "Despeses de neteja",
+      "serviceFee": "Despeses de servei",
+      "taxes": "Impostos",
+      "total": "Total per entrar",
+      "totalUpfront": "Total inicial",
+      "note": "Cost inicial estimat. El propietari confirma els imports finals."
+    },
+    "demand": {
+      "listedToday": "Publicat avui",
+      "listedYesterday": "Publicat ahir",
+      "listedDaysAgo_one": "Publicat fa {{count}} dia",
+      "listedDaysAgo_other": "Publicat fa {{count}} dies",
+      "saved_one": "{{count}} desat",
+      "saved_other": "{{count}} desats"
+    },
+    "loading": "Loading property details...",
+    "error": "Error",
+    "notFound": "Property not found",
+    "pricingReviewNeeded": "Revisa aquest preu",
+    "bedrooms": "Number of Bedrooms",
+    "bathrooms": "Number of Bathrooms",
+    "suggestedRent": "Suggerit: {{amount}} al mes",
+    "maxEthicalRent": "Màxim ètic: {{amount}} al mes",
+    "ethicalPricingWarning": "El teu preu supera el màxim ètic per a un habitatge com aquest. Considera abaixar-lo perquè l'habitatge continuï sent accessible.",
+    "warningBullet": "• {{warning}}",
+    "ethicalPricing": "Preu ètic",
+    "toast": {
+      "createSuccess": "Propietat creada correctament",
+      "updateSuccess": "Propietat actualitzada correctament",
+      "deleteSuccess": "Propietat eliminada correctament",
+      "createFailed": "No s'ha pogut crear la propietat",
+      "updateFailed": "No s'ha pogut actualitzar la propietat",
+      "deleteFailed": "No s'ha pogut eliminar la propietat"
+    },
+    "drafts": {
+      "title": "Esborranys",
+      "emptyTitle": "No hi ha esborranys",
+      "emptyDescription": "Encara no tens esborranys guardats. Comença a crear una propietat per desar-los automàticament.",
+      "createFirst": "Crear nova propietat",
+      "deleteTitle": "Eliminar esborrany",
+      "deleteMessage": "Segur que vols eliminar aquest esborrany? Aquesta acció no es pot desfer.",
+      "toastDeleted": "Esborrany eliminat correctament",
+      "toastDeleteFailed": "No s'ha pogut eliminar l'esborrany",
+      "toastLoadFailed": "No s'ha pogut carregar l'esborrany"
+    },
+    "description": {
+      "showMore": "Show more",
+      "showLess": "Show less"
+    },
+    "external": {
+      "contactTitle": "Contact on listing"
+    },
+    "location": {
+      "title": "Where you'll be"
+    },
+    "cta": {
+      "apply": "Apply",
+      "reserve": "Reserve"
+    },
+    "host": {
+      "verified": "Verified",
+      "hostingSince": "Hosting since",
+      "openProfile": "Open host profile",
+      "publicSubtitle": "Government-managed affordable housing",
+      "publicAuthority": "Public Housing Authority",
+      "superHost": "Super host",
+      "regionAuthority": "Autoritat d'Habitatge de {{region}}"
+    },
+    "report": {
+      "actions": {
+        "submit": "Enviar denúncia"
+      },
+      "notice": "Les denúncies falses o abusives poden afectar el teu compte. Denuncia només problemes reals.",
+      "section": {
+        "contactHelp": "Comparteix un correu si vols que et contactem sobre aquesta denúncia.",
+        "contact": "Correu de contacte (opcional)",
+        "detailsHelp": "Afegeix qualsevol detall que ens ajudi a entendre el problema.",
+        "details": "Detalls (opcional)",
+        "detailsRequired": "Detalls",
+        "reason": "Per què denuncies aquest anunci?"
+      },
+      "field": {
+        "detailsPlaceholder": "Descriu què és inexacte, sospitós o inadequat…"
+      },
+      "intro": "Explica'ns què falla en aquest anunci. Les denúncies són confidencials i les revisa el nostre equip — mai es comparteixen amb l'amfitrió.",
+      "title": "Denunciar aquest anunci",
+      "success": "Gràcies — la teva denúncia s'ha enviat.",
+      "error": {
+        "invalidForm": "Tria un motiu abans d'enviar.",
+        "generic": "Alguna cosa ha anat malament. Torna-ho a provar.",
+        "notFound": "Aquest anunci ja no existeix.",
+        "auth": "Inicia sessió per denunciar un anunci.",
+        "detailsRequired": "Afegeix alguns detalls sobre el problema.",
+        "invalidReason": "Tria un motiu per a la teva denúncia."
+      },
+      "reason": {
+        "inaccurate": "Informació inexacta",
+        "scam": "Possible estafa o frau",
+        "inappropriate": "Contingut inadequat",
+        "unavailable": "Ja llogat o no disponible",
+        "privacy": "Exposa l'habitatge o les dades personals d'algú",
+        "unsafe": "Habitatge insegur o inhabitable",
+        "other": "Un altre motiu"
+      }
+    },
+    "about": {
+      "title": "About this property"
+    },
+    "sleep": {
+      "title": "Where you'll sleep",
+      "oneBed": "1 bed",
+      "mainBedroom": "Main bedroom",
+      "bedroomN": "Dormitori {{n}}"
+    },
+    "reviews": {
+      "writeAction": "Write a review",
+      "emptyDescription": "Be the first to share what it was like to live here.",
+      "errorTitle": "Could not load reviews",
+      "disclaimer": "Community-verified reviews about the building. Experiences may vary by unit.",
+      "title": "Reviews",
+      "showAll": "Mostra les {{count}} ressenyes",
+      "total_one": "{{count}} ressenya",
+      "total_other": "{{count}} ressenyes"
+    },
+    "notFoundHelp": "It may have been removed or the link is broken.",
+    "sections": {
+      "features": "Característiques",
+      "furnished": "Moblat",
+      "partiallyFurnished": "Parcialment moblat",
+      "unfurnished": "Sense moblar",
+      "balcony": "Balcó",
+      "garden": "Jardí",
+      "elevator": "Ascensor",
+      "overview": "Resum",
+      "bedrooms": "Dormitoris",
+      "bathrooms": "Banys",
+      "size": "Mida",
+      "floor": "Planta",
+      "details": "Detalls",
+      "notSpecified": "No especificat",
+      "yearBuilt": "Any de construcció",
+      "parkingSpaces": "Places d'aparcament",
+      "pricingAndCosts": "Preu i costos",
+      "rent": "Lloguer",
+      "deposit": "Dipòsit",
+      "utilitiesIncluded": "Serveis inclosos",
+      "nightlyRent": "Lloguer per nit",
+      "monthlyRent": "Lloguer mensual",
+      "sourcedFrom": "Font",
+      "availability": "Disponibilitat",
+      "availableFrom": "Disponible des de",
+      "leaseTerm": "Durada del contracte",
+      "propertyType": "Tipus de propietat"
+    },
+    "neighborhood": {
+      "title": "Neighborhood",
+      "listings": "Listings",
+      "avgRentPerMonth": "Avg. rent / mo",
+      "onParWithCity": "On par with the city average",
+      "pctVsCity": "{{pct}}% {{dir}} than the city average",
+      "cheaper": "cheaper",
+      "pricier": "pricier"
+    },
+    "fraudWarning": "Never pay or transfer funds outside the Homio platform",
+    "photos": {
+      "showAll": "Mostra totes les fotos",
+      "label": "Fotos de l'anunci",
+      "photoOf": "Foto {{position}} de {{total}}",
+      "namedPhotoOf": "{{name}}, foto {{position}} de {{total}}"
+    },
+    "ethicalPricingPublishWarning": "Pots publicar-lo a aquest preu, però l'anunci no es marcarà com a preu just."
+  },
+  "viewings": {
+    "title": "Visites",
+    "success": {
+      "created": "Sol·licitud de visita enviada amb èxit!",
+      "cancelled": "Sol·licitud de visita cancel·lada amb èxit!",
+      "modified": "Sol·licitud de visita modificada amb èxit!"
+    },
+    "validation": {
+      "selectDateTime": "Si us plau, seleccioneu una data i hora",
+      "invalidProperty": "Propietat no vàlida",
+      "timeFormat": "Escriu l'hora com a HH:mm, per exemple 17:30."
+    },
+    "error": {
+      "generic": "No s'ha pogut enviar la sol·licitud de visita. Torneu-ho a provar.",
+      "alreadyRequested": "Ja teniu una sol·licitud de visita activa per a aquesta propietat.",
+      "timeConflict": "Aquest horari ja no està disponible. Si us plau, trieu-ne un altre.",
+      "timeInPast": "L'hora programada ha de ser en el futur.",
+      "authRequired": "Si us plau, inicieu sessió per sol·licitar una visita.",
+      "notFound": "Sol·licitud de visita no trobada.",
+      "cannotCancel": "No es pot cancel·lar aquesta sol·licitud de visita.",
+      "externalProperty": "Cannot book viewings for external properties",
+      "slotNotOffered": "Aquesta hora no està oferta. Tria una de les disponibles.",
+      "invalidDateTime": "No s'ha pogut llegir aquesta data i hora. Comprova el format (HH:mm)."
+    },
+    "selectDate": "Selecciona data",
+    "availableTimeSlots": "Franges horàries disponibles",
+    "additionalNotes": "Notes addicionals",
+    "notesPlaceholder": "Alguna pregunta per al propietari? (opcional)",
+    "policy": "Si us plau, arribeu puntuals a la vostra cita. Si necessiteu cancel·lar, feu-ho amb almenys 2 hores d'antelació.",
+    "empty": {
+      "title": "Cap Sol·licitud de Visita",
+      "description": "Encara no heu sol·licitat cap visita de propietat. Començeu a explorar propietats per programar la vostra primera visita!"
+    },
+    "status": {
+      "pending": "Pendent",
+      "approved": "Aprovada",
+      "declined": "Rebutjada",
+      "cancelled": "Cancel·lada"
+    },
+    "actions": {
+      "cancel": "Cancel·lar",
+      "modify": "Modificar"
+    },
+    "cancel": {
+      "confirmMessage": "Esteu segur que voleu cancel·lar aquesta sol·licitud de visita?"
+    },
+    "banner": {
+      "viewDetails": "View details",
+      "hasViewing": "You have a viewing scheduled"
+    },
+    "loadingSlots": "Carregant hores disponibles…",
+    "timezoneNotice": "Les hores es mostren en {{zone}}, la zona horària de l'habitatge.",
+    "timezoneUnknown": "Ningú no ha indicat la zona horària d'aquest habitatge, així que les hores es mostren en {{zone}}.",
+    "noPublishedSlots": "El propietari encara no ha publicat hores de visita. Proposa'n una i podrà acceptar-la o suggerir-ne una altra.",
+    "proposeTime": "Proposar una hora",
+    "noSlotsThatDay": "No hi ha hores ofertes aquell dia.",
+    "pickADay": "Tria un dia per veure les hores disponibles.",
+    "slotLabel": "{{time}}, {{minutes}} minuts",
+    "durationMinutes": "{{minutes}} min",
+    "ownerResponse": "El propietari va respondre",
+    "modality": {
+      "title": "Com vols visitar-la?",
+      "in_person": "En persona",
+      "video": "Videotrucada"
+    },
+    "schedule": {
+      "title": "Hores de visita",
+      "explainer": "Indica quan pots ensenyar aquest habitatge. Només es podran demanar les hores que publiquis aquí, i el mateix patró setmanal es repeteix fins que el canviïs.",
+      "timezone": "Zona horària",
+      "timezoneUnset": "Aquest habitatge no té zona horària, així que les hores es llegeixen com a UTC. Indica'n una perquè «17:00» signifiqui el que vols dir.",
+      "saved": "Hores de visita desades.",
+      "invalidTimezone": "Això no és un nom de zona horària. Prova Europe/Madrid.",
+      "tooManyWindows": "Com a màxim {{max}} franges horàries.",
+      "rowTimeFormat": "Franja {{row}}: escriu les hores com a HH:mm.",
+      "rowOrder": "Franja {{row}}: el final ha d'anar després de l'inici.",
+      "rowLength": "Franja {{row}}: una visita dura entre {{min}} i {{max}} minuts.",
+      "rowTooShort": "Franja {{row}}: la franja és més curta que una visita.",
+      "rowTitle": "Franja {{row}}",
+      "from": "Des de",
+      "to": "Fins a",
+      "slotMinutes": "Minuts per visita",
+      "addWindow": "Afegir una franja",
+      "removeWindow": "Treure",
+      "save": "Desar hores de visita",
+      "emptyTitle": "Encara no hi ha hores de visita",
+      "emptyDescription": "Afegeix una franja i la gent podrà demanar una visita a dins.",
+      "notYours": "Anunci no trobat",
+      "notYoursDescription": "Només pots fixar hores de visita als teus propis anuncis.",
+      "weekday": {
+        "sun": "Dg",
+        "mon": "Dl",
+        "tue": "Dt",
+        "wed": "Dc",
+        "thu": "Dj",
+        "fri": "Dv",
+        "sat": "Ds"
+      }
+    }
+  },
+  "payments": {
+    "dueDate": "Venciment",
+    "amount": "Import",
+    "status": {
+      "paid": "Pagat",
+      "overdue": "Vençut"
+    }
+  },
+  "contracts": {
+    "actions": {
+      "view": "Veure"
+    },
+    "list": {
+      "title": "Contractes de lloguer",
+      "eyebrow": "Acords",
+      "subtitle": "Fes seguiment de cada contracte que signis o emetis i consulta els termes clau a l'instant.",
+      "filterAll": "Tots",
+      "filterActive": "Actius",
+      "filterPending": "Pendents",
+      "filterExpired": "Vençuts",
+      "filterDrafts": "Esborranys",
+      "noRentalPropertiesTitle": "Sense contractes de lloguer",
+      "noRentalPropertiesDescription": "Encara no tens propietats de lloguer. Comença explorant propietats disponibles o publicant la teva.",
+      "browseProperties": "Explorar propietats",
+      "loadError": "No s'han pogut carregar els contractes",
+      "tryAgain": "Torna-ho a provar.",
+      "emptyTitle": "No s'han trobat contractes",
+      "emptyAllDescription": "Encara no tens contractes de lloguer",
+      "emptyFilteredDescription": "No hi ha contractes {{filter}} per mostrar",
+      "newContract": "Nou contracte",
+      "createNew": "Crear nou contracte",
+      "columnStatus": "Estat",
+      "filterLabel": "Filtra per estat",
+      "searchLabel": "Cerca contractes"
+    },
+    "card": {
+      "start": "Inici",
+      "end": "Fi",
+      "landlord": "Arrendador",
+      "tenant": "Inquilí",
+      "accessibility": "Contracte {{title}}"
+    },
+    "detail": {
+      "title": "Contracte",
+      "invalidIdTitle": "ID de contracte no vàlid",
+      "invalidIdDescription": "L'enllaç no inclou la referència del contracte.",
+      "unavailableTitle": "Contracte no disponible",
+      "unavailableDescription": "No s'ha pogut carregar aquest contracte.",
+      "monthlyRent": "Lloguer mensual",
+      "securityDeposit": "Dipòsit de garantia",
+      "landlord": "Arrendador",
+      "tenant": "Inquilí",
+      "payments": "Calendari de pagaments",
+      "documents": "Documents",
+      "terminate": "Rescindir contracte",
+      "deleteDraft": "Eliminar esborrany",
+      "confirmSignTitle": "Signar aquest contracte?",
+      "confirmDeleteTitle": "Eliminar aquest esborrany?",
+      "toastSigned": "Contracte signat",
+      "toastSignFailed": "No s'ha pogut signar el contracte",
+      "toastTerminated": "Contracte rescindit",
+      "toastTerminateFailed": "No s'ha pogut rescindir el contracte",
+      "toastDeleted": "Esborrany eliminat",
+      "toastDeleteFailed": "No s'ha pogut eliminar l'esborrany",
+      "toastDocumentAdded": "Document afegit",
+      "toastDocumentFailed": "No s'ha pogut afegir el document",
+      "toastOpenDocumentFailed": "No s'ha pogut obrir el document.",
+      "documentTooLarge": "{{name}} supera els 10 MB i no es pot adjuntar.",
+      "propertyFallback": "Propietat",
+      "goBack": "Go back",
+      "emptyDocuments": "No documents attached.",
+      "addShort": "Add",
+      "signLease": "Sign lease",
+      "signAccountUnavailable": "No podem verificar el compte per a aquesta acció. Torna a connectar el compte i prova-ho de nou.",
+      "confirmSignExtended": "By signing you agree to the lease terms. Once both parties sign, the lease becomes active.",
+      "confirmSignAction": "Sign",
+      "confirmTerminateShortTitle": "Terminate lease?",
+      "confirmTerminateExtended": "This records a termination notice and ends the lease. This cannot be undone.",
+      "confirmDeleteExtended": "This permanently removes the draft lease.",
+      "confirmDeleteAction": "Delete",
+      "openDocument": "Open document {{name}}"
+    },
+    "new": {
+      "title": "Nou contracte",
+      "noApplicationTitle": "Comença des d'una sol·licitud",
+      "noApplicationDescription": "Els contractes es creen des d'una sol·licitud de llogater aprovada. Obre una sol·licitud aprovada i tria \"Crear contracte\".",
+      "viewApplications": "Veure sol·licituds",
+      "applicationUnavailableTitle": "Sol·licitud no disponible",
+      "loadFailedDescription": "No s'ha pogut carregar aquesta sol·licitud.",
+      "goBack": "Tornar",
+      "subtitle": "Crea un esborrany de contracte des d'aquesta sol·licitud. Pots editar els termes i signar-lo a la pantalla següent.",
+      "seededTerms": "Termes inicials",
+      "moveIn": "Entrada",
+      "leaseTerm": "Durada del contracte",
+      "leaseTermMonths": "{{count}} mesos",
+      "notApprovedWarning": "Aquesta sol·licitud encara no està aprovada. Aprova-la primer per crear un contracte.",
+      "createButton": "Crear esborrany de contracte",
+      "toastCreated": "Esborrany de contracte creat",
+      "toastCreateFailed": "No s'ha pogut crear el contracte",
+      "propertyFallback": "Propietat"
+    },
+    "documentType": {
+      "lease_agreement": "Contracte de lloguer",
+      "addendum": "Annex",
+      "inspection_report": "Informe d'inspecció",
+      "insurance": "Assegurança",
+      "other": "Altre"
+    },
+    "tenancy": {
+      "coTenant": "Collogater",
+      "period": "Durada del contracte",
+      "remaining": "Queden {{duration}}",
+      "nextPayment": "Proper pagament",
+      "history": "Historial del contracte",
+      "created": "Esborrany creat",
+      "landlordSigned": "Signat per l'arrendador",
+      "landlordPending": "Pendent de la signatura de l'arrendador",
+      "tenantSigned": "Signat per l'inquilí",
+      "tenantPending": "Pendent de la signatura de l'inquilí",
+      "starts": "Inici del contracte",
+      "ends": "Fi del contracte",
+      "stateCurrent": "En curs",
+      "stateUpcoming": "Encara no",
+      "paidThisYear": "Pagat aquest any",
+      "outstanding": "Pendent de pagament",
+      "dueOn": "Venç el {{date}}",
+      "partialAmount": "{{paid}} de {{total}}",
+      "paymentType": {
+        "fee": "Comissió",
+        "utility": "Subministraments"
+      },
+      "paymentStatus": {
+        "partial": "Pagat en part"
+      },
+      "column": {
+        "payment": "Pagament",
+        "method": "Mètode"
+      },
+      "coTenantPending": "Falta la signatura d'un cotitular",
+      "signedDocument": "Va signar «{{name}}» i les condicions mostrades",
+      "signedDocumentUnhashed": "Va signar «{{name}}»: el seu contingut no va quedar registrat",
+      "signedTermsOnly": "Va signar les condicions; no hi havia cap document adjunt",
+      "signatureStale": "Signat abans del darrer canvi",
+      "amendedInvalidates": "Les signatures anteriors ja no coincideixen amb les condicions",
+      "documentSigned": "Signat",
+      "signingDocument": "Signaràs «{{name}}» juntament amb les condicions de dalt.",
+      "signingTermsOnly": "No hi ha cap document adjunt, així que signaràs les condicions de dalt.",
+      "event": {
+        "created": "Esborrany creat",
+        "amended": "Condicions modificades",
+        "signed": "Signat",
+        "activated": "Contracte actiu",
+        "document_added": "Document afegit",
+        "terminated": "Preavís de resolució lliurat",
+        "renewed": "Renovat"
+      }
+    }
+  },
+  "roommates": {
+    "rooms": {
+      "filtersTitle": "Filtra habitacions",
+      "location": "Ubicació",
+      "city": "Ciutat",
+      "state": "Província / regió",
+      "cityPlaceholder": "Escriu una ciutat",
+      "statePlaceholder": "Escriu una província o regió",
+      "sort": {
+        "price": "Preu",
+        "newest": "Més recents"
+      },
+      "searchPlaceholder": "Cerca habitacions…",
+      "emptyTitle": "No s'han trobat habitacions",
+      "emptyDescription": "Ajusta els filtres per veure més habitacions",
+      "capacity_one": "Fins a {{count}} hoste",
+      "capacity_other": "Fins a {{count}} hostes",
+      "available": "Disponible",
+      "unavailable": "No disponible",
+      "match": "{{score}} % de coincidència",
+      "selectedCount": "{{count}} seleccionats",
+      "roomType": "Habitació"
+    },
+    "preferences": "Preferències",
+    "compatibility": "Puntuació de Compatibilitat",
+    "actions": {
+      "viewProfile": "Veure Perfil"
+    },
+    "tabs": {
+      "discover": "Descobrir",
+      "requests": "Sol·licituds",
+      "matches": "Coincidències",
+      "rooms": "Habitacions"
+    },
+    "alert": {
+      "requestSent": "Sol·licitud de company de pis enviada correctament!",
+      "requestFailed": "No s'ha pogut enviar la sol·licitud de company de pis",
+      "accepted": "Sol·licitud de company de pis acceptada!",
+      "acceptFailed": "No s'ha pogut acceptar la sol·licitud de company de pis",
+      "declined": "Sol·licitud de company de pis rebutjada",
+      "declineFailed": "No s'ha pogut rebutjar la sol·licitud de company de pis",
+      "relationshipEnded": "Relació de companys de pis finalitzada",
+      "relationshipEndFailed": "No s'ha pogut finalitzar la relació de companys de pis",
+      "toggleFailed": "No s'ha pogut canviar la cerca de companys de pis",
+      "preferencesSaved": "Les teves preferències de company de pis s'han actualitzat.",
+      "preferencesFailed": "No s'han pogut desar les preferències de company de pis. Torna-ho a provar."
+    },
+    "screen": {
+      "title": "Company de pis",
+      "loadError": "Couldn't load roommates",
+      "emptyDiscoverTitle": "No matches yet",
+      "emptyDiscoverDescription": "Complete your roommate profile to start discovering matches.",
+      "emptyRequestsTitle": "No requests",
+      "emptyRequestsDescription": "Incoming and outgoing roommate requests will appear here.",
+      "emptyRelationshipsTitle": "No matches yet",
+      "emptyRelationshipsDescription": "Accepted roommate requests become matches here.",
+      "enableMatching": "Enable roommate matching",
+      "fallbackName": "Company",
+      "eyebrow": "Junts",
+      "loadRequestsError": "Couldn't load requests",
+      "loadRelationshipsError": "Couldn't load relationships",
+      "personalProfileRequired": "Perfil personal requerit",
+      "personalProfileDescription": "La cerca de company només està disponible per a perfils personals. Canvia al teu perfil personal per usar aquesta funció.",
+      "roomSearchPersonalOnly": "Room search is only available for personal profiles. Switch to your personal profile to use this feature.",
+      "switchToPersonal": "Canviar a perfil personal",
+      "enableMatchingTitle": "Activar cerca de company",
+      "enableMatchingDescription": "Turn on roommate matching to discover potential roommates based on your preferences.",
+      "enabling": "Enabling…",
+      "discoverRoommates": "Descobrir companys",
+      "updatePreferences": "Update preferences",
+      "matchingEnabled": "Roommate matching enabled",
+      "matchingDisabled": "Roommate matching disabled"
+    },
+    "request": {
+      "accept": "Accept",
+      "decline": "Decline",
+      "viewProfile": "View profile",
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "responsePlaceholder": "Add an optional message...",
+      "expired": "Caducada",
+      "yourMessage": "El teu missatge",
+      "responseLabel": "Afegeix una resposta (opcional)",
+      "waiting": "Esperant resposta…"
+    },
+    "relationship": {
+      "endRelationship": "End relationship",
+      "confirmEndTitle": "End roommate relationship?",
+      "confirmEndBody": "You will no longer appear as roommates.",
+      "message": "Message",
+      "title": "Roommate Relationship",
+      "duration": "Duration: {{duration}}",
+      "started": "Started: {{date}}",
+      "endedOn": "Ended on {{date}}",
+      "statusActive": "Active",
+      "statusInactive": "Inactive",
+      "statusEnded": "Ended",
+      "statusUnknown": "Unknown",
+      "durationDays": "{{count}} days",
+      "durationMonth": "{{count}} month",
+      "durationMonths": "{{count}} months",
+      "durationYear": "{{count}} year",
+      "durationYears": "{{count}} years",
+      "percentMatch": "{{score}}% Match",
+      "roommatesSection": "Roommates",
+      "confirmEndAction": "End Relationship"
+    },
+    "match": {
+      "compatibility": "{{score}}% match",
+      "viewProfile": "View profile",
+      "excellent": "Excellent Match",
+      "good": "Good Match",
+      "fair": "Fair Match",
+      "preferences": "Preferences",
+      "flexible": "Flexible",
+      "messageLabel": "Add a message (optional):",
+      "messagePlaceholder": "Hi! I think we'd be great roommates...",
+      "sendRequest": "Send Request",
+      "fallbackName": "Roommate"
+    },
+    "profileDetail": {
+      "title": "Company",
+      "loadError": "Couldn't load profile",
+      "loadErrorDescription": "We couldn't load this roommate profile. Please try again.",
+      "about": "About",
+      "preferencesTitle": "Roommate preferences",
+      "budget": "Budget",
+      "moveIn": "Move-in",
+      "leaseLength": "Lease length",
+      "notSpecified": "Not specified",
+      "trust": "Trust",
+      "verified": "Verified",
+      "references": "References",
+      "rentalHistory": "Rental history",
+      "sending": "Sending…",
+      "sendRequest": "Enviar sol·licitud de company",
+      "requestSentTitle": "Request sent",
+      "requestSentBody": "Your roommate request was sent.",
+      "requestFailedTitle": "Could not send request",
+      "requestFailedBody": "We could not send your request. Please try again.",
+      "followers": "{{count}} followers",
+      "following": "{{count}} following"
+    },
+    "preferencesPage": {
+      "remoteConflict": "Les preferències han canviat en un altre lloc. Conservem els canvis; descarta’ls per carregar els valors actuals.",
+      "discardAndReload": "Descarta els canvis i actualitza",
+      "refreshToSave": "Actualitza les preferències abans de desar. Comprova la connexió i torna-ho a provar.",
+      "title": "Preferències de company",
+      "eyebrow": "Sharing a place",
+      "subtitle": "Let other Homiio users find you when their preferences and yours line up.",
+      "enableTitle": "Enable roommate matching",
+      "enableDescription": "Allow other users to discover your profile for matching.",
+      "budgetTimeline": "Budget & timeline",
+      "monthlyBudget": "Monthly budget (€)",
+      "min": "Min",
+      "max": "Max",
+      "moveInDate": "Move-in date",
+      "leaseLength": "Lease length",
+      "roommateSection": "Roommate",
+      "preferredGender": "Preferred gender",
+      "ageRange": "Age range",
+      "lifestyle": "Lifestyle",
+      "smoking": "Smoking",
+      "pets": "Pets",
+      "partying": "Partying",
+      "cleanliness": "Cleanliness",
+      "schedule": "Schedule",
+      "saving": "Saving…",
+      "save": "Desar preferències",
+      "personalProfileRequired": "Personal profile required",
+      "personalProfileDescription": "Roommate preferences are only available for personal profiles. Please switch to your personal profile to manage your roommate settings.",
+      "switchToPersonal": "Switch to personal profile",
+      "options": {
+        "gender": {
+          "any": "Any",
+          "male": "Male",
+          "female": "Female"
+        },
+        "lifestyle": {
+          "yes": "Yes",
+          "no": "No",
+          "prefer_not": "No pref."
+        },
+        "cleanliness": {
+          "very_clean": "Very clean",
+          "clean": "Clean",
+          "average": "Average",
+          "relaxed": "Relaxed"
+        },
+        "schedule": {
+          "early_bird": "Early bird",
+          "night_owl": "Night owl",
+          "flexible": "Flexible"
+        },
+        "lease": {
+          "monthly": "Monthly",
+          "3_months": "3 months",
+          "6_months": "6 months",
+          "yearly": "Yearly",
+          "flexible": "Flexible"
+        }
+      }
+    }
+  },
+  "settings": {
+    "title": "Configuració",
+    "signOut": "Tancar Sessió",
+    "signOutMessage": "Estàs segur que vols tancar sessió?",
+    "signOutDesc": "Tancar sessió del teu compte",
+    "sections": {
+      "account": "Compte",
+      "aboutHomiio": "Sobre Homiio",
+      "supportFeedback": "Suport i Comentaris",
+      "preferences": "Preferències de l'App",
+      "data": "Gestió de Dades",
+      "notifications": "Notifications"
+    },
+    "aboutHomiio": {
+      "appName": "Homiio",
+      "version": "Versió {{version}}",
+      "build": "Compilació",
+      "buildVersion": "Compilació de Desenvolupament",
+      "platform": "Plataforma",
+      "oxySDK": "SDK d'Oxy"
+    },
+    "supportFeedback": {
+      "helpSupport": "Ajuda i Suport",
+      "helpSupportDesc": "Obtenir ajuda i contactar suport",
+      "helpSupportMessage": "Contacta el nostre equip de suport per obtenir ajuda amb qualsevol problema que puguis estar experimentant.",
+      "sendFeedback": "Enviar Comentaris",
+      "sendFeedbackDesc": "Comparteix els teus pensaments amb nosaltres",
+      "sendFeedbackMessage": "Ens encantaria sentir els teus comentaris! Comparteix els teus pensaments per ajudar-nos a millorar Homiio.",
+      "rateApp": "Valorar App",
+      "rateAppDesc": "Valora Homiio a la botiga d'aplicacions",
+      "rateAppMessage": "T'està agradant Homiio? Si us plau, pren un moment per valorar-nos a la botiga d'aplicacions!"
+    },
+    "preferences": {
+      "notifications": "Notificacions",
+      "notificationsDesc": "Gestionar notificacions push",
+      "autoSync": "Sincronització Automàtica",
+      "autoSyncDesc": "Sincronitzar dades automàticament en segon pla",
+      "offlineMode": "Mode Sense Connexió",
+      "offlineModeDesc": "Usar l'aplicació sense connexió a internet",
+      "currency": "Moneda"
+    },
+    "data": {
+      "exportData": "Exportar Dades",
+      "exportDataDesc": "Descarregar les teves dades com a fitxer",
+      "exportDataMessage": "Això exportarà totes les teves dades incloent propietats, preferències i configuracions.",
+      "exportDataSuccess": "Les teves dades han estat exportades amb èxit!",
+      "clearCache": "Netejar Caché",
+      "clearCacheDesc": "Alliberar espai d'emmagatzematge",
+      "clearCacheMessage": "Això netejarà totes les dades en caché. L'aplicació pot tardar més a carregar la propera vegada.",
+      "clearCacheSuccess": "Caché netejat amb èxit!"
+    },
+    "currency": {
+      "title": "Moneda",
+      "selectCurrency": "Selecciona la teva moneda preferida",
+      "description": "Això s'utilitzarà per mostrar preus a tota l'aplicació",
+      "currencyChanged": "Moneda canviada amb èxit",
+      "errorChanging": "Failed to change currency. Please try again."
+    },
+    "language": {
+      "title": "Language",
+      "choose": "Tria un idioma",
+      "subtitle": "Select your preferred language"
+    },
+    "notifications": {
+      "detailDesc": "Choose which alerts you receive",
+      "detail": "Notification categories"
+    },
+    "account": {
+      "filesDescription": "Manage uploaded documents",
+      "files": "Files"
+    },
+    "signOutFailed": "Failed to sign out",
+    "signOutSuccess": "Signed out",
+    "appearance": {
+      "title": "Aparença",
+      "system": "Sistema",
+      "light": "Clar",
+      "dark": "Fosc"
+    }
+  },
+  "common": {
+    "cancel": "Cancel·lar",
+    "clear": "Netejar",
+    "export": "Exportar",
+    "error": "Error",
+    "loading": "Carregant...",
+    "retry": "Tornar a provar",
+    "save": "Guardar",
+    "saving": "Saving...",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "close": "Tancar",
+    "back": "Enrere",
+    "next": "Següent",
+    "yes": "Sí",
+    "no": "No",
+    "confirm": "Confirmar",
+    "share": "Compartir",
+    "search": "Cercar",
+    "filter": "Filtrar",
+    "create": "Crear",
+    "add": "Afegir",
+    "remove": "Eliminar",
+    "all": "Tot",
+    "noResults": "No s'han trobat resultats",
+    "tryAgain": "Provar de nou",
+    "goBack": "Tornar",
+    "signIn": "Inicia sessió",
+    "name": "Name",
+    "emoji": "Emoji",
+    "color": "Color",
+    "month": "month",
+    "decreaseItem": "Redueix {{title}}",
+    "increaseItem": "Augmenta {{title}}"
+  },
+  "sindi": {
+    "panel": {
+      "newChat": "Xat nou"
+    },
+    "auth": {
+      "required": "Autenticació Requerida",
+      "message": "Si us plau, inicieu sessió per accedir a Sindi, el vostre defensor de justícia habitacional impulsat per IA"
+    },
+    "chat": {
+      "placeholder": "Pregunta a {{name}}…",
+      "field": "Missatge",
+      "attach": "Adjunta un fitxer",
+      "send": "Envia el missatge",
+      "stop": "Atura la resposta",
+      "addMenu": "Afegeix al xat",
+      "addGroup": "Afegeix",
+      "voice": "Entrada de veu",
+      "removeAttachment": "Treu"
+    },
+    "share": {
+      "text": "Mireu aquesta conversació amb Sindi, el vostre defensor de justícia habitacional IA",
+      "success": {
+        "title": "Conversació Compartida",
+        "copied": "Enllaç de compartir copiat al porta-retalls!"
+      },
+      "error": {
+        "title": "No es Pot Compartir Conversació",
+        "failed": "Error generant enllaç de compartir. Si us plau, torneu-ho a provar."
+      }
+    },
+    "settings": {
+      "actions": "Actions"
+    },
+    "voice": {
+      "unsupportedDevice": "L'entrada de veu no està disponible en aquest dispositiu",
+      "deniedMessage": "Permet l'accés al micròfon i al reconeixement de veu a la configuració per dictar missatges.",
+      "failed": "L'entrada de veu s'ha aturat inesperadament"
+    },
+    "saved": {
+      "loading": "Mirant els teus habitatges desats…",
+      "failed": "No s’han pogut carregar els teus habitatges desats.",
+      "empty": "Encara no has desat cap habitatge.",
+      "more": "i {{count}} més"
+    },
+    "place": {
+      "ambiguous": "No he sabut a quin “{{place}}” et refereixes: n'hi ha més d'un. A quina regió és?",
+      "notFound": "No tinc cap lloc anomenat “{{place}}”, així que he deixat la cerca tal com estava."
+    },
+    "property": {
+      "title": "Pregunta a la Sindi sobre aquest habitatge",
+      "subtitle": "La teva assistent de lloguer 24/7. Pregunta el que vulguis sobre l'habitatge, la zona, els teus drets o els costos ocults.",
+      "subtitleVerified": "La Sindi ha revisat l'autenticitat d'aquest anunci. Pregunta el que vulguis sobre l'habitatge, la zona, els teus drets o els costos ocults.",
+      "verified": "Verificat per la Sindi",
+      "askAccessible": "Pregunta a la Sindi sobre aquest habitatge",
+      "askHint": "Obre un xat amb la Sindi sobre aquest habitatge",
+      "defaultQuestion": "M'ajudes a entendre aquest habitatge i els meus drets com a llogater?",
+      "context": "Sobre aquest habitatge: {{title}} (anunci de Homiio {{id}}).",
+      "prompts": {
+        "budget": "Quant hauria de pressupostar?",
+        "costs": "Hi ha costos ocults?",
+        "area": "Parla'm d'aquesta zona",
+        "rights": "Quins són els meus drets?"
+      }
+    }
+  },
+  "sidebar": {
+    "navigation": {
+      "home": "Inici",
+      "explore": "Explora",
+      "saved": "Desats",
+      "inbox": "Bústia",
+      "sindi": "Sindi",
+      "profile": "Perfil",
+      "roommates": "Companys de Pis",
+      "settings": "Configuració",
+      "applications": "Les meves sol·licituds",
+      "stays": "Estades",
+      "tips": "Consells",
+      "hostCalendar": "Calendari d'amfitrió",
+      "evictions": "Desnonaments",
+      "reviews": "Ressenyes",
+      "myHome": "La meva llar",
+      "askAlia": "Pregunta a l'Alia"
+    },
+    "actions": {
+      "signIn": "Iniciar Sessió"
+    },
+    "mode": {
+      "longTerm": "Llarga estada",
+      "vacation": "Vacances",
+      "buy": "Comprar",
+      "exchange": "Intercanvi"
+    },
+    "savedProperties": {
+      "title": "Carpetes desades"
+    },
+    "recent": {
+      "title": "Vistes recentment",
+      "today": "Avui",
+      "yesterday": "Ahir",
+      "earlier": "Abans"
+    },
+    "menu": {
+      "account": "Compte",
+      "terms": "Termes del servei",
+      "privacy": "Política de privacitat",
+      "healthPrivacy": "Privacitat de dades de salut del consumidor"
+    },
+    "open": "Obrir menú"
+  },
+  "saved": {
+    "header": "Desats",
+    "title": "Propietats Desades",
+    "notes": {
+      "title": "Notes de la Propietat",
+      "placeholder": "Afegir notes sobre aquesta propietat...",
+      "filters": {
+        "active": "Actives",
+        "pinned": "Fixades",
+        "archived": "Arxivades"
+      },
+      "emptyTitle": "Encara no hi ha notes",
+      "emptyDescription": "Les notes que afegeixis a les propietats desades apareixeran aquí.",
+      "deleteTitle": "Vols eliminar aquesta nota?",
+      "deleteMessage": "Aquesta acció no es pot desfer.",
+      "saved": "Nota desada",
+      "deleted": "Nota eliminada",
+      "pin": "Fixa la nota",
+      "unpin": "Deixa de fixar la nota",
+      "archive": "Arxiva la nota",
+      "unarchive": "Desarxiva la nota"
+    },
+    "actions": {
+      "editNotes": "Editar Notes"
+    },
+    "errors": {
+      "updateNotesFailed": "Error en actualitzar notes"
+    },
+    "filters": {
+      "thisWeek": "Aquesta setmana",
+      "withNotes": "Amb notes"
+    },
+    "openFolder": "Obre la carpeta {{name}}",
+    "searchPlaceholder": "Search your saved items...",
+    "adjustFilters": "Try adjusting your search or filter criteria",
+    "editFolder": "Edit Folder",
+    "defaultFolder": "Default Folder",
+    "folderNamePlaceholder": "Folder name",
+    "noFolder": "Folder not found",
+    "noFolderDescription": "This folder may have been removed",
+    "noFolderItems": "No properties in this folder",
+    "noFolderItemsDescription": "Save properties to this folder to see them here",
+    "toast": {
+      "loadFoldersFailed": "Failed to load folders",
+      "folderCreated": "Folder created successfully",
+      "folderCreateFailed": "Failed to create folder",
+      "folderUpdated": "Folder updated successfully",
+      "folderUpdateFailed": "Failed to update folder",
+      "folderDeleted": "Folder deleted successfully",
+      "folderDeleteFailed": "Failed to delete folder",
+      "propertySaved": "Propietat desada correctament",
+      "propertySaveFailed": "Failed to save property",
+      "propertyRemoved": "Property removed from saved",
+      "propertyUnsaveFailed": "Failed to unsave property",
+      "propertySavedToFolder": "Propietat guardada a la carpeta",
+      "saveToFolderFailed": "No s'ha pogut guardar a la carpeta"
+    },
+    "folder": {
+      "title": "Guardar a carpeta",
+      "createNew": "Crear carpeta nova",
+      "folderNamePlaceholder": "Nom de la carpeta",
+      "chooseColor": "Triar color",
+      "chooseEmoji": "Triar emoji",
+      "createAndSave": "Crear i guardar",
+      "propertyCount_one": "{{count}} propietat",
+      "propertyCount_other": "{{count}} propietats",
+      "alertFolderNameRequired": "Introdueix un nom per a la carpeta",
+      "alertDefaultFolderRename": "La carpeta predeterminada no es pot reanomenar."
+    },
+    "exploreCta": "Explore properties",
+    "loadFailed": "We couldn't load this folder",
+    "noPropertiesDescription": "Save properties to see them here.",
+    "createFolder": "Create folder",
+    "noFoldersDescription": "Create folders to organise the places you like.",
+    "sections": {
+      "searches": "Cerques desades",
+      "searchesDescription": "Obre una cerca per repetir-la o canvia com t'avisa.",
+      "trips": "Properes estades i intercanvis",
+      "folders": "Carpetes",
+      "homes": "Habitatges desats"
+    },
+    "groups": {
+      "long_term": "En lloguer",
+      "short_term": "Lloguer vacacional",
+      "sale": "En venda",
+      "exchange": "Intercanvis"
+    },
+    "search": {
+      "alertsCadence": "Alertes: {{cadence}}",
+      "alertsOff": "Alertes desactivades",
+      "alertsPaused": "Alertes en pausa",
+      "alertsInactive": "Les alertes encara no poden funcionar",
+      "needsPlaceTitle": "Quin lloc volies dir?",
+      "needsPlaceDescription": "«{{name}}» es va desar abans que desséssim els llocs amb exactitud, així que no es pot obrir tal com és. Torna a triar el lloc i desa la cerca.",
+      "choosePlace": "Tria un lloc",
+      "unshareableTitle": "Aquesta cerca no es pot obrir aquí",
+      "unshareableDescription": "«{{name}}» cobreix una zona dibuixada que encara no es pot obrir des d'un enllaç."
+    },
+    "trips": {
+      "allStays": "Totes les estades",
+      "allSwaps": "Totes les sol·licituds d'intercanvi"
+    },
+    "folders": {
+      "deleteTitle": "Elimina la carpeta",
+      "deleteMessage": "Vols eliminar «{{name}}»? Els habitatges que conté continuaran desats."
+    }
+  },
+  "imageUpload": {
+    "permissionTitle": "Permís necessari",
+    "permissionMessage": "Necessitem permís per accedir a la galeria i pujar imatges.",
+    "maxImagesTitle": "Màxim d'imatges assolit",
+    "maxImagesMessage": "Pots pujar un màxim de {{max}} imatges.",
+    "selectFailed": "No s'han pogut seleccionar les imatges. Torna-ho a provar.",
+    "photoFailed": "No s'ha pogut fer la foto. Torna-ho a provar.",
+    "uploadFailed": "No s'han pogut pujar algunes imatges. Torna-ho a provar.",
+    "deleteTitle": "Eliminar imatge",
+    "deleteMessage": "Segur que vols eliminar aquesta imatge?",
+    "takePhoto": "Take Photo",
+    "imageCount": "{{current}} of {{max}} images uploaded",
+    "helperText": "Upload high-quality images of your property. Include photos of all rooms, exterior, and any special features.",
+    "grid": {
+      "label": "Fotos",
+      "photo": "Foto {{position}} de {{total}}",
+      "cover": "Portada",
+      "moveEarlier": "Mou la foto {{position}} abans",
+      "moveLater": "Mou la foto {{position}} després",
+      "remove": "Treu la foto {{position}}",
+      "retry": "Torna a provar de pujar la foto {{position}}",
+      "retryAction": "Torna-ho a provar",
+      "uploading": "Pujant la foto {{position}}",
+      "failed": "No s'ha pogut pujar",
+      "add": "Afegeix fotos",
+      "moved": "Moguda a la posició {{position}} de {{total}}"
+    }
+  },
+  "listing": {
+    "exchange": {
+      "free": "Gratis",
+      "sectionTitle": "Intercanvi de casa",
+      "requestCta": "Sol·licitar intercanvi",
+      "stepTitle": "Configuració d’intercanvi",
+      "stepHelp": "Explica als hostes com funciona el teu intercanvi o allotjament.",
+      "modeLabel": "Com vols intercanviar?",
+      "modeLabelShort": "Tipus",
+      "mode": {
+        "swap": "Intercanvi de casa",
+        "swapHelp": "Cada part s’allotja a la casa de l’altra.",
+        "host": "Allotjament gratuït",
+        "hostHelp": "Acull un hoste sense estada a canvi.",
+        "both": "Qualsevol",
+        "bothHelp": "Obert a un intercanvi o a allotjar un hoste."
+      },
+      "availabilityLabel": "Quan estàs disponible?",
+      "availabilityTitle": "Disponibilitat",
+      "addWindow": "Afegir disponibilitat",
+      "removeWindow": "Treure període",
+      "noWindows": "Encara no hi ha períodes. Afegeix les dates en què casa teva està lliure.",
+      "moreWindows": "+{{count}} més",
+      "welcomeNote": "Nota de benvinguda",
+      "welcomeNotePlaceholder": "Explica què fa especial allotjar-se a casa teva.",
+      "languages": "Idiomes que parles",
+      "languagesValue": "Parla {{languages}}",
+      "mealsIncluded": "Àpats inclosos",
+      "mealsIncludedFact": "Àpats inclosos",
+      "requiresReciprocity": "Requereix estada recíproca",
+      "requiresReciprocityHelp": "Activat és un intercanvi real; desactivat permet allotjament d’un sol sentit.",
+      "reciprocityRequired": "S’espera estada recíproca",
+      "reciprocityOptional": "No cal estada recíproca",
+      "minStay": "Mín. {{count}} nits",
+      "maxStay": "Màx. {{count}} nits",
+      "stayRange": "{{min}}–{{max}} nits",
+      "requestTitle": "Sol·licitar intercanvi",
+      "requestModeLabel": "Què proposes?",
+      "requestedWindow": "Dates en què vols allotjar-te",
+      "offeredWindow": "Dates que ofereixes",
+      "offeredProperty": "Casa que ofereixes",
+      "offeredHome": "Casa oferta",
+      "offeredStay": "Estada oferta",
+      "requestedStay": "Estada sol·licitada",
+      "addDates": "Afegir dates",
+      "noExchangeProperties": "Encara no tens cases amb intercanvi activat. Publica’n una per proposar un intercanvi.",
+      "messageLabel": "Missatge a l’amfitrió",
+      "messagePlaceholder": "Presenta’t i explica el teu viatge.",
+      "messageHeading": "Missatge",
+      "sendRequest": "Enviar sol·licitud",
+      "requestSent": "Sol·licitud d’intercanvi enviada",
+      "requestsTitle": "Intercanvis",
+      "detailTitle": "Intercanvi",
+      "detailsLabel": "Detalls de l’intercanvi",
+      "cardFallback": "Casa",
+      "asGuest": "Les meves sol·licituds",
+      "asHost": "Per a les meves cases",
+      "signInTitle": "Inicia sessió per veure els teus intercanvis",
+      "signInBody": "Aquí hi ha els teus intercanvis de casa i sol·licituds d’allotjament.",
+      "emptyGuestTitle": "Encara no hi ha sol·licituds d’intercanvi",
+      "emptyGuestBody": "Quan sol·licitis un intercanvi o allotjament apareixerà aquí.",
+      "emptyHostTitle": "Encara no hi ha sol·licituds per a les teves cases",
+      "emptyHostBody": "Quan algú proposi un intercanvi amb casa teva apareixerà aquí.",
+      "loadErrorTitle": "No s’han pogut carregar els intercanvis",
+      "unavailable": "Intercanvi no disponible",
+      "unavailableBody": "No s’ha pogut carregar aquest intercanvi.",
+      "invalidId": "Id d’intercanvi no vàlid",
+      "invalidIdBody": "Falta la referència de l’intercanvi a l’enllaç.",
+      "status": {
+        "pending": "Pendent",
+        "confirmed": "Confirmat",
+        "declined": "Rebutjat",
+        "cancelled": "Cancel·lat",
+        "completed": "Completat"
+      },
+      "actions": {
+        "approve": "Acceptar",
+        "decline": "Rebutjar",
+        "cancel": "Cancel·lar sol·licitud",
+        "complete": "Marcar com a completat"
+      },
+      "confirm": {
+        "approveTitle": "Acceptar l’intercanvi?",
+        "approveBody": "Es notificarà el sol·licitant i les dates es marcaran com a confirmades.",
+        "declineTitle": "Rebutjar l’intercanvi?",
+        "declineBody": "Es notificarà el sol·licitant que la sol·licitud s’ha rebutjat.",
+        "cancelTitle": "Cancel·lar la sol·licitud?",
+        "cancelBody": "Això retirarà la teva sol·licitud d’intercanvi.",
+        "cancelConfirm": "Sí, cancel·la",
+        "completeTitle": "Marcar com a completat?",
+        "completeBody": "Confirma que l’estada va passar. Després podràs deixar una ressenya."
+      },
+      "toasts": {
+        "confirmed": "Intercanvi confirmat",
+        "declined": "Intercanvi rebutjat",
+        "cancelled": "Intercanvi cancel·lat",
+        "completed": "Intercanvi completat",
+        "updated": "Intercanvi actualitzat"
+      },
+      "errors": {
+        "pickDates": "Tria les dates en què vols allotjar-te",
+        "pickProperty": "Tria la casa que ofereixes",
+        "pickOfferedDates": "Tria les dates que ofereixes",
+        "failed": "No s’ha pogut enviar la sol·licitud"
+      },
+      "review": {
+        "title": "Deixa una ressenya",
+        "subtitle": "Valora el teu intercanvi: la teva opinió genera confiança per a tothom.",
+        "placeholder": "Explica com va anar l’estada (opcional).",
+        "submit": "Enviar ressenya",
+        "pickRating": "Tria primer una valoració",
+        "thanks": "Gràcies per la teva ressenya",
+        "failed": "No s’ha pogut enviar la ressenya",
+        "ratingLabel": "Valoració general",
+        "starLabel": "{{count}} estrelles",
+        "alreadyLeft": "Ja has ressenyat aquest intercanvi."
+      }
+    },
+    "badge": {
+      "verified": "Verificat",
+      "instantBook": "Reserva immediata",
+      "fairPrice": "Preu just",
+      "new": "Nou"
+    },
+    "offering": {
+      "stepTitle": "Com ho ofereixes?",
+      "stepHelp": "Tria una o més opcions. Pots llogar i vendre el mateix immoble.",
+      "currency": "Moneda",
+      "alsoAvailable": "També disponible",
+      "perMonthUnit": "mes",
+      "perNightUnit": "nit",
+      "longTerm": "Lloguer mensual",
+      "longTermHelp": "Contracte de llarga durada, preu per mes.",
+      "longTermStepTitle": "Lloguer mensual",
+      "nightly": "Lloguer per nit",
+      "nightlyHelp": "Vacances / estades curtes, preu per nit.",
+      "nightlyStepTitle": "Tarifa per nit",
+      "sell": "Vendre",
+      "sellHelp": "Posa l'immoble en venda.",
+      "exchange": "Intercanvi",
+      "exchangeHelp": "Intercanvi de casa o allotjament gratuït.",
+      "summary": {
+        "longTerm": "Mensual",
+        "nightly": "Per nit",
+        "sale": "En venda",
+        "exchange": "Intercanvi"
+      }
+    },
+    "pricing": {
+      "monthlyRent": "Lloguer mensual",
+      "securityDeposit": "Fiança",
+      "applicationFee": "Tarifa de sol·licitud",
+      "lateFee": "Recàrrec per retard"
+    },
+    "nightly": {
+      "nightlyRate": "Tarifa per nit",
+      "cleaningFee": "Tarifa de neteja",
+      "serviceFee": "Tarifa de servei",
+      "taxesPercent": "Impostos (%)",
+      "minNights": "Nits mín.",
+      "maxNights": "Nits màx.",
+      "noMax": "Sense màx.",
+      "instantBook": "Reserva instantània",
+      "previewTitle": "Total d'exemple per a {{count}} nits"
+    },
+    "sale": {
+      "stepTitle": "Detalls de la venda",
+      "sectionTitle": "En venda",
+      "askingPrice": "Preu de venda",
+      "currency": "Moneda",
+      "pricePerSqm": "Preu per m²",
+      "estimatedYield": "Rendibilitat estimada",
+      "priceReduced": "Preu rebaixat",
+      "requestViewing": "Sol·licitar visita",
+      "chainStatus": {
+        "label": "Situació de la cadena",
+        "noChain": "Sense cadena",
+        "chain": "En cadena",
+        "unknown": "Desconegut"
+      }
+    },
+    "mortgage": {
+      "title": "Calculadora d'hipoteca",
+      "downPayment": "Entrada",
+      "interestRate": "Tipus d'interès",
+      "term": "Termini",
+      "principal": "Capital",
+      "interest": "Interessos",
+      "loanAmount": "Import del préstec",
+      "totalInterest": "Interessos totals",
+      "price": "Preu de l'habitatge",
+      "downPaymentPercent": "Percentatge d'entrada",
+      "percent": "Percentatge",
+      "yearsUnit": "anys",
+      "monthlyPayment": "Quota mensual",
+      "totalCost": "Cost total",
+      "disclaimer": "Una estimació, no una oferta hipotecària. No inclou comissions, impostos ni assegurances, i suposa un tipus fix durant tot el termini.",
+      "estimate": "Aprox. {{amount}}/mes"
+    },
+    "cta": {
+      "housingAuthority": "Habitatge públic",
+      "landlord": "Propietari",
+      "applyOnOfficialWebsite": "Sol·licita al web oficial",
+      "viewOnSourceWebsite": "Veure al portal d'origen",
+      "callNow": "Trucar ara",
+      "moreByOwner": "Més propietats d'aquest propietari"
+    },
+    "card": {
+      "beds_one": "{{count}} dormitori",
+      "beds_other": "{{count}} dormitoris",
+      "baths_one": "{{count}} bany",
+      "baths_other": "{{count}} banys",
+      "previousPhoto": "Foto anterior",
+      "nextPhoto": "Foto següent",
+      "save": "Desa",
+      "unsave": "Treu dels desats"
+    },
+    "actions": {
+      "bills": {
+        "included": "Despeses incloses",
+        "excluded": "Despeses no incloses",
+        "partial": "Algunes despeses incloses"
+      },
+      "status": {
+        "reserved": "Reservat",
+        "rented": "Llogat",
+        "sold": "Venut",
+        "reservedMessage": "Aquest habitatge està reservat de moment i no accepta noves sol·licituds.",
+        "rentedMessage": "Aquest habitatge ja s'ha llogat i no accepta sol·licituds.",
+        "soldMessage": "Aquest habitatge s'ha venut."
+      }
+    }
+  },
+  "app": {
+    "loading": "Loading..."
+  },
+  "tips": {
+    "article": "Article",
+    "all": "All",
+    "loadError": "Couldn't load tips",
+    "tryAgain": "Please try again.",
+    "emptyTitle": "No tips yet",
+    "emptyDescription": "Check back soon for new rental guides and advice.",
+    "unavailable": "Article unavailable",
+    "missingSlug": "This tip could not be loaded.",
+    "loadFailed": "This tip could not be loaded.",
+    "related": "Related tips"
+  },
+  "donations": {
+    "page": {
+      "title": "Donate to Homiio",
+      "subtitle": "Support the future of ethical housing",
+      "description": "Your contribution helps us build a transparent, fair, and ethical housing platform that benefits everyone in the rental ecosystem.",
+      "chooseContribution": "Choose Your Contribution",
+      "frequency": {
+        "label": "Donation frequency",
+        "monthly": "Monthly",
+        "oneTime": "One-time",
+        "perMonth": "/mo"
+      },
+      "error": {
+        "title": "Something went wrong",
+        "generic": "Unable to process your donation. Please try again later."
+      },
+      "tiers": {
+        "supporter": {
+          "title": "One-time donation",
+          "subtitle": "Help with a small contribution",
+          "button": "Donate Now"
+        },
+        "monthly": {
+          "title": "Monthly supporter",
+          "subtitle": "Become a regular supporter",
+          "button": "Start Supporting"
+        },
+        "founder": {
+          "title": "Founder supporter",
+          "subtitle": "Join our founding supporters",
+          "button": "Become a Founder"
+        }
+      },
+      "impact": {
+        "title": "What Your Support Enables",
+        "areas": {
+          "development": {
+            "title": "Platform Development",
+            "description": "Continuous improvement of our housing platform"
+          },
+          "safety": {
+            "title": "Trust & Safety",
+            "description": "Enhanced verification and fraud prevention"
+          },
+          "legal": {
+            "title": "Legal Integration",
+            "description": "Sindi legal support and transparent contracts"
+          },
+          "innovation": {
+            "title": "Innovation",
+            "description": "FairCoin payments and energy monitoring"
+          },
+          "community": {
+            "title": "Community Building",
+            "description": "Growing the ethical housing movement"
+          }
+        }
+      },
+      "mission": {
+        "title": "Why Support Homiio?",
+        "description": "We're building more than just a rental platform—we're creating a complete ecosystem for ethical housing. Your support helps us:",
+        "goals": [
+          "Fight against rental abuse and hidden fees",
+          "Create transparent processes for tenants and landlords",
+          "Integrate innovative payment methods like FairCoin",
+          "Provide legal support through our Sindi integration",
+          "Build sustainable, community-driven solutions"
+        ]
+      }
+    }
+  },
+  "notFound": {
+    "title": "Pàgina no trobada",
+    "message": "La pàgina que busques no existeix.",
+    "goBack": "Tornar"
+  },
+  "statusBadge": {
+    "draft": "Esborrany",
+    "pending": "Pendent",
+    "pendingSignatures": "Signatures pendents",
+    "active": "Actiu",
+    "expired": "Vençut",
+    "terminated": "Rescindit",
+    "cancelled": "Cancel·lat",
+    "processing": "Processant",
+    "completed": "Completat",
+    "failed": "Fallit",
+    "refunded": "Reemborsat",
+    "success": "Èxit",
+    "warning": "Advertència",
+    "error": "Error",
+    "info": "Informació",
+    "investigating": "En investigació",
+    "resolved": "Resolt",
+    "online": "En línia",
+    "offline": "Sense connexió",
+    "unknown": "Desconegut",
+    "application": {
+      "submitted": "Enviada",
+      "reviewing": "En revisió",
+      "approved": "Aprovada",
+      "rejected": "Rebutjada",
+      "withdrawn": "Retirada"
+    },
+    "reservation": {
+      "pending": "Pendent",
+      "confirmed": "Confirmada",
+      "declined": "Rebutjada",
+      "cancelled": "Cancel·lada",
+      "completed": "Completada"
+    }
+  },
+  "applications": {
+    "list": {
+      "title": "Les meves sol·licituds",
+      "filterAll": "Totes",
+      "filterActive": "Actives",
+      "filterDecided": "Decidides",
+      "filterWithdrawn": "Retirades",
+      "signInTitle": "Inicia sessió per veure les teves sol·licituds",
+      "signInDescription": "Fes seguiment de les sol·licituds d'inquilí que has enviat a arrendadors.",
+      "signIn": "Iniciar sessió",
+      "loadError": "No s'han pogut carregar les teves sol·licituds",
+      "tryAgain": "Torna-ho a provar.",
+      "retry": "Reintentar",
+      "emptyAllTitle": "Encara no hi ha sol·licituds.",
+      "emptyFilteredTitle": "Res en aquesta vista.",
+      "emptyAllDescription": "Explora anuncis i envia una sol·licitud per a un lloguer a llarg termini.",
+      "emptyFilteredDescription": "Prova un altre filtre o envia una nova sol·licitud.",
+      "exploreStays": "Explorar allotjaments",
+      "today": "Avui",
+      "thisWeek": "Aquesta setmana",
+      "earlier": "Anteriors"
+    },
+    "card": {
+      "propertyFallback": "Propietat",
+      "applicantFallback": "Sol·licitant",
+      "monthLease": "Contracte de {{count}} mesos",
+      "moveIn": "Entrada",
+      "submitted": "Enviada el {{date}}",
+      "perMonth": "/ mes",
+      "accessibility": "Sol·licitud {{id}}"
+    },
+    "toast": {
+      "withdrawn": "Sol·licitud retirada",
+      "withdrawFailed": "No s'ha pogut retirar la sol·licitud"
+    },
+    "documentType": {
+      "id": "Identificació",
+      "income": "Ingressos",
+      "reference": "Referència",
+      "other": "Altre"
+    },
+    "landlord": {
+      "toastOpenDocumentFailed": "No s'ha pogut obrir el document.",
+      "review": {
+        "reviewing": {
+          "title": "Marcar com a en revisió?",
+          "message": "El sol·licitant sabrà que tens la seva sol·licitud oberta. Podràs aprovar o rebutjar després.",
+          "confirm": "Marcar com a en revisió",
+          "successToast": "Sol·licitud marcada com a en revisió"
+        },
+        "approve": {
+          "title": "Aprovar sol·licitud?",
+          "message": "Es notificarà al sol·licitant i podrà avançar per signar el contracte.",
+          "confirm": "Aprovar",
+          "successToast": "Sol·licitud aprovada"
+        },
+        "reject": {
+          "title": "Rebutjar sol·licitud?",
+          "message": "Es notificarà al sol·licitant. No es pot desfer, però pot enviar una nova sol·licitud més endavant.",
+          "confirm": "Rebutjar",
+          "successToast": "Sol·licitud rebutjada"
+        }
+      },
+      "toastUpdateFailed": "No s'ha pogut actualitzar la sol·licitud",
+      "inboxTitle": "Safata de sol·licitants",
+      "inboxEyebrow": "Safata",
+      "title": "Sol·licitants",
+      "subtitle": "Revisa els possibles llogaters i decideix sobre cada sol·licitud.",
+      "searchLabel": "Cerca pel nom del sol·licitant",
+      "filterLabel": "Filtra per estat",
+      "columnStatus": "Estat",
+      "openApplication": "Obre la sol·licitud",
+      "createLease": "Crea el contracte",
+      "emptyTitle": "Encara no hi ha sol·licitants",
+      "emptyDescription": "Les sol·licituds dels possibles llogaters apareixeran aquí.",
+      "signInTitle": "Inicia la sessió per revisar sol·licitants",
+      "signInDescription": "Mira qui vol llogar els teus habitatges, tot en un sol lloc.",
+      "hostsOnlyTitle": "Només per a amfitrions",
+      "hostsOnlyDescription": "Publica una propietat per començar a rebre sol·licituds de llogaters.",
+      "loadError": "No s'han pogut carregar els sol·licitants",
+      "openDocument": "Obre el document {{filename}}",
+      "invalidTitle": "Sol·licitud no vàlida",
+      "invalidDescription": "No hem trobat l'identificador d'aquesta sol·licitud.",
+      "unavailableTitle": "Sol·licitud no disponible",
+      "unavailableDescription": "No s'ha pogut carregar aquesta sol·licitud.",
+      "notAuthorisedTitle": "Sense autorització",
+      "notAuthorisedDescription": "Només el propietari assignat a aquesta propietat pot revisar la sol·licitud.",
+      "sectionTenancy": "Arrendament",
+      "submittedLabel": "Enviada",
+      "decidedLabel": "Resolta",
+      "noReferences": "No s'han indicat referències.",
+      "sectionDocuments": "Documents",
+      "noDocuments": "No hi ha documents adjunts.",
+      "sectionNotes": "Notes",
+      "notesLabel": "Notes per al sol·licitant (opcional)",
+      "notesPlaceholder": "Indica els propers passos o el motiu de la teva decisió."
+    },
+    "field": {
+      "moveInDate": "Move-in date",
+      "notesPlaceholder": "Anything else the landlord should know about you?",
+      "removeDocument": "Remove document",
+      "pickDocuments": "Add documents",
+      "addReference": "Add another reference",
+      "email": "Email",
+      "phone": "Phone number",
+      "relationship": "Relationship",
+      "namePlaceholder": "Jane Doe",
+      "name": "Full name",
+      "removeReference": "Remove reference",
+      "referenceIndex": "Reference {{index}}",
+      "employment": "Employment status",
+      "monthlyIncomePlaceholder": "e.g. 2400",
+      "monthlyIncome": "Gross monthly income",
+      "leaseTermCustomPlaceholder": "Number of months",
+      "leaseTermCustom": "Other",
+      "leaseTerm": "Durada del contracte",
+      "moveInHelper": "Within the next 6 months.",
+      "leaseTermMonths": "{{count}} mesos"
+    },
+    "cta": {
+      "apply": "Apply to rent",
+      "addMoveIn": "Add move-in date"
+    },
+    "detail": {
+      "viewStatus": "View status",
+      "alreadySubmitted": "Application submitted"
+    },
+    "actions": {
+      "submit": "Submit application"
+    },
+    "section": {
+      "notes": "Notes to landlord (optional)",
+      "documentsHelp": "Upload up to {{max}} PDFs or images (10 MB each). Pick a category per file.",
+      "documents": "Documents (optional)",
+      "referencesHelp": "Add 1 to 3 contacts the landlord can call to vouch for you.",
+      "references": "Referències",
+      "finances": "Income & employment",
+      "timing": "Move-in & lease term"
+    },
+    "apply": {
+      "title": "Apply to rent"
+    },
+    "success": {
+      "submitted": "Application submitted"
+    },
+    "error": {
+      "invalidForm": "Please complete every required field.",
+      "generic": "Something went wrong. Please try again.",
+      "auth": "Please sign in to apply.",
+      "notApplicable": "This property does not accept long-term applications.",
+      "external": "External listings cannot be applied to from Homiio.",
+      "alreadyApplied": "You already have an active application for this property."
+    },
+    "documents": {
+      "pickFailed": "Could not pick documents",
+      "tooLarge": "{{name}} supera els 10 MB i s'ha omès.",
+      "limit": "Pots pujar fins a {{max}} documents per sol·licitud."
+    },
+    "employment": {
+      "employed": "Employed",
+      "selfEmployed": "Self-employed",
+      "student": "Student",
+      "retired": "Retired",
+      "unemployed": "Unemployed",
+      "other": "Other"
+    },
+    "relationship": {
+      "landlord": "Previous landlord",
+      "employer": "Employer",
+      "personal": "Personal",
+      "other": "Other"
+    },
+    "docType": {
+      "id": "ID",
+      "income": "Income proof",
+      "reference": "Reference letter",
+      "other": "Other"
+    },
+    "checklist": {
+      "required": "Obligatori",
+      "verify": "Verificar",
+      "verifyAccessible": "Marcar aquest document com a verificat",
+      "reject": "Rebutjar",
+      "rejectAccessible": "Rebutjar aquest document",
+      "defaultReason": "Aquest no és el document que es demanava.",
+      "decisionFailed": "No s’ha pogut desar aquesta decisió.",
+      "rejectedBecause": "Rebutjat: {{reason}}",
+      "status": {
+        "missing": "Encara sense pujar",
+        "awaiting_review": "Esperant que el propietari el revisi",
+        "verified": "Verificat pel propietari",
+        "rejected": "Rebutjat pel propietari"
+      }
+    }
+  },
+  "reservations": {
+    "card": {
+      "propertyFallback": "Propietat",
+      "night": "nit",
+      "nights": "nits",
+      "guest": "hoste",
+      "guests": "hostes",
+      "hostGuestSuffix": "(hoste)",
+      "accessibility": "Reserva {{id}}"
+    },
+    "detail": {
+      "title": "Reserva",
+      "invalidId": "ID de reserva no vàlid",
+      "invalidIdDescription": "L'enllaç no inclou la referència de la reserva.",
+      "unavailable": "Reserva no disponible",
+      "unavailableDescription": "No s'ha pogut carregar aquesta reserva.",
+      "goBack": "Tornar",
+      "tripDetails": "Detalls del viatge",
+      "checkIn": "Entrada",
+      "checkOut": "Sortida",
+      "guests": "Hostes",
+      "nights": "Nits",
+      "price": "Preu",
+      "approve": "Aprovar",
+      "decline": "Rebutjar",
+      "cancelReservation": "Cancel reservation",
+      "cancelPolicyNote": "Cancellation is no longer possible under the {{policy}} policy. Contact your host if you need to make changes.",
+      "confirmCancelTitle": "Cancel reservation?",
+      "confirmCancelBody": "This will release the dates back to the host and end the booking.",
+      "confirmCancelAction": "Yes, cancel",
+      "confirmApproveTitle": "Approve reservation?",
+      "confirmApproveBody": "The guest will be notified and the dates will be marked confirmed on your calendar.",
+      "confirmDeclineTitle": "Decline reservation?",
+      "confirmDeclineBody": "The guest will be notified that this request was declined.",
+      "toastConfirmed": "Reservation confirmed",
+      "toastDeclined": "Reservation declined",
+      "toastCancelled": "Reservation cancelled",
+      "toastUpdateFailed": "Update failed"
+    }
+  },
+  "reviews": {
+    "card": {
+      "anonymous": "Anònim",
+      "verified": "Verificat",
+      "livedMonths": "Va viure {{count}} mesos",
+      "perMonth": "{{price}} {{currency}}/mes",
+      "helpful": "Útil ({{count}})",
+      "report": "Reportar",
+      "recommends": "✓ Recomana",
+      "doesNotRecommend": "✗ No recomana",
+      "underReview": "En revisió",
+      "pros": "El millor",
+      "cons": "El que es pot millorar",
+      "adviceToLandlord": "Consell per al propietari",
+      "adviceToAgency": "Consell per a l'agència",
+      "managedBy": "Gestionat per {{name}}",
+      "sections": {
+        "apartment": "Habitatge",
+        "management": "Gestió",
+        "building": "Edifici",
+        "area": "Zona"
+      },
+      "reportTitle": "Denuncia aquesta ressenya",
+      "reportSubtitle": "Digues-nos què passa amb aquesta ressenya.",
+      "reportDetails": "Detalls",
+      "reportDetailsPlaceholder": "Afegeix detalls que ens ajudin a revisar-la.",
+      "reportSubmit": "Envia la denúncia",
+      "reportReasons": {
+        "fake": "Falsa o fraudulenta",
+        "offensive": "Ofensiva o abusiva",
+        "personal_data": "Conté dades personals",
+        "spam": "Correu brossa",
+        "other": "Altres"
+      },
+      "pseudonymousAuthor": "Resident {{reference}}",
+      "anonymousResident": "Una persona resident",
+      "perMonthBand": "{{range}}/mes",
+      "perMonthFrom": "{{price}} o més/mes",
+      "tenancyRange": "{{from}} – {{to}}"
+    },
+    "write": {
+      "submitFailed": "No s'ha pogut enviar la ressenya",
+      "loadAddressFailed": "Couldn't load address",
+      "title": "Write review",
+      "stepCounter": "Pas {{current}} de {{total}}",
+      "submit": "Envia la ressenya",
+      "mapHint": "Toca el mapa per posar un pin i emplenar l'adreça automàticament.",
+      "listCount": "{{current}}/{{max}}",
+      "addItem": "Afegeix",
+      "removeItem": "Treu",
+      "rateStar": "Puntua {{star}} de 5",
+      "ratingValue": "{{rating}} de 5",
+      "ratingNone": "Sense valoració",
+      "steps": {
+        "address": {
+          "title": "On vas viure?",
+          "subtitle": "Indica l'adreça que vols ressenyar. Toca el mapa per emplenar-la."
+        },
+        "apartment": {
+          "title": "L'habitatge",
+          "subtitle": "Opcional: com era viure a la casa."
+        },
+        "management": {
+          "title": "Propietari i agència",
+          "subtitle": "Opcional: qui va gestionar el lloguer i com va anar."
+        },
+        "building": {
+          "title": "L'edifici",
+          "subtitle": "Opcional: veïns, espais comuns i serveis."
+        },
+        "area": {
+          "title": "La zona",
+          "subtitle": "Opcional: el barri al voltant de l'edifici."
+        },
+        "priceDates": {
+          "title": "Lloguer i dates",
+          "subtitle": "Quant pagaves i quan hi vas viure."
+        },
+        "texts": {
+          "title": "La teva ressenya",
+          "subtitle": "Un títol, la teva opinió sincera i el millor i el pitjor."
+        },
+        "photos": {
+          "title": "Fotos i valoració",
+          "subtitle": "Afegeix fotos, valora l'estada i envia."
+        }
+      },
+      "fields": {
+        "street": "Carrer",
+        "number": "Número",
+        "buildingName": "Nom de l'edifici",
+        "floor": "Planta",
+        "unit": "Porta / Pis",
+        "city": "Ciutat",
+        "state": "Província",
+        "postalCode": "Codi postal",
+        "country": "País",
+        "neighborhood": "Barri",
+        "summerTemperature": "Temperatura a l'estiu",
+        "winterTemperature": "Temperatura a l'hivern",
+        "noise": "Soroll",
+        "light": "Llum natural",
+        "conditionAndMaintenance": "Estat i manteniment",
+        "agencyName": "Agència",
+        "landlordTreatment": "Tracte del propietari",
+        "problemResponse": "Resposta davant problemes",
+        "depositReturned": "Devolució de la fiança",
+        "adviceToAgency": "Consell per a l'agència",
+        "adviceToLandlord": "Consell per al propietari",
+        "staircaseNeighbors": "Veïns d'escala",
+        "touristApartments": "Pisos turístics a l'edifici",
+        "neighborRelations": "Relació amb els veïns",
+        "cleaning": "Neteja de zones comunes",
+        "services": "Serveis de l'edifici",
+        "areaTourists": "Turistes a la zona",
+        "areaNoise": "Soroll de la zona",
+        "areaCleanliness": "Neteja de la zona",
+        "areaSecurity": "Seguretat de la zona",
+        "price": "Lloguer mensual",
+        "currency": "Moneda",
+        "livedFrom": "Des de",
+        "livedTo": "Fins a",
+        "reviewTitle": "Títol",
+        "opinion": "La teva opinió",
+        "pros": "El millor",
+        "cons": "El que es pot millorar",
+        "photos": "Fotos",
+        "rating": "Valoració global",
+        "recommendation": "Recomanaries aquesta adreça?",
+        "authorIdentity": "Com apareixes"
+      },
+      "placeholders": {
+        "street": "p. ex. Carrer Major 123",
+        "number": "p. ex. 123A",
+        "buildingName": "p. ex. Residencial Sol",
+        "floor": "p. ex. 3",
+        "unit": "p. ex. 3B",
+        "city": "p. ex. Barcelona",
+        "state": "p. ex. Catalunya",
+        "postalCode": "p. ex. 08001",
+        "country": "p. ex. Espanya",
+        "neighborhood": "p. ex. Eixample",
+        "agencyName": "Comença a escriure el nom de l'agència",
+        "adviceToAgency": "Què hauria de millorar l'agència?",
+        "adviceToLandlord": "Què hauria de saber el propietari?",
+        "price": "0,00",
+        "reviewTitle": "Resumeix la teva experiència",
+        "opinion": "Comparteix la teva experiència (més de 10 caràcters)",
+        "pros": "Afegeix una cosa que t'agradés",
+        "cons": "Afegeix una cosa a millorar",
+        "selectDate": "Selecciona una data"
+      },
+      "currencies": {
+        "EUR": "EUR (€)",
+        "USD": "USD ($)",
+        "GBP": "GBP (£)",
+        "CAD": "CAD ($)"
+      },
+      "authorIdentity": {
+        "hint": "Homiio sempre sap qui ha escrit una ressenya, per poder corregir-la o recórrer-hi. Això només canvia el que veuen les altres persones.",
+        "verified_anonymous_resident": {
+          "title": "Una persona resident",
+          "description": "No es mostra res sobre tu. Dues ressenyes anònimes d'aquest edifici són idèntiques."
+        },
+        "pseudonymous": {
+          "title": "Una referència per a aquest edifici",
+          "description": "Un codi curt, el mateix a totes les teves ressenyes sobre aquest edifici i diferent a qualsevol altra adreça."
+        },
+        "identified": {
+          "title": "El meu nom d'Oxy",
+          "description": "El teu nom i la teva foto es mostren al costat de la ressenya."
+        }
+      }
+    },
+    "explore": {
+      "title": "Ressenyes",
+      "heroTitle": "Explora ressenyes sinceres d'habitatges",
+      "heroSubtitle": "Ressenyes reals d'adreces reals, de qui hi va viure.",
+      "writeCta": "Escriu una ressenya",
+      "citiesTitle": "Ciutats amb ressenyes",
+      "neighborhoodsTitle": "Barris",
+      "buildingsTitle": "Edificis",
+      "reviewCount": "{{count}} ressenyes",
+      "buildingMeta": "{{count}} ressenyes · {{recommend}}% recomanen",
+      "errorTitle": "No s'ha pogut carregar",
+      "errorDescription": "Torna-ho a provar.",
+      "emptyCitiesTitle": "Encara no hi ha ressenyes",
+      "emptyCitiesDescription": "Sigues el primer a ressenyar una adreça de la teva ciutat.",
+      "emptyNeighborhoodsTitle": "Encara no hi ha barris",
+      "emptyNeighborhoodsDescription": "Encara no hi ha barris ressenyats en aquesta ciutat.",
+      "emptyBuildingsTitle": "Encara no hi ha edificis",
+      "emptyBuildingsDescription": "Encara no hi ha edificis ressenyats en aquest barri."
+    },
+    "enums": {
+      "temperature": {
+        "very_cold": "Molt freda",
+        "cold": "Freda",
+        "moderate": "Temperada",
+        "warm": "Càlida",
+        "very_warm": "Molt càlida"
+      },
+      "noise": {
+        "very_quiet": "Molt silenciós",
+        "quiet": "Silenciós",
+        "moderate": "Moderat",
+        "noisy": "Sorollós",
+        "very_noisy": "Molt sorollós"
+      },
+      "light": {
+        "very_dark": "Molt fosca",
+        "dark": "Fosca",
+        "moderate": "Moderada",
+        "bright": "Lluminosa",
+        "very_bright": "Molt lluminosa"
+      },
+      "condition": {
+        "poor": "Dolent",
+        "fair": "Regular",
+        "good": "Bo",
+        "very_good": "Molt bo",
+        "excellent": "Excel·lent"
+      },
+      "landlordTreatment": {
+        "very_poor": "Molt dolent",
+        "poor": "Dolent",
+        "fair": "Regular",
+        "good": "Bo",
+        "excellent": "Excel·lent"
+      },
+      "problemResponse": {
+        "never_responded": "Mai va respondre",
+        "very_slow": "Molt lenta",
+        "slow": "Lenta",
+        "reasonable": "Raonable",
+        "fast": "Ràpida",
+        "very_fast": "Molt ràpida"
+      },
+      "depositReturned": {
+        "full": "Tornada íntegra",
+        "partial": "Tornada en part",
+        "no": "No tornada"
+      },
+      "staircaseNeighbors": {
+        "very_unfriendly": "Molt antipàtics",
+        "unfriendly": "Antipàtics",
+        "neutral": "Neutrals",
+        "friendly": "Amables",
+        "very_friendly": "Molt amables"
+      },
+      "neighborRelations": {
+        "very_poor": "Molt dolentes",
+        "poor": "Dolentes",
+        "fair": "Regulars",
+        "good": "Bones",
+        "excellent": "Excel·lents"
+      },
+      "cleaning": {
+        "very_dirty": "Molt bruta",
+        "dirty": "Bruta",
+        "acceptable": "Acceptable",
+        "clean": "Neta",
+        "very_clean": "Molt neta"
+      },
+      "areaTourists": {
+        "none": "Cap",
+        "few": "Pocs",
+        "moderate": "Moderat",
+        "many": "Molts",
+        "overwhelming": "Excessiu"
+      },
+      "areaSecurity": {
+        "very_unsafe": "Molt insegura",
+        "unsafe": "Insegura",
+        "neutral": "Neutral",
+        "safe": "Segura",
+        "very_safe": "Molt segura"
+      },
+      "services": {
+        "internet": "Internet",
+        "cable_tv": "TV per cable",
+        "parking": "Pàrquing",
+        "laundry": "Bugaderia",
+        "gym": "Gimnàs",
+        "pool": "Piscina",
+        "concierge": "Consergeria",
+        "security": "Seguretat",
+        "maintenance": "Manteniment",
+        "cleaning": "Neteja"
+      }
+    },
+    "ratingA11y": "Valoració de {{rating}} sobre 5",
+    "summary": {
+      "title": "Valorat per residents",
+      "recommend": "El {{percent}} % recomanaria viure-hi",
+      "depositReturned": "Fiança retornada íntegrament en el {{percent}} % dels lloguers"
+    },
+    "prompt": {
+      "title": "Has viscut aquí?",
+      "description": "Ajuda els pròxims residents de {{place}}: explica com era viure-hi de veritat."
+    }
+  },
+  "subscriptions": {
+    "title": "Subscripcions",
+    "authRequired": "Autenticació requerida",
+    "loadFailed": "No s’ha pogut carregar la teva subscripció",
+    "checkoutFailed": "No s'ha pogut iniciar el pagament",
+    "portalFailed": "No s'ha pogut obrir la gestió de subscripcions",
+    "syncSuccess": "Estat de subscripció sincronitzat des de Stripe",
+    "syncFailed": "No s'ha pogut sincronitzar la subscripció",
+    "cancelImmediateSuccess": "Subscripció cancel·lada immediatament",
+    "cancelFailed": "No s'ha pogut cancel·lar la subscripció",
+    "cancelEndOfPeriodSuccess": "La subscripció es cancel·larà al final del període actual",
+    "debugFailed": "No s'ha pogut depurar la subscripció",
+    "page": {
+      "headerTitle": "Homiio+",
+      "headerSubtitle": "El teu aliat d'habitatge ètic",
+      "introText": "Your subscription gives you access to Sindi, the legal assistant that scans your rental contracts and flags abusive clauses. No ads, no speculation, no data selling.",
+      "payPerContract": {
+        "title": "Pay per contract",
+        "price": "5 € per contract review",
+        "description": "Perfect for one-time use.",
+        "reviewButton": "Review Contract"
+      },
+      "plus": {
+        "title": "Homiio+ Subscription",
+        "price": "9.99 €/month",
+        "description": "Includes up to 10 contracts per month free. From the 11th contract onwards: 2.50 € each.",
+        "activeBadge": "Active subscription",
+        "canceledBadge": "Canceled on {{date}}",
+        "featureHistory": "Unlimited contract history",
+        "featureAlerts": "Legal alerts & notifications",
+        "featureSupport": "Priority support",
+        "manage": "Manage subscription",
+        "resubscribe": "Resubscribe",
+        "subscribeNow": "Subscribe now"
+      },
+      "founder": {
+        "title": "Founder supporter",
+        "price": "Contribution from 10 €/month",
+        "description": "Support Homiio's independence. Get recognition in the app + early access to features.",
+        "becomeSupporter": "Become a Supporter"
+      },
+      "footer": "Every euro keeps Homiio ethical, independent, and community-driven.",
+      "notAvailable": "N/A",
+      "cancelImmediateTitle": "Cancel Immediately",
+      "cancelImmediateBody": "This will immediately cancel your subscription and you will lose access to Homiio+ features. Are you sure?",
+      "no": "No",
+      "yesCancelNow": "Yes, Cancel Now"
+    }
+  },
+  "recentlyViewed": {
+    "clearSuccess": "Propietats vistes recentment esborrades",
+    "clearFailed": "No s'han pogut esborrar les propietats vistes recentment"
+  },
+  "host": {
+    "calendar": {
+      "title": "Calendari d'amfitrió",
+      "signInTitle": "Inicia sessió per gestionar el calendari",
+      "signInDescription": "Bloqueja dates i fes seguiment de reserves des d'un sol lloc.",
+      "signIn": "Iniciar sessió",
+      "loadPropertiesError": "No s'han pogut carregar les teves propietats",
+      "tryAgain": "Torna-ho a provar.",
+      "emptyTitle": "Afegeix la teva primera propietat",
+      "emptyDescription": "Publica un allotjament perquè els hostes puguin sol·licitar dates aquí.",
+      "createListing": "Crear anunci",
+      "chooseProperty": "Triar propietat",
+      "legendConfirmed": "Confirmada",
+      "legendPending": "Pendent",
+      "legendBlocked": "Bloquejada",
+      "availabilityError": "No s'ha pogut carregar la disponibilitat",
+      "blockTitle": "Bloquejar aquestes dates",
+      "blockBodyRange": "Block from {{start}} to {{end}}.",
+      "blockBodySingle": "Choose how long these dates are unavailable.",
+      "blockConfirm": "Bloquejar",
+      "blockReasonLabel": "Reason (optional)",
+      "blockReasonPlaceholder": "Maintenance, personal use, ...",
+      "toastBlocked": "Dates bloquejades",
+      "toastBlockFailed": "No s'ha pogut bloquejar",
+      "propertyNotFound": "Propietat no trobada",
+      "property": "Propietat",
+      "blockDates": "Bloqueja dates",
+      "legendExchange": "Intercanvi confirmat",
+      "legendExchangePending": "Intercanvi sol·licitat",
+      "bookingsError": "No s’han pogut carregar les reserves"
+    },
+    "reservations": {
+      "title": "Reserves",
+      "allReservations": "All reservations",
+      "signInTitle": "Sign in to manage reservations",
+      "signInDescription": "Approve or decline guest requests from one place.",
+      "signIn": "Sign in",
+      "filterAll": "All",
+      "loadError": "Couldn't load reservations",
+      "tryAgain": "Please try again.",
+      "emptyTitle": "No reservations yet",
+      "emptyDescription": "Guest requests will appear here once someone books.",
+      "toastConfirmed": "Reservation confirmed",
+      "toastDeclined": "Reservation declined",
+      "toastUpdateFailed": "Update failed",
+      "decline": "Decline",
+      "approve": "Aprovar",
+      "view": "Veure",
+      "filterPending": "Pending",
+      "filterConfirmed": "Confirmed",
+      "filterDeclined": "Declined",
+      "filterCancelled": "Cancelled",
+      "filterCompleted": "Completed"
+    }
+  },
+  "stays": {
+    "list": {
+      "title": "Estades",
+      "filterAll": "Totes",
+      "filterUpcoming": "Properes",
+      "filterPast": "Passades",
+      "filterCancelled": "Cancel·lades",
+      "groupUpcoming": "Upcoming",
+      "groupPast": "Past",
+      "groupCancelled": "Cancelled",
+      "signInTitle": "Sign in to see your stays",
+      "signInDescription": "Track short-term bookings you've made.",
+      "signIn": "Sign in",
+      "loadError": "Couldn't load stays",
+      "tryAgain": "Please try again.",
+      "emptyAllTitle": "No stays yet",
+      "emptyFilteredTitle": "Nothing in this view.",
+      "emptyAllDescription": "Once you book a place it will show up here.",
+      "emptyFilteredDescription": "Try a different filter or explore new stays.",
+      "exploreStays": "Explorar estades"
+    }
+  },
+  "addresses": {
+    "detail": {
+      "title": "Address",
+      "propertiesSection": "Propietats",
+      "reviewsSection": "Ressenyes",
+      "emptyPropertiesTitle": "Encara no hi ha propietats aquí",
+      "emptyPropertiesDescription": "Els anuncis en aquesta adreça apareixeran aquí.",
+      "emptyReviewsTitle": "Encara no hi ha ressenyes",
+      "emptyReviewsDescription": "Sigues el primer a compartir la teva experiència en aquesta adreça.",
+      "writeReview": "Escriure una ressenya",
+      "notFound": "Adreça no trobada",
+      "notFoundDescription": "We couldn't find any details for this address.",
+      "storiesTitle": "Històries de residents",
+      "tabOverall": "General",
+      "tabArea": "Zona",
+      "tabProperties": "Propietats ({{count}})",
+      "tabReviews": "Ressenyes ({{count}})",
+      "tabApartment": "Habitatge",
+      "tabManagement": "Gestió",
+      "tabBuilding": "Edifici"
+    },
+    "display": {
+      "copySuccess": "Adreça copiada al porta-retalls",
+      "copyFailed": "No s'ha pogut copiar l'adreça",
+      "mapsFailed": "No s'ha pogut obrir mapes"
+    }
+  },
+  "propertyCreate": {
+    "location": {
+      "country": "Country or Region",
+      "state": "State / Province / Region",
+      "street": "Street",
+      "number": "Number",
+      "floor": "Floor",
+      "selectCountry": "Select country or region",
+      "streetPlaceholder": "Street name",
+      "unitOptional": "Unit/Apartment Number (optional)",
+      "unitPlaceholder": "Apartment, suite, etc. (optional)",
+      "buildingNameOptional": "Nom de l'edifici (opcional)",
+      "buildingNamePlaceholder": "p. ex., Torre Barcelona",
+      "blockOptional": "Bloc (opcional)",
+      "blockPlaceholder": "p. ex., Bloc A",
+      "entranceOptional": "Entrada/Porta (opcional)",
+      "entrancePlaceholder": "p. ex., Porta 1, Entrada B",
+      "subunitOptional": "Subunitat (opcional)",
+      "subunitPlaceholder": "p. ex., Habitació A",
+      "numberPlaceholder": "Introdueix el número",
+      "floorPlaceholder": "Introdueix la planta",
+      "floorPublic": "Planta i porta públiques",
+      "floorPrivate": "Planta i porta privades",
+      "floorPrivacyHint": "Només tu veus la planta i la porta. Els visitants veuen el carrer i el número.",
+      "neighborhoodOptional": "Barri (opcional)",
+      "neighborhoodPlaceholder": "p. ex., Gràcia, Sant Andreu, Eixample",
+      "districtOptional": "Districte (opcional)",
+      "districtPlaceholder": "p. ex., Districte administratiu",
+      "poBoxOptional": "Apartat de correus (opcional)",
+      "poBoxPlaceholder": "p. ex., Apartat 123",
+      "referenceOptional": "Referència (opcional)",
+      "referencePlaceholder": "p. ex., A prop del metro",
+      "cityDistrict": "Ciutat/Districte",
+      "cityDistrictPlaceholder": "Ciutat o districte",
+      "selectState": "Selecciona província/regió",
+      "zipPostalCode": "Codi postal",
+      "zipPlaceholder": "Codi postal",
+      "availableFrom": "Disponible des de",
+      "availableFromPlaceholder": "Data de disponibilitat",
+      "leaseTerm": "Durada del contracte",
+      "leaseTermPlaceholder": "Durada del contracte",
+      "openFullscreenMap": "Obre el mapa a pantalla completa",
+      "mapPickerTitle": "Selecciona la ubicació"
+    },
+    "amenities": {
+      "title": "Amenities",
+      "rulesTitle": "Serveis i normes",
+      "houseRules": "House Rules",
+      "petsAllowed": "Pets Allowed",
+      "smokingAllowed": "Smoking Allowed",
+      "partiesAllowed": "Parties Allowed",
+      "guestsAllowed": "Guests Allowed",
+      "maxGuests": "Maximum Number of Guests",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "title": {
+      "create": "Crea un anunci",
+      "edit": "Edita l'anunci"
+    },
+    "loading": "Carregant l'anunci…",
+    "loadError": "No s'ha pogut carregar aquest anunci: {{error}}",
+    "submitError": "No s'ha pogut desar l'anunci: {{error}}",
+    "saveDraft": "Desa l'esborrany",
+    "draftSaved": "Esborrany desat",
+    "draftSaveFailed": "No s'ha pogut desar l'esborrany",
+    "publish": "Publica",
+    "saveChanges": "Desa els canvis",
+    "steps": {
+      "propertyType": {
+        "title": "Quin tipus d'habitatge és?"
+      },
+      "location": {
+        "title": "On és?",
+        "description": "Marca-ho al mapa i revisa els camps de l'adreça."
+      },
+      "basicInfo": {
+        "title": "El bàsic"
+      },
+      "coliving": {
+        "title": "Característiques del coliving"
+      },
+      "media": {
+        "title": "Afegeix fotos",
+        "description": "Afegeix-ne almenys cinc. La primera és la portada; arrossega o fes servir les fletxes per reordenar."
+      },
+      "description": {
+        "title": "Descriu el teu habitatge"
+      },
+      "preview": {
+        "title": "A punt per publicar",
+        "description": "Revisa la previsualització. Pots editar l'anunci en qualsevol moment després de publicar-lo."
+      }
+    },
+    "basicInfo": {
+      "propertyType": "Tipus d'immoble",
+      "propertyTypeRequired": "Tria un tipus d'immoble",
+      "area": "Superfície (m²)",
+      "yearBuilt": "Any de construcció (opcional)",
+      "description": "Descripció",
+      "descriptionPlaceholder": "Què fa que l'habitatge i el barri valguin la pena?"
+    },
+    "preview": {
+      "title": "Previsualització",
+      "description": "Així veuran el teu anunci els altres.",
+      "card": "Targeta",
+      "page": "Pàgina",
+      "toggle": "Veure com a"
+    },
+    "quality": {
+      "title": "Qualitat de l'anunci",
+      "needsWork": "Cal millorar-lo",
+      "good": "Bé",
+      "excellent": "Excel·lent",
+      "done": "Fet",
+      "todo": "Pendent",
+      "type": "Tria el tipus d'immoble",
+      "location": "Marca la ubicació al mapa",
+      "pricing": "Posa preu a cada modalitat",
+      "photos": "Afegeix almenys {{count}} fotos",
+      "description": "Escriu almenys {{count}} caràcters sobre l'habitatge",
+      "area": "Afegeix la superfície",
+      "amenities": "Indica els serveis"
+    },
+    "coliving": {
+      "sharedSpaces": "Espais compartits",
+      "communityEvents": "Esdeveniments de la comunitat",
+      "whichSharedSpaces": "Quins espais compartits?",
+      "otherFeatures": "Altres espais compartits o característiques",
+      "otherFeaturesPlaceholder": "p. ex., terrat, sala de cinema, piscina"
+    }
+  },
+  "booking": {
+    "toast": {
+      "minStay": "Estada mínima de {{count}} {{unit}}",
+      "maxStay": "Estada màxima de {{count}} {{unit}}",
+      "night": "nit",
+      "nights": "nits",
+      "failed": "Error en la reserva"
+    },
+    "accessibility": {
+      "selectDates": "Select dates"
+    },
+    "guests": {
+      "adults": "Adults",
+      "adultsHint": "13 anys o més",
+      "children": "Nens",
+      "childrenHint": "De 2 a 12 anys",
+      "infants": "Nadons",
+      "infantsHint": "Menys de 2 anys",
+      "maxNote": "Aquest allotjament admet un màxim de {{count}} hostes, sense comptar els nadons.",
+      "count_one": "{{count}} hoste",
+      "count_other": "{{count}} hostes",
+      "infantCount_one": "{{count}} nadó",
+      "infantCount_other": "{{count}} nadons"
+    },
+    "widget": {
+      "requestToBook": "Sol·licita la reserva",
+      "requestNote": "Encara no se't cobrarà res. L'amfitrió té 24 hores per respondre.",
+      "checkAvailability": "Consulta la disponibilitat"
+    },
+    "policy": {
+      "flexible": "Cancel·lació flexible: reemborsament complet en qualsevol moment abans de l'arribada.",
+      "moderate": "Cancel·lació moderada: reemborsament complet fins a 5 dies abans de l'arribada.",
+      "strict": "Cancel·lació estricta: reemborsament complet fins a 7 dies abans de l'arribada.",
+      "superStrict": "Cancel·lació molt estricta: reemborsament complet fins a 30 dies abans de l'arribada."
+    },
+    "calendar": {
+      "selectRange": "Selecciona l'arribada i la sortida",
+      "apply": "Aplica",
+      "unavailable": "No hem pogut carregar el calendari d'aquest habitatge, així que pot ser que aquestes dates no estiguin lliures."
+    },
+    "breakdown": {
+      "nights_one": "{{price}} × {{count}} nit",
+      "nights_other": "{{price}} × {{count}} nits",
+      "total": "Total",
+      "selectDates": "Tria les dates per veure el preu total."
+    }
+  },
+  "searchBar": {
+    "long": {
+      "propertyType": "Tipus de propietat",
+      "where": "On"
+    },
+    "vacation": {
+      "when": "Quan",
+      "who": "Qui"
+    }
+  },
+  "error": {
+    "auth": {
+      "required": "Inicia sessió per trucar al propietari"
+    },
+    "contact": {
+      "noPhone": "No hi ha telèfon disponible per a aquest anunci",
+      "openFailed": "No s'ha pogut obrir l'enllaç de contacte"
+    },
+    "source": {
+      "openFailed": "No s'ha pogut obrir el lloc web d'origen",
+      "noUrl": "URL del lloc d'origen no disponible"
+    },
+    "boundary": {
+      "title": "Alguna cosa ha anat malament",
+      "message": "Un problema inesperat ha interromput el que estaves fent. Pots tornar-ho a provar o enviar-nos un informe ràpid perquè ho investiguem.",
+      "retry": "Torna-ho a provar",
+      "reportIssue": "Informar del problema",
+      "errorId": "ID d'error",
+      "copyIdHint": "Toca per copiar l'ID",
+      "copiedToClipboard": "Copiat al porta-retalls",
+      "showDetails": "Mostrar detalls tècnics",
+      "hideDetails": "Amagar detalls tècnics",
+      "technicalDetails": "Detalls tècnics",
+      "maxRetriesTitle": "Segueix sense funcionar",
+      "maxRetriesMessage": "Has assolit el límit de reintents. Si us plau, informa del problema perquè ho puguem revisar.",
+      "forceRetry": "Forçar reintent",
+      "reportCopiedTitle": "Informe copiat",
+      "reportCopiedMessage": "L'informe d'error s'ha copiat al porta-retalls.",
+      "reportFailedTitle": "No s'ha pogut copiar",
+      "reportFailedMessage": "No hem pogut copiar l'informe al porta-retalls. Torna-ho a provar.",
+      "errorMessage": "Missatge d'error",
+      "errorType": "Tipus d'error",
+      "stackTrace": "Traça de pila",
+      "componentStack": "Pila de components",
+      "deviceInformation": "Informació del dispositiu"
+    },
+    "loadNotifications": "Error carregant notificacions"
+  },
+  "notification": {
+    "settings": {
+      "android": {
+        "openSettings": "Obrir configuració del sistema",
+        "title": "Android Settings",
+        "description": "You can manage notification channels and advanced settings in your device's Settings app under Apps > Homiio > Notifications."
+      },
+      "ios": {
+        "openSettings": "Obrir configuració del sistema",
+        "title": "iOS Settings",
+        "description": "For more granular control, you can also manage notification settings in your device's Settings app under Notifications > Homiio."
+      },
+      "test": {
+        "title": "Test Notifications",
+        "description": "Envia notificacions de prova per verificar que la teva configuració funciona correctament."
+      },
+      "property": {
+        "title": "Property Notifications",
+        "description": "New properties, price changes, and viewing reminders"
+      },
+      "message": {
+        "title": "Message Notifications",
+        "description": "New messages from agents, landlords, and other users"
+      },
+      "contract": {
+        "title": "Contract Notifications",
+        "description": "Contract updates, signatures, and important deadlines"
+      },
+      "payment": {
+        "title": "Payment Notifications",
+        "description": "Payment confirmations, reminders, and receipts"
+      },
+      "reminder": {
+        "title": "Reminder Notifications",
+        "description": "Viewing reminders, application deadlines, and follow-ups"
+      },
+      "system": {
+        "title": "System Notifications",
+        "description": "App updates, maintenance, and important announcements"
+      },
+      "marketing": {
+        "title": "Marketing Notifications",
+        "description": "Promotional offers, newsletters, and special deals"
+      },
+      "sound": {
+        "title": "Sound",
+        "description": "Play sound when notifications arrive"
+      },
+      "badge": {
+        "title": "Badge Count",
+        "description": "Show unread count on app icon"
+      },
+      "push": {
+        "title": "Push Notifications",
+        "description": "Receive notifications even when app is closed"
+      },
+      "title": "Notification Settings",
+      "categories": "Notification Categories",
+      "behavior": "Notification Behavior",
+      "manage": "Manage Notifications",
+      "clearAll": "Clear All Notifications",
+      "updated": "Settings updated",
+      "error": "Failed to update settings"
+    },
+    "test": {
+      "success": "Notificació de prova enviada",
+      "property": "Test Property",
+      "message": "Test Message",
+      "reminder": "Test Reminder",
+      "repeating": "Test Repeating",
+      "error": "Failed to send test notification"
+    },
+    "empty": {
+      "filteredTitle": "Sense coincidències",
+      "title": "No notifications",
+      "message": "You're all caught up! New notifications will appear here.",
+      "filtered": "No notifications match your current filter"
+    },
+    "filter": {
+      "label": "Filtrar notificacions",
+      "all": "All",
+      "unread": "Unread"
+    },
+    "scheduled": {
+      "label": "Notificació programada",
+      "title": "Scheduled Notifications",
+      "clearAll": "Clear All"
+    },
+    "markAllRead": {
+      "action": "Marcar-ho tot com a llegit",
+      "success": "All notifications marked as read",
+      "error": "Failed to mark all as read"
+    },
+    "permissions": {
+      "enabled": {
+        "title": "Notifications Enabled",
+        "description": "Rebràs notificacions de les categories activades."
+      },
+      "disabled": {
+        "title": "Notifications Disabled",
+        "description": "Activa les notificacions per rebre novetats sobre propietats, missatges i més."
+      },
+      "title": "Enable Notifications",
+      "message": "Get notified about new properties, messages, and important updates.",
+      "enable": "Enable Notifications",
+      "granted": "Notification permissions granted",
+      "denied": "Notification permissions denied",
+      "error": "Failed to request permissions"
+    },
+    "welcome": {
+      "title": "Benvingut a Homiio! 👋",
+      "body": "Gràcies per provar la nostra aplicació. Comença a explorar ara!"
+    },
+    "search": {
+      "placeholder": "Search notifications..."
+    },
+    "delete": {
+      "title": "Delete Notification",
+      "message": "Are you sure you want to delete this notification?",
+      "success": "Notification deleted",
+      "error": "Failed to delete notification"
+    },
+    "clearAll": {
+      "title": "Clear All Notifications",
+      "message": "This will clear all notifications and reset the badge count. This action cannot be undone.",
+      "success": "All notifications cleared",
+      "error": "Failed to clear notifications"
+    }
+  },
+  "address": {
+    "display": {
+      "mapPlaceholder": "Map view available",
+      "copy": "Copy",
+      "openInMaps": "Open in Maps"
+    }
+  },
+  "inbox": {
+    "title": "Bústia"
+  },
+  "parkingType": {
+    "street": "Aparcament al carrer",
+    "assigned": "Plaça assignada",
+    "garage": "Garatge"
+  },
+  "petPolicy": {
+    "allowed": "S'admeten mascotes",
+    "not_allowed": "No s'admeten mascotes",
+    "case_by_case": "Mascotes segons el cas"
+  },
+  "evictions": {
+    "title": "Desnonaments",
+    "subtitle": "Fes costat a les teves veïnes. Segueix els desnonaments i organitza't per aturar-los.",
+    "eyebrow": "Tauler de solidaritat",
+    "publishCta": "Publicar",
+    "showMap": "Mapa",
+    "showList": "Llista",
+    "loadError": "No s'ha pogut carregar el tauler de desnonaments",
+    "attend": "Hi aniré",
+    "attending": "Hi assisteixo",
+    "attendeesCount_one": "{{count}} veïna",
+    "attendeesCount_other": "{{count}} veïnes",
+    "filter": {
+      "upcoming": "Propers",
+      "stopped": "Aturats",
+      "postponed": "Ajornats",
+      "executed": "Executats",
+      "cancelled": "Cancelled"
+    },
+    "status": {
+      "upcoming": "Proper",
+      "stopped": "Aturat!",
+      "postponed": "Ajornat",
+      "executed": "Executat",
+      "cancelled": "Cancel·lat"
+    },
+    "empty": {
+      "title": "Encara no hi ha desnonaments aquí",
+      "scoped": "Nothing reported in this area yet. Widen the area, or post a case so neighbours can organise."
+    },
+    "detail": {
+      "title": "Desnonament",
+      "reportedBy": "Avisat per",
+      "anonymous": "Una veïna",
+      "howToHelp": "Com ajudar",
+      "where": "On",
+      "timeline": "Novetats",
+      "comments": "Comentaris",
+      "share": "Comparteix",
+      "shareInMention": "Comparteix a Mention",
+      "shareCopied": "Enllaç copiat al porta-retalls",
+      "shareFailed": "No s'ha pogut compartir",
+      "instructions": "Instruccions",
+      "contactFailed": "No s'ha pogut obrir l'enllaç",
+      "noContact": "No s'han compartit dades de contacte per a aquest cas.",
+      "contact": {
+        "phone": "Trucar",
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "email": "Correu"
+      },
+      "localResources": "Local resources",
+      "organization": "Organised by",
+      "organizationVerified": "Canals de contacte contrastats amb {{source}} el {{when}}.",
+      "organizationUnverified": "Seleccionada per qui ha publicat el cas. Els canals de contacte no s’han comprovat.",
+      "descriptionWithheld": "The description is hidden while a privacy report is reviewed by the organiser.",
+      "contactLocked": {
+        "not_attending": "Say you'll show up to see the meeting point and how to reach the organisers.",
+        "not_confirmed": "Organiser contact opens once your account has been on Homiio for a few days, or once another confirmed supporter vouches for you. This protects organisers from being harvested.",
+        "revoked": "The organiser has withdrawn your access to their contact details for this case."
+      }
+    },
+    "owner": {
+      "title": "Gestiona el cas",
+      "edit": "Edita el cas",
+      "cancelCase": "Cancel·la el cas"
+    },
+    "update": {
+      "messageLabel": "Novetat",
+      "messagePlaceholder": "Explica què està passant…",
+      "newDateLabel": "Nova data",
+      "newTimeLabel": "Nova hora",
+      "newStatusLabel": "Canvia l'estat",
+      "post": "Publica la novetat",
+      "success": "Novetat publicada",
+      "error": "No s'ha pogut publicar la novetat"
+    },
+    "cancel": {
+      "confirmTitle": "Vols cancel·lar aquest cas?",
+      "confirmMessage": "Es marcarà com a cancel·lat i s'avisarà qui hi havia d'assistir.",
+      "confirm": "Cancel·la el cas",
+      "success": "Cas cancel·lat",
+      "error": "No s'ha pogut cancel·lar el cas"
+    },
+    "comments": {
+      "empty": "Encara no hi ha comentaris. Obre la conversa.",
+      "placeholder": "Escriu un comentari…",
+      "send": "Envia",
+      "signInToComment": "Inicia la sessió per comentar",
+      "postError": "No s'ha pogut publicar el comentari",
+      "deleteTitle": "Vols eliminar el comentari?",
+      "deleteMessage": "Aquesta acció no es pot desfer.",
+      "deleteError": "No s'ha pogut eliminar el comentari"
+    },
+    "report": {
+      "title": "Denuncia aquest cas",
+      "intro": "Avisa'ns si un cas sembla fals, abusiu o inapropiat. El nostre equip revisa cada denúncia.",
+      "reason": {
+        "false_information": "False information",
+        "personal_data_exposed": "Exposes personal data",
+        "location_too_precise": "Location is too precise",
+        "outdated": "Out of date",
+        "harassment": "Harassment or incitement",
+        "spam": "Spam",
+        "dangerous_contact": "Dangerous contact"
+      },
+      "details": "Detalls (opcional)",
+      "detailsRequired": "Detalls (obligatori)",
+      "detailsPlaceholder": "Explica'ns què passa…",
+      "submit": "Envia la denúncia",
+      "success": "Denúncia enviada",
+      "error": "No s'ha pogut enviar la denúncia",
+      "holdNotice": "This reason hides the location and the description straight away until the organiser responds. The case itself is not deleted."
+    },
+    "form": {
+      "title": "Publica un desnonament",
+      "editTitle": "Edita el cas",
+      "subtitle": "Dona a les veïnes el que necessiten per presentar-se i ajudar.",
+      "whatSection": "Què passa",
+      "titleLabel": "Títol",
+      "titlePlaceholder": "p. ex. Desnonament al Carrer de Sants 20",
+      "descriptionLabel": "Descripció",
+      "descriptionPlaceholder": "Què està passant i quin suport cal?",
+      "whereSection": "On",
+      "mapHint": "Toca el mapa per posar un punt i emplenar la zona.",
+      "labelLabel": "Ubicació",
+      "labelPlaceholder": "Carrer o zona (sense número de pis)",
+      "cityLabel": "Ciutat",
+      "cityPlaceholder": "p. ex. Barcelona",
+      "whenSection": "Quan",
+      "dateLabel": "Data",
+      "timeLabel": "Hora",
+      "helpSection": "Com ajudar",
+      "instructionsLabel": "Instruccions",
+      "instructionsPlaceholder": "p. ex. Concentració a les 7h, porteu pancartes…",
+      "agencySection": "Agència o fons (opcional)",
+      "agencyLabel": "Agència / propietari",
+      "agencyPlaceholder": "p. ex. Blackstone, Cerberus…",
+      "photoSection": "Foto (opcional)",
+      "photoAdd": "Afegeix foto",
+      "photoChange": "Canvia la foto",
+      "photoPermission": "Cal permís per a la galeria",
+      "photoFailed": "No s'ha pogut pujar la foto",
+      "titleRequired": "Afegeix un títol",
+      "descriptionRequired": "Afegeix una descripció",
+      "locationRequired": "Posa un punt al mapa",
+      "labelRequired": "Afegeix una etiqueta d'ubicació",
+      "dateRequired": "Afegeix una data i hora vàlides",
+      "invalidDate": "Aquesta data no és vàlida",
+      "publish": "Publica",
+      "saveChanges": "Desa els canvis",
+      "createSuccess": "Cas publicat",
+      "updateSuccess": "Canvis desats",
+      "submitError": "No s'ha pogut desar el cas",
+      "householdAuthorizedLabel": "The household asked to be able to share the exact address",
+      "householdAuthorizedHint": "Only turn this on if the affected household asked for it. It lets you later give one named person — a lawyer, an accompanier — time-limited access you can revoke.",
+      "approximateAlwaysNotice": "The public map always shows an approximate area, never the building. That cannot be turned off.",
+      "removedForPrivacy": "Posted. We removed some details for privacy: {{rules}}.",
+      "removed": {
+        "building_number": "a building number",
+        "unit_designator": "a floor or door",
+        "phone": "a phone number",
+        "email": "an email address"
+      }
+    },
+    "countInScope": "{{count}} case in this area",
+    "countInScope_other": "{{count}} cases in this area",
+    "follow": "Follow",
+    "following": "Following",
+    "unfollow": "Stop following",
+    "scope": {
+      "title": "Where are you looking?",
+      "subtitle": "This board is local. Pick an area so you see the evictions you can actually get to — or browse everywhere on purpose.",
+      "browseGlobal": "Browse everywhere"
+    },
+    "sort": {
+      "soonest": "Soonest",
+      "distance": "Nearest",
+      "recently_updated": "Recently updated",
+      "newest": "Newest"
+    },
+    "precision": {
+      "radius": "The exact address is not published. The true location is somewhere within {{distance}} of this pin.",
+      "noPoint": "No map location is published for this case.",
+      "held": "Somebody reported this location as too precise or as exposing personal data, so it is hidden until the organiser responds."
+    },
+    "timeline": {
+      "empty": "Nothing has changed yet.",
+      "systemActor": "Homiio",
+      "organizerActor": "The organiser",
+      "event": {
+        "case_created": "Case published",
+        "date_changed": "Date changed",
+        "location_precision_changed": "Location updated",
+        "instructions_updated": "Contact details updated",
+        "postponed": "Postponed",
+        "stopped": "Stopped",
+        "executed": "Carried out",
+        "cancelled": "Cancelled",
+        "legal_resource_added": "Legal resource added",
+        "organization_verified": "Organisation verified",
+        "correction_published": "Correction published",
+        "precautionary_hold_applied": "Put on hold",
+        "note": "Update"
+      }
+    },
+    "help": {
+      "empty": "The organiser has not listed what they need yet.",
+      "noteLine": "{{need}}: {{note}}",
+      "need": {
+        "presence": "People on the day",
+        "legal_support": "Legal support",
+        "translation": "Translation",
+        "transport": "Transport",
+        "temporary_housing": "Temporary housing",
+        "outreach": "Spread the word",
+        "organization_contact": "Contact an organisation"
+      }
+    },
+    "resources": {
+      "loading": "Loading local resources…",
+      "error": "Couldn't load local resources.",
+      "empty": "Nothing verified for this area yet.",
+      "meta": "{{source}} · checked {{verified}}",
+      "openLabel": "Open {{title}}",
+      "fallbackDisclaimer": "Homiio does not provide legal advice and does not represent these organisations.",
+      "type": {
+        "legal_aid": "Legal aid",
+        "tenant_union": "Tenant union",
+        "emergency_housing": "Emergency housing",
+        "official_info": "Official information"
+      }
+    },
+    "privacyNote": "Per protegir la família, un cas només mostra un carrer sense número, un barri o una zona aproximada.",
+    "team": {
+      "title": "Case team",
+      "personal": "This case belongs to its creator. Collaborators can edit it and post updates.",
+      "account": "Oxy username",
+      "addTitle": "Add collaborator",
+      "warning": "{{account}} will be able to edit this case, publish updates and read the exact address authorized by the household. Only you can manage collaborators or delete the case.",
+      "add": "Add collaborator",
+      "remove": "Remove collaborator",
+      "failed": "The change could not be saved. Check your access and try again.",
+      "location": "Read exact location",
+      "locationDenied": "The exact location is unavailable or your access has ended.",
+      "exactAddress": "Exact address (private)",
+      "saveAddress": "Save exact address",
+      "hide": "Hide exact location",
+      "chat": "Team chat"
+    }
+  },
+  "agency": {
+    "title": "Agència",
+    "viewAddress": "Mostra l'adreça",
+    "notFound": "Agència no trobada",
+    "notFoundDescription": "No hem trobat aquesta agència.",
+    "stats": {
+      "listings": "Anuncis"
+    },
+    "tabs": {
+      "reviews": "Ressenyes",
+      "listings": "Anuncis"
+    },
+    "emptyReviewsTitle": "Encara no hi ha ressenyes",
+    "emptyReviewsDescription": "Aquesta agència encara no té ressenyes.",
+    "emptyListingsTitle": "Sense anuncis",
+    "emptyListingsDescription": "Aquesta agència no té anuncis actius."
+  },
+  "format": {
+    "priceUnit": {
+      "night": {
+        "short": "nit",
+        "spoken": "per nit"
+      },
+      "day": {
+        "short": "dia",
+        "spoken": "per dia"
+      },
+      "week": {
+        "short": "setmana",
+        "spoken": "per setmana"
+      },
+      "month": {
+        "short": "mes",
+        "spoken": "al mes"
+      },
+      "year": {
+        "short": "any",
+        "spoken": "a l’any"
+      },
+      "total": {
+        "spoken": "en total"
+      }
+    },
+    "areaUnit": {
+      "sqm": {
+        "spoken": "metres quadrats"
+      },
+      "sqft": {
+        "spoken": "peus quadrats"
+      }
+    },
+    "range": {
+      "upTo": "Fins a {{value}}",
+      "from": "Des de {{value}}"
+    }
+  },
+  "location": {
+    "scope": {
+      "announce": "Cercant a {{scope}}",
+      "changeAccessible": "Canvia la zona on estàs cercant",
+      "everywhere": "Arreu",
+      "nearYou": "A prop teu · {{distance}}",
+      "nearPlace": "A prop de {{place}} · {{distance}}",
+      "resolving": "Cercant on ets…",
+      "useCurrent": "Usa la meva ubicació",
+      "exploreGlobal": "Explora arreu",
+      "exploreGlobalAccessible": "Explora habitatges d'arreu, sense filtre de zona",
+      "pickerTitle": "On busques habitatge?",
+      "showingCached": "Còpia desada de {{when}}. No està actualitzada.",
+      "chooseArea": "Tria una zona",
+      "useCurrentHint": "En un radi de {{distance}} d'on ets",
+      "locationOff": "La ubicació està desactivada a la configuració",
+      "positionRetry": "No hem pogut obtenir la teva posició. Torna-ho a provar",
+      "everywhereHint": "Totes les zones, sense filtre d'ubicació",
+      "lastArea": "L'última zona que vas triar",
+      "approximateArea": "{{place}} · zona aproximada",
+      "approximateLead": "Aquesta zona és una estimació, no una tria teva.",
+      "provenance": {
+        "toggle": "Per què aquesta zona?",
+        "toggleAccessible": "Mostra d’on prové aquesta zona",
+        "device": "Obtinguda de la posició del teu dispositiu, amb el permís que ja vas concedir.",
+        "ipCity": "Estimada a partir de la teva connexió a internet. No és la teva adreça.",
+        "ipRegion": "La teva connexió només ha permès acotar una regió, així que aquesta és la zona que es mostra.",
+        "ipCountry": "La teva connexió només ha permès acotar un país, així que aquesta és la zona que es mostra.",
+        "attribution": "Dades d’ubicació per IP de DB-IP, amb llicència CC BY 4.0."
+      },
+      "upgrade": "Fes servir la meva ubicació exacta",
+      "upgradeAccessible": "Substitueix la zona estimada per la posició del teu dispositiu"
+    }
+  },
+  "alerts": {
+    "history": {
+      "title": "Alertes",
+      "emptyTitle": "Encara no hi ha alertes",
+      "emptyDescription": "Quan canviï alguna cosa en una zona que segueixes, apareixerà aquí amb el motiu pel qual ha coincidit.",
+      "pending": "Esperant el teu proper resum",
+      "openReason": "Mira per què has rebut això",
+      "suppressed": {
+        "muted": "Retinguda: aquesta zona està en pausa",
+        "cadence_off": "Retinguda: les alertes estan desactivades en aquesta zona",
+        "channel_unavailable": "Retinguda: encara no hi ha cap canal d’entrega disponible",
+        "rate_limited": "Retinguda: havies arribat al teu límit diari"
+      }
+    },
+    "reason": {
+      "title": "Per què has rebut això",
+      "whatChanged": "Què ha canviat",
+      "whyYou": "Per què tu",
+      "matchedWatch": "Ha coincidit amb la teva zona desada «{{name}}».",
+      "rule": "Regla: {{rule}}",
+      "ruleVersion": "Versió de regla {{version}}",
+      "detectedAt": "Detectat el {{when}}",
+      "evidenceExpired": "El registre original ja ha caducat; l’explicació de dalt és la que es va desar en aquell moment.",
+      "openArea": "Obre aquesta zona",
+      "adjustRules": "Ajusta les alertes d’aquesta zona",
+      "missingTitle": "Alerta no trobada",
+      "missingDescription": "Aquesta alerta ja no està disponible o pertany a un altre compte."
+    },
+    "settings": {
+      "title": "Configuració d’alertes",
+      "cadence": "Amb quina freqüència",
+      "cadenceHint": "«A l’instant» t’avisa tan bon punt canvia alguna cosa. Un resum ho agrupa tot.",
+      "rules": "De què vull assabentar-me",
+      "pause": "Pausa",
+      "pauseHint": "Mentre està en pausa les alertes es registren, però no s’entreguen.",
+      "pauseAction": "Pausa una setmana",
+      "primaryArea": "Zona principal",
+      "primaryAreaHint": "Inici s’obre a la teva zona principal. Només en pots tenir una.",
+      "primaryAreaAction": "Fes que sigui la meva zona principal",
+      "primaryAreaCurrent": "Aquesta és la teva zona principal",
+      "primaryAreaSet": "Zona principal actualitzada",
+      "viewHistory": "Mira les alertes d’aquesta zona",
+      "updated": "Configuració d’alertes actualitzada",
+      "updateFailed": "No s’ha pogut actualitzar la configuració d’alertes",
+      "ruleUnavailable": "Aquesta alerta encara no es pot activar: les dades en què es basa no són fiables.",
+      "ruleUnavailableShort": "Encara no disponible",
+      "missingTitle": "Zona desada no trobada",
+      "missingDescription": "Aquesta zona desada ja no està disponible o pertany a un altre compte.",
+      "inactive": {
+        "muted": "Aquesta zona està en pausa, així que no s’entrega res.",
+        "legacy_query_version": "Aquesta cerca es va desar abans que existissin les zones. Confirma on cerca per activar les alertes.",
+        "location_needs_confirmation": "Confirma on cerca aquesta cerca per activar les alertes.",
+        "no_area": "Aquest lloc no té un límit que puguem vigilar. Tria una zona al mapa.",
+        "no_rules_enabled": "Encara no hi ha cap alerta activada en aquesta zona."
+      }
+    },
+    "cadence": {
+      "instant": "A l’instant",
+      "daily": "Resum diari",
+      "weekly": "Resum setmanal",
+      "off": "Desactivades"
+    },
+    "rules": {
+      "new_listing": {
+        "name": "Habitatges nous",
+        "description": "Es publica un habitatge dins de la teva zona."
+      },
+      "price_decrease": {
+        "name": "Baixades de preu",
+        "description": "El preu demanat baixa."
+      },
+      "price_increase": {
+        "name": "Pujades de preu",
+        "description": "El preu demanat puja."
+      },
+      "cost_terms_changed": {
+        "name": "Canvis de costos",
+        "description": "Canvia la fiança o les despeses."
+      },
+      "listing_removed": {
+        "name": "Habitatges retirats",
+        "description": "Un habitatge deixa d’estar publicat."
+      },
+      "listing_reappeared": {
+        "name": "Habitatges que tornen",
+        "description": "Un habitatge torna a publicar-se."
+      },
+      "new_review": {
+        "name": "Ressenyes noves",
+        "description": "Es publica una ressenya verificada a prop."
+      },
+      "eviction_nearby": {
+        "name": "Desnonaments propers",
+        "description": "Hi ha un desnonament previst a prop de la teva zona."
+      },
+      "source_conflict": {
+        "name": "Anuncis duplicats",
+        "description": "El mateix habitatge apareix en diversos portals."
+      }
+    },
+    "explanation": {
+      "matched": "{{change}} Ha coincidit amb la teva zona desada «{{watchName}}».",
+      "newListing": "Nou anunci: {{title}}.",
+      "priceDecrease": "El preu ha baixat de {{from}} a {{to}} a {{title}}.",
+      "priceIncrease": "El preu ha pujat de {{from}} a {{to}} a {{title}}.",
+      "costTermsChanged": "Ha canviat {{terms}} a {{title}}.",
+      "listingRemoved": "{{title}} ja no està publicat.",
+      "listingReappeared": "{{title}} torna a estar publicat, a {{source}}.",
+      "newReview": "S’ha publicat una nova ressenya verificada per a {{building}}.",
+      "evictionNearby": "Hi ha un desnonament previst a uns {{radius}} m de {{area}}.",
+      "sourceConflict": "{{title}} apareix ara en {{count}} fonts."
+    }
+  },
+  "map": {
+    "clusterLabel": "Grup al mapa: {{count}}. Apropa el mapa per veure cada marcador."
+  },
+  "myHome": {
+    "signInTitle": "Inicia la sessió per veure la teva llar",
+    "signInDescription": "El teu contracte, el lloguer i els documents apareixen aquí quan inicies la sessió.",
+    "emptyTitle": "No tens cap lloguer actiu",
+    "emptyDescription": "Aquí veuràs el contracte que llogues quan estigui actiu.",
+    "viewContract": "Mostra el contracte"
+  },
+  "maintenance": {
+    "section": {
+      "title": "Reparacions"
+    },
+    "action": {
+      "report": "Informa d’una reparació",
+      "reportAccessible": "Informa d’una reparació en aquest habitatge",
+      "acknowledge": "Me’n faig càrrec",
+      "schedule": "Programa una visita",
+      "markResolved": "Marca com a arreglat",
+      "close": "Tanca",
+      "reopen": "Encara no està arreglat",
+      "decline": "Rebutja",
+      "open": "Obre",
+      "openAccessible": "Obre aquesta sol·licitud de reparació"
+    },
+    "category": {
+      "plumbing": "Lampisteria",
+      "electrical": "Electricitat",
+      "heating": "Calefacció",
+      "appliance": "Electrodomèstic",
+      "structural": "Estructura",
+      "pest": "Plagues",
+      "security": "Seguretat",
+      "other": "Una altra cosa"
+    },
+    "urgency": {
+      "low": "No urgent",
+      "normal": "Normal",
+      "high": "Urgent",
+      "emergency": "Emergència",
+      "emergencyHint": "L’habitatge és insegur o inhabitable ara mateix."
+    },
+    "status": {
+      "open": "Reportat",
+      "acknowledged": "En revisió",
+      "scheduled": "Visita programada",
+      "resolved": "Donat per arreglat",
+      "closed": "Tancat",
+      "declined": "Rebutjat"
+    },
+    "role": {
+      "tenant": "Llogater",
+      "landlord": "Propietari"
+    },
+    "field": {
+      "title": "Què passa?",
+      "titlePlaceholder": "L’aixeta de la cuina no para",
+      "description": "Explica’ls-ho més",
+      "descriptionHint": "Quan va començar, què has provat ja i si va a pitjor.",
+      "descriptionPlaceholder": "Fa degotalls des de dimarts…",
+      "category": "Quin tipus de problema?",
+      "urgency": "Quina pressa corre?"
+    },
+    "report": {
+      "title": "Informa d’una reparació",
+      "submit": "Envia",
+      "submitAccessible": "Envia aquesta sol·licitud de reparació al propietari",
+      "sent": "Enviat. S’ha avisat el propietari.",
+      "noLeaseTitle": "No hi ha contracte al qual associar-ho",
+      "noLeaseBody": "Una reparació es reporta sobre un contracte actiu. Obre La meva llar i tria’n un.",
+      "goToMyHome": "Ves a La meva llar"
+    },
+    "comments": {
+      "add": "Afegeix un missatge",
+      "placeholder": "Escriu un missatge…",
+      "send": "Envia",
+      "sendAccessible": "Envia aquest missatge al fil de la reparació",
+      "empty": "Encara no s’ha dit res.",
+      "count": "{{count}} missatge"
+    },
+    "empty": {
+      "title": "Res per arreglar",
+      "body": "Quan alguna cosa es trenqui, informa-ho aquí i s’avisarà el propietari."
+    },
+    "history": {
+      "title": "Historial"
+    },
+    "errors": {
+      "loadFailed": "No hem pogut carregar les reparacions. No s’amaga res: la petició ha fallat.",
+      "reportFailed": "No hem pogut enviar-ho. Torna-ho a provar.",
+      "transitionFailed": "No hem pogut canviar-ho. Torna-ho a provar.",
+      "commentFailed": "No hem pogut enviar el teu missatge. Torna-ho a provar.",
+      "conflict": "Aquesta sol·licitud ha canviat des que la vas veure. Aquest és el seu estat actual."
+    },
+    "photos": {
+      "title": "Fotos ({{count}})",
+      "empty": "Encara no hi ha fotos.",
+      "add": "Afegeix una foto",
+      "addAccessible": "Adjuntar una foto a aquesta incidència",
+      "row": "{{role}} · {{date}}",
+      "openAccessible": "Obre la foto afegida per {{role}} el {{date}}",
+      "full": "Una incidència pot tenir {{count}} fotos.",
+      "permission": "Homiio necessita accés a les teves fotos per adjuntar-ne una.",
+      "uploadFailed": "No s’ha pogut adjuntar aquesta foto. Torna-ho a provar.",
+      "openFailed": "No s’ha pogut obrir aquesta foto."
+    }
+  },
+  "ledger": {
+    "section": {
+      "title": "Lloguer i pagaments",
+      "outstanding": "Queden {{amount}} per pagar",
+      "noProcessor": "Homiio encara no pot cobrar directament. Paga al teu propietari com vau acordar i avisa’l aquí."
+    },
+    "state": {
+      "settled": "Pagat del tot: {{amount}}",
+      "outstanding": "Queden {{outstanding}} de {{total}}",
+      "declared": "Has dit que vas enviar {{amount}}. El teu propietari encara no ho ha confirmat."
+    },
+    "action": {
+      "declare": "Ja ho he pagat",
+      "declareAccessible": "Avisa el propietari que ja ho has pagat",
+      "confirm": "Confirma que ha arribat",
+      "confirmAccessible": "Confirma aquest pagament i actualitza el saldo",
+      "reject": "No ha arribat",
+      "rejectAccessible": "Digues a l’llogater que aquest pagament no ha arribat",
+      "rejectReason": "No ha arribat res al compte",
+      "receipt": "Baixar rebut",
+      "receiptAccessible": "Baixar el rebut d’aquest pagament confirmat"
+    },
+    "errors": {
+      "loadFailed": "No hem pogut carregar el saldo. No s’amaga res: la petició ha fallat.",
+      "declareFailed": "No hem pogut registrar-ho. Torna-ho a provar.",
+      "confirmFailed": "No hem pogut confirmar-ho. Torna-ho a provar.",
+      "rejectFailed": "No hem pogut registrar-ho. Torna-ho a provar.",
+      "receiptFailed": "No s’ha pogut obrir aquest rebut."
+    }
+  },
+  "guestPoints": {
+    "title": "Punts d'hoste",
+    "available": "{{count}} punts disponibles",
+    "reserved": "{{count}} reservats per a estades pendents de resposta",
+    "breakdown": "{{earned}} guanyats allotjant · {{spent}} gastats allotjant-te",
+    "needToHost": "Has d'allotjar algú abans de poder allotjar-te.",
+    "rule": "Una nit allotjant guanya un punt; una nit allotjat en costa un. Els punts no es compren, ni es regalen, ni es converteixen en diners.",
+    "empty": {
+      "body": "Encara no tens punts d'hoste. Allotja algú una nit i en tindràs un."
+    },
+    "errors": {
+      "loadFailed": "No hem pogut carregar els teus punts. No s'amaga res: la petició ha fallat."
+    },
+    "payWith": {
+      "label": "Paga amb punts d'hoste",
+      "needDates": "Tria les dates per veure què costa aquesta estada.",
+      "cost": "{{count}} punts per aquestes nits. En tens {{available}}.",
+      "short": "Aquesta estada costa {{count}} punts i en tens {{available}}."
+    }
+  },
+  "bookings": {
+    "kind": {
+      "stay": "Estada",
+      "swap": "Intercanvi",
+      "viewing": "Visita"
+    },
+    "upcoming": {
+      "title": "Properament",
+      "emptyTitle": "Encara no hi ha res reservat",
+      "emptyDescription": "Les estades, els intercanvis i les visites confirmats apareixen aquí amb les seves dates.",
+      "loadError": "No s’han pogut carregar les teves reserves",
+      "loadErrorPartial": "No s’han pogut carregar algunes de les teves reserves",
+      "allStays": "Totes les estades",
+      "allSwaps": "Totes les sol·licituds d’intercanvi",
+      "allViewings": "Totes les visites"
+    }
+  },
+  "alia": {
+    "clientContext": "La persona fa servir Homiio, una aplicació d'habitatge per trobar un lloc on llogar, comprar o allotjar-se, investigar l'historial d'una casa i el que costa de debò, i gestionar o defensar un lloguer.",
+    "suggestion": {
+      "find": "Ajuda'm a trobar un lloc on viure",
+      "costs": "Quant em costarà de debò aquest habitatge?",
+      "rights": "Quins són els meus drets com a llogater?"
+    }
+  }
+}

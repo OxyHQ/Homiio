@@ -1,0 +1,7 @@
+import Shell
+
+/// Home (`app/(pages)/(tabs)/index.tsx`), the app's root view. Its sections are F2's (docs/bloom-app.md); until then the page
+/// holds the shell's panel.
+struct HomeScreen: View {
+  var body: some View { ShellPanelPlaceholder() }
+}

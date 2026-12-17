@@ -1,0 +1,51 @@
+// Homiio's Alia (the Expo app's `AskAgentProvider`: the Gemies SDK's ask sheet on the person's Oxy account): one sheet for the
+// whole app, opened by the sidebar's "Ask Alia" and the bottom bar's action. The calls to the Gemies API carry the account's bearer
+// (`client(_:)` refreshes it and answers a 401 once), Alia is told she is in Homiio, and asking signed out opens the sign-in.
+
+import Api
+import AskAlia
+import ChatKit
+import OxyCore
+import OxyHost
+import Session
+import SettingsDialog
+import ShellKit
+
+import lazy { AskAliaSheet } from "AskAlia"
+
+/// How Homiio's Alia reaches the person.
+@MainActor
+public func homiioAlia() -> AskAliaHost {
+  let session = Session.shared
+  return AskAliaHost(
+    signedIn: { session.signedIn },
+    account: { session.accountId },
+    signIn: { session.signIn() },
+    access: {
+      TurnAccess(
+        api: clientAPI({ session.account.client(HTTPClient(baseURL: URL.parse(GEMIES_API_URL) ?? fatal("no URL"))) }),
+        authorization: { await session.account.session.authorization() },
+        refresh: { await session.account.session.credentials.refreshAccessToken("response-401") != none },
+      )
+    },
+    locale: { Locale.current.identifier },
+    context: { "Homiio" },
+  )
+}
+
+/// Nothing drawn: Alia's one sheet, presented while `AskAlia.shared.presented`, and her configuration, which the launchers wait
+/// for. Loaded lazily, so the chat kit never loads with the first frame.
+public struct HomiioAliaHost: View {
+  public var body: some View {
+    VStack {}
+      .sheet(AskAlia.shared.presented, { Deferred { AskAliaSheet() } placeholder: { ListSkeleton() } }, { onDismiss: { AskAlia.shared.dismiss() } })
+      .task { AskAlia.shared.configure(homiioAlia()) }
+  }
+}
+
+/// Opens Alia's sheet (`ask('alia')`); signed out, the sign-in.
+@MainActor
+public func askAlia() {
+  MenuState.shared.hide()
+  AskAlia.shared.ask()
+}

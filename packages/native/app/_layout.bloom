@@ -1,0 +1,37 @@
+// The app's root view (a top `_layout` without `content`, as Expo's root layout): Oxy's sign-in dialog once for the whole app, and
+// BloomUI's `AppShell` around the stack of app/'s screens (`components/shell`): the sidebar (docked from `lg`, the reveal drawer
+// below it), the right rail beside the screens that have one, and the compact window's bottom bar. What the whole app does once:
+// the Oxy session's cold boot, the reads of the previous account dropped when the account changes, and the account's colour.
+
+import AskAlia
+import OxyAccountSheet
+import Routes
+import Session
+import Shell
+
+struct RootLayout: View {
+  private let session = Session.shared
+
+  var body: some View {
+    // The stack is built once and only moved between layouts, so a draft or a scroll position outlives a width change.
+    let stack = NavigationStack(root: Route.home) { route in RouteScreen(route: route) }
+    // Oxy's sign-in dialog, once for the whole app: every "Sign in" opens it (`Session.signIn()`).
+    OxyAccountSheet(account: session.account) {
+      ZStack {
+        HomiioShell(stack: stack)
+        // Alia's one sheet for the whole app (`AskAgentProvider`), opened by the sidebar's "Ask Alia" and the bottom bar's action.
+        HomiioAliaHost()
+      }
+    }
+    // The cold boot of the Oxy session: the app's own credential, else the device's. It never signs in by itself.
+    .task { await session.start() }
+    // Every read of the previous account is dropped when the account in front changes (`useFollowSignedInAccount`): none is ever
+    // drawn for another; the first sign-in reads nothing again.
+    .onChange(of: session.accountId) {
+      before, now in
+      if before != none && before != now { QueryCache.shared.invalidate([]) }
+    }
+    // The account's own colour (`useAccountColor`), else Homiio's yellow: set once here, inherited by everything.
+    .colorPreset(session.colorPreset)
+  }
+}

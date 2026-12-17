@@ -1,0 +1,26 @@
+# The Bloom web app on https://homiio.com, released by `deploy-web.yml` from `main` only, and only while the repository variable
+# `BLOOM_WEB_DEPLOY` is `true` (the cutover's one switch; docs/bloom-app.md, "Production"). The beta, `beta.homiio.com`, is another
+# Worker (`homiio-web`, `wrangler.toml` beside this one), which every push to `bloom` deploys: two names, so a push to `bloom` can
+# never reach the apex, whatever custom domains a Worker keeps.
+#
+# `homiio.com` is the custom domain of `homiio-frontend` (the Expo web app, `packages/frontend/wrangler.toml` on `main`) until the
+# cutover; this Worker takes it then. Rollback: redeploy `homiio-frontend` from main's last Expo commit (its config claims
+# `homiio.com` back).
+#
+# `.github/scripts/check-web-worker-targets.mjs` fails CI if the name or the route changes.
+name = "homiio-web-production"
+main = "../../packages/native/.bloom/dist/web-worker/index.js"
+compatibility_date = "2026-09-09"
+
+workers_dev = false
+preview_urls = false
+
+[assets]
+binding = "ASSETS"
+directory = "../../packages/native/.bloom/dist/web"
+run_worker_first = true
+not_found_handling = "none"
+
+[[routes]]
+pattern = "homiio.com"
+custom_domain = true

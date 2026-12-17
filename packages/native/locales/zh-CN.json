@@ -1,0 +1,4086 @@
+{
+  "emptyStates": {
+    "goHome": "返回首页",
+    "noSavedHomes": "还没有已收藏的房源",
+    "noMatchingHomes": "没有符合筛选条件的已收藏房源",
+    "trySpecificPlace": "请尝试输入城市、邮政编码或其他地址。",
+    "applicationReferences": "这份申请未填写推荐人联系方式。",
+    "applicationDocuments": "为这份申请共享的文件将显示在这里。"
+  },
+  "agencyDirectory": {
+    "select": "请从结果中选择公司，或清空此可选字段。",
+    "unavailable": "公司目录暂不可用，请重试。",
+    "unresolved": "此历史中介记录的身份仍待确认。"
+  },
+  "app": {
+    "loading": "Loading..."
+  },
+  "amenities": {
+    "categories": {
+      "essential": "Essentials",
+      "accessibility": "Accessibility",
+      "comfort": "Heating & cooling",
+      "kitchen": "Kitchen & dining",
+      "eco": "Sustainability",
+      "outdoor": "Outdoor & views",
+      "wellness": "Health & wellness",
+      "technology": "Internet & office",
+      "security": "Home safety",
+      "storage": "Storage",
+      "transportation": "Parking & transport",
+      "community": "Community spaces",
+      "other": "More"
+    },
+    "airConditioning": "Air Conditioning",
+    "airPurifier": "Air Purification System",
+    "balcony": "Private Balcony",
+    "bbqArea": "BBQ/Grilling Area",
+    "bikeStorage": "Secure Bike Storage",
+    "builtInShelving": "Built-in Shelving",
+    "cableTv": "Cable TV Ready",
+    "ceilingFans": "Ceiling Fans",
+    "coatCloset": "Entry Coat Closet",
+    "communityRoom": "Community Room",
+    "conferenceRoom": "Conference Room",
+    "coworkingSpace": "Shared Workspace",
+    "daycare": "On-site Childcare",
+    "dimmerSwitches": "Dimmer Switches",
+    "dishwasher": "Dishwasher",
+    "dogPark": "Pet Exercise Area",
+    "doubleVanity": "Double Vanity",
+    "dryer": "In-Unit Dryer",
+    "electricity": "Electricity Included",
+    "elevator": "Elevator Access",
+    "energyEfficient": "Energy Star Appliances",
+    "evCharging": "Electric Vehicle Charging",
+    "familyRoom": "Family Activity Room",
+    "fiberInternet": "Fiber Internet",
+    "firePit": "Fire Pit Area",
+    "fireSafety": "Fire Safety System",
+    "garbageDisposal": "Garbage Disposal",
+    "gardenAccess": "Garden Access",
+    "gardenSpace": "Community Garden",
+    "grabBars": "Safety Grab Bars",
+    "graniteCounters": "Granite Countertops",
+    "greenRoof": "Living Roof System",
+    "gym": "Fitness Center",
+    "hardwoodFloors": "Hardwood Flooring",
+    "heatedFloors": "Heated Floors",
+    "heating": "Adequate Heating",
+    "homeOffice": "Home Office Space",
+    "hotTub": "Hot Tub/Spa",
+    "humidifier": "Whole-House Humidifier",
+    "iceMaker": "Ice Maker",
+    "insulation": "Proper Insulation",
+    "intercom": "Intercom System",
+    "jettedTub": "Jetted Tub",
+    "laundryRoom": "Shared Laundry Facility",
+    "ledLighting": "LED Lighting",
+    "linenCloset": "Linen Closet",
+    "mailRoom": "Package & Mail Room",
+    "microwave": "Microwave",
+    "mobilityAssistance": "Mobility Assistance Features",
+    "naturalLight": "Abundant Natural Light",
+    "oven": "Oven",
+    "pantry": "Kitchen Pantry",
+    "parkingSpace": "Parking Space",
+    "pendantLighting": "Designer Lighting",
+    "petFriendly": "Pet-Friendly Policy",
+    "printingStation": "Printing & Copy Center",
+    "publicTransitAccess": "Public Transit Access",
+    "rainwaterCollection": "Rainwater Harvesting",
+    "rampAccess": "Ramp Access",
+    "recyclingProgram": "Comprehensive Recycling",
+    "refrigerator": "Full-Size Refrigerator",
+    "rooftopDeck": "Rooftop Deck",
+    "secureEntry": "Controlled Access",
+    "securityCameras": "Security Cameras",
+    "seniorServices": "Senior Support Services",
+    "smartDoorbell": "Video Doorbell",
+    "smartHome": "Smart Home Features",
+    "solarPanels": "Solar Energy System",
+    "stainlessAppliances": "Stainless Steel Appliances",
+    "storageUnit": "Storage Space",
+    "stove": "Cooking Range",
+    "studyRoom": "Quiet Study Space",
+    "swimmingPool": "Swimming Pool",
+    "teenRoom": "Teen Activity Room",
+    "tileFloors": "Tile Flooring",
+    "trashPickup": "Waste Collection",
+    "usbOutlets": "USB Charging Outlets",
+    "walkInCloset": "Walk-in Closet",
+    "walkInShower": "Walk-in Shower",
+    "washingMachine": "In-Unit Washer",
+    "water": "Water & Sewer Included",
+    "waterFilter": "Water Filtration System",
+    "wheelchairAccessible": "Wheelchair Accessible",
+    "wholeHouseFan": "Whole House Fan",
+    "wideDoorways": "Wide Doorways",
+    "wifi": "High-Speed Internet",
+    "wineFridge": "Wine Refrigerator",
+    "terrace": "Terrace",
+    "sauna": "Sauna",
+    "attic": "Attic"
+  },
+  "home": {
+    "insights": {
+      "screenTitle": "数据洞察",
+      "subtitle": "租赁市场概览",
+      "loadError": "加载统计数据失败",
+      "kpi": {
+        "properties": "房源",
+        "cities": "城市",
+        "saves": "收藏",
+        "uniqueSavers": "收藏用户",
+        "perCity": "{{value}} / 城市",
+        "perListing": "{{value}} / 房源",
+        "savesEach": "人均收藏 {{value}} 次"
+      },
+      "averageRent": "平均租金",
+      "min": "最低",
+      "max": "最高",
+      "priceDistribution": "价格分布",
+      "listings": "房源",
+      "topCities": "热门城市",
+      "rent": "租金",
+      "topProperties": "热门房源"
+    },
+    "hero": {
+      "title": {
+        "long_term": "找到你的理想之家",
+        "vacation": "找到你的下一次住宿",
+        "buy": "找到想买的房子",
+        "exchange": "换房旅行，换种方式出发"
+      }
+    },
+    "category": {
+      "petFriendly": "可携宠物"
+    },
+    "featured": {
+      "title": "精选房源",
+      "titleIn": "{{area}}的精选房源"
+    },
+    "viewAll": "查看全部",
+    "recentlyViewed": {
+      "title": "最近浏览",
+      "noProperties": "你还没有浏览过任何房源",
+      "noPropertiesDescription": "开始浏览，最近的记录会显示在这里",
+      "browseProperties": "浏览房源",
+      "errorTitle": "加载最近浏览记录时出错",
+      "retry": "重试",
+      "results": "结果",
+      "continue": "继续浏览"
+    },
+    "saved": {
+      "title": "已收藏房源"
+    },
+    "tips": {
+      "title": "租房攻略与指南",
+      "subtitle": "来自本地租客、法律专家和 Homiio 编辑团队的实用指南。",
+      "eyebrow": "更聪明地租房"
+    },
+    "recommended": {
+      "title": "为你推荐的房源",
+      "eyebrow": "为你推荐"
+    },
+    "hostCta": {
+      "long_term": {
+        "title": "发布你的房源，找到合适的租客",
+        "subtitle": "面向全西班牙的实名租客：免费发布、费用公道、真人客服。",
+        "cta": "成为房东"
+      },
+      "vacation": {
+        "title": "在你家接待旅客",
+        "subtitle": "短租分享你的空间——价格清晰，没有隐藏费用。",
+        "cta": "成为房东"
+      },
+      "buy": {
+        "title": "要卖房吗？",
+        "subtitle": "免费发布，让买家看到房子的完整信息。",
+        "cta": "发布房源"
+      },
+      "exchange": {
+        "title": "交换你的房子",
+        "subtitle": "与信任的人换房，用更少的钱去旅行。",
+        "cta": "发起换房"
+      }
+    },
+    "sections": {
+      "error": "无法加载该区域。我们没有隐藏任何内容——是请求失败了。",
+      "new_in_area": {
+        "title": "你所在区域的新房源",
+        "reason": "在你搜索的区域内最新发布的房源"
+      },
+      "price_reduced": {
+        "title": "报价已下调",
+        "reason": "卖方发布了降价信息。Homiio 不保留租金历史，因此这里只包含出售房源"
+      },
+      "no_longer_available": {
+        "title": "已不可租售",
+        "reason": "被业主标记为已出租或已售出，按时间从新到旧：真正成交的是哪些，成交价多少"
+      },
+      "no_agency_fee": {
+        "title": "无中介费",
+        "reason": "房源写明无需支付中介费。未作说明的房源不计入"
+      },
+      "transparent_total_cost": {
+        "title": "已写明全部费用",
+        "reason": "所有经常性费用都写在房源里：含水电杂费的租金和押金，或每晚房价加清洁费和服务费"
+      },
+      "with_resident_reviews": {
+        "title": "有住户评价",
+        "reason": "有人在这个地址住过并写下了评价"
+      },
+      "verified": {
+        "title": "地址或发布者已核实",
+        "reason": "Homiio 已核实该地址或发布房源的人"
+      },
+      "public_housing": {
+        "title": "公共住房",
+        "reason": "发布为公共住房。Homiio 目前还没有合作社住房或社区住房的字段，因此这类房源不计入"
+      },
+      "loadFailedToast": "无法加载该区域的房源。我们没有隐藏任何内容——是请求失败了。"
+    },
+    "empty": {
+      "title": "这个区域暂时没有可展示的内容",
+      "body": "这里没有房源符合 Homiio 能够解释的条件。扩大范围、换个地方，或者打开“探索”修改筛选条件。",
+      "changeFilters": "打开“探索”",
+      "changeFiltersAccessible": "打开“探索”以修改该区域的筛选条件"
+    },
+    "discovery": {
+      "title": "你想住在哪里？"
+    },
+    "neighbourSupport": {
+      "title": "需要支持的邻居",
+      "viewAll": "查看全部"
+    },
+    "mission": {
+      "title": "我们站在你这边",
+      "body": "Homiio 诞生于你正在经历的同一场住房危机。我们倾听租客的声音，并与他们一起建设。",
+      "support": "支持 Homiio",
+      "readStory": "Homiio 为何存在"
+    },
+    "footer": {
+      "madeBy": "Homiio 由 <oxy>Oxy</oxy> 打造。",
+      "privacy": "隐私",
+      "healthPrivacy": "Consumer Health Data Privacy",
+      "terms": "条款",
+      "sourceCode": "源代码"
+    },
+    "about": {
+      "heading": "Homiio，住房的信任与透明层",
+      "sections": {
+        "whatIs": {
+          "title": "Homiio 是什么？",
+          "text": "Homiio 是 Oxy 推出的住房信任与透明层。找到一个地方，了解它的过往，弄清它的真实花费，知道住在那里是什么感受，并管理或捍卫你的租约。"
+        },
+        "audience": {
+          "title": "Homiio 适合谁？",
+          "text": "适合寻找住处或短住的人，想讲述某个地址居住体验的住户，一起处理租约的房客和房东，以及想支持面临驱逐者的邻居。有房屋要出租、出售或交换的人可以发布房源。"
+        },
+        "homes": {
+          "title": "Homiio 上有哪些房源？",
+          "text": "你可以寻找长租、短住、待售房屋或换房。每次搜索都会说明正在查找哪个区域。从其他平台汇集的房源会标记为外部房源，链接回原始来源，无法通过 Homiio 申请或预订。"
+        },
+        "listing": {
+          "title": "为什么房源信息不等于房屋本身？",
+          "text": "房源信息并不是房屋的身份。长久存在的是地点（一条街、一栋楼、一套房），而房源信息只是指向它的、有来源的临时广告。一套房屋可以比许多广告存在得更久。"
+        },
+        "reviews": {
+          "title": "Homiio 上的评价由谁撰写？",
+          "text": "住户评价的是地址而不是房源信息，所以评价会比把人带到那里的广告保留得更久。评价由社区监督：Homiio 没有管理后台，也没有针对用户内容的审核队列。"
+        },
+        "tenancy": {
+          "title": "可以在 Homiio 上管理租约吗？",
+          "text": "可以。预约看房并提交申请。获批的申请会成为可以签署、续签和终止的租约，付款、文件和维修请求都附在其中，让每段租期都有自己的记录。"
+        },
+        "evictions": {
+          "title": "什么是驱逐守望？",
+          "text": "驱逐守望是一个公开的互助看板，列出即将发生的驱逐，邻居们可以彼此声援、共同阻止。看板上公布的位置是刻意模糊处理的。"
+        },
+        "platforms": {
+          "title": "Homiio 支持哪些平台？",
+          "text": "Homiio 可在手机和电脑的浏览器中通过 homiio.com 使用。同一套代码也面向 iOS 和 Android，Android 预览版随 GitHub 上的发布一起提供。"
+        },
+        "account": {
+          "title": "如何使用 Oxy 账户登录？",
+          "text": "Homiio 没有单独的账户：使用你的 Oxy 账户登录，与 Oxy 各应用通用。无需登录即可探索房源、阅读住户评价和关注驱逐守望。收藏房屋、撰写评价或提交申请需要先登录。你可以在应用内向住房助手 Sindi 提问。"
+        },
+        "software": {
+          "title": "其他软件可以使用 Homiio 吗？",
+          "text": "可以。Homiio 在 mcp.homiio.com 提供 MCP 服务器，助手在你登录后使用；公开驱逐案例的 API 在 api.homiio.com 上以 OpenAPI 文档描述。"
+        },
+        "code": {
+          "title": "Homiio 的代码在哪里？",
+          "text": "Homiio 的代码和文档位于 GitHub 的 OxyHQ/Homiio。源代码依据 Breathe License 1.0 提供：任何人都可以按该许可证的条款阅读、研究和修改。"
+        }
+      },
+      "links": {
+        "explore": "探索房源",
+        "reviews": "评价",
+        "evictions": "驱逐守望",
+        "tips": "租房技巧与指南"
+      }
+    }
+  },
+  "agent": {
+    "menu": {
+      "section": "Earn",
+      "title": "Earn with Homiio",
+      "description": "Bring homes to Homiio and earn when they rent or sell."
+    },
+    "hero": {
+      "title": "Anyone can be a real estate agent.",
+      "subtitle": "Bring a home to Homiio. When it rents or sells, you earn.",
+      "trust": "No license needed. Work from your phone."
+    },
+    "cta": {
+      "start": "Start earning",
+      "share": "Share your link"
+    },
+    "how": {
+      "title": "How it works",
+      "steps": {
+        "find": {
+          "title": "Find a home and its owner",
+          "body": "Spot a great place: a friend's flat, a vacancy, anything."
+        },
+        "list": {
+          "title": "They list it with your link",
+          "body": "The owner publishes on Homiio through your referral."
+        },
+        "earn": {
+          "title": "It rents or sells — you get paid",
+          "body": "Earn a reward every time a home you brought rents or sells."
+        }
+      }
+    },
+    "calculator": {
+      "title": "See what you could earn",
+      "monthlyRent": "Monthly rent",
+      "perMonth": "mo",
+      "result": "You earn",
+      "caption": "Paid when the deal closes — no license needed.",
+      "flatNoteSale": "Flat reward per closed sale",
+      "flatNoteExchange": "Flat reward per exchange",
+      "offerings": {
+        "rent": "Rent",
+        "sale": "Sale",
+        "exchange": "Exchange"
+      }
+    },
+    "rewards": {
+      "title": "Level up, get rewarded",
+      "subtitle": "The more you bring in, the more you unlock.",
+      "pointsLabel": "{{count}} pts",
+      "tiers": {
+        "bronze": "Bronze",
+        "silver": "Silver",
+        "gold": "Gold",
+        "platinum": "Platinum"
+      },
+      "perks": {
+        "profile": "Your Homiio agent profile",
+        "brandedPen": "Homiio-branded pen",
+        "prioritySupport": "Priority support",
+        "businessCards": "Personalized business cards",
+        "featuredBadge": "Featured agent badge",
+        "swagBox": "Premium swag box",
+        "higherShare": "Higher commission share"
+      }
+    },
+    "referral": {
+      "title": "Your referral link",
+      "copy": "Copy",
+      "copiedShort": "Copied",
+      "copied": "Link copied",
+      "copyFailed": "Could not copy the link",
+      "share": "Share your link",
+      "shareTitle": "Earn with Homiio",
+      "shareMessage": "List your home on Homiio: {{link}}",
+      "shareFailed": "Could not share the link"
+    },
+    "dashboard": {
+      "title": "Your dashboard",
+      "referrals": "Referrals",
+      "listings": "Listings",
+      "pending": "Pending",
+      "earned": "Earned",
+      "pointsValue": "{{count}} pts",
+      "toNext": "{{points}} pts to {{tier}}",
+      "maxTier": "You've reached the top tier.",
+      "recentReferrals": "Your referrals",
+      "noReferrals": "No referred listings yet — share your link to get started.",
+      "recentEarnings": "Recent earnings",
+      "noEarnings": "No earnings yet — you'll see payouts here when a referred deal closes.",
+      "status": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "paid": "Paid",
+        "cancelled": "Cancelled"
+      }
+    },
+    "banner": {
+      "title": "Start today. No license needed.",
+      "subtitle": "Turn the homes around you into income.",
+      "cta": "Become an agent",
+      "trust": "No license needed. Work from your phone."
+    },
+    "join": {
+      "error": "Could not start earning right now. Please try again."
+    }
+  },
+  "tips": {
+    "article": "Article",
+    "all": "All",
+    "loadError": "Couldn't load tips",
+    "tryAgain": "Please try again.",
+    "emptyTitle": "No tips yet",
+    "emptyDescription": "Check back soon for new rental guides and advice.",
+    "unavailable": "Article unavailable",
+    "missingSlug": "This tip could not be loaded.",
+    "loadFailed": "This tip could not be loaded.",
+    "related": "Related tips"
+  },
+  "search": {
+    "error": {
+      "title": "Could not load properties"
+    },
+    "deleteSearch": "Delete Search",
+    "deleteSearchConfirm": "Are you sure you want to delete the search \"{{name}}\"?",
+    "duplicateName": "A search with this name already exists",
+    "duplicateExact": "You already saved this exact search",
+    "tryDifferentName": "Please choose a different name",
+    "filters": {
+      "propertyType": "Property Type",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "addDate": "Add date",
+      "guests": "Guests",
+      "instantBook": "Instant book",
+      "amenities": "Amenities",
+      "propertyTypeVacation": {
+        "wholeHouses": "Whole houses",
+        "privateRooms": "Private rooms"
+      },
+      "fairPrice": "Fair price only",
+      "options": "选项",
+      "rooms": "房间",
+      "show": "显示房源",
+      "showMore": "显示更多",
+      "showLess": "收起",
+      "showResults_one": "显示 {{count}} 套房源",
+      "showResults_other": "显示 {{count}} 套房源",
+      "area": "面积",
+      "availability": "可入住时间",
+      "availableNow": "现在可入住",
+      "availableNowHint": "今天即可入住",
+      "availableFrom": "可入住日期",
+      "floor": "楼层",
+      "floorGround": "一楼",
+      "floorElevator": "有电梯",
+      "floorPublishedOnly": "只能匹配到房东公开了楼层的房源。",
+      "placeKind": "房源类型",
+      "placeKindAny": "不限",
+      "placeKindWholeHome": "整套房源",
+      "placeKindRoom": "一个房间",
+      "features": "配套"
+    },
+    "mode": {
+      "label": "Browse mode",
+      "longTerm": "Long-term",
+      "vacation": "Vacation",
+      "buy": "Buy",
+      "exchange": "Exchange"
+    },
+    "types": {
+      "apartments": "Apartments",
+      "houses": "Houses",
+      "rooms": "Rooms",
+      "studios": "Studios"
+    },
+    "propertyType": {
+      "apartments": "Apartments",
+      "houses": "Houses",
+      "rooms": "Rooms",
+      "studios": "Studios",
+      "coliving": "Co-living",
+      "publicHousing": "Public Housing",
+      "couchsurfing": "Couchsurfing",
+      "roommates": "Roommates",
+      "hostel": "Hostel",
+      "guesthouse": "Guesthouse",
+      "campsite": "Campsite",
+      "boat": "Boat",
+      "treehouse": "Treehouse",
+      "yurt": "Yurt",
+      "other": "Other"
+    },
+    "widgets": {
+      "alerts": {
+        "title": "Property Alerts",
+        "subtitle": "Get notified when new properties match your criteria",
+        "location": "Location",
+        "minPrice": "Min Price",
+        "maxPrice": "Max Price",
+        "locationPlaceholder": "e.g. Barcelona, Berlin",
+        "minPricePlaceholder": "Min €",
+        "maxPricePlaceholder": "Max €",
+        "notify": "Notify me about new matches",
+        "notifyHelper": "We will alert you when new listings match this alert",
+        "create": "Create Alert",
+        "locationOrPriceRequired": "Please specify at least a location or price range",
+        "minOverMax": "Min price cannot be greater than max price",
+        "invalidNumber": "Please enter a valid price"
+      },
+      "savedSearches": {
+        "title": "Saved Searches",
+        "emptyHelper": "Save a search to get quick access and alerts here",
+        "viewAllCount": "View All ({{count}} more)",
+        "nameAndQueryRequired": "Search name and query are required",
+        "loadFailed": "Failed to load saved searches",
+        "loadError": "Could not load your saved searches",
+        "saveSuccess": "Search \"{{name}}\" saved",
+        "saveFailed": "Failed to save search",
+        "updateSuccess": "Search updated",
+        "updateFailed": "Failed to update search",
+        "deleteSuccess": "Search deleted",
+        "deleteSuccessNamed": "Search \"{{name}}\" deleted",
+        "deleteFailed": "Failed to delete search"
+      }
+    },
+    "actions": {
+      "save": "Save",
+      "search": "Search",
+      "clearAll": "Clear all",
+      "searchArea": "Search this area",
+      "sort": "Sort",
+      "filters": "Filters",
+      "saved": "Saved",
+      "decreaseGuests": "Decrease guests",
+      "increaseGuests": "Increase guests",
+      "backToSearchedArea": "返回已搜索区域"
+    },
+    "summary": {
+      "edit": "Edit search",
+      "anyPrice": "Any price",
+      "addDates": "Add dates",
+      "anyType": "Any type",
+      "anywhere": "Anywhere",
+      "mapArea": "Map area",
+      "typeCount": "{{count}} types",
+      "anyWeek": "Any week",
+      "addGuests": "Add guests",
+      "guestCount_one": "{{count}} guest",
+      "guestCount_other": "{{count}} guests"
+    },
+    "step": {
+      "dates": {
+        "title": "When?"
+      },
+      "guests": {
+        "title": "How many guests?"
+      },
+      "type": {
+        "title": "What type of place?"
+      },
+      "price": {
+        "max": "Maximum",
+        "any": "Any",
+        "min": "Minimum",
+        "title": "Price range",
+        "perMonth": "per month",
+        "perNight": "per night",
+        "inCurrency": "价格以 {{currency}} 显示",
+        "otherCurrency_one": "该区域有 {{count}} 套房源以其他货币计价，未显示在上方",
+        "otherCurrency_other": "该区域有 {{count}} 套房源以其他货币计价，未显示在上方",
+        "currencyChoice": "此价格使用的币种"
+      }
+    },
+    "header": {
+      "geocoding": "Looking up location...",
+      "noResults": "No properties match this search",
+      "loading": "Searching properties...",
+      "count_one": "{{count}} property",
+      "count_other": "{{count}} properties",
+      "unresolvedLocation": "未能找到该地点",
+      "withoutMapLocation_one": "其中 {{count}} 个没有地图位置",
+      "withoutMapLocation_other": "其中 {{count}} 个没有地图位置"
+    },
+    "recent": {
+      "title": "Recent searches"
+    },
+    "input": {
+      "placeholder": "Search cities, neighborhoods, or addresses"
+    },
+    "panel": {
+      "title": "Search"
+    },
+    "fab": {
+      "map": "Map",
+      "list": "List"
+    },
+    "empty": {
+      "action": "Edit search",
+      "description": "Try widening your area or relaxing your filters.",
+      "title": "No properties match this search"
+    },
+    "sort": {
+      "title": "Sort by",
+      "recommended": "Recommended",
+      "priceAsc": "Price: Low to high",
+      "priceDesc": "Price: High to low",
+      "newest": "Newest first",
+      "fairness": "Best value"
+    },
+    "save": {
+      "title": "Save this search",
+      "namePlaceholder": "Give your search a name",
+      "enableNotifications": "Enable notifications"
+    },
+    "where": {
+      "noResults": "没有符合该搜索的地点。",
+      "offline": "无法连接 Homiio。请检查网络连接后重试。",
+      "rateLimited": "搜索过于频繁，请稍后再试。",
+      "providerUnavailable": "地点搜索暂时不可用，请稍后再试。",
+      "failed": "目前无法搜索地点。",
+      "degraded": "正在显示备用来源的结果，部分地点可能缺失。"
+    },
+    "area": {
+      "stillShowing": "仍在显示{{place}}的搜索结果"
+    },
+    "category": {
+      "previous": "上一组类别",
+      "next": "下一组类别"
+    },
+    "guests": {
+      "adults": "成人",
+      "adultsDescription": "13 岁及以上",
+      "children": "儿童",
+      "childrenDescription": "2–12 岁",
+      "pets": "宠物",
+      "petsDescription": "仅显示允许携带宠物的房源"
+    },
+    "features": {
+      "elevator": "电梯",
+      "parking": "停车位",
+      "terrace": "露台",
+      "garden": "花园",
+      "pool": "泳池",
+      "furnished": "带家具",
+      "pets": "可养宠物",
+      "airConditioning": "空调",
+      "heating": "暖气",
+      "accessible": "无台阶通行",
+      "storage": "储藏室"
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "signInRequired": "Sign in required",
+    "signInMessage": "Please sign in to view your profile",
+    "sections": {
+      "account": "Account",
+      "activity": "Activity"
+    },
+    "stats": {
+      "stays": "Stays",
+      "applications": "Applications",
+      "applicationsApproved": "{{count}} approved",
+      "saved": "Saved"
+    },
+    "actions": {
+      "editProfile": "Edit Profile"
+    },
+    "exchanges": "Exchanges",
+    "exchangesDescription": "Your home swaps and hosting requests.",
+    "edit": {
+      "noProfile": "No profile found to update.",
+      "updateSuccess": "Profile updated successfully!",
+      "sections": {
+        "personalInformation": "Personal Information",
+        "propertyPreferences": "Property Preferences",
+        "references": "References",
+        "rentalHistory": "Rental History",
+        "settings": "Settings"
+      },
+      "labels": {
+        "notifications": "Notifications",
+        "bio": "Bio",
+        "occupation": "Occupation",
+        "employer": "Employer",
+        "annualIncome": "Annual Income ($)",
+        "employmentStatus": "Employment Status",
+        "moveInDate": "Move-in Date",
+        "leaseDuration": "Lease Duration",
+        "maxRent": "Maximum Rent ($)",
+        "rentPeriod": "Rent Period",
+        "minBedrooms": "Min Bedrooms",
+        "minBathrooms": "Min Bathrooms",
+        "propertyTypes": "Property Types",
+        "preferredAmenities": "Preferred Amenities",
+        "additionalPreferences": "Additional Preferences",
+        "name": "Name",
+        "relationship": "Relationship",
+        "phone": "Phone",
+        "email": "Email",
+        "address": "Address",
+        "startDate": "Start Date",
+        "endDate": "End Date",
+        "monthlyRent": "Monthly Rent ($)",
+        "reasonForLeaving": "Reason for Leaving",
+        "landlordContact": "Landlord Contact",
+        "privacy": "Privacy"
+      },
+      "placeholders": {
+        "bio": "Tell us about yourself...",
+        "occupation": "e.g., Software Engineer",
+        "employer": "e.g., Tech Corp",
+        "annualIncome": "e.g., 75000",
+        "maxRent": "Enter maximum rent",
+        "fullName": "Full name",
+        "phoneNumber": "Phone number",
+        "emailAddress": "Email address",
+        "fullAddress": "Full address",
+        "landlordName": "Landlord name",
+        "phone": "Phone",
+        "email": "Email",
+        "monthlyRent": "e.g., 1500"
+      },
+      "options": {
+        "employmentStatus": {
+          "employed": "Employed",
+          "self_employed": "Self Employed",
+          "student": "Student",
+          "retired": "Retired",
+          "unemployed": "Unemployed",
+          "other": "Other"
+        },
+        "leaseDuration": {
+          "monthly": "Monthly",
+          "3_months": "3 Months",
+          "6_months": "6 Months",
+          "yearly": "Yearly",
+          "flexible": "Flexible"
+        },
+        "priceUnit": {
+          "day": "Day",
+          "night": "Night",
+          "week": "Week",
+          "month": "Month",
+          "year": "Year"
+        },
+        "propertyType": {
+          "apartment": "Apartment",
+          "house": "House",
+          "room": "Room",
+          "studio": "Studio"
+        },
+        "amenity": {
+          "parking": "Parking",
+          "gym": "Gym",
+          "pool": "Pool",
+          "washer": "Washer",
+          "dishwasher": "Dishwasher",
+          "balcony": "Balcony",
+          "elevator": "Elevator",
+          "ac": "Ac",
+          "heating": "Heating",
+          "internet": "Internet"
+        },
+        "referenceRelationship": {
+          "landlord": "Landlord",
+          "employer": "Employer",
+          "personal": "Personal",
+          "other": "Other"
+        },
+        "reasonForLeaving": {
+          "lease_ended": "Lease Ended",
+          "bought_home": "Bought Home",
+          "job_relocation": "Job Relocation",
+          "family_reasons": "Family Reasons",
+          "upgrade": "Upgrade",
+          "other": "Other"
+        }
+      },
+      "toggles": {
+        "emailNotifications": "Email Notifications",
+        "pushNotifications": "Push Notifications",
+        "petFriendly": "Pet Friendly",
+        "smokingAllowed": "Smoking Allowed",
+        "furnished": "Furnished",
+        "parkingRequired": "Parking Required",
+        "accessibilityFeatures": "Accessibility Features",
+        "showContactInfo": "Show Contact Info",
+        "showIncome": "Show Income",
+        "showRentalHistory": "Show Rental History",
+        "showReferences": "Show References"
+      },
+      "actions": {
+        "addReference": "+ Add Reference",
+        "addHistory": "+ Add History",
+        "remove": "Remove",
+        "referenceLabel": "Reference {{index}}",
+        "rentalLabel": "Rental {{index}}"
+      }
+    },
+    "subscriptionsDescription": "Manage Homiio Plus or buy one-time file analysis.",
+    "subscriptions": "Subscriptions",
+    "stays": "Stays",
+    "applications": "My applications",
+    "loadFailedHint": "Please try again later.",
+    "loadFailed": "Failed to load profile"
+  },
+  "properties": {
+    "type": {
+      "title": "{{type}}",
+      "subtitle": "{{count}} {{type}} available",
+      "empty": "No {{type}} available at the moment",
+      "filters": {
+        "clear": "Clear All"
+      }
+    },
+    "title": "Properties",
+    "filters": {
+      "priceRange": "Price Range",
+      "bedrooms": "Bedrooms",
+      "bathrooms": "Bathrooms",
+      "amenities": "Amenities",
+      "apply": "Apply Filters"
+    },
+    "contact": "Contact",
+    "bookViewing": "Book Viewing",
+    "my": {
+      "title": "My Properties",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteTitle": "Delete Property",
+      "deleteMessage": "Are you sure you want to delete \"{{title}}\"? This action cannot be undone.",
+      "emptyTitle": "No Properties Yet",
+      "emptyDescription": "You haven't created any properties yet. Start by adding your first property listing.",
+      "createFirst": "Create Your First Property",
+      "errorTitle": "Error Loading Properties",
+      "errorDescription": "There was an error loading your properties. Please try again.",
+      "markRented": "Mark as rented",
+      "markSold": "Mark as sold",
+      "transactMessage": "This closes \"{{title}}\" and removes it from active listings. This cannot be undone.",
+      "markRentedTitle": "Mark as rented?",
+      "markSoldTitle": "Mark as sold?",
+      "transactError": "Could not close this listing",
+      "transactDone": "Listing marked as closed",
+      "transactCommission": "Deal closed — commission recorded",
+      "viewingTimes": "看房时间"
+    },
+    "titles": {
+      "forRent": "for rent in",
+      "locationNotSpecified": "Location not specified",
+      "types": {
+        "apartment": "Apartment",
+        "house": "House",
+        "room": "Room",
+        "studio": "Studio",
+        "duplex": "Duplex",
+        "penthouse": "Penthouse",
+        "couchsurfing": "Couchsurfing",
+        "roommates": "Roommates",
+        "coliving": "Co-living",
+        "hostel": "Hostel",
+        "guesthouse": "Guesthouse",
+        "campsite": "Campsite",
+        "boat": "Boat",
+        "treehouse": "Treehouse",
+        "yurt": "Yurt",
+        "other": "Other"
+      }
+    },
+    "actions": {
+      "create": "Add property",
+      "recent": "Recently viewed"
+    },
+    "empty": {
+      "action": "Clear filters",
+      "description": "Try relaxing your filters.",
+      "title": "No homes available"
+    },
+    "error": {
+      "title": "Could not load homes"
+    },
+    "header": {
+      "empty": "No homes available",
+      "loading": "Loading homes…"
+    },
+    "city": {
+      "verifiedOnly": "Verified Only",
+      "ecoFriendlyOnly": "Eco-Friendly Only",
+      "loadingProperties": "Loading properties...",
+      "notFound": "City not found",
+      "properties": "Properties",
+      "population": "Population",
+      "availableProperties": "Available Properties",
+      "propertiesFound": "properties found",
+      "sortBy": "Sort By",
+      "sortNewest": "Newest First",
+      "sortPriceAsc": "Price: Low to High",
+      "sortPriceDesc": "Price: High to Low",
+      "noPropertiesFound": "No properties found",
+      "tryAdjustFilters": "Try adjusting your filters or check back later",
+      "clearFilters": "Clear Filters",
+      "photoCredit": "照片：{{author}} · {{license}}",
+      "photoCreditNoAuthor": "照片：{{license}}",
+      "photoCreditSource": "查看照片来源和许可"
+    }
+  },
+  "payments": {
+    "dueDate": "到期日",
+    "amount": "金额",
+    "status": {
+      "paid": "已付",
+      "overdue": "逾期"
+    }
+  },
+  "contracts": {
+    "actions": {
+      "view": "View"
+    },
+    "list": {
+      "title": "Rental Contracts",
+      "eyebrow": "Agreements",
+      "subtitle": "Track every lease you sign or issue and pull up key terms in seconds.",
+      "filterAll": "All",
+      "filterActive": "Active",
+      "filterPending": "Pending",
+      "filterExpired": "Expired",
+      "filterDrafts": "Drafts",
+      "noRentalPropertiesTitle": "No rental contracts",
+      "noRentalPropertiesDescription": "You don't have any rental properties yet. Start by browsing available properties or listing your own.",
+      "browseProperties": "Browse properties",
+      "loadError": "Couldn't load contracts",
+      "tryAgain": "Please try again.",
+      "emptyTitle": "No contracts found",
+      "emptyAllDescription": "You don't have any rental contracts yet",
+      "emptyFilteredDescription": "No {{filter}} contracts to show",
+      "newContract": "New contract",
+      "createNew": "Create new contract",
+      "columnStatus": "状态",
+      "filterLabel": "按状态筛选",
+      "searchLabel": "搜索合同"
+    },
+    "card": {
+      "start": "Start",
+      "end": "End",
+      "landlord": "Landlord",
+      "tenant": "Tenant",
+      "accessibility": "Contract {{title}}"
+    },
+    "detail": {
+      "title": "Contract",
+      "invalidIdTitle": "Invalid contract id",
+      "invalidIdDescription": "The link is missing the contract reference.",
+      "unavailableTitle": "Contract unavailable",
+      "unavailableDescription": "This contract could not be loaded.",
+      "monthlyRent": "Monthly rent",
+      "securityDeposit": "Security deposit",
+      "landlord": "Landlord",
+      "tenant": "Tenant",
+      "payments": "Payment schedule",
+      "documents": "Documents",
+      "terminate": "Terminate lease",
+      "deleteDraft": "Delete draft",
+      "confirmSignTitle": "Sign this lease?",
+      "confirmDeleteTitle": "Delete this draft?",
+      "toastSigned": "Lease signed",
+      "toastSignFailed": "Could not sign the lease",
+      "toastTerminated": "Lease terminated",
+      "toastTerminateFailed": "Could not terminate the lease",
+      "toastDeleted": "Draft deleted",
+      "toastDeleteFailed": "Could not delete the draft",
+      "toastDocumentAdded": "Document added",
+      "toastDocumentFailed": "Could not add the document",
+      "toastOpenDocumentFailed": "Could not open the document.",
+      "documentTooLarge": "{{name}} 超过 10 MB，无法添加。",
+      "propertyFallback": "Property",
+      "goBack": "Go back",
+      "emptyDocuments": "No documents attached.",
+      "addShort": "Add",
+      "signLease": "Sign lease",
+      "signAccountUnavailable": "无法验证执行此操作的账户。请重新连接账户后再试。",
+      "confirmSignExtended": "By signing you agree to the lease terms. Once both parties sign, the lease becomes active.",
+      "confirmSignAction": "Sign",
+      "confirmTerminateShortTitle": "Terminate lease?",
+      "confirmTerminateExtended": "This records a termination notice and ends the lease. This cannot be undone.",
+      "confirmDeleteExtended": "This permanently removes the draft lease.",
+      "confirmDeleteAction": "Delete",
+      "openDocument": "Open document {{name}}"
+    },
+    "documentType": {
+      "lease_agreement": "Lease agreement",
+      "addendum": "Addendum",
+      "inspection_report": "Inspection report",
+      "insurance": "Insurance",
+      "other": "Other"
+    },
+    "new": {
+      "title": "New contract",
+      "noApplicationTitle": "Start from an application",
+      "noApplicationDescription": "Leases are created from an approved tenant application. Open an approved application and choose \"Create lease\".",
+      "viewApplications": "View applications",
+      "applicationUnavailableTitle": "Application unavailable",
+      "loadFailedDescription": "This application could not be loaded.",
+      "goBack": "Go back",
+      "subtitle": "Create a draft lease from this application. You can edit the terms and sign it on the next screen.",
+      "seededTerms": "Seeded terms",
+      "moveIn": "Move-in",
+      "leaseTerm": "Lease term",
+      "leaseTermMonths": "{{count}} months",
+      "notApprovedWarning": "This application is not approved yet. Approve it first to create a lease.",
+      "createButton": "Create draft lease",
+      "toastCreated": "Draft lease created",
+      "toastCreateFailed": "Could not create the lease",
+      "propertyFallback": "Property"
+    },
+    "tenancy": {
+      "coTenant": "共同租户",
+      "period": "租期",
+      "remaining": "剩余 {{duration}}",
+      "nextPayment": "下次付款",
+      "history": "租约记录",
+      "created": "已创建草稿",
+      "landlordSigned": "房东已签署",
+      "landlordPending": "等待房东签署",
+      "tenantSigned": "租户已签署",
+      "tenantPending": "等待租户签署",
+      "starts": "租约开始",
+      "ends": "租约结束",
+      "stateCurrent": "进行中",
+      "stateUpcoming": "尚未开始",
+      "paidThisYear": "今年已付",
+      "outstanding": "欠款",
+      "dueOn": "{{date}} 到期",
+      "partialAmount": "已付 {{paid}}，共 {{total}}",
+      "paymentType": {
+        "fee": "费用",
+        "utility": "水电杂费"
+      },
+      "paymentStatus": {
+        "partial": "部分已付"
+      },
+      "column": {
+        "payment": "付款项",
+        "method": "方式"
+      },
+      "coTenantPending": "等待合租人签署",
+      "signedDocument": "已签署《{{name}}》及所示条款",
+      "signedDocumentUnhashed": "已签署《{{name}}》：未记录其内容",
+      "signedTermsOnly": "已签署条款；未附合同文件",
+      "signatureStale": "在最近一次修改之前签署",
+      "amendedInvalidates": "此前的签署已与当前条款不符",
+      "documentSigned": "已签署",
+      "signingDocument": "你将签署《{{name}}》以及上方的条款。",
+      "signingTermsOnly": "未附合同文件，因此你签署的是上方的条款。",
+      "event": {
+        "created": "已创建草稿",
+        "amended": "条款已修改",
+        "signed": "已签署",
+        "activated": "租约生效",
+        "document_added": "已添加文件",
+        "terminated": "已送达解约通知",
+        "renewed": "已续约"
+      }
+    }
+  },
+  "roommates": {
+    "rooms": {
+      "filtersTitle": "筛选房间",
+      "location": "位置",
+      "city": "城市",
+      "state": "省 / 地区",
+      "cityPlaceholder": "输入城市",
+      "statePlaceholder": "输入省份或地区",
+      "sort": {
+        "price": "价格",
+        "newest": "最新"
+      },
+      "searchPlaceholder": "搜索房间…",
+      "emptyTitle": "未找到房间",
+      "emptyDescription": "请调整筛选条件以查看更多房间",
+      "capacity_one": "最多 {{count}} 位住客",
+      "capacity_other": "最多 {{count}} 位住客",
+      "available": "可入住",
+      "unavailable": "不可入住",
+      "match": "匹配度 {{score}}%",
+      "selectedCount": "已选择 {{count}} 项",
+      "roomType": "房间"
+    },
+    "preferences": "Preferences",
+    "compatibility": "Compatibility Score",
+    "actions": {
+      "viewProfile": "View Profile"
+    },
+    "tabs": {
+      "discover": "Discover",
+      "requests": "Requests",
+      "matches": "Matches",
+      "rooms": "Rooms"
+    },
+    "alert": {
+      "requestSent": "Roommate request sent successfully!",
+      "requestFailed": "Failed to send roommate request",
+      "accepted": "Roommate request accepted!",
+      "acceptFailed": "Failed to accept roommate request",
+      "declined": "Roommate request declined",
+      "declineFailed": "Failed to decline roommate request",
+      "relationshipEnded": "Roommate relationship ended",
+      "relationshipEndFailed": "Failed to end roommate relationship",
+      "toggleFailed": "Failed to toggle roommate matching",
+      "preferencesSaved": "Your roommate preferences were updated.",
+      "preferencesFailed": "Failed to save roommate preferences. Please try again."
+    },
+    "screen": {
+      "title": "Roommates",
+      "eyebrow": "Together",
+      "loadError": "Couldn't load roommates",
+      "loadRequestsError": "Couldn't load requests",
+      "loadRelationshipsError": "Couldn't load relationships",
+      "personalProfileRequired": "Personal profile required",
+      "personalProfileDescription": "Roommate matching is only available for personal profiles. Switch to your personal profile to use this feature.",
+      "roomSearchPersonalOnly": "Room search is only available for personal profiles. Switch to your personal profile to use this feature.",
+      "switchToPersonal": "Switch to personal profile",
+      "emptyDiscoverTitle": "No roommates found",
+      "emptyDiscoverDescription": "We couldn't find anyone matching your preferences. Try adjusting your settings.",
+      "enableMatchingTitle": "Enable roommate matching",
+      "enableMatchingDescription": "Turn on roommate matching to discover potential roommates based on your preferences.",
+      "enabling": "Enabling…",
+      "emptyRequestsTitle": "No requests yet",
+      "emptyRequestsDescription": "When you send or receive roommate requests, they'll appear here.",
+      "discoverRoommates": "Discover roommates",
+      "emptyRelationshipsTitle": "No active relationships",
+      "emptyRelationshipsDescription": "When you accept roommate requests, your relationships will appear here.",
+      "enableMatching": "Enable matching",
+      "updatePreferences": "Update preferences",
+      "matchingEnabled": "Roommate matching enabled",
+      "matchingDisabled": "Roommate matching disabled",
+      "fallbackName": "Roommate"
+    },
+    "profileDetail": {
+      "title": "Roommate",
+      "loadError": "Couldn't load profile",
+      "loadErrorDescription": "We couldn't load this roommate profile. Please try again.",
+      "about": "About",
+      "preferencesTitle": "Roommate preferences",
+      "budget": "Budget",
+      "moveIn": "Move-in",
+      "leaseLength": "Lease length",
+      "notSpecified": "Not specified",
+      "trust": "Trust",
+      "verified": "Verified",
+      "references": "References",
+      "rentalHistory": "Rental history",
+      "sending": "Sending…",
+      "sendRequest": "Send roommate request",
+      "requestSentTitle": "Request sent",
+      "requestSentBody": "Your roommate request was sent.",
+      "requestFailedTitle": "Could not send request",
+      "requestFailedBody": "We could not send your request. Please try again.",
+      "followers": "{{count}} followers",
+      "following": "{{count}} following"
+    },
+    "preferencesPage": {
+      "remoteConflict": "设置已在其他地方更改。您的编辑仍被保留；请放弃编辑以加载最新设置。",
+      "discardAndReload": "放弃编辑并重新加载",
+      "refreshToSave": "保存前请刷新设置。请检查网络连接并重试。",
+      "title": "Roommate preferences",
+      "eyebrow": "Sharing a place",
+      "subtitle": "Let other Homiio users find you when their preferences and yours line up.",
+      "enableTitle": "Enable roommate matching",
+      "enableDescription": "Allow other users to discover your profile for matching.",
+      "budgetTimeline": "Budget & timeline",
+      "monthlyBudget": "Monthly budget (€)",
+      "min": "Min",
+      "max": "Max",
+      "moveInDate": "Move-in date",
+      "leaseLength": "Lease length",
+      "roommateSection": "Roommate",
+      "preferredGender": "Preferred gender",
+      "ageRange": "Age range",
+      "lifestyle": "Lifestyle",
+      "smoking": "Smoking",
+      "pets": "Pets",
+      "partying": "Partying",
+      "cleanliness": "Cleanliness",
+      "schedule": "Schedule",
+      "saving": "Saving…",
+      "save": "Save preferences",
+      "personalProfileRequired": "Personal profile required",
+      "personalProfileDescription": "Roommate preferences are only available for personal profiles. Please switch to your personal profile to manage your roommate settings.",
+      "switchToPersonal": "Switch to personal profile",
+      "options": {
+        "gender": {
+          "any": "Any",
+          "male": "Male",
+          "female": "Female"
+        },
+        "lifestyle": {
+          "yes": "Yes",
+          "no": "No",
+          "prefer_not": "No pref."
+        },
+        "cleanliness": {
+          "very_clean": "Very clean",
+          "clean": "Clean",
+          "average": "Average",
+          "relaxed": "Relaxed"
+        },
+        "schedule": {
+          "early_bird": "Early bird",
+          "night_owl": "Night owl",
+          "flexible": "Flexible"
+        },
+        "lease": {
+          "monthly": "Monthly",
+          "3_months": "3 months",
+          "6_months": "6 months",
+          "yearly": "Yearly",
+          "flexible": "Flexible"
+        }
+      }
+    },
+    "request": {
+      "accept": "Accept",
+      "decline": "Decline",
+      "viewProfile": "View profile",
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "responsePlaceholder": "Add an optional message...",
+      "expired": "已过期",
+      "yourMessage": "你的留言",
+      "responseLabel": "添加回复（可选）",
+      "waiting": "等待回复…"
+    },
+    "relationship": {
+      "title": "Roommate Relationship",
+      "duration": "Duration: {{duration}}",
+      "started": "Started: {{date}}",
+      "endedOn": "Ended on {{date}}",
+      "statusActive": "Active",
+      "statusInactive": "Inactive",
+      "statusEnded": "Ended",
+      "statusUnknown": "Unknown",
+      "durationDays": "{{count}} days",
+      "durationMonth": "{{count}} month",
+      "durationMonths": "{{count}} months",
+      "durationYear": "{{count}} year",
+      "durationYears": "{{count}} years",
+      "percentMatch": "{{score}}% Match",
+      "roommatesSection": "Roommates",
+      "endRelationship": "End Relationship",
+      "confirmEndTitle": "End Relationship",
+      "confirmEndBody": "Are you sure you want to end this roommate relationship? This action cannot be undone.",
+      "confirmEndAction": "End Relationship",
+      "message": "Message"
+    },
+    "match": {
+      "compatibility": "{{score}}% match",
+      "excellent": "Excellent Match",
+      "good": "Good Match",
+      "fair": "Fair Match",
+      "preferences": "Preferences",
+      "flexible": "Flexible",
+      "messageLabel": "Add a message (optional):",
+      "messagePlaceholder": "Hi! I think we'd be great roommates...",
+      "viewProfile": "View Profile",
+      "sendRequest": "Send Request",
+      "fallbackName": "Roommate"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "signOut": "Sign Out",
+    "signOutMessage": "Are you sure you want to sign out?",
+    "signOutDesc": "Sign out of your account",
+    "sections": {
+      "account": "Account",
+      "aboutHomiio": "About Homiio",
+      "supportFeedback": "Support & Feedback",
+      "preferences": "App Preferences",
+      "data": "Data Management",
+      "notifications": "Notifications"
+    },
+    "aboutHomiio": {
+      "appName": "Homiio",
+      "version": "Version {{version}}",
+      "build": "Build",
+      "buildVersion": "Development Build",
+      "platform": "Platform",
+      "oxySDK": "Oxy SDK"
+    },
+    "supportFeedback": {
+      "helpSupport": "Help & Support",
+      "helpSupportDesc": "Get help and contact support",
+      "helpSupportMessage": "Contact our support team for assistance with any issues you may be experiencing.",
+      "sendFeedback": "Send Feedback",
+      "sendFeedbackDesc": "Share your thoughts with us",
+      "sendFeedbackMessage": "We'd love to hear your feedback! Share your thoughts to help us improve Homiio.",
+      "rateApp": "Rate App",
+      "rateAppDesc": "Rate Homiio on the app store",
+      "rateAppMessage": "Enjoying Homiio? Please take a moment to rate us on the app store!"
+    },
+    "preferences": {
+      "notifications": "Notifications",
+      "notificationsDesc": "Manage push notifications",
+      "autoSync": "Auto Sync",
+      "autoSyncDesc": "Automatically sync data in the background",
+      "offlineMode": "Offline Mode",
+      "offlineModeDesc": "Use app without internet connection",
+      "currency": "Currency"
+    },
+    "data": {
+      "exportData": "Export Data",
+      "exportDataDesc": "Download your data as a file",
+      "exportDataMessage": "This will export all your data including properties, preferences, and settings.",
+      "exportDataSuccess": "Your data has been exported successfully!",
+      "clearCache": "Clear Cache",
+      "clearCacheDesc": "Free up storage space",
+      "clearCacheMessage": "This will clear all cached data. The app may take longer to load next time.",
+      "clearCacheSuccess": "Cache cleared successfully!"
+    },
+    "currency": {
+      "title": "Currency",
+      "selectCurrency": "Select your preferred currency",
+      "description": "This will be used to display prices throughout the app",
+      "currencyChanged": "Currency changed successfully",
+      "errorChanging": "Failed to change currency. Please try again."
+    },
+    "language": {
+      "title": "Language",
+      "choose": "Choose a language",
+      "subtitle": "Select your preferred language"
+    },
+    "notifications": {
+      "detailDesc": "Choose which alerts you receive",
+      "detail": "Notification categories"
+    },
+    "account": {
+      "filesDescription": "Manage uploaded documents",
+      "files": "Files"
+    },
+    "signOutFailed": "Failed to sign out",
+    "signOutSuccess": "Signed out",
+    "appearance": {
+      "title": "外观",
+      "system": "跟随系统",
+      "light": "浅色",
+      "dark": "深色"
+    }
+  },
+  "common": {
+    "cancel": "Cancel",
+    "clear": "Clear",
+    "export": "Export",
+    "error": "Error",
+    "loading": "Loading...",
+    "retry": "Retry",
+    "save": "Save",
+    "saving": "Saving...",
+    "name": "Name",
+    "emoji": "Emoji",
+    "color": "Color",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "yes": "Yes",
+    "no": "No",
+    "confirm": "Confirm",
+    "share": "Share",
+    "search": "Search",
+    "filter": "Filter",
+    "create": "Create",
+    "add": "Add",
+    "remove": "Remove",
+    "all": "All",
+    "noResults": "No results found",
+    "tryAgain": "Try again",
+    "goBack": "Go back",
+    "signIn": "Sign in",
+    "month": "month",
+    "decreaseItem": "减少{{title}}",
+    "increaseItem": "增加{{title}}"
+  },
+  "sindi": {
+    "panel": {
+      "newChat": "New chat"
+    },
+    "auth": {
+      "required": "Authentication Required",
+      "message": "Please sign in to access Sindi, your AI-powered housing justice advocate"
+    },
+    "chat": {
+      "placeholder": "向 {{name}} 提问…",
+      "field": "消息",
+      "attach": "添加附件",
+      "send": "发送消息",
+      "stop": "停止生成",
+      "addMenu": "添加到聊天",
+      "addGroup": "添加",
+      "voice": "语音输入",
+      "removeAttachment": "移除"
+    },
+    "share": {
+      "text": "Check out this conversation with Sindi, your AI housing justice advocate",
+      "success": {
+        "title": "Conversation Shared",
+        "copied": "Share link copied to clipboard!"
+      },
+      "error": {
+        "title": "Cannot Share Conversation",
+        "failed": "Failed to generate share link. Please try again."
+      }
+    },
+    "settings": {
+      "actions": "Actions"
+    },
+    "voice": {
+      "unsupportedDevice": "此设备上无法使用语音输入",
+      "deniedMessage": "请在设置中允许访问麦克风和语音识别，以便口述消息。",
+      "failed": "语音输入意外停止"
+    },
+    "saved": {
+      "loading": "正在查看你收藏的房源…",
+      "failed": "无法加载你收藏的房源。",
+      "empty": "你还没有收藏任何房源。",
+      "more": "还有 {{count}} 个"
+    },
+    "place": {
+      "ambiguous": "我无法判断你指的是哪个“{{place}}”，同名的地方不止一个。它在哪个地区？",
+      "notFound": "我没有名为“{{place}}”的地方，所以搜索条件保持不变。"
+    },
+    "property": {
+      "title": "向 Sindi 咨询这套房源",
+      "subtitle": "你的全天候租房助手。可以询问关于房源、周边、你的权利或隐性费用的任何问题。",
+      "subtitleVerified": "Sindi 已核实此房源的真实性。可以询问关于房源、周边、你的权利或隐性费用的任何问题。",
+      "verified": "已由 Sindi 核实",
+      "askAccessible": "向 Sindi 咨询这套房源",
+      "askHint": "打开与 Sindi 关于这套房源的对话",
+      "defaultQuestion": "你能帮我了解这套房源以及我作为租客的权利吗？",
+      "context": "关于这套房源：{{title}}（Homiio 房源 {{id}}）。",
+      "prompts": {
+        "budget": "我应该准备多少预算？",
+        "costs": "有隐性费用吗？",
+        "area": "介绍一下这个区域",
+        "rights": "我有哪些权利？"
+      }
+    }
+  },
+  "sidebar": {
+    "navigation": {
+      "home": "Home",
+      "explore": "Explore",
+      "saved": "Saved",
+      "inbox": "Inbox",
+      "sindi": "Sindi",
+      "profile": "Profile",
+      "roommates": "Roommates",
+      "settings": "Settings",
+      "applications": "My applications",
+      "stays": "Stays",
+      "tips": "Tips",
+      "hostCalendar": "Host calendar",
+      "evictions": "Eviction watch",
+      "reviews": "Reviews",
+      "myHome": "我的家",
+      "askAlia": "询问 Alia"
+    },
+    "actions": {
+      "signIn": "Sign In"
+    },
+    "mode": {
+      "longTerm": "Long-term",
+      "vacation": "Vacation",
+      "buy": "Buy",
+      "exchange": "Exchange"
+    },
+    "savedProperties": {
+      "title": "Saved folders"
+    },
+    "recent": {
+      "title": "Recently viewed",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlier": "Earlier"
+    },
+    "menu": {
+      "account": "Account",
+      "terms": "Terms of service",
+      "privacy": "Privacy policy",
+      "healthPrivacy": "Consumer Health Data Privacy"
+    },
+    "open": "Open menu"
+  },
+  "saved": {
+    "toast": {
+      "loadFoldersFailed": "Failed to load folders",
+      "folderCreated": "Folder created successfully",
+      "folderCreateFailed": "Failed to create folder",
+      "folderUpdated": "Folder updated successfully",
+      "folderUpdateFailed": "Failed to update folder",
+      "folderDeleted": "Folder deleted successfully",
+      "folderDeleteFailed": "Failed to delete folder",
+      "propertySaved": "Property saved successfully",
+      "propertySaveFailed": "Failed to save property",
+      "propertyRemoved": "Property removed from saved",
+      "propertyUnsaveFailed": "Failed to unsave property",
+      "propertySavedToFolder": "Property saved to folder",
+      "saveToFolderFailed": "Failed to save to folder"
+    },
+    "folder": {
+      "title": "Save to Folder",
+      "createNew": "Create New Folder",
+      "folderNamePlaceholder": "Folder name",
+      "chooseColor": "Choose Color",
+      "chooseEmoji": "Choose Emoji",
+      "createAndSave": "Create & Save",
+      "propertyCount_one": "{{count}} property",
+      "propertyCount_other": "{{count}} properties",
+      "alertFolderNameRequired": "Please enter a folder name",
+      "alertDefaultFolderRename": "Default folder cannot be renamed."
+    },
+    "folderNamePlaceholder": "Folder name",
+    "editFolder": "Edit Folder",
+    "defaultFolder": "Default Folder",
+    "exploreCta": "Explore properties",
+    "noFolderItemsDescription": "Save properties to add them to this folder.",
+    "noFolderItems": "This folder is empty",
+    "noFolderDescription": "This folder might have been removed.",
+    "noFolder": "Folder not found",
+    "title": "Folder",
+    "loadFailed": "We couldn't load this folder",
+    "noPropertiesDescription": "Save properties to see them here.",
+    "adjustFilters": "Try a different filter or clear your search.",
+    "createFolder": "Create folder",
+    "noFoldersDescription": "Create folders to organise the places you like.",
+    "searchPlaceholder": "Search saved properties",
+    "header": "Saved",
+    "notes": {
+      "title": "Notes",
+      "placeholder": "为此房源添加笔记…",
+      "filters": {
+        "active": "活跃",
+        "pinned": "已置顶",
+        "archived": "已归档"
+      },
+      "emptyTitle": "还没有笔记",
+      "emptyDescription": "你为已收藏房源添加的笔记会显示在这里。",
+      "deleteTitle": "删除这条笔记？",
+      "deleteMessage": "此操作无法撤销。",
+      "saved": "笔记已保存",
+      "deleted": "笔记已删除",
+      "pin": "置顶笔记",
+      "unpin": "取消置顶",
+      "archive": "归档笔记",
+      "unarchive": "取消归档"
+    },
+    "actions": {
+      "editNotes": "编辑笔记"
+    },
+    "errors": {
+      "updateNotesFailed": "更新笔记失败"
+    },
+    "filters": {
+      "thisWeek": "本周",
+      "withNotes": "有笔记"
+    },
+    "openFolder": "打开文件夹 {{name}}",
+    "sections": {
+      "searches": "已保存的搜索",
+      "searchesDescription": "打开搜索即可再次运行，或修改提醒方式。",
+      "trips": "即将到来的住宿和换房",
+      "folders": "文件夹",
+      "homes": "已保存的房源"
+    },
+    "groups": {
+      "long_term": "出租",
+      "short_term": "度假租赁",
+      "sale": "出售",
+      "exchange": "换房"
+    },
+    "search": {
+      "alertsCadence": "提醒：{{cadence}}",
+      "alertsOff": "提醒已关闭",
+      "alertsPaused": "提醒已暂停",
+      "alertsInactive": "提醒暂时无法运行",
+      "needsPlaceTitle": "你指的是哪个地点？",
+      "needsPlaceDescription": "“{{name}}”保存于我们精确存储地点之前，因此无法按原样重新打开。请重新选择地点并保存搜索。",
+      "choosePlace": "选择地点",
+      "unshareableTitle": "无法在此打开此搜索",
+      "unshareableDescription": "“{{name}}”覆盖的是手绘区域，目前还无法通过链接重新打开。"
+    },
+    "trips": {
+      "allStays": "所有住宿",
+      "allSwaps": "所有换房请求"
+    },
+    "folders": {
+      "deleteTitle": "删除文件夹",
+      "deleteMessage": "删除“{{name}}”？其中的房源仍会保留在已保存中。"
+    }
+  },
+  "imageUpload": {
+    "permissionTitle": "Permission Required",
+    "permissionMessage": "Sorry, we need camera roll permissions to upload images.",
+    "maxImagesTitle": "Maximum Images Reached",
+    "maxImagesMessage": "You can upload a maximum of {{max}} images.",
+    "selectFailed": "Failed to select images. Please try again.",
+    "photoFailed": "Failed to take photo. Please try again.",
+    "uploadFailed": "Failed to upload some images. Please try again.",
+    "deleteTitle": "Delete Image",
+    "deleteMessage": "Are you sure you want to delete this image?",
+    "takePhoto": "Take Photo",
+    "imageCount": "{{current}} of {{max}} images uploaded",
+    "helperText": "Upload high-quality images of your property. Include photos of all rooms, exterior, and any special features.",
+    "grid": {
+      "label": "照片",
+      "photo": "第 {{position}} 张，共 {{total}} 张",
+      "cover": "封面",
+      "moveEarlier": "将第 {{position}} 张照片前移",
+      "moveLater": "将第 {{position}} 张照片后移",
+      "remove": "移除第 {{position}} 张照片",
+      "retry": "重新上传第 {{position}} 张照片",
+      "retryAction": "重试",
+      "uploading": "正在上传第 {{position}} 张照片",
+      "failed": "上传失败",
+      "add": "添加照片",
+      "moved": "已移至第 {{position}} 位，共 {{total}} 位"
+    }
+  },
+  "property": {
+    "loading": "Loading property details...",
+    "error": "Error",
+    "notFound": "Property not found",
+    "pricingReviewNeeded": "请检查此价格",
+    "bedrooms": "Number of Bedrooms",
+    "bathrooms": "Number of Bathrooms",
+    "suggestedRent": "建议：每月 {{amount}}",
+    "maxEthicalRent": "合理上限：每月 {{amount}}",
+    "ethicalPricingWarning": "您的价格高于同类住所的合理上限。请考虑降低价格，让住房保持可负担。",
+    "warningBullet": "• {{warning}}",
+    "ethicalPricing": "合理定价",
+    "amenities": {
+      "title": "What this place offers",
+      "showAll": "Show all {{count}} amenities"
+    },
+    "communityNotes": {
+      "title": "Community Notes",
+      "subtitle": "Community-verified notes about the building. Experiences may vary by unit.",
+      "count_one": "{{count}} note",
+      "count_other": "{{count}} notes",
+      "distributionLabel": "Rating breakdown",
+      "sort": {
+        "label": "Sort",
+        "recent": "Most recent",
+        "highest": "Highest rated",
+        "helpful": "Most helpful"
+      },
+      "readMore": "Read more",
+      "readLess": "Read less",
+      "helpful": "Helpful ({{count}})",
+      "recommends": "Recommends",
+      "doesNotRecommend": "Does not recommend",
+      "anonymous": "Anonymous",
+      "verifiedResident": "Verified Resident",
+      "verifiedBadge": "Verified",
+      "underReview": "Under review",
+      "livedMonths_one": "Lived {{count}} month",
+      "livedMonths_other": "Lived {{count}} months",
+      "liked": "What I liked",
+      "disliked": "What I disliked",
+      "addAction": "Add a note",
+      "showAll": "Show all {{count}} notes",
+      "showMore": "Show more",
+      "errorTitle": "Could not load community notes",
+      "emptyTitle": "No community notes yet",
+      "emptyDescription": "Be the first to share what it was like to live here."
+    },
+    "areaInsights": {
+      "title": "Prices in this area",
+      "subtitleRadius_one": "{{count}}-bed home within {{radiusKm}} km",
+      "subtitleRadius_other": "{{count}}-bed homes within {{radiusKm}} km",
+      "subtitleStudioRadius": "Studios within {{radiusKm}} km",
+      "subtitleCity_one": "{{count}}-bed home in {{areaLabel}}",
+      "subtitleCity_other": "{{count}}-bed homes in {{areaLabel}}",
+      "subtitleStudioCity": "Studios in {{areaLabel}}",
+      "neighborhoodPricier": "{{neighborhood}} is ~{{percent}}% pricier than {{city}}",
+      "neighborhoodCheaper": "{{neighborhood}} is ~{{percent}}% cheaper than {{city}}",
+      "neighborhoodSame": "{{neighborhood}} is priced in line with {{city}}",
+      "distributionLabel": "Price distribution of nearby homes",
+      "lowDataNote": "Not enough nearby listings to compare yet.",
+      "homesMetric": "住房",
+      "rangeTitle": "类似房源的挂牌价",
+      "thisHome": "本房源",
+      "placement": {
+        "within": "处于本地价格区间内",
+        "above": "高于本地价格区间 {{percent}}%",
+        "below": "低于本地价格区间 {{percent}}%"
+      },
+      "confidence": {
+        "low": "置信度低",
+        "medium": "置信度中",
+        "high": "置信度高"
+      },
+      "tooFewToPlace": "类似房源太少，无法定位此价格",
+      "askingPricesNote": "以上为挂牌价，而非实际成交的租金或售价。",
+      "reasonsLabel": "此区间如何得出",
+      "reason": {
+        "radiusBasis": "{{radiusKm}} 公里内、交易类型相同且卧室数相差不超过一间的房源",
+        "cityBasis": "{{radiusKm}} 公里内的类似房源太少，因此比较整个{{areaLabel}}的房源",
+        "middle": "挂牌价中位数 {{median}}，平均 {{avg}}",
+        "range": "所比较房源的价格从 {{min}} 到 {{max}}"
+      },
+      "method": "本地房源比较",
+      "perSqmTitle": "每平方米价格",
+      "perSqmValue": "{{price}}/平方米",
+      "areaAverage": "{{areaLabel}}平均",
+      "comparables_one": "基于 {{count}} 个类似房源",
+      "comparables_other": "基于 {{count}} 个类似房源",
+      "insufficient_one": "附近仅有 {{count}} 个类似房源，数量太少，无法比较此价格。",
+      "insufficient_other": "附近仅有 {{count}} 个类似房源，数量太少，无法比较此价格。"
+    },
+    "nearbyServices": {
+      "title": "What's nearby",
+      "within": "Within {{distance}}",
+      "partialNote": "Some nearby data may be unavailable.",
+      "labels": {
+        "pharmacy": "Pharmacy",
+        "school": "School",
+        "hospital": "Hospital",
+        "police": "Police",
+        "fire_station": "Fire station",
+        "supermarket": "Supermarket",
+        "transit": "Public transit",
+        "park": "Park",
+        "bank": "Bank",
+        "restaurant": "Restaurant",
+        "gym": "Gym",
+        "spa": "Spa"
+      }
+    },
+    "similarHomes": {
+      "title": "Similar homes nearby"
+    },
+    "moveInCost": {
+      "title": "Cost to move in",
+      "rent": "Rent",
+      "deposit": "Deposit",
+      "fees": "Fees",
+      "cleaningFee": "Cleaning fee",
+      "serviceFee": "Service fee",
+      "taxes": "Taxes",
+      "total": "Total to move in",
+      "totalUpfront": "Upfront total",
+      "note": "Estimated upfront cost. Final amounts are confirmed by the host."
+    },
+    "demand": {
+      "listedToday": "Listed today",
+      "listedYesterday": "Listed yesterday",
+      "listedDaysAgo_one": "Listed {{count}} day ago",
+      "listedDaysAgo_other": "Listed {{count}} days ago",
+      "saved_one": "{{count}} saved",
+      "saved_other": "{{count}} saved"
+    },
+    "toast": {
+      "createSuccess": "Property created successfully",
+      "updateSuccess": "Property updated successfully",
+      "deleteSuccess": "Property deleted successfully",
+      "createFailed": "Failed to create property",
+      "updateFailed": "Failed to update property",
+      "deleteFailed": "Failed to delete property"
+    },
+    "drafts": {
+      "title": "Drafts",
+      "emptyTitle": "No drafts found",
+      "emptyDescription": "You don't have any saved property drafts yet. Start creating a property to save drafts automatically.",
+      "createFirst": "Create new property",
+      "deleteTitle": "Delete draft",
+      "deleteMessage": "Are you sure you want to delete this draft? This action cannot be undone.",
+      "toastDeleted": "Draft deleted successfully",
+      "toastDeleteFailed": "Failed to delete draft",
+      "toastLoadFailed": "Failed to load draft"
+    },
+    "description": {
+      "showMore": "Show more",
+      "showLess": "Show less"
+    },
+    "external": {
+      "contactTitle": "Contact on listing"
+    },
+    "location": {
+      "title": "Where you'll be"
+    },
+    "cta": {
+      "apply": "Apply",
+      "reserve": "Reserve"
+    },
+    "host": {
+      "verified": "Verified",
+      "hostingSince": "Hosting since",
+      "openProfile": "Open host profile",
+      "publicSubtitle": "Government-managed affordable housing",
+      "publicAuthority": "Public Housing Authority",
+      "superHost": "Super host",
+      "regionAuthority": "{{region}}住房管理局"
+    },
+    "report": {
+      "reason": {
+        "inaccurate": "Inaccurate information",
+        "scam": "Suspected scam or fraud",
+        "inappropriate": "Inappropriate content",
+        "unavailable": "Already rented or unavailable",
+        "privacy": "Exposes someone’s home or personal details",
+        "unsafe": "Unsafe or uninhabitable home",
+        "other": "Something else"
+      },
+      "actions": {
+        "submit": "Submit report"
+      },
+      "notice": "False or abusive reports may affect your account. Only report genuine problems.",
+      "section": {
+        "contactHelp": "Share an email if you’re happy for us to follow up about this report.",
+        "contact": "Contact email (optional)",
+        "detailsHelp": "Add anything that helps us understand the problem.",
+        "details": "Details (optional)",
+        "detailsRequired": "Details",
+        "reason": "Why are you reporting this?"
+      },
+      "field": {
+        "detailsPlaceholder": "Describe what’s inaccurate, suspicious or inappropriate…"
+      },
+      "intro": "Tell us what’s wrong with this listing. Reports are confidential and reviewed by our team — they are never shared with the host.",
+      "title": "Report this listing",
+      "success": "Thanks — your report has been submitted.",
+      "error": {
+        "invalidForm": "Please choose a reason before submitting.",
+        "generic": "Something went wrong. Please try again.",
+        "notFound": "This listing no longer exists.",
+        "auth": "Please sign in to report a listing.",
+        "detailsRequired": "Please add a few details about the problem.",
+        "invalidReason": "Please choose a reason for your report."
+      }
+    },
+    "about": {
+      "title": "About this property"
+    },
+    "sleep": {
+      "title": "Where you'll sleep",
+      "oneBed": "1 bed",
+      "mainBedroom": "Main bedroom",
+      "bedroomN": "卧室 {{n}}"
+    },
+    "reviews": {
+      "writeAction": "Write a review",
+      "emptyDescription": "Be the first to share what it was like to live here.",
+      "errorTitle": "Could not load reviews",
+      "disclaimer": "Community-verified reviews about the building. Experiences may vary by unit.",
+      "title": "Reviews",
+      "showAll": "Show all {{count}} reviews",
+      "total_one": "{{count}} 条评价",
+      "total_other": "{{count}} 条评价"
+    },
+    "notFoundHelp": "It may have been removed or the link is broken.",
+    "sections": {
+      "features": "Property Features",
+      "furnished": "Furnished",
+      "partiallyFurnished": "Partially Furnished",
+      "unfurnished": "Unfurnished",
+      "balcony": "Balcony",
+      "garden": "Garden",
+      "elevator": "Elevator",
+      "overview": "Property Overview",
+      "bedrooms": "Bedrooms",
+      "bathrooms": "Bathrooms",
+      "size": "Size",
+      "floor": "Floor",
+      "details": "Property Details",
+      "notSpecified": "Not specified",
+      "yearBuilt": "Year Built",
+      "parkingSpaces": "Parking Spaces",
+      "pricingAndCosts": "Pricing & Costs",
+      "rent": "Rent",
+      "deposit": "Deposit",
+      "utilitiesIncluded": "Utilities Included",
+      "nightlyRent": "Nightly Rent",
+      "monthlyRent": "Monthly Rent",
+      "sourcedFrom": "Sourced from",
+      "availability": "Availability",
+      "availableFrom": "Available From",
+      "leaseTerm": "Lease Term",
+      "propertyType": "房产类型"
+    },
+    "neighborhood": {
+      "title": "Neighborhood",
+      "listings": "Listings",
+      "avgRentPerMonth": "Avg. rent / mo",
+      "onParWithCity": "On par with the city average",
+      "pctVsCity": "{{pct}}% {{dir}} than the city average",
+      "cheaper": "cheaper",
+      "pricier": "pricier"
+    },
+    "fraudWarning": "Never pay or transfer funds outside the Homio platform",
+    "photos": {
+      "showAll": "查看全部照片",
+      "label": "房源照片",
+      "photoOf": "第 {{position}} 张照片，共 {{total}} 张",
+      "namedPhotoOf": "{{name}}，第 {{position}} 张照片，共 {{total}} 张"
+    },
+    "ethicalPricingPublishWarning": "您仍可以按此价格发布，但房源不会被标记为公平价格。"
+  },
+  "viewings": {
+    "title": "Viewings",
+    "success": {
+      "created": "Viewing request submitted successfully!",
+      "cancelled": "Viewing request cancelled successfully!",
+      "modified": "Viewing request modified successfully!"
+    },
+    "validation": {
+      "selectDateTime": "Please select a date and time",
+      "invalidProperty": "Invalid property",
+      "timeFormat": "请按 HH:mm 填写时间，例如 17:30。"
+    },
+    "error": {
+      "generic": "Failed to submit viewing request. Please try again.",
+      "alreadyRequested": "You already have an active viewing request for this property.",
+      "timeConflict": "That time slot is no longer available. Please pick another.",
+      "timeInPast": "Scheduled time must be in the future.",
+      "authRequired": "Please sign in to request a viewing.",
+      "notFound": "Viewing request not found.",
+      "cannotCancel": "Cannot cancel this viewing request.",
+      "externalProperty": "Cannot book viewings for external properties",
+      "slotNotOffered": "该时间未开放。请从可预约的时间中选择。",
+      "invalidDateTime": "无法读取该日期和时间。请检查格式（HH:mm）。"
+    },
+    "selectDate": "Select Date",
+    "availableTimeSlots": "Available Time Slots",
+    "additionalNotes": "Additional Notes",
+    "notesPlaceholder": "Any questions for the landlord? (optional)",
+    "policy": "Please be on time for your appointment. If you need to cancel, please do so at least 2 hours in advance.",
+    "empty": {
+      "title": "No Viewing Requests",
+      "description": "You haven't requested any property viewings yet. Start browsing properties to schedule your first viewing!"
+    },
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "declined": "Declined",
+      "cancelled": "Cancelled"
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "modify": "Modify"
+    },
+    "cancel": {
+      "confirmMessage": "Are you sure you want to cancel this viewing request?"
+    },
+    "banner": {
+      "viewDetails": "View details",
+      "hasViewing": "You have a viewing scheduled"
+    },
+    "loadingSlots": "正在加载可预约时间…",
+    "timezoneNotice": "时间以 {{zone}} 显示，即该房源所在的时区。",
+    "timezoneUnknown": "没有人说明该房源所在的时区，因此时间以 {{zone}} 显示。",
+    "noPublishedSlots": "房东尚未公布看房时间。你可以在下方提议一个时间，房东可以接受或另行建议。",
+    "proposeTime": "提议时间",
+    "noSlotsThatDay": "当天没有提供时间。",
+    "pickADay": "选择一天以查看可预约的时间。",
+    "slotLabel": "{{time}}，{{minutes}} 分钟",
+    "durationMinutes": "{{minutes}} 分钟",
+    "ownerResponse": "房东回复",
+    "modality": {
+      "title": "你想怎样看房？",
+      "in_person": "现场看房",
+      "video": "视频通话"
+    },
+    "schedule": {
+      "title": "看房时间",
+      "explainer": "说明你什么时候可以带看这套房源。别人只能预约你在这里公布的时间，同样的每周安排会一直重复，直到你更改为止。",
+      "timezone": "时区",
+      "timezoneUnset": "该房源尚未设置时区，时间将按 UTC 读取。请设置一个，让「17:00」表示你真正的意思。",
+      "saved": "看房时间已保存。",
+      "invalidTimezone": "这不是时区名称。可以试试 Europe/Madrid。",
+      "tooManyWindows": "最多 {{max}} 个时间段。",
+      "rowTimeFormat": "第 {{row}} 段：请按 HH:mm 填写时间。",
+      "rowOrder": "第 {{row}} 段：结束时间必须晚于开始时间。",
+      "rowLength": "第 {{row}} 段：一次看房为 {{min}} 到 {{max}} 分钟。",
+      "rowTooShort": "第 {{row}} 段：该时间段比一次看房还短。",
+      "rowTitle": "第 {{row}} 段",
+      "from": "从",
+      "to": "到",
+      "slotMinutes": "每次看房分钟数",
+      "addWindow": "添加时间段",
+      "removeWindow": "移除",
+      "save": "保存看房时间",
+      "emptyTitle": "还没有看房时间",
+      "emptyDescription": "添加一个时间段，别人就可以在其中预约看房。",
+      "notYours": "未找到该房源",
+      "notYoursDescription": "你只能为自己的房源设置看房时间。",
+      "weekday": {
+        "sun": "周日",
+        "mon": "周一",
+        "tue": "周二",
+        "wed": "周三",
+        "thu": "周四",
+        "fri": "周五",
+        "sat": "周六"
+      }
+    }
+  },
+  "donations": {
+    "page": {
+      "title": "Donate to Homiio",
+      "subtitle": "Support the future of ethical housing",
+      "description": "Your contribution helps us build a transparent, fair, and ethical housing platform that benefits everyone in the rental ecosystem.",
+      "chooseContribution": "Choose Your Contribution",
+      "frequency": {
+        "label": "Donation frequency",
+        "monthly": "Monthly",
+        "oneTime": "One-time",
+        "perMonth": "/mo"
+      },
+      "error": {
+        "title": "Something went wrong",
+        "generic": "Unable to process your donation. Please try again later."
+      },
+      "tiers": {
+        "supporter": {
+          "title": "One-time donation",
+          "subtitle": "Help with a small contribution",
+          "button": "Donate Now"
+        },
+        "monthly": {
+          "title": "Monthly supporter",
+          "subtitle": "Become a regular supporter",
+          "button": "Start Supporting"
+        },
+        "founder": {
+          "title": "Founder supporter",
+          "subtitle": "Join our founding supporters",
+          "button": "Become a Founder"
+        }
+      },
+      "impact": {
+        "title": "What Your Support Enables",
+        "areas": {
+          "development": {
+            "title": "Platform Development",
+            "description": "Continuous improvement of our housing platform"
+          },
+          "safety": {
+            "title": "Trust & Safety",
+            "description": "Enhanced verification and fraud prevention"
+          },
+          "legal": {
+            "title": "Legal Integration",
+            "description": "Sindi legal support and transparent contracts"
+          },
+          "innovation": {
+            "title": "Innovation",
+            "description": "FairCoin payments and energy monitoring"
+          },
+          "community": {
+            "title": "Community Building",
+            "description": "Growing the ethical housing movement"
+          }
+        }
+      },
+      "mission": {
+        "title": "Why Support Homiio?",
+        "description": "We're building more than just a rental platform—we're creating a complete ecosystem for ethical housing. Your support helps us:",
+        "goals": [
+          "Fight against rental abuse and hidden fees",
+          "Create transparent processes for tenants and landlords",
+          "Integrate innovative payment methods like FairCoin",
+          "Provide legal support through our Sindi integration",
+          "Build sustainable, community-driven solutions"
+        ]
+      }
+    }
+  },
+  "listing": {
+    "exchange": {
+      "free": "Free",
+      "sectionTitle": "Home exchange",
+      "requestCta": "Request exchange",
+      "stepTitle": "Exchange settings",
+      "stepHelp": "Tell guests how your home swap or hosting works.",
+      "modeLabel": "How do you want to exchange?",
+      "modeLabelShort": "Type",
+      "mode": {
+        "swap": "Home swap",
+        "swapHelp": "Each party stays in the other’s home.",
+        "host": "Free hosting",
+        "hostHelp": "Welcome a guest with no stay in return.",
+        "both": "Either",
+        "bothHelp": "Open to a swap or to hosting a guest."
+      },
+      "availabilityLabel": "When are you available?",
+      "availabilityTitle": "Availability",
+      "addWindow": "Add availability",
+      "removeWindow": "Remove window",
+      "noWindows": "No windows yet. Add the dates your home is free.",
+      "moreWindows": "+{{count}} more",
+      "welcomeNote": "Welcome note",
+      "welcomeNotePlaceholder": "Share what makes staying in your home special.",
+      "languages": "Languages you speak",
+      "languagesValue": "Speaks {{languages}}",
+      "mealsIncluded": "Meals included",
+      "mealsIncludedFact": "Meals included",
+      "requiresReciprocity": "Requires a return stay",
+      "requiresReciprocityHelp": "On means a true swap; off allows one-way hosting.",
+      "reciprocityRequired": "Return stay expected",
+      "reciprocityOptional": "No return stay required",
+      "minStay": "Min {{count}} nights",
+      "maxStay": "Max {{count}} nights",
+      "stayRange": "{{min}}–{{max}} nights",
+      "requestTitle": "Request exchange",
+      "requestModeLabel": "What are you proposing?",
+      "requestedWindow": "Dates you want to stay",
+      "offeredWindow": "Dates you’re offering",
+      "offeredProperty": "Home you’re offering",
+      "offeredHome": "Offered home",
+      "offeredStay": "Offered stay",
+      "requestedStay": "Requested stay",
+      "addDates": "Add dates",
+      "noExchangeProperties": "You have no exchange-enabled homes yet. List one to propose a swap.",
+      "messageLabel": "Message to the host",
+      "messagePlaceholder": "Introduce yourself and your trip.",
+      "messageHeading": "Message",
+      "sendRequest": "Send request",
+      "requestSent": "Exchange request sent",
+      "requestsTitle": "Exchanges",
+      "detailTitle": "Exchange",
+      "detailsLabel": "Exchange details",
+      "cardFallback": "Home",
+      "asGuest": "My requests",
+      "asHost": "For my homes",
+      "signInTitle": "Sign in to see your exchanges",
+      "signInBody": "Your home swaps and hosting requests live here.",
+      "emptyGuestTitle": "No exchange requests yet",
+      "emptyGuestBody": "When you request a swap or hosting stay it shows up here.",
+      "emptyHostTitle": "No requests for your homes yet",
+      "emptyHostBody": "When someone proposes an exchange with your home it shows up here.",
+      "loadErrorTitle": "Couldn’t load exchanges",
+      "unavailable": "Exchange unavailable",
+      "unavailableBody": "This exchange could not be loaded.",
+      "invalidId": "Invalid exchange id",
+      "invalidIdBody": "The link is missing the exchange reference.",
+      "status": {
+        "pending": "Pending",
+        "confirmed": "Confirmed",
+        "declined": "Declined",
+        "cancelled": "Cancelled",
+        "completed": "Completed"
+      },
+      "actions": {
+        "approve": "Approve",
+        "decline": "Decline",
+        "cancel": "Cancel request",
+        "complete": "Mark completed"
+      },
+      "confirm": {
+        "approveTitle": "Approve exchange?",
+        "approveBody": "The requester will be notified and the dates will be marked confirmed.",
+        "declineTitle": "Decline exchange?",
+        "declineBody": "The requester will be notified that this request was declined.",
+        "cancelTitle": "Cancel request?",
+        "cancelBody": "This will withdraw your exchange request.",
+        "cancelConfirm": "Yes, cancel",
+        "completeTitle": "Mark as completed?",
+        "completeBody": "Confirm the stay happened. You’ll then be able to leave a review."
+      },
+      "toasts": {
+        "confirmed": "Exchange confirmed",
+        "declined": "Exchange declined",
+        "cancelled": "Exchange cancelled",
+        "completed": "Exchange completed",
+        "updated": "Exchange updated"
+      },
+      "errors": {
+        "pickDates": "Pick the dates you want to stay",
+        "pickProperty": "Choose the home you’re offering",
+        "pickOfferedDates": "Pick the dates you’re offering",
+        "failed": "Could not send request"
+      },
+      "review": {
+        "title": "Leave a review",
+        "subtitle": "Rate your exchange — your feedback builds trust for everyone.",
+        "placeholder": "Share how the stay went (optional).",
+        "submit": "Submit review",
+        "pickRating": "Pick a star rating first",
+        "thanks": "Thanks for your review",
+        "failed": "Could not submit review",
+        "ratingLabel": "总体评分",
+        "starLabel": "{{count}} stars",
+        "alreadyLeft": "You’ve already reviewed this exchange."
+      }
+    },
+    "badge": {
+      "verified": "Verified",
+      "instantBook": "Instant book",
+      "fairPrice": "Fair price",
+      "new": "New"
+    },
+    "offering": {
+      "stepTitle": "How are you offering this?",
+      "stepHelp": "Choose one or more. You can rent and sell the same place.",
+      "currency": "Currency",
+      "alsoAvailable": "Also available",
+      "perMonthUnit": "month",
+      "perNightUnit": "night",
+      "longTerm": "Rent monthly",
+      "longTermHelp": "Traditional long-term lease, priced per month.",
+      "longTermStepTitle": "Monthly rent",
+      "nightly": "Rent by night",
+      "nightlyHelp": "Vacation / short stays, priced per night.",
+      "nightlyStepTitle": "Nightly rate",
+      "sell": "Sell",
+      "sellHelp": "List the property for sale.",
+      "exchange": "Exchange",
+      "exchangeHelp": "Home swap or free hosting.",
+      "summary": {
+        "longTerm": "Monthly",
+        "nightly": "By night",
+        "sale": "For sale",
+        "exchange": "Exchange"
+      }
+    },
+    "pricing": {
+      "monthlyRent": "Monthly Rent",
+      "securityDeposit": "Security Deposit",
+      "applicationFee": "Application Fee",
+      "lateFee": "Late Fee"
+    },
+    "nightly": {
+      "nightlyRate": "Nightly rate",
+      "cleaningFee": "Cleaning fee",
+      "serviceFee": "Service fee",
+      "taxesPercent": "Taxes (%)",
+      "minNights": "Min nights",
+      "maxNights": "Max nights",
+      "noMax": "No max",
+      "instantBook": "Instant book",
+      "previewTitle": "Example {{count}}-night total"
+    },
+    "sale": {
+      "stepTitle": "Sale details",
+      "sectionTitle": "For sale",
+      "askingPrice": "Asking price",
+      "currency": "Currency",
+      "pricePerSqm": "Price per m²",
+      "estimatedYield": "Estimated yield",
+      "priceReduced": "Price reduced",
+      "requestViewing": "Request viewing",
+      "chainStatus": {
+        "label": "Chain status",
+        "noChain": "No chain",
+        "chain": "In a chain",
+        "unknown": "Unknown"
+      }
+    },
+    "mortgage": {
+      "title": "Mortgage calculator",
+      "downPayment": "Down payment",
+      "interestRate": "Interest rate",
+      "term": "Term",
+      "principal": "Principal",
+      "interest": "Interest",
+      "loanAmount": "Loan amount",
+      "totalInterest": "Total interest",
+      "price": "房产价格",
+      "downPaymentPercent": "首付比例",
+      "percent": "百分比",
+      "yearsUnit": "年",
+      "monthlyPayment": "月供",
+      "totalCost": "总成本",
+      "disclaimer": "仅为估算，并非贷款要约。未计入手续费、税费和保险，并假设整个期限内利率固定。",
+      "estimate": "约 {{amount}}/月"
+    },
+    "cta": {
+      "housingAuthority": "Housing Authority",
+      "landlord": "Landlord",
+      "applyOnOfficialWebsite": "在官方网站申请",
+      "viewOnSourceWebsite": "View on Source Website",
+      "callNow": "Call Now",
+      "moreByOwner": "More properties by this owner"
+    },
+    "card": {
+      "beds_one": "{{count}} 间卧室",
+      "beds_other": "{{count}} 间卧室",
+      "baths_one": "{{count}} 间浴室",
+      "baths_other": "{{count}} 间浴室",
+      "previousPhoto": "上一张照片",
+      "nextPhoto": "下一张照片",
+      "save": "收藏",
+      "unsave": "取消收藏"
+    },
+    "actions": {
+      "bills": {
+        "included": "含水电杂费",
+        "excluded": "不含水电杂费",
+        "partial": "含部分水电杂费"
+      },
+      "status": {
+        "reserved": "已预订",
+        "rented": "已出租",
+        "sold": "已售出",
+        "reservedMessage": "该房源目前已被预订，暂不接受新的请求。",
+        "rentedMessage": "该房源已出租，不再接受请求。",
+        "soldMessage": "该房源已售出。"
+      }
+    }
+  },
+  "notFound": {
+    "title": "Page Not Found",
+    "message": "The page you are looking for does not exist.",
+    "goBack": "Go Back"
+  },
+  "statusBadge": {
+    "draft": "Draft",
+    "pending": "Pending",
+    "pendingSignatures": "Pending signatures",
+    "active": "Active",
+    "expired": "Expired",
+    "terminated": "Terminated",
+    "cancelled": "Cancelled",
+    "processing": "Processing",
+    "completed": "Completed",
+    "failed": "Failed",
+    "refunded": "Refunded",
+    "success": "Success",
+    "warning": "Warning",
+    "error": "Error",
+    "info": "Info",
+    "investigating": "Investigating",
+    "resolved": "Resolved",
+    "online": "Online",
+    "offline": "Offline",
+    "unknown": "Unknown",
+    "application": {
+      "submitted": "Submitted",
+      "reviewing": "Reviewing",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "reservation": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "declined": "Declined",
+      "cancelled": "Cancelled",
+      "completed": "Completed"
+    }
+  },
+  "applications": {
+    "list": {
+      "title": "My applications",
+      "filterAll": "All",
+      "filterActive": "Active",
+      "filterDecided": "Decided",
+      "filterWithdrawn": "Withdrawn",
+      "signInTitle": "Sign in to see your applications",
+      "signInDescription": "Track tenant applications you've sent to landlords.",
+      "signIn": "Sign in",
+      "loadError": "Couldn't load your applications",
+      "tryAgain": "Please try again.",
+      "retry": "Retry",
+      "emptyAllTitle": "No applications yet.",
+      "emptyFilteredTitle": "Nothing in this view.",
+      "emptyAllDescription": "Browse listings and submit an application to a long-term rental.",
+      "emptyFilteredDescription": "Try a different filter or submit a new application.",
+      "exploreStays": "Explore stays",
+      "today": "Today",
+      "thisWeek": "This week",
+      "earlier": "Earlier"
+    },
+    "card": {
+      "propertyFallback": "Property",
+      "applicantFallback": "Applicant",
+      "monthLease": "{{count}}-month lease",
+      "moveIn": "Move-in",
+      "submitted": "Submitted {{date}}",
+      "perMonth": "/ month",
+      "accessibility": "Application {{id}}"
+    },
+    "toast": {
+      "withdrawn": "Application withdrawn",
+      "withdrawFailed": "Could not withdraw application"
+    },
+    "documentType": {
+      "id": "ID",
+      "income": "Income",
+      "reference": "Reference",
+      "other": "Other"
+    },
+    "landlord": {
+      "toastOpenDocumentFailed": "Could not open the document.",
+      "toastUpdateFailed": "Could not update application",
+      "review": {
+        "reviewing": {
+          "title": "Mark as reviewing?",
+          "message": "Lets the applicant know you have their application open. You can still approve or reject afterwards.",
+          "confirm": "Mark as reviewing",
+          "successToast": "Application moved to reviewing"
+        },
+        "approve": {
+          "title": "Approve application?",
+          "message": "The applicant will be notified and can move forward to sign the lease.",
+          "confirm": "Approve",
+          "successToast": "Application approved"
+        },
+        "reject": {
+          "title": "Reject application?",
+          "message": "The applicant will be notified. This cannot be undone — but they can submit a new application later.",
+          "confirm": "Reject",
+          "successToast": "Application rejected"
+        }
+      },
+      "inboxTitle": "申请人收件箱",
+      "inboxEyebrow": "收件箱",
+      "title": "申请人",
+      "subtitle": "查看潜在租客，并对每份申请做出决定。",
+      "searchLabel": "按申请人姓名搜索",
+      "filterLabel": "按状态筛选",
+      "columnStatus": "状态",
+      "openApplication": "打开申请",
+      "createLease": "创建租约",
+      "emptyTitle": "还没有申请人",
+      "emptyDescription": "潜在租客的申请会显示在这里。",
+      "signInTitle": "登录以查看申请人",
+      "signInDescription": "在一个地方查看所有想租你房子的人。",
+      "hostsOnlyTitle": "仅限房东",
+      "hostsOnlyDescription": "发布房源即可开始接收租客申请。",
+      "loadError": "无法加载申请人",
+      "openDocument": "打开文件 {{filename}}",
+      "invalidTitle": "无效的申请",
+      "invalidDescription": "找不到此申请 ID。",
+      "unavailableTitle": "申请不可用",
+      "unavailableDescription": "无法加载此申请。",
+      "notAuthorisedTitle": "无权访问",
+      "notAuthorisedDescription": "只有此房源指定的房东才能审核该申请。",
+      "sectionTenancy": "租期信息",
+      "submittedLabel": "提交时间",
+      "decidedLabel": "决定时间",
+      "noReferences": "未提供推荐人。",
+      "sectionDocuments": "文件",
+      "noDocuments": "未附加文件。",
+      "sectionNotes": "备注",
+      "notesLabel": "给申请人的备注（可选）",
+      "notesPlaceholder": "说明下一步安排或你做出决定的原因。"
+    },
+    "field": {
+      "moveInDate": "Move-in date",
+      "notesPlaceholder": "Anything else the landlord should know about you?",
+      "removeDocument": "Remove document",
+      "pickDocuments": "Add documents",
+      "addReference": "Add another reference",
+      "email": "Email",
+      "phone": "Phone number",
+      "relationship": "Relationship",
+      "namePlaceholder": "Jane Doe",
+      "name": "Full name",
+      "removeReference": "Remove reference",
+      "referenceIndex": "Reference {{index}}",
+      "employment": "Employment status",
+      "monthlyIncomePlaceholder": "e.g. 2400",
+      "monthlyIncome": "Gross monthly income",
+      "leaseTermCustomPlaceholder": "Number of months",
+      "leaseTermCustom": "Other",
+      "leaseTerm": "租期",
+      "leaseTermMonths": "{{count}} 个月",
+      "moveInHelper": "Within the next 6 months."
+    },
+    "employment": {
+      "employed": "Employed",
+      "selfEmployed": "Self-employed",
+      "student": "Student",
+      "retired": "Retired",
+      "unemployed": "Unemployed",
+      "other": "Other"
+    },
+    "relationship": {
+      "landlord": "Previous landlord",
+      "employer": "Employer",
+      "personal": "Personal",
+      "other": "Other"
+    },
+    "docType": {
+      "id": "ID",
+      "income": "Income proof",
+      "reference": "Reference letter",
+      "other": "Other"
+    },
+    "cta": {
+      "apply": "Apply to rent",
+      "addMoveIn": "Add move-in date"
+    },
+    "detail": {
+      "viewStatus": "View status",
+      "alreadySubmitted": "Application submitted"
+    },
+    "actions": {
+      "submit": "Submit application"
+    },
+    "section": {
+      "notes": "Notes to landlord (optional)",
+      "documentsHelp": "Upload up to {{max}} PDFs or images (10 MB each). Pick a category per file.",
+      "documents": "Documents (optional)",
+      "referencesHelp": "Add 1 to 3 contacts the landlord can call to vouch for you.",
+      "references": "推荐人",
+      "finances": "Income & employment",
+      "timing": "Move-in & lease term"
+    },
+    "apply": {
+      "title": "Apply to rent"
+    },
+    "success": {
+      "submitted": "Application submitted"
+    },
+    "error": {
+      "invalidForm": "Please complete every required field.",
+      "generic": "Something went wrong. Please try again.",
+      "auth": "Please sign in to apply.",
+      "notApplicable": "This property does not accept long-term applications.",
+      "external": "External listings cannot be applied to from Homiio.",
+      "alreadyApplied": "You already have an active application for this property."
+    },
+    "documents": {
+      "pickFailed": "Could not pick documents",
+      "tooLarge": "{{name}} is over 10 MB and was skipped.",
+      "limit": "You can upload up to {{max}} documents per application."
+    },
+    "checklist": {
+      "required": "必填",
+      "verify": "通过",
+      "verifyAccessible": "将此文件标记为已核验",
+      "reject": "退回",
+      "rejectAccessible": "退回此文件",
+      "defaultReason": "这不是所要求的文件。",
+      "decisionFailed": "该决定未能保存。",
+      "rejectedBecause": "已退回：{{reason}}",
+      "status": {
+        "missing": "尚未上传",
+        "awaiting_review": "等待房东核验",
+        "verified": "房东已核验",
+        "rejected": "房东已退回"
+      }
+    }
+  },
+  "reservations": {
+    "card": {
+      "propertyFallback": "Property",
+      "night": "night",
+      "nights": "nights",
+      "guest": "guest",
+      "guests": "guests",
+      "hostGuestSuffix": "(guest)",
+      "accessibility": "Reservation {{id}}"
+    },
+    "detail": {
+      "title": "Reservation",
+      "invalidId": "Invalid reservation id",
+      "invalidIdDescription": "The link is missing the reservation reference.",
+      "unavailable": "Reservation unavailable",
+      "unavailableDescription": "This reservation could not be loaded.",
+      "goBack": "Go back",
+      "tripDetails": "Trip details",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "guests": "Guests",
+      "nights": "Nights",
+      "price": "Price",
+      "approve": "Approve",
+      "decline": "Decline",
+      "cancelReservation": "Cancel reservation",
+      "cancelPolicyNote": "Cancellation is no longer possible under the {{policy}} policy. Contact your host if you need to make changes.",
+      "confirmCancelTitle": "Cancel reservation?",
+      "confirmCancelBody": "This will release the dates back to the host and end the booking.",
+      "confirmCancelAction": "Yes, cancel",
+      "confirmApproveTitle": "Approve reservation?",
+      "confirmApproveBody": "The guest will be notified and the dates will be marked confirmed on your calendar.",
+      "confirmDeclineTitle": "Decline reservation?",
+      "confirmDeclineBody": "The guest will be notified that this request was declined.",
+      "toastConfirmed": "Reservation confirmed",
+      "toastDeclined": "Reservation declined",
+      "toastCancelled": "Reservation cancelled",
+      "toastUpdateFailed": "Update failed"
+    }
+  },
+  "reviews": {
+    "card": {
+      "anonymous": "Anonymous",
+      "verified": "Verified",
+      "livedMonths": "Lived {{count}} months",
+      "perMonth": "{{price}} {{currency}}/month",
+      "helpful": "Helpful ({{count}})",
+      "report": "Report",
+      "recommends": "✓ Recommends",
+      "doesNotRecommend": "✗ Does not recommend",
+      "underReview": "Under Review",
+      "pros": "What went well",
+      "cons": "What could be better",
+      "adviceToLandlord": "Advice to the landlord",
+      "adviceToAgency": "Advice to the agency",
+      "managedBy": "Managed by {{name}}",
+      "sections": {
+        "apartment": "Apartment",
+        "management": "Management",
+        "building": "Building",
+        "area": "Area"
+      },
+      "reportTitle": "Report this review",
+      "reportSubtitle": "Tell us what's wrong with this review.",
+      "reportDetails": "Details",
+      "reportDetailsPlaceholder": "Add any details that help us review this.",
+      "reportSubmit": "Submit report",
+      "reportReasons": {
+        "fake": "Fake or fraudulent",
+        "offensive": "Offensive or abusive",
+        "personal_data": "Contains personal data",
+        "spam": "Spam",
+        "other": "Other"
+      },
+      "pseudonymousAuthor": "住户 {{reference}}",
+      "anonymousResident": "一位住户",
+      "perMonthBand": "{{range}}/月",
+      "perMonthFrom": "{{price}} 及以上/月",
+      "tenancyRange": "{{from}} – {{to}}"
+    },
+    "write": {
+      "submitFailed": "Failed to submit review",
+      "loadAddressFailed": "Couldn't load address",
+      "title": "Write review",
+      "stepCounter": "Step {{current}} of {{total}}",
+      "submit": "Submit review",
+      "mapHint": "Tap the map to drop a pin and auto-fill the address.",
+      "listCount": "{{current}}/{{max}}",
+      "addItem": "Add",
+      "removeItem": "Remove",
+      "rateStar": "Rate {{star}} of 5",
+      "ratingValue": "{{rating}} of 5",
+      "ratingNone": "No rating yet",
+      "steps": {
+        "address": {
+          "title": "Where did you live?",
+          "subtitle": "Enter the address you're reviewing. Tap the map to auto-fill it."
+        },
+        "apartment": {
+          "title": "The apartment",
+          "subtitle": "Optional — how the home itself felt to live in."
+        },
+        "management": {
+          "title": "Landlord & agency",
+          "subtitle": "Optional — who managed the tenancy and how it went."
+        },
+        "building": {
+          "title": "The building",
+          "subtitle": "Optional — neighbours, shared spaces and services."
+        },
+        "area": {
+          "title": "The area",
+          "subtitle": "Optional — the neighbourhood around the building."
+        },
+        "priceDates": {
+          "title": "Rent & dates",
+          "subtitle": "What you paid and when you lived there."
+        },
+        "texts": {
+          "title": "Your review",
+          "subtitle": "A title, your honest opinion, and the highs and lows."
+        },
+        "photos": {
+          "title": "Photos & rating",
+          "subtitle": "Add photos, rate your stay, and submit."
+        }
+      },
+      "fields": {
+        "street": "Street address",
+        "number": "Building number",
+        "buildingName": "Building name",
+        "floor": "Floor",
+        "unit": "Unit / Apt",
+        "city": "City",
+        "state": "State / Province",
+        "postalCode": "Postal code",
+        "country": "Country",
+        "neighborhood": "Neighborhood",
+        "summerTemperature": "Summer temperature",
+        "winterTemperature": "Winter temperature",
+        "noise": "Noise",
+        "light": "Natural light",
+        "conditionAndMaintenance": "Condition & maintenance",
+        "agencyName": "Agency",
+        "landlordTreatment": "Landlord treatment",
+        "problemResponse": "Response to problems",
+        "depositReturned": "Deposit returned",
+        "adviceToAgency": "Advice to the agency",
+        "adviceToLandlord": "Advice to the landlord",
+        "staircaseNeighbors": "Staircase neighbours",
+        "touristApartments": "Tourist apartments in the building",
+        "neighborRelations": "Neighbour relations",
+        "cleaning": "Common-area cleaning",
+        "services": "Building services",
+        "areaTourists": "Tourists in the area",
+        "areaNoise": "Area noise",
+        "areaCleanliness": "Area cleanliness",
+        "areaSecurity": "Area safety",
+        "price": "Monthly rent",
+        "currency": "Currency",
+        "livedFrom": "Lived from",
+        "livedTo": "Lived to",
+        "reviewTitle": "Title",
+        "opinion": "Your opinion",
+        "pros": "What went well",
+        "cons": "What could be better",
+        "photos": "Photos",
+        "rating": "Overall rating",
+        "recommendation": "Would you recommend this address?",
+        "authorIdentity": "你的显示方式"
+      },
+      "placeholders": {
+        "street": "e.g. 123 Main Street",
+        "number": "e.g. 123A",
+        "buildingName": "e.g. Sunset Apartments",
+        "floor": "e.g. 3",
+        "unit": "e.g. 3B",
+        "city": "e.g. Barcelona",
+        "state": "e.g. Catalonia",
+        "postalCode": "e.g. 08001",
+        "country": "e.g. Spain",
+        "neighborhood": "e.g. Eixample",
+        "agencyName": "Start typing the agency name",
+        "adviceToAgency": "What should the agency improve?",
+        "adviceToLandlord": "What should the landlord know?",
+        "price": "0.00",
+        "reviewTitle": "Sum up your experience",
+        "opinion": "Share your experience (10+ characters)",
+        "pros": "Add something you liked",
+        "cons": "Add something to improve",
+        "selectDate": "选择日期"
+      },
+      "currencies": {
+        "EUR": "EUR (€)",
+        "USD": "USD ($)",
+        "GBP": "GBP (£)",
+        "CAD": "CAD ($)"
+      },
+      "authorIdentity": {
+        "hint": "Homiio 始终知道点评由谁撰写，以便更正或申诉。此设置只改变其他人看到的内容。",
+        "verified_anonymous_resident": {
+          "title": "一位住户",
+          "description": "不显示任何关于你的信息。这栋楼的两条匿名点评看起来完全相同。"
+        },
+        "pseudonymous": {
+          "title": "本栋楼的专用代号",
+          "description": "一个简短代号，在你对这栋楼的所有点评中保持一致，在其他地址则完全不同。"
+        },
+        "identified": {
+          "title": "我的 Oxy 名称",
+          "description": "点评旁会显示你的昵称和头像。"
+        }
+      }
+    },
+    "explore": {
+      "title": "Reviews",
+      "heroTitle": "Explore honest home reviews",
+      "heroSubtitle": "Real reviews of real addresses, from the people who lived there.",
+      "writeCta": "Write a review",
+      "citiesTitle": "Cities with reviews",
+      "neighborhoodsTitle": "Neighborhoods",
+      "buildingsTitle": "Buildings",
+      "reviewCount": "{{count}} reviews",
+      "buildingMeta": "{{count}} reviews · {{recommend}}% recommend",
+      "errorTitle": "Couldn't load",
+      "errorDescription": "Please try again.",
+      "emptyCitiesTitle": "No reviews yet",
+      "emptyCitiesDescription": "Be the first to review an address in your city.",
+      "emptyNeighborhoodsTitle": "No neighborhoods yet",
+      "emptyNeighborhoodsDescription": "No reviewed neighborhoods in this city yet.",
+      "emptyBuildingsTitle": "No buildings yet",
+      "emptyBuildingsDescription": "No reviewed buildings in this neighborhood yet."
+    },
+    "enums": {
+      "temperature": {
+        "very_cold": "Very cold",
+        "cold": "Cold",
+        "moderate": "Moderate",
+        "warm": "Warm",
+        "very_warm": "Very warm"
+      },
+      "noise": {
+        "very_quiet": "Very quiet",
+        "quiet": "Quiet",
+        "moderate": "Moderate",
+        "noisy": "Noisy",
+        "very_noisy": "Very noisy"
+      },
+      "light": {
+        "very_dark": "Very dark",
+        "dark": "Dark",
+        "moderate": "Moderate",
+        "bright": "Bright",
+        "very_bright": "Very bright"
+      },
+      "condition": {
+        "poor": "Poor",
+        "fair": "Fair",
+        "good": "Good",
+        "very_good": "Very good",
+        "excellent": "Excellent"
+      },
+      "landlordTreatment": {
+        "very_poor": "Very poor",
+        "poor": "Poor",
+        "fair": "Fair",
+        "good": "Good",
+        "excellent": "Excellent"
+      },
+      "problemResponse": {
+        "never_responded": "Never responded",
+        "very_slow": "Very slow",
+        "slow": "Slow",
+        "reasonable": "Reasonable",
+        "fast": "Fast",
+        "very_fast": "Very fast"
+      },
+      "depositReturned": {
+        "full": "Returned in full",
+        "partial": "Partially returned",
+        "no": "Not returned"
+      },
+      "staircaseNeighbors": {
+        "very_unfriendly": "Very unfriendly",
+        "unfriendly": "Unfriendly",
+        "neutral": "Neutral",
+        "friendly": "Friendly",
+        "very_friendly": "Very friendly"
+      },
+      "neighborRelations": {
+        "very_poor": "Very poor",
+        "poor": "Poor",
+        "fair": "Fair",
+        "good": "Good",
+        "excellent": "Excellent"
+      },
+      "cleaning": {
+        "very_dirty": "Very dirty",
+        "dirty": "Dirty",
+        "acceptable": "Acceptable",
+        "clean": "Clean",
+        "very_clean": "Very clean"
+      },
+      "areaTourists": {
+        "none": "None",
+        "few": "Few",
+        "moderate": "Moderate",
+        "many": "Many",
+        "overwhelming": "Overwhelming"
+      },
+      "areaSecurity": {
+        "very_unsafe": "Very unsafe",
+        "unsafe": "Unsafe",
+        "neutral": "Neutral",
+        "safe": "Safe",
+        "very_safe": "Very safe"
+      },
+      "services": {
+        "internet": "Internet",
+        "cable_tv": "Cable TV",
+        "parking": "Parking",
+        "laundry": "Laundry",
+        "gym": "Gym",
+        "pool": "Pool",
+        "concierge": "Concierge",
+        "security": "Security",
+        "maintenance": "Maintenance",
+        "cleaning": "Cleaning"
+      }
+    },
+    "ratingA11y": "评分 {{rating}}，满分 5 分",
+    "summary": {
+      "title": "住户评分",
+      "recommend": "{{percent}}% 的人推荐住在这里",
+      "depositReturned": "{{percent}}% 的租约全额退还了押金"
+    },
+    "prompt": {
+      "title": "你在这里住过吗？",
+      "description": "帮助 {{place}} 的下一位住户：分享真实的居住体验。"
+    }
+  },
+  "subscriptions": {
+    "title": "Subscriptions",
+    "authRequired": "Authentication required",
+    "loadFailed": "无法加载你的订阅",
+    "checkoutFailed": "Failed to start checkout",
+    "portalFailed": "Failed to open subscription management",
+    "syncSuccess": "Subscription status synced from Stripe",
+    "syncFailed": "Failed to sync subscription",
+    "cancelImmediateSuccess": "Subscription canceled immediately",
+    "cancelFailed": "Failed to cancel subscription",
+    "cancelEndOfPeriodSuccess": "Subscription will be canceled at the end of the current period",
+    "debugFailed": "Failed to debug subscription",
+    "page": {
+      "headerTitle": "Homiio+",
+      "headerSubtitle": "Your ethical housing ally",
+      "introText": "Your subscription gives you access to Sindi, the legal assistant that scans your rental contracts and flags abusive clauses. No ads, no speculation, no data selling.",
+      "payPerContract": {
+        "title": "Pay per contract",
+        "price": "5 € per contract review",
+        "description": "Perfect for one-time use.",
+        "reviewButton": "Review Contract"
+      },
+      "plus": {
+        "title": "Homiio+ Subscription",
+        "price": "9.99 €/month",
+        "description": "Includes up to 10 contracts per month free. From the 11th contract onwards: 2.50 € each.",
+        "activeBadge": "Active subscription",
+        "canceledBadge": "Canceled on {{date}}",
+        "featureHistory": "Unlimited contract history",
+        "featureAlerts": "Legal alerts & notifications",
+        "featureSupport": "Priority support",
+        "manage": "Manage subscription",
+        "resubscribe": "Resubscribe",
+        "subscribeNow": "Subscribe now"
+      },
+      "founder": {
+        "title": "Founder supporter",
+        "price": "Contribution from 10 €/month",
+        "description": "Support Homiio's independence. Get recognition in the app + early access to features.",
+        "becomeSupporter": "Become a Supporter"
+      },
+      "footer": "Every euro keeps Homiio ethical, independent, and community-driven.",
+      "notAvailable": "N/A",
+      "cancelImmediateTitle": "Cancel Immediately",
+      "cancelImmediateBody": "This will immediately cancel your subscription and you will lose access to Homiio+ features. Are you sure?",
+      "no": "No",
+      "yesCancelNow": "Yes, Cancel Now"
+    }
+  },
+  "recentlyViewed": {
+    "clearSuccess": "Recently viewed properties cleared",
+    "clearFailed": "Failed to clear recently viewed properties"
+  },
+  "host": {
+    "calendar": {
+      "title": "Host calendar",
+      "signInTitle": "Sign in to manage your calendar",
+      "signInDescription": "Block dates and track bookings from one place.",
+      "signIn": "Sign in",
+      "loadPropertiesError": "Couldn't load your properties",
+      "tryAgain": "Please try again.",
+      "emptyTitle": "Add your first property",
+      "emptyDescription": "List a place so guests can request dates here.",
+      "createListing": "Create listing",
+      "chooseProperty": "Choose property",
+      "legendConfirmed": "Confirmed",
+      "legendPending": "Pending",
+      "legendBlocked": "Blocked",
+      "availabilityError": "Couldn't load availability",
+      "blockTitle": "Block these dates",
+      "blockBodyRange": "Block from {{start}} to {{end}}.",
+      "blockBodySingle": "Choose how long these dates are unavailable.",
+      "blockConfirm": "Block",
+      "blockReasonLabel": "Reason (optional)",
+      "blockReasonPlaceholder": "Maintenance, personal use, ...",
+      "toastBlocked": "Dates blocked",
+      "toastBlockFailed": "Block failed",
+      "propertyNotFound": "Property not found",
+      "property": "Property",
+      "blockDates": "封锁日期",
+      "legendExchange": "换房已确认",
+      "legendExchangePending": "已申请换房",
+      "bookingsError": "无法加载预订"
+    },
+    "reservations": {
+      "title": "Reservations",
+      "allReservations": "All reservations",
+      "signInTitle": "Sign in to manage reservations",
+      "signInDescription": "Approve or decline guest requests from one place.",
+      "signIn": "Sign in",
+      "filterAll": "All",
+      "loadError": "Couldn't load reservations",
+      "tryAgain": "Please try again.",
+      "emptyTitle": "No reservations yet",
+      "emptyDescription": "Guest requests will appear here once someone books.",
+      "toastConfirmed": "Reservation confirmed",
+      "toastDeclined": "Reservation declined",
+      "toastUpdateFailed": "Update failed",
+      "decline": "Decline",
+      "approve": "Approve",
+      "view": "View",
+      "filterPending": "Pending",
+      "filterConfirmed": "Confirmed",
+      "filterDeclined": "Declined",
+      "filterCancelled": "Cancelled",
+      "filterCompleted": "Completed"
+    }
+  },
+  "stays": {
+    "list": {
+      "title": "Stays",
+      "filterAll": "All",
+      "filterUpcoming": "Upcoming",
+      "filterPast": "Past",
+      "filterCancelled": "Cancelled",
+      "groupUpcoming": "Upcoming",
+      "groupPast": "Past",
+      "groupCancelled": "Cancelled",
+      "signInTitle": "Sign in to see your stays",
+      "signInDescription": "Track short-term bookings you've made.",
+      "signIn": "Sign in",
+      "loadError": "Couldn't load stays",
+      "tryAgain": "Please try again.",
+      "emptyAllTitle": "No stays yet",
+      "emptyFilteredTitle": "Nothing in this view.",
+      "emptyAllDescription": "Once you book a place it will show up here.",
+      "emptyFilteredDescription": "Try a different filter or explore new stays.",
+      "exploreStays": "Explore stays"
+    }
+  },
+  "booking": {
+    "toast": {
+      "minStay": "Minimum stay is {{count}} {{unit}}",
+      "maxStay": "Maximum stay is {{count}} {{unit}}",
+      "night": "night",
+      "nights": "nights",
+      "failed": "Booking failed"
+    },
+    "accessibility": {
+      "selectDates": "Select dates"
+    },
+    "guests": {
+      "adults": "成人",
+      "adultsHint": "13 岁及以上",
+      "children": "儿童",
+      "childrenHint": "2–12 岁",
+      "infants": "婴儿",
+      "infantsHint": "2 岁以下",
+      "maxNote": "此房源最多可容纳 {{count}} 位住客（不含婴儿）。",
+      "count_one": "{{count}} 位住客",
+      "count_other": "{{count}} 位住客",
+      "infantCount_one": "{{count}} 名婴儿",
+      "infantCount_other": "{{count}} 名婴儿"
+    },
+    "widget": {
+      "requestToBook": "申请预订",
+      "requestNote": "目前不会向你收费。房东将在 24 小时内回复。",
+      "checkAvailability": "查看空房情况"
+    },
+    "policy": {
+      "flexible": "灵活取消政策 — 入住前任何时间取消均可全额退款。",
+      "moderate": "中等取消政策 — 入住前 5 天取消可全额退款。",
+      "strict": "严格取消政策 — 入住前 7 天取消可全额退款。",
+      "superStrict": "超严格取消政策 — 入住前 30 天取消可全额退款。"
+    },
+    "calendar": {
+      "selectRange": "选择入住和退房日期",
+      "apply": "应用",
+      "unavailable": "我们无法加载该房源的日历，因此这些日期可能已被占用。"
+    },
+    "breakdown": {
+      "nights_one": "{{price}} × {{count}} 晚",
+      "nights_other": "{{price}} × {{count}} 晚",
+      "total": "总计",
+      "selectDates": "选择日期以查看总价。"
+    }
+  },
+  "addresses": {
+    "detail": {
+      "title": "Address",
+      "propertiesSection": "Properties",
+      "reviewsSection": "Reviews",
+      "emptyPropertiesTitle": "No properties here yet",
+      "emptyPropertiesDescription": "Listings at this address will appear here.",
+      "emptyReviewsTitle": "No reviews yet",
+      "emptyReviewsDescription": "Be the first to share your experience at this address.",
+      "writeReview": "Write a review",
+      "notFound": "Address not found",
+      "notFoundDescription": "We couldn't find any details for this address.",
+      "storiesTitle": "Stories from residents",
+      "tabOverall": "Overall",
+      "tabArea": "Area",
+      "tabProperties": "Properties ({{count}})",
+      "tabReviews": "Reviews ({{count}})",
+      "tabApartment": "Apartment",
+      "tabManagement": "Management",
+      "tabBuilding": "Building"
+    },
+    "display": {
+      "copySuccess": "Address copied to clipboard",
+      "copyFailed": "Failed to copy address",
+      "mapsFailed": "Failed to open maps"
+    }
+  },
+  "propertyCreate": {
+    "location": {
+      "country": "Country or Region",
+      "state": "State / Province / Region",
+      "street": "Street",
+      "number": "Number",
+      "floor": "Floor",
+      "selectCountry": "Select country or region",
+      "streetPlaceholder": "Street name",
+      "unitOptional": "Unit/Apartment Number (optional)",
+      "unitPlaceholder": "Apartment, suite, etc. (optional)",
+      "buildingNameOptional": "Building Name (optional)",
+      "buildingNamePlaceholder": "e.g., Torre Barcelona",
+      "blockOptional": "Block (optional)",
+      "blockPlaceholder": "e.g., Block A",
+      "entranceOptional": "Entrance/Door (optional)",
+      "entrancePlaceholder": "e.g., Door 1, Entrance B",
+      "subunitOptional": "Sub-unit (optional)",
+      "subunitPlaceholder": "e.g., Room A",
+      "numberPlaceholder": "Enter number",
+      "floorPlaceholder": "Enter floor",
+      "floorPublic": "Floor and door public",
+      "floorPrivate": "Floor and door private",
+      "floorPrivacyHint": "Only you see the floor and door. Visitors see the street and number.",
+      "neighborhoodOptional": "Neighborhood (optional)",
+      "neighborhoodPlaceholder": "e.g., Gràcia, Sant Andreu, Eixample",
+      "districtOptional": "District (optional)",
+      "districtPlaceholder": "e.g., Administrative district",
+      "poBoxOptional": "PO Box (optional)",
+      "poBoxPlaceholder": "e.g., PO Box 123",
+      "referenceOptional": "Reference (optional)",
+      "referencePlaceholder": "e.g., Near Metro Station",
+      "cityDistrict": "City/District",
+      "cityDistrictPlaceholder": "City or district",
+      "selectState": "Select state/province/region",
+      "zipPostalCode": "ZIP/Postal Code",
+      "zipPlaceholder": "ZIP or postal code",
+      "availableFrom": "Available From",
+      "availableFromPlaceholder": "Available from date",
+      "leaseTerm": "Lease Term",
+      "leaseTermPlaceholder": "Lease term",
+      "openFullscreenMap": "打开全屏地图",
+      "mapPickerTitle": "选择位置"
+    },
+    "amenities": {
+      "title": "Amenities",
+      "rulesTitle": "Amenities & Rules",
+      "houseRules": "House Rules",
+      "petsAllowed": "Pets Allowed",
+      "smokingAllowed": "Smoking Allowed",
+      "partiesAllowed": "Parties Allowed",
+      "guestsAllowed": "Guests Allowed",
+      "maxGuests": "Maximum Number of Guests",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "title": {
+      "create": "创建房源",
+      "edit": "编辑房源"
+    },
+    "loading": "正在加载房源…",
+    "loadError": "无法加载此房源：{{error}}",
+    "submitError": "无法保存房源：{{error}}",
+    "saveDraft": "保存草稿",
+    "draftSaved": "草稿已保存",
+    "draftSaveFailed": "无法保存草稿",
+    "publish": "发布",
+    "saveChanges": "保存更改",
+    "steps": {
+      "propertyType": {
+        "title": "这是什么类型的住所？"
+      },
+      "location": {
+        "title": "它在哪里？",
+        "description": "在地图上标记位置，然后检查地址字段。"
+      },
+      "basicInfo": {
+        "title": "基本信息"
+      },
+      "coliving": {
+        "title": "共居特色"
+      },
+      "media": {
+        "title": "添加照片",
+        "description": "至少添加五张。第一张是封面；拖动或使用箭头调整顺序。"
+      },
+      "description": {
+        "title": "描述您的住所"
+      },
+      "preview": {
+        "title": "准备发布",
+        "description": "检查预览。发布后您可以随时编辑房源。"
+      }
+    },
+    "basicInfo": {
+      "propertyType": "房产类型",
+      "propertyTypeRequired": "请选择房产类型",
+      "area": "面积（m²）",
+      "yearBuilt": "建造年份（可选）",
+      "description": "描述",
+      "descriptionPlaceholder": "这个住所和社区有什么值得一提的？"
+    },
+    "preview": {
+      "title": "预览",
+      "description": "其他人将这样看到您的房源。",
+      "card": "卡片",
+      "page": "页面",
+      "toggle": "预览方式"
+    },
+    "quality": {
+      "title": "房源质量",
+      "needsWork": "需要完善",
+      "good": "良好",
+      "excellent": "优秀",
+      "done": "已完成",
+      "todo": "待完成",
+      "type": "选择房产类型",
+      "location": "在地图上标记位置",
+      "pricing": "为每种出租/出售方式设置价格",
+      "photos": "至少添加 {{count}} 张照片",
+      "description": "为住所写至少 {{count}} 个字符的描述",
+      "area": "添加面积",
+      "amenities": "列出配套设施"
+    },
+    "coliving": {
+      "sharedSpaces": "共享空间",
+      "communityEvents": "社区活动",
+      "whichSharedSpaces": "有哪些共享空间？",
+      "otherFeatures": "其他共享空间或特色",
+      "otherFeaturesPlaceholder": "例如：屋顶露台、影音室、泳池"
+    }
+  },
+  "searchBar": {
+    "long": {
+      "propertyType": "Property type",
+      "where": "Where"
+    },
+    "vacation": {
+      "when": "When",
+      "who": "Who"
+    }
+  },
+  "error": {
+    "auth": {
+      "required": "Please sign in to call the owner"
+    },
+    "contact": {
+      "noPhone": "No phone number available for this listing",
+      "openFailed": "Could not open contact link"
+    },
+    "source": {
+      "openFailed": "Could not open the source website",
+      "noUrl": "Source website URL not available"
+    },
+    "boundary": {
+      "title": "Something went wrong",
+      "message": "An unexpected issue interrupted what you were doing. You can try again, or send us a quick report so we can investigate.",
+      "retry": "Try again",
+      "reportIssue": "Report issue",
+      "errorId": "Error ID",
+      "copyIdHint": "Tap to copy ID",
+      "copiedToClipboard": "Copied to clipboard",
+      "showDetails": "Show technical details",
+      "hideDetails": "Hide technical details",
+      "technicalDetails": "Technical details",
+      "maxRetriesTitle": "Still not working",
+      "maxRetriesMessage": "You've reached the retry limit. Please report the issue so we can take a look.",
+      "forceRetry": "Force retry",
+      "reportCopiedTitle": "Report copied",
+      "reportCopiedMessage": "The error report has been copied to your clipboard.",
+      "reportFailedTitle": "Couldn't copy",
+      "reportFailedMessage": "We couldn't copy the report to your clipboard. Please try again.",
+      "errorMessage": "Error message",
+      "errorType": "Error type",
+      "stackTrace": "Stack trace",
+      "componentStack": "Component stack",
+      "deviceInformation": "Device information"
+    },
+    "loadNotifications": "Error loading notifications"
+  },
+  "notification": {
+    "settings": {
+      "android": {
+        "openSettings": "Open system settings",
+        "title": "Android Settings",
+        "description": "You can manage notification channels and advanced settings in your device's Settings app under Apps > Homiio > Notifications."
+      },
+      "ios": {
+        "openSettings": "Open system settings",
+        "title": "iOS Settings",
+        "description": "For more granular control, you can also manage notification settings in your device's Settings app under Notifications > Homiio."
+      },
+      "test": {
+        "title": "Test Notifications",
+        "description": "Send test notifications to verify your settings are working correctly."
+      },
+      "property": {
+        "title": "Property Notifications",
+        "description": "New properties, price changes, and viewing reminders"
+      },
+      "message": {
+        "title": "Message Notifications",
+        "description": "New messages from agents, landlords, and other users"
+      },
+      "contract": {
+        "title": "Contract Notifications",
+        "description": "Contract updates, signatures, and important deadlines"
+      },
+      "payment": {
+        "title": "Payment Notifications",
+        "description": "Payment confirmations, reminders, and receipts"
+      },
+      "reminder": {
+        "title": "Reminder Notifications",
+        "description": "Viewing reminders, application deadlines, and follow-ups"
+      },
+      "system": {
+        "title": "System Notifications",
+        "description": "App updates, maintenance, and important announcements"
+      },
+      "marketing": {
+        "title": "Marketing Notifications",
+        "description": "Promotional offers, newsletters, and special deals"
+      },
+      "sound": {
+        "title": "Sound",
+        "description": "Play sound when notifications arrive"
+      },
+      "badge": {
+        "title": "Badge Count",
+        "description": "Show unread count on app icon"
+      },
+      "push": {
+        "title": "Push Notifications",
+        "description": "Receive notifications even when app is closed"
+      },
+      "title": "Notification Settings",
+      "categories": "Notification Categories",
+      "behavior": "Notification Behavior",
+      "manage": "Manage Notifications",
+      "clearAll": "Clear All Notifications",
+      "updated": "Settings updated",
+      "error": "Failed to update settings"
+    },
+    "test": {
+      "success": "Test notification sent",
+      "property": "Test Property",
+      "message": "Test Message",
+      "reminder": "Test Reminder",
+      "repeating": "Test Repeating",
+      "error": "Failed to send test notification"
+    },
+    "empty": {
+      "filteredTitle": "No matches",
+      "title": "No notifications",
+      "message": "You're all caught up! New notifications will appear here.",
+      "filtered": "No notifications match your current filter"
+    },
+    "filter": {
+      "label": "Filter notifications",
+      "all": "All",
+      "unread": "Unread"
+    },
+    "scheduled": {
+      "label": "Scheduled notification",
+      "title": "Scheduled Notifications",
+      "clearAll": "Clear All"
+    },
+    "markAllRead": {
+      "action": "Mark all as read",
+      "success": "All notifications marked as read",
+      "error": "Failed to mark all as read"
+    },
+    "permissions": {
+      "enabled": {
+        "title": "Notifications Enabled",
+        "description": "You will receive notifications for enabled categories."
+      },
+      "disabled": {
+        "title": "Notifications Disabled",
+        "description": "Enable notifications to receive updates about properties, messages, and more."
+      },
+      "title": "Enable Notifications",
+      "message": "Get notified about new properties, messages, and important updates.",
+      "enable": "Enable Notifications",
+      "granted": "Notification permissions granted",
+      "denied": "Notification permissions denied",
+      "error": "Failed to request permissions"
+    },
+    "welcome": {
+      "title": "Welcome to Homiio! 👋",
+      "body": "Thanks for trying out our app. Start exploring now!"
+    },
+    "search": {
+      "placeholder": "Search notifications..."
+    },
+    "delete": {
+      "title": "Delete Notification",
+      "message": "Are you sure you want to delete this notification?",
+      "success": "Notification deleted",
+      "error": "Failed to delete notification"
+    },
+    "clearAll": {
+      "title": "Clear All Notifications",
+      "message": "This will clear all notifications and reset the badge count. This action cannot be undone.",
+      "success": "All notifications cleared",
+      "error": "Failed to clear notifications"
+    }
+  },
+  "address": {
+    "display": {
+      "mapPlaceholder": "Map view available",
+      "copy": "Copy",
+      "openInMaps": "Open in Maps"
+    }
+  },
+  "inbox": {
+    "title": "Inbox"
+  },
+  "parkingType": {
+    "street": "Street Parking",
+    "assigned": "Assigned Parking",
+    "garage": "Garage"
+  },
+  "petPolicy": {
+    "allowed": "Pets Allowed",
+    "not_allowed": "No Pets",
+    "case_by_case": "Pets Case by Case"
+  },
+  "evictions": {
+    "title": "Eviction watch",
+    "subtitle": "Show up for your neighbours. Track upcoming evictions and stand together to stop them.",
+    "eyebrow": "Solidarity board",
+    "publishCta": "Post",
+    "showMap": "Map",
+    "showList": "List",
+    "loadError": "Couldn't load the eviction board",
+    "attend": "I'll show up",
+    "attending": "I'm going",
+    "attendeesCount_one": "{{count}} neighbour",
+    "attendeesCount_other": "{{count}} neighbours",
+    "filter": {
+      "upcoming": "Upcoming",
+      "stopped": "Stopped",
+      "postponed": "Postponed",
+      "executed": "Carried out",
+      "cancelled": "Cancelled"
+    },
+    "status": {
+      "upcoming": "Upcoming",
+      "stopped": "Stopped",
+      "postponed": "Postponed",
+      "executed": "Carried out",
+      "cancelled": "Cancelled"
+    },
+    "empty": {
+      "title": "No evictions here yet",
+      "scoped": "Nothing reported in this area yet. Widen the area, or post a case so neighbours can organise."
+    },
+    "detail": {
+      "title": "Eviction",
+      "reportedBy": "Reported by",
+      "anonymous": "A neighbour",
+      "howToHelp": "How to help",
+      "where": "Where",
+      "timeline": "Updates",
+      "comments": "Comments",
+      "share": "Share",
+      "shareCopied": "Link copied to clipboard",
+      "shareFailed": "Couldn't share this case",
+      "instructions": "Instructions",
+      "contactFailed": "Couldn't open that link",
+      "noContact": "No contact details were shared for this case.",
+      "contact": {
+        "phone": "Call",
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "email": "Email"
+      },
+      "localResources": "Local resources",
+      "organization": "Organised by",
+      "organizationVerified": "联系方式已于 {{when}} 根据 {{source}} 核对。",
+      "organizationUnverified": "由事件发布者选择，联系方式尚未核对。",
+      "descriptionWithheld": "The description is hidden while a privacy report is reviewed by the organiser.",
+      "contactLocked": {
+        "not_attending": "Say you'll show up to see the meeting point and how to reach the organisers.",
+        "not_confirmed": "Organiser contact opens once your account has been on Homiio for a few days, or once another confirmed supporter vouches for you. This protects organisers from being harvested.",
+        "revoked": "The organiser has withdrawn your access to their contact details for this case."
+      },
+      "shareInMention": "分享到 Mention"
+    },
+    "owner": {
+      "title": "Manage this case",
+      "edit": "Edit case",
+      "cancelCase": "Cancel case"
+    },
+    "update": {
+      "messageLabel": "Update",
+      "messagePlaceholder": "Share what's happening…",
+      "newDateLabel": "New date",
+      "newTimeLabel": "New time",
+      "newStatusLabel": "Change status",
+      "post": "Post update",
+      "success": "Update posted",
+      "error": "Couldn't post the update"
+    },
+    "cancel": {
+      "confirmTitle": "Cancel this case?",
+      "confirmMessage": "It will be marked as cancelled and attendees will be notified.",
+      "confirm": "Cancel case",
+      "success": "Case cancelled",
+      "error": "Couldn't cancel the case"
+    },
+    "comments": {
+      "empty": "No comments yet. Start the conversation.",
+      "placeholder": "Write a comment…",
+      "send": "Send",
+      "signInToComment": "Sign in to comment",
+      "postError": "Couldn't post your comment",
+      "deleteTitle": "Delete comment?",
+      "deleteMessage": "This can't be undone.",
+      "deleteError": "Couldn't delete the comment"
+    },
+    "report": {
+      "title": "Report this case",
+      "intro": "Flag a case that looks fake, abusive or inappropriate. Our team reviews every report.",
+      "reason": {
+        "false_information": "False information",
+        "personal_data_exposed": "Exposes personal data",
+        "location_too_precise": "Location is too precise",
+        "outdated": "Out of date",
+        "harassment": "Harassment or incitement",
+        "spam": "Spam",
+        "dangerous_contact": "Dangerous contact"
+      },
+      "details": "Details (optional)",
+      "detailsRequired": "Details (required)",
+      "detailsPlaceholder": "Tell us what's wrong…",
+      "submit": "Submit report",
+      "success": "Report submitted",
+      "error": "Couldn't submit the report",
+      "holdNotice": "This reason hides the location and the description straight away until the organiser responds. The case itself is not deleted."
+    },
+    "form": {
+      "title": "Post an eviction",
+      "editTitle": "Edit case",
+      "subtitle": "Give neighbours what they need to show up and help.",
+      "whatSection": "What's happening",
+      "titleLabel": "Title",
+      "titlePlaceholder": "e.g. Eviction at Carrer de Sants 20",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "What's going on, and what kind of support is needed?",
+      "whereSection": "Where",
+      "mapHint": "Tap the map to drop a pin and auto-fill the area.",
+      "labelLabel": "Location",
+      "labelPlaceholder": "Street or area (no unit number)",
+      "cityLabel": "City",
+      "cityPlaceholder": "e.g. Barcelona",
+      "whenSection": "When",
+      "dateLabel": "Date",
+      "timeLabel": "Time",
+      "helpSection": "How to help",
+      "instructionsLabel": "Instructions",
+      "instructionsPlaceholder": "e.g. Gather at 7am, bring banners…",
+      "agencySection": "Agency or fund (optional)",
+      "agencyLabel": "Agency / landlord",
+      "agencyPlaceholder": "e.g. Blackstone, Cerberus…",
+      "photoSection": "Photo (optional)",
+      "photoAdd": "Add photo",
+      "photoChange": "Change photo",
+      "photoPermission": "Photo library permission is required",
+      "photoFailed": "Couldn't upload the photo",
+      "titleRequired": "Add a title",
+      "descriptionRequired": "Add a description",
+      "locationRequired": "Drop a pin on the map",
+      "labelRequired": "Add a location label",
+      "dateRequired": "Add a valid date and time",
+      "invalidDate": "That date isn't valid",
+      "publish": "Publish",
+      "saveChanges": "Save changes",
+      "createSuccess": "Case published",
+      "updateSuccess": "Changes saved",
+      "submitError": "Couldn't save the case",
+      "householdAuthorizedLabel": "The household asked to be able to share the exact address",
+      "householdAuthorizedHint": "Only turn this on if the affected household asked for it. It lets you later give one named person — a lawyer, an accompanier — time-limited access you can revoke.",
+      "approximateAlwaysNotice": "The public map always shows an approximate area, never the building. That cannot be turned off.",
+      "removedForPrivacy": "Posted. We removed some details for privacy: {{rules}}.",
+      "removed": {
+        "building_number": "a building number",
+        "unit_designator": "a floor or door",
+        "phone": "a phone number",
+        "email": "an email address"
+      }
+    },
+    "countInScope": "{{count}} case in this area",
+    "countInScope_other": "{{count}} cases in this area",
+    "follow": "Follow",
+    "following": "Following",
+    "unfollow": "Stop following",
+    "scope": {
+      "title": "Where are you looking?",
+      "subtitle": "This board is local. Pick an area so you see the evictions you can actually get to — or browse everywhere on purpose.",
+      "browseGlobal": "Browse everywhere"
+    },
+    "sort": {
+      "soonest": "Soonest",
+      "distance": "Nearest",
+      "recently_updated": "Recently updated",
+      "newest": "Newest"
+    },
+    "precision": {
+      "radius": "The exact address is not published. The true location is somewhere within {{distance}} of this pin.",
+      "noPoint": "No map location is published for this case.",
+      "held": "Somebody reported this location as too precise or as exposing personal data, so it is hidden until the organiser responds."
+    },
+    "timeline": {
+      "empty": "Nothing has changed yet.",
+      "systemActor": "Homiio",
+      "organizerActor": "The organiser",
+      "event": {
+        "case_created": "Case published",
+        "date_changed": "Date changed",
+        "location_precision_changed": "Location updated",
+        "instructions_updated": "Contact details updated",
+        "postponed": "Postponed",
+        "stopped": "Stopped",
+        "executed": "Carried out",
+        "cancelled": "Cancelled",
+        "legal_resource_added": "Legal resource added",
+        "organization_verified": "Organisation verified",
+        "correction_published": "Correction published",
+        "precautionary_hold_applied": "Put on hold",
+        "note": "Update"
+      }
+    },
+    "help": {
+      "empty": "The organiser has not listed what they need yet.",
+      "noteLine": "{{need}}: {{note}}",
+      "need": {
+        "presence": "People on the day",
+        "legal_support": "Legal support",
+        "translation": "Translation",
+        "transport": "Transport",
+        "temporary_housing": "Temporary housing",
+        "outreach": "Spread the word",
+        "organization_contact": "Contact an organisation"
+      }
+    },
+    "resources": {
+      "loading": "Loading local resources…",
+      "error": "Couldn't load local resources.",
+      "empty": "Nothing verified for this area yet.",
+      "meta": "{{source}} · checked {{verified}}",
+      "openLabel": "Open {{title}}",
+      "fallbackDisclaimer": "Homiio does not provide legal advice and does not represent these organisations.",
+      "type": {
+        "legal_aid": "Legal aid",
+        "tenant_union": "Tenant union",
+        "emergency_housing": "Emergency housing",
+        "official_info": "Official information"
+      }
+    },
+    "privacyNote": "为保护住户，案件只显示不含门牌号的街道、街区或大致区域。",
+    "team": {
+      "title": "Case team",
+      "personal": "This case belongs to its creator. Collaborators can edit it and post updates.",
+      "account": "Oxy username",
+      "addTitle": "Add collaborator",
+      "warning": "{{account}} will be able to edit this case, publish updates and read the exact address authorized by the household. Only you can manage collaborators or delete the case.",
+      "add": "Add collaborator",
+      "remove": "Remove collaborator",
+      "failed": "The change could not be saved. Check your access and try again.",
+      "location": "Read exact location",
+      "locationDenied": "The exact location is unavailable or your access has ended.",
+      "exactAddress": "Exact address (private)",
+      "saveAddress": "Save exact address",
+      "hide": "Hide exact location",
+      "chat": "团队聊天"
+    }
+  },
+  "agency": {
+    "title": "Agency",
+    "viewAddress": "View address",
+    "notFound": "Agency not found",
+    "notFoundDescription": "We couldn't find this agency.",
+    "stats": {
+      "listings": "Listings"
+    },
+    "tabs": {
+      "reviews": "Reviews",
+      "listings": "Listings"
+    },
+    "emptyReviewsTitle": "No reviews yet",
+    "emptyReviewsDescription": "This agency has no reviews yet.",
+    "emptyListingsTitle": "No listings",
+    "emptyListingsDescription": "This agency has no active listings."
+  },
+  "format": {
+    "priceUnit": {
+      "night": {
+        "short": "night",
+        "spoken": "per night"
+      },
+      "day": {
+        "short": "day",
+        "spoken": "per day"
+      },
+      "week": {
+        "short": "week",
+        "spoken": "per week"
+      },
+      "month": {
+        "short": "month",
+        "spoken": "per month"
+      },
+      "year": {
+        "short": "year",
+        "spoken": "per year"
+      },
+      "total": {
+        "spoken": "in total"
+      }
+    },
+    "areaUnit": {
+      "sqm": {
+        "spoken": "square metres"
+      },
+      "sqft": {
+        "spoken": "square feet"
+      }
+    },
+    "range": {
+      "upTo": "Up to {{value}}",
+      "from": "From {{value}}"
+    }
+  },
+  "location": {
+    "scope": {
+      "announce": "正在搜索{{scope}}",
+      "changeAccessible": "更改你正在搜索的区域",
+      "everywhere": "全部地区",
+      "nearYou": "在你附近 · {{distance}}",
+      "nearPlace": "{{place}}附近 · {{distance}}",
+      "resolving": "正在确定你的位置…",
+      "useCurrent": "使用我的位置",
+      "exploreGlobal": "浏览全部地区",
+      "exploreGlobalAccessible": "浏览全部地区的房源，不限定区域",
+      "pickerTitle": "你想在哪里找房？",
+      "showingCached": "{{when}}保存的副本，内容可能已过时。",
+      "chooseArea": "选择区域",
+      "useCurrentHint": "你所在位置 {{distance}} 范围内",
+      "locationOff": "设置中已关闭定位",
+      "positionRetry": "无法获取你的位置，请重试",
+      "everywhereHint": "所有区域，不按位置筛选",
+      "lastArea": "你上次选择的区域",
+      "approximateArea": "{{place}} · 大致区域",
+      "approximateLead": "该区域是估算结果，并非你所选择的。",
+      "provenance": {
+        "toggle": "为什么是这个区域？",
+        "toggleAccessible": "显示该区域的来源",
+        "device": "来自你设备的位置，使用你此前已授予的权限。",
+        "ipCity": "根据你的网络连接估算，并非你的地址。",
+        "ipRegion": "你的网络连接只能定位到大区，因此显示的是该区域。",
+        "ipCountry": "你的网络连接只能定位到国家，因此显示的是该区域。",
+        "attribution": "IP 位置数据由 DB-IP 提供，采用 CC BY 4.0 许可。"
+      },
+      "upgrade": "改用我的精确位置",
+      "upgradeAccessible": "用你设备的位置替换估算区域"
+    }
+  },
+  "alerts": {
+    "history": {
+      "title": "提醒",
+      "emptyTitle": "暂无提醒",
+      "emptyDescription": "当你关注的区域发生变化时，会显示在这里，并说明匹配原因。",
+      "pending": "等待下一次汇总",
+      "openReason": "查看为什么收到此提醒",
+      "suppressed": {
+        "muted": "已保留：该区域已暂停",
+        "cadence_off": "已保留：该区域的提醒已关闭",
+        "channel_unavailable": "已保留：暂无可用的送达渠道",
+        "rate_limited": "已保留：你已达到每日上限"
+      }
+    },
+    "reason": {
+      "title": "为什么收到此提醒",
+      "whatChanged": "发生了什么变化",
+      "whyYou": "为什么是你",
+      "matchedWatch": "它匹配了你保存的区域“{{name}}”。",
+      "rule": "规则：{{rule}}",
+      "ruleVersion": "规则版本 {{version}}",
+      "detectedAt": "检测于 {{when}}",
+      "evidenceExpired": "原始记录已过保留期；上面的说明是当时保存的版本。",
+      "openArea": "打开该区域",
+      "adjustRules": "调整该区域的提醒",
+      "missingTitle": "未找到提醒",
+      "missingDescription": "该提醒已不可用，或属于其他账号。"
+    },
+    "settings": {
+      "title": "提醒设置",
+      "cadence": "提醒频率",
+      "cadenceHint": "“即时”会在变化发生时立即通知你。汇总会把内容合并在一起。",
+      "rules": "想知道哪些变化",
+      "pause": "暂停",
+      "pauseHint": "暂停期间提醒仍会记录，但不会送达。",
+      "pauseAction": "暂停一周",
+      "primaryArea": "主要区域",
+      "primaryAreaHint": "首页会打开你的主要区域。同时只能有一个。",
+      "primaryAreaAction": "设为我的主要区域",
+      "primaryAreaCurrent": "这是你的主要区域",
+      "primaryAreaSet": "主要区域已更新",
+      "viewHistory": "查看该区域的提醒",
+      "updated": "提醒设置已更新",
+      "updateFailed": "无法更新提醒设置",
+      "ruleUnavailable": "该提醒暂时无法开启：其依赖的数据还不可靠。",
+      "ruleUnavailableShort": "暂不可用",
+      "missingTitle": "未找到保存的区域",
+      "missingDescription": "该保存的区域已不可用，或属于其他账号。",
+      "inactive": {
+        "muted": "该区域已暂停，因此不会送达任何内容。",
+        "legacy_query_version": "此搜索保存于区域功能出现之前。请确认它搜索的位置后再开启提醒。",
+        "location_needs_confirmation": "请确认此搜索的位置后再开启提醒。",
+        "no_area": "该地点没有可供监控的边界。请改为在地图上选择一个区域。",
+        "no_rules_enabled": "该区域尚未开启任何提醒。"
+      }
+    },
+    "cadence": {
+      "instant": "即时",
+      "daily": "每日汇总",
+      "weekly": "每周汇总",
+      "off": "关闭"
+    },
+    "rules": {
+      "new_listing": {
+        "name": "新房源",
+        "description": "你的区域内发布了新房源。"
+      },
+      "price_decrease": {
+        "name": "降价",
+        "description": "挂牌价下降。"
+      },
+      "price_increase": {
+        "name": "涨价",
+        "description": "挂牌价上涨。"
+      },
+      "cost_terms_changed": {
+        "name": "费用变化",
+        "description": "押金或杂费发生变化。"
+      },
+      "listing_removed": {
+        "name": "房源下架",
+        "description": "房源不再挂牌。"
+      },
+      "listing_reappeared": {
+        "name": "房源重新上架",
+        "description": "房源重新挂牌。"
+      },
+      "new_review": {
+        "name": "新评价",
+        "description": "附近发布了经过验证的评价。"
+      },
+      "eviction_nearby": {
+        "name": "附近的驱逐",
+        "description": "你的区域附近有安排中的驱逐。"
+      },
+      "source_conflict": {
+        "name": "重复房源",
+        "description": "同一套房源出现在多个平台上。"
+      }
+    },
+    "explanation": {
+      "matched": "{{change}} 它匹配了你保存的区域“{{watchName}}”。",
+      "newListing": "新房源：{{title}}。",
+      "priceDecrease": "{{title}} 的价格从 {{from}} 降到 {{to}}。",
+      "priceIncrease": "{{title}} 的价格从 {{from}} 涨到 {{to}}。",
+      "costTermsChanged": "{{title}} 的{{terms}}发生了变化。",
+      "listingRemoved": "{{title}} 已不再挂牌。",
+      "listingReappeared": "{{title}} 重新挂牌，来源为 {{source}}。",
+      "newReview": "{{building}} 有一条新的已验证评价。",
+      "evictionNearby": "在距 {{area}} 约 {{radius}} 米处有安排中的驱逐。",
+      "sourceConflict": "{{title}} 现在出现在 {{count}} 个来源上。"
+    }
+  },
+  "map": {
+    "clusterLabel": "地图聚合：{{count}}。放大以查看每个标记。"
+  },
+  "myHome": {
+    "signInTitle": "登录后查看你的家",
+    "signInDescription": "登录后，这里会显示你的租约、房租和文件。",
+    "emptyTitle": "没有生效中的租约",
+    "emptyDescription": "你租住的租约生效后会显示在这里。",
+    "viewContract": "查看合同"
+  },
+  "maintenance": {
+    "section": {
+      "title": "维修"
+    },
+    "action": {
+      "report": "报修",
+      "reportAccessible": "为这处住所报修",
+      "acknowledge": "我来处理",
+      "schedule": "安排上门",
+      "markResolved": "标记为已修复",
+      "close": "关闭",
+      "reopen": "仍未修好",
+      "decline": "拒绝",
+      "open": "打开",
+      "openAccessible": "打开这条报修"
+    },
+    "category": {
+      "plumbing": "水管",
+      "electrical": "电路",
+      "heating": "供暖",
+      "appliance": "家电",
+      "structural": "结构",
+      "pest": "虫害",
+      "security": "安全",
+      "other": "其他"
+    },
+    "urgency": {
+      "low": "不急",
+      "normal": "一般",
+      "high": "紧急",
+      "emergency": "紧急情况",
+      "emergencyHint": "住所目前不安全或无法使用。"
+    },
+    "status": {
+      "open": "已报修",
+      "acknowledged": "正在查看",
+      "scheduled": "已安排上门",
+      "resolved": "已报修复",
+      "closed": "已关闭",
+      "declined": "已拒绝"
+    },
+    "role": {
+      "tenant": "租客",
+      "landlord": "房东"
+    },
+    "field": {
+      "title": "出了什么问题？",
+      "titlePlaceholder": "厨房水龙头关不上",
+      "description": "补充说明",
+      "descriptionHint": "什么时候开始的、你已经试过什么、有没有变严重。",
+      "descriptionPlaceholder": "从周二起就一直在漏…",
+      "category": "属于哪类问题？",
+      "urgency": "有多急？"
+    },
+    "report": {
+      "title": "报修",
+      "submit": "提交",
+      "submitAccessible": "把这条报修发给房东",
+      "sent": "已发送，房东已收到通知。",
+      "noLeaseTitle": "没有可关联的租约",
+      "noLeaseBody": "报修需要关联一份生效中的租约。打开「我的住所」并选择一份。",
+      "goToMyHome": "前往「我的住所」"
+    },
+    "comments": {
+      "add": "添加留言",
+      "placeholder": "写点什么…",
+      "send": "发送",
+      "sendAccessible": "在报修对话中发送这条消息",
+      "empty": "还没有留言。",
+      "count": "{{count}} 条留言"
+    },
+    "empty": {
+      "title": "没有待修项",
+      "body": "东西坏了就在这里报修，房东会收到通知。"
+    },
+    "history": {
+      "title": "历史"
+    },
+    "errors": {
+      "loadFailed": "无法加载维修记录。没有内容被隐藏，是请求失败了。",
+      "reportFailed": "发送失败，请重试。",
+      "transitionFailed": "修改失败，请重试。",
+      "commentFailed": "消息发送失败，请重试。",
+      "conflict": "这条请求在你查看后已有变化，这是它现在的状态。"
+    },
+    "photos": {
+      "title": "照片（{{count}}）",
+      "empty": "暂无照片。",
+      "add": "添加照片",
+      "addAccessible": "为这条维修请求添加照片",
+      "row": "{{role}} · {{date}}",
+      "openAccessible": "打开 {{role}} 于 {{date}} 添加的照片",
+      "full": "一条请求最多可保存 {{count}} 张照片。",
+      "permission": "Homiio 需要访问你的照片才能添加。",
+      "uploadFailed": "这张照片未能添加，请重试。",
+      "openFailed": "这张照片未能打开。"
+    }
+  },
+  "ledger": {
+    "section": {
+      "title": "租金与付款",
+      "outstanding": "仍欠 {{amount}}",
+      "noProcessor": "Homiio 暂时无法直接收款。请按你们约定的方式付给房东，然后在这里告知。"
+    },
+    "state": {
+      "settled": "已全额支付 — {{amount}}",
+      "outstanding": "{{total}} 中仍欠 {{outstanding}}",
+      "declared": "你表示已支付 {{amount}}，房东尚未确认。"
+    },
+    "action": {
+      "declare": "我已支付",
+      "declareAccessible": "告知房东你已支付",
+      "confirm": "确认已收到",
+      "confirmAccessible": "确认这笔付款并更新余额",
+      "reject": "未收到",
+      "rejectAccessible": "告知租客这笔付款未到账",
+      "rejectReason": "账户未收到任何款项",
+      "receipt": "下载收据",
+      "receiptAccessible": "下载这笔已确认付款的收据"
+    },
+    "errors": {
+      "loadFailed": "无法加载余额。没有内容被隐藏，是请求失败了。",
+      "declareFailed": "记录失败，请重试。",
+      "confirmFailed": "确认失败，请重试。",
+      "rejectFailed": "记录失败，请重试。",
+      "receiptFailed": "这张收据未能打开。"
+    }
+  },
+  "guestPoints": {
+    "title": "住宿积分",
+    "available": "可用 {{count}} 分",
+    "reserved": "{{count}} 分已为等待答复的行程预留",
+    "breakdown": "接待获得 {{earned}} 分 · 入住花费 {{spent}} 分",
+    "needToHost": "先接待他人，才能用积分入住。",
+    "rule": "接待一晚得一分，入住一晚扣一分。积分不能购买、赠送，也不能兑换成钱。",
+    "empty": {
+      "body": "你还没有住宿积分。接待他人住一晚，就能获得一分。"
+    },
+    "errors": {
+      "loadFailed": "无法加载你的住宿积分。没有隐藏任何内容——请求失败了。"
+    },
+    "payWith": {
+      "label": "用住宿积分支付",
+      "needDates": "先选择日期，才能看到这次入住的花费。",
+      "cost": "这几晚需要 {{count}} 分，你有 {{available}} 分。",
+      "short": "这次入住需要 {{count}} 分，你只有 {{available}} 分。"
+    }
+  },
+  "bookings": {
+    "kind": {
+      "stay": "住宿",
+      "swap": "换房",
+      "viewing": "看房"
+    },
+    "upcoming": {
+      "title": "即将到来",
+      "emptyTitle": "还没有预订",
+      "emptyDescription": "已确认的住宿、换房和看房会连同日期显示在这里。",
+      "loadError": "无法加载你的预订",
+      "loadErrorPartial": "部分预订无法加载",
+      "allStays": "所有住宿",
+      "allSwaps": "所有换房请求",
+      "allViewings": "所有看房"
+    }
+  },
+  "alia": {
+    "clientContext": "用户正在使用 Homiio，这是一款住房应用，可用于寻找租住、购买或短住的房源，查询房屋的历史和真实成本，并管理或维护自己的租约。",
+    "suggestion": {
+      "find": "帮我找个住的地方",
+      "costs": "这套房子实际要花我多少钱？",
+      "rights": "作为租客，我有哪些权利？"
+    }
+  }
+}

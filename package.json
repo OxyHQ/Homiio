@@ -43,7 +43,7 @@
     "check:pins": "bun .github/scripts/check-worker-runtime-lockfile.mjs && bash .github/scripts/check-version-pins.sh",
     "check:packages": "cd packages/contracts && bun run build && node ../../scripts/assert-package-dist.mjs && cd ../sdk && bun run build && node ../../scripts/assert-package-dist.mjs",
     "check:secrets": "bun scripts/test-check-secret-scan.mjs && bun scripts/check-secret-scan.mjs",
-    "test:gates": "bash -n .github/scripts/*.sh && bun scripts/test-check-lockfile-sync.mjs && bun scripts/test-check-docs.mjs && bun .github/scripts/test-assert-test-floor.mjs && bun .github/scripts/test-check-migration-phases.mjs && bash .github/scripts/test-assert-install-clean.sh && bash .github/scripts/test-deployment-scope.sh && bash .github/scripts/test-check-version-pins.sh && bash .github/scripts/test-deploy-ecs-image.sh && bun .github/scripts/test-assert-image-lockfile.mjs && bun .github/scripts/test-check-worker-runtime-lockfile.mjs"
+    "test:gates": "bash -n .github/scripts/*.sh && node .github/scripts/check-web-worker-targets.mjs && node --test .github/scripts/test-check-web-worker-targets.mjs && bun scripts/test-check-lockfile-sync.mjs && bun scripts/test-check-docs.mjs && bun .github/scripts/test-assert-test-floor.mjs && bun .github/scripts/test-check-migration-phases.mjs && bash .github/scripts/test-assert-install-clean.sh && bash .github/scripts/test-deployment-scope.sh && bash .github/scripts/test-check-version-pins.sh && bash .github/scripts/test-deploy-ecs-image.sh && bun .github/scripts/test-assert-image-lockfile.mjs && bun .github/scripts/test-check-worker-runtime-lockfile.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
