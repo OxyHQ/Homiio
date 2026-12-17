@@ -40,7 +40,7 @@ public struct LocationSelection: Equatable {
   }
 }
 
-func coordinateOf(_ value: JSONValue?) -> Coordinate? {
+public func coordinateOf(_ value: JSONValue?) -> Coordinate? {
   guard let lng = value?["longitude"]?.number, let lat = value?["latitude"]?.number else { return none }
   return Coordinate(longitude: lng, latitude: lat)
 }

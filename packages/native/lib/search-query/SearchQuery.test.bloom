@@ -142,3 +142,14 @@ test("a lone currency is never written to a link; a code no listing uses is drop
   #expect(parseSearchParams(["priceMax": "1200", "priceCurrency": "XYZ"]).query.priceMax == 1200.0)
   #expect(parseSearchParams(["priceMax": "1200"]).query.priceCurrency == none)
 }
+
+// MARK: query identity (`__tests__/observabilityContract.test.ts`: the vectors the backend suite pins)
+
+test("the canonical form and the query id are the pinned ones, identical to the backend's") {
+  let barcelona = QueryDescriptor(locationKind: "city", countryCode: "ES", placeKey: "es-cat-barcelona", center: (41.3874, 2.1686), filters: ["bedrooms": "2"], sort: "relevance")
+  #expect(canonicalQueryDescriptor(barcelona) == "q1|kind=city|country=ES|place=es-cat-barcelona|center=41.387,2.169|radius=|bounds=|text=|sort=relevance|filters=bedrooms:2")
+  #expect(deriveQueryId(barcelona) == "e795565c163c5c95")
+  #expect(isOpaqueId(deriveQueryId(barcelona)))
+  #expect(deriveOpaqueRef("unit", "unit-4-2") == "5fc3683bd64ae56a")
+  #expect(!isOpaqueId("E795565C163C5C95"))
+}
