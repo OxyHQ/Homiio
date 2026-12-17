@@ -1,0 +1,64 @@
+// Homiio's map: GoWay's (`GoWayMap`: Bloom's `MapView` in a GoWay style, GoWay's mark and the data's credit) with what is Homiio's.
+// The search results, the evictions map, a place's map and the address picker draw it.
+//
+// With no `initial` it opens on Barcelona (`HOMIIO_OPENING_VIEW`). With no `camera` it follows the device's position at
+// `DEVICE_ZOOM` once there is one: only a position the reader already granted (the location store reads it, never asks for it:
+// opening a map is not a request for a location), latched at its first fix (`latchedFix`).
+
+import GoWayMap
+import LocationKit
+import LocationScope
+
+/// A map of the world in GoWay's style, opening where Homiio's maps open.
+public struct HomiioMap: View {
+  /// Where the map opens when `camera` is none: none is Barcelona.
+  public var initial: MapCamera? = none
+  /// Where the camera is: it opens there, and moves there whenever the value changes. None: the device's position, once known.
+  public var camera: MapCamera? = none
+  /// The camera the app drives from its own presses (`fitBounds`, `move`).
+  public var controller: MapController? = none
+  /// The markers.
+  public var markers: [MapMarker] = []
+  /// The marker drawn active (and never folded into a cluster).
+  public var selectedId: String? = none
+  /// Group nearby markers into clusters; none draws every marker.
+  public var clustering: MapClustering? = none
+  /// The app's own view for a marker or a cluster, given what it draws and the press to call from its own press.
+  public var marker: ((MapMarkerItem, () -> Void) -> View)? = none
+  /// The camera while it moves and when it settles.
+  public var onCameraChanged: ((MapCameraChange) -> Void)? = none
+  /// A press on the map that no marker took, at its coordinate.
+  public var onPress: ((GeoCoordinate) -> Void)? = none
+  /// A marker was pressed.
+  public var onMarkerPress: ((MapMarker) -> Void)? = none
+  /// A cluster was pressed (the map zooms in to its markers).
+  public var onClusterPress: ((MapCluster) -> Void)? = none
+
+  private let location = LocationScopeStore.shared
+  /// The device's first fix, held.
+  @State private var openingFix: GeoCoordinate? = none
+
+  public var body: some View {
+    GoWayMap(
+      initial: initial ?? HOMIIO_OPENING_VIEW,
+      camera: camera ?? deviceCamera(openingFix),
+      controller: controller,
+      markers: markers,
+      selectedId: selectedId,
+      clustering: clustering,
+      marker: marker,
+      onCameraChanged: onCameraChanged,
+      onPress: onPress,
+      onMarkerPress: onMarkerPress,
+      onClusterPress: onClusterPress,
+    )
+    .task { latch(location.deviceCoordinate) }
+    .onChange(of: location.deviceCoordinate) { _, read in latch(read) }
+  }
+
+  /// Holds the device's first fix.
+  func latch(_ read: Coordinate?) {
+    let next = latchedFix(openingFix, read.map { GeoCoordinate(latitude: $0.latitude, longitude: $0.longitude) })
+    if next != openingFix { openingFix = next }
+  }
+}

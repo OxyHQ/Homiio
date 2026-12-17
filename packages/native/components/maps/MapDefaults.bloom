@@ -1,0 +1,26 @@
+// Where Homiio's maps open, and the zooms they frame a point at (the Expo app's `components/map/mapDefaults.ts`). The maps themselves
+// are GoWay's (`import GoWayMap`: Bloom's `MapView` in a GoWay style, with GoWay's mark and the data's credit); this is the little that
+// is Homiio's.
+
+import GoWayMap
+
+/// A map with nothing of its own to frame opens on Barcelona, at city zoom.
+public let HOMIIO_OPENING_VIEW: MapCamera = .center(GeoCoordinate(latitude: 41.38723, longitude: 2.16538), zoom: 12)
+
+/// The zoom a map frames the device's position at: the reader's streets.
+public let DEVICE_ZOOM = 14.0
+
+/// The zoom a map frames one address at: its block.
+public let ADDRESS_ZOOM = 15.0
+
+/// The device's position a map frames: the first fix it was given, held. A map follows its `camera` by value, and the device's
+/// position is read again as it ages: following the live value would move the map, minutes later, under a reader who has panned.
+public func latchedFix(_ held: GeoCoordinate?, _ read: GeoCoordinate?) -> GeoCoordinate? {
+  held ?? read
+}
+
+/// The camera a map with nothing of its own to frame follows: the device's position at `DEVICE_ZOOM`, once there is one.
+public func deviceCamera(_ fix: GeoCoordinate?) -> MapCamera? {
+  guard let fix else { return none }
+  return .center(fix, zoom: DEVICE_ZOOM)
+}

@@ -1,0 +1,27 @@
+import GoWayMap
+import Maps
+
+test("a map with nothing to frame opens on Barcelona at city zoom") {
+  #expect(HOMIIO_OPENING_VIEW == MapCamera.center(GeoCoordinate(latitude: 41.38723, longitude: 2.16538), zoom: 12))
+  #expect(DEVICE_ZOOM == 14)
+  #expect(ADDRESS_ZOOM == 15)
+}
+
+test("the device's position is latched at its first fix, and framed at street zoom") {
+  let first = GeoCoordinate(latitude: 41.4, longitude: 2.17)
+  let later = GeoCoordinate(latitude: 40.42, longitude: -3.7)
+  #expect(latchedFix(none, none) == none)
+  #expect(latchedFix(none, first) == first)
+  // A later read never moves a map the reader may have panned.
+  #expect(latchedFix(first, later) == first)
+  #expect(latchedFix(first, none) == first)
+  #expect(deviceCamera(none) == none)
+  #expect(deviceCamera(first) == MapCamera.center(first, zoom: DEVICE_ZOOM))
+}
+
+test("a place is pinned only when asked, with its label") {
+  let home = GeoCoordinate(latitude: 41.39, longitude: 2.16)
+  #expect(placeMarkers(home, pin: false, label: "Home").isEmpty)
+  #expect(placeMarkers(home, pin: true, label: "Home") == [MapMarker(id: "place", coordinate: home, label: "Home")])
+  #expect(placeMarkers(home, pin: true, label: none) == [MapMarker(id: "place", coordinate: home)])
+}
