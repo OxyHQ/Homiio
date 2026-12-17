@@ -1,0 +1,129 @@
+// A neighborhood's figures (the Expo app's `components/widgets/NeighborhoodRatingWidget.tsx`, `hooks/useNeighborhood.ts` and
+// `services/neighborhoodService.ts`): its listing count, its average rent and how that compares with its city, all derived by the API
+// from Homiio's own listings (`/api/neighborhoods/*`, public). Nothing is invented: a neighborhood that does not resolve (a 404) draws
+// nothing, as the widget hid itself. The address page draws it in a card; the right rail draws it as one of its widgets.
+
+import HomiioApi
+
+/// Neighborhood figures change slowly.
+let NEIGHBORHOOD_STALE = Duration.minutes(10)
+
+/// How the neighborhood's rent compares with its city's (`NeighborhoodVsCity`).
+public struct NeighborhoodVsCity: Codable, Equatable {
+  /// Negative: cheaper than the city.
+  public let percentDiff: Double
+}
+
+/// A neighborhood and its figures (`NeighborhoodMetrics`).
+public struct NeighborhoodMetrics: Codable, Equatable {
+  public let id: String
+  public let name: String
+  public var city: String = ""
+  public var cityId: String = ""
+  public var listingCount: Int = 0
+  public var averageRent: Double? = none
+  public var currency: String? = none
+  public var vsCity: NeighborhoodVsCity? = none
+}
+
+/// Which neighborhood to read: the one a property sits in, else one by name (in a city).
+public enum NeighborhoodLookup: Equatable {
+  case property(String)
+  case named(String, city: String)
+}
+
+/// What to read for these selectors (`useNeighborhood`): the property first, else a name; none with neither.
+public func neighborhoodLookup(propertyId: String?, name: String?, city: String?) -> NeighborhoodLookup? {
+  if let id = propertyId, !id.isEmpty { return .property(id) }
+  let trimmed = (name ?? "").trimmed()
+  if trimmed.isEmpty { return none }
+  return .named(trimmed, city: city ?? "")
+}
+
+/// The lookup's key (`['neighborhood', 'by-property', id]`, `['neighborhood', 'by-name', name, city]`).
+public func neighborhoodKey(_ maybe: NeighborhoodLookup?) -> QueryKey {
+  guard let lookup = maybe else { return ["neighborhood", "none"] }
+  switch lookup {
+  case let .property(id):
+    return ["neighborhood", "by-property", id]
+  case let .named(name, city):
+    return ["neighborhood", "by-name", name, city]
+  }
+}
+
+/// The neighborhood a lookup names, or none when it resolves none (a 404 is that, not a failure).
+@MainActor
+public func loadNeighborhood(_ lookup: NeighborhoodLookup, cancellation: TaskSignal? = none) async throws -> NeighborhoodMetrics? {
+  do {
+    var answer: JSONValue? = none
+    switch lookup {
+    case let .property(id):
+      answer = try await HomiioApi.shared.get("/api/neighborhoods/by-property/\(percentEncoded(id))", cancellation: cancellation)
+    case let .named(name, city):
+      answer = try await HomiioApi.shared.get("/api/neighborhoods/by-name", query: queryOf(["name": name, "city": city.isEmpty ? none : city]), cancellation: cancellation)
+    }
+    return decodeAs(NeighborhoodMetrics.self, dataOf(answer))
+  } catch {
+    if !isCancelled(error) && apiErrorOf(error).status == 404 { return none }
+    throw error
+  }
+}
+
+/// The comparison's line: on par, or "12% cheaper than the city average" (`property.neighborhood.pctVsCity`).
+public func vsCityText(_ vs: NeighborhoodVsCity) -> String {
+  if vs.percentDiff == 0 { return String(localized: "property.neighborhood.onParWithCity") }
+  let dir = vs.percentDiff < 0 ? String(localized: "property.neighborhood.cheaper") : String(localized: "property.neighborhood.pricier")
+  return String(localized: "property.neighborhood.pctVsCity", args: ["pct": abs(vs.percentDiff).formatted(), "dir": dir])
+}
+
+/// The neighborhood's figures under the widget's title, or nothing at all while it is read or when it resolves none.
+public struct NeighborhoodRating: View {
+  var propertyId: String? = none
+  var neighborhoodName: String? = none
+  var city: String? = none
+  /// How an average rent is written in its currency (the app's money formatter, never converted).
+  let money: (Double, String) -> String
+  @Query(key: neighborhoodKey(neighborhoodLookup(propertyId: propertyId, name: neighborhoodName, city: city)), enabled: neighborhoodLookup(propertyId: propertyId, name: neighborhoodName, city: city) != none, staleTime: NEIGHBORHOOD_STALE, retry: .never)
+  private var place: NeighborhoodMetrics? = { signal in
+    guard let lookup = neighborhoodLookup(propertyId: propertyId, name: neighborhoodName, city: city) else { return none }
+    return try await loadNeighborhood(lookup, cancellation: signal)
+  }
+
+  public var body: some View {
+    if let found = place.value, let n = found {
+      VStack(alignment: .leading, spacing: .sm) {
+        HStack(alignment: .center, spacing: .lg) {
+          Text(String(localized: "property.neighborhood.title")).font(.xl).weight(.bold).grow()
+          Icon(.mapPin).size(.lg).foregroundStyle(.primaryText)
+        }
+        VStack(alignment: .leading, spacing: .smPlus) {
+          VStack(alignment: .leading, spacing: "2xs") {
+            Text(n.name).font(.md).weight(.semibold)
+            if !n.city.isEmpty { Text(n.city).font(.sm).foregroundStyle(.muted) }
+          }
+          HStack(alignment: .top, spacing: .md) {
+            VStack(alignment: .leading, spacing: "2xs") {
+              Text("\(n.listingCount)").font(.lg).weight(.bold)
+              Text(String(localized: "property.neighborhood.listings")).font(.xs).foregroundStyle(.muted)
+            }
+            .grow()
+            if let rent = n.averageRent {
+              VStack(alignment: .leading, spacing: "2xs") {
+                Text(money(rent, n.currency ?? "EUR")).font(.lg).weight(.bold)
+                Text(String(localized: "property.neighborhood.avgRentPerMonth")).font(.xs).foregroundStyle(.muted)
+              }
+              .grow()
+            }
+          }
+          if let vs = n.vsCity {
+            HStack(alignment: .center, spacing: .xsPlus) {
+              Icon(vs.percentDiff <= 0 ? .arrowDown : .arrowUp).size(.sm).foregroundStyle(vs.percentDiff <= 0 ? .successText : .muted)
+              Text(vsCityText(vs)).font(.sm).foregroundStyle(.muted).shrink(.normal)
+            }
+          }
+        }
+        .padding(.vertical, .smPlus)
+      }
+    }
+  }
+}
