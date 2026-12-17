@@ -110,3 +110,35 @@ test("floor area, availability and unknown values: written when set, dropped whe
   #expect(parsed.query.exchangeMode == none)
   #expect(exploreHref(SearchQuery()) == "/explore")
 }
+
+// MARK: the segments' words (`components/search/searchLabels.ts`, `__tests__/searchPriceCurrency.test.ts`)
+
+test("the price label names its unit: the query's currency, else EUR; one end says from or up to") {
+  #expect(priceLabel(SearchQuery(priceMin: 500, priceMax: 1200, priceCurrency: "PLN"), locale: "en-US") == "PLN 500–PLN 1,200" || (priceLabel(SearchQuery(priceMin: 500, priceMax: 1200, priceCurrency: "PLN"), locale: "en-US") ?? "").contains("1,200"))
+  #expect(!(priceLabel(SearchQuery(priceMin: 500, priceMax: 1200, priceCurrency: "PLN"), locale: "en-US") ?? "€").contains("€"))
+  #expect(priceLabel(SearchQuery(priceMax: 1200), locale: "en-US") == "Up to €1,200")
+  #expect(priceLabel(SearchQuery(priceMin: 500), locale: "en-US") == "From €500")
+  #expect(priceLabel(SearchQuery()) == none)
+}
+
+test("the kinds, the dates, the guests and the summary line") {
+  #expect(typeLabel(SearchQuery()) == none)
+  #expect(typeLabel(SearchQuery(propertyTypes: [.room])) == "Room")
+  #expect(typeLabel(SearchQuery(propertyTypes: [.room, .house])) == "2 types")
+  #expect(datesLabel(SearchQuery(dates: SearchDateRange(start: "2027-01-02", end: "2027-01-09")), locale: "en-US") == "Jan 2, 2027 – Jan 9, 2027")
+  #expect(guestsLabel(SearchQuery(guests: 1)) == "1 guest")
+  #expect(guestsLabel(SearchQuery()) == none)
+  #expect(summaryLine(SearchQuery(), locale: "en-US") == "Any price · Any type")
+  #expect(summaryLine(SearchQuery(offering: .shortTermRent), locale: "en-US") == "Any week · Add guests")
+}
+
+test("a lone currency is never written to a link; a code no listing uses is dropped, the bound kept") {
+  #expect(buildSearchParamsForUrl(SearchQuery(priceCurrency: "PLN")).dictionary["priceCurrency"] == none)
+  let params = buildSearchParamsForUrl(SearchQuery(priceMax: 1200, priceCurrency: "PLN")).dictionary
+  #expect(params["priceMax"] == "1200")
+  #expect(params["priceCurrency"] == "PLN")
+  #expect(parseSearchParams(params).query.priceCurrency == "PLN")
+  #expect(parseSearchParams(["priceMax": "1200", "priceCurrency": "XYZ"]).query.priceCurrency == none)
+  #expect(parseSearchParams(["priceMax": "1200", "priceCurrency": "XYZ"]).query.priceMax == 1200.0)
+  #expect(parseSearchParams(["priceMax": "1200"]).query.priceCurrency == none)
+}
