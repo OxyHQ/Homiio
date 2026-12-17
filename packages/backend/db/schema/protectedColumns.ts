@@ -24,6 +24,7 @@
  * | `profiles.personal_info_annual_income` | `settings.privacy.showIncome` defaults to FALSE |
  * | `leases.signatures_*_digital_signature` (2) | Signature material |
  * | `eviction_cases.contact_*` (5) | Organizer PII on a PUBLIC board |
+ * | `property_availability_windows.reason` | The host's private note, beside a PUBLIC calendar |
  *
  * The tracking issue named `profiles.annual_income`; the column is
  * `personal_info_annual_income`, because `profiles.ts` keeps the wire path
@@ -67,7 +68,7 @@ import { evictionTeamChats } from './teamChat';
 import { evictionCases } from './evictions';
 import { leases } from './leases';
 import { profiles } from './profiles';
-import { properties } from './properties';
+import { properties, propertyAvailabilityWindows } from './properties';
 
 /**
  * Table SQL name → the TypeScript property names of its protected columns.
@@ -99,6 +100,7 @@ export const PROTECTED_COLUMNS_BY_TABLE = {
   leases: ['signaturesLandlordDigitalSignature', 'signaturesTenantDigitalSignature'],
   profiles: ['personalInfoAnnualIncome'],
   properties: ['accommodationDetailsWifiPassword'],
+  property_availability_windows: ['reason'],
 } as const satisfies ProtectedColumnRegistry;
 
 /** One protected column, with the reason it is protected. */
@@ -133,6 +135,19 @@ export const PROTECTED_COLUMNS: readonly ProtectedColumn[] = [
       "table in the product. Leaving it out of every DTO's field list protects " +
       'it only by accident: a bare `select()` returns every column, so the ' +
       'accident stops protecting it the day someone writes one.',
+  },
+  {
+    table: propertyAvailabilityWindows,
+    property: 'reason',
+    reason:
+      "The host's private note on why they closed some dates — routinely a " +
+      'family visit, a repair or a stay of their own, which says when the home ' +
+      'is empty or who is in it. The rows beside it are published: the stay ' +
+      'calendar (`GET /properties/:id/availability`) is PUBLIC and reads this ' +
+      'table, so the exclusion is what makes "the public calendar never carries ' +
+      'the note" a compile error rather than a projection nobody re-reads. The ' +
+      'listing read names the column explicitly and serializes it for the owner ' +
+      'audience only.',
   },
   {
     table: profiles,

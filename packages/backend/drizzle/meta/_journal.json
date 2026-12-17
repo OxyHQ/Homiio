@@ -302,6 +302,13 @@
       "when": 1796284112268,
       "tag": "0042_reputation_outbox",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797493818403,
+      "tag": "0043_availability_window_reason",
+      "breakpoints": true
     }
   ]
 }

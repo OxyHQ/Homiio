@@ -65,6 +65,8 @@ export interface AvailabilityWindowInput {
   start: Date | string;
   end: Date | string;
   status?: string;
+  /** The host's private note; `pickAvailabilityWindowFields` has already capped and trimmed it. */
+  reason?: string | null;
 }
 
 /**
@@ -371,6 +373,7 @@ function windowRows(
     // The column carries its own default; naming it only when the caller did
     // keeps a payload that omits `status` on the schema's answer.
     ...(window.status === undefined ? {} : { status: window.status as 'available' }),
+    reason: window.reason ?? null,
   }));
 }
 

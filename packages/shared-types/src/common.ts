@@ -133,6 +133,24 @@ export interface AvailabilityWindow {
   status: AvailabilityWindowStatus;
 }
 
+/** The longest private note a host may keep on one calendar window. */
+export const AVAILABILITY_WINDOW_REASON_MAX_LENGTH = 500;
+
+/**
+ * A calendar window as its OWNER writes and reads it: the public
+ * {@link AvailabilityWindow} plus the host's private note on why the dates are
+ * closed. Sent on `PUT /api/properties/:id` (`availabilityWindows[]`) and served
+ * back only on the owner's own read of the listing (`GET /api/properties/:id`
+ * signed in as the owner); never on the public calendar
+ * (`GET /api/properties/:id/availability`) or any non-owner listing body.
+ */
+export interface OwnerAvailabilityWindow extends AvailabilityWindow {
+  /** The row id, present on a read. Ignored on a write. */
+  id?: string;
+  /** At most {@link AVAILABILITY_WINDOW_REASON_MAX_LENGTH} characters; absent when the host wrote none. */
+  reason?: string | null;
+}
+
 export enum EmploymentStatus {
   EMPLOYED = 'employed',
   SELF_EMPLOYED = 'self_employed',

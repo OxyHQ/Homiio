@@ -44,6 +44,7 @@ import type { SQL } from 'drizzle-orm';
 import type { DatabaseOrTransaction } from '../postgres';
 import { propertyAvailabilityWindows, reservations } from '../schema';
 import { RESERVATION_STATUSES } from '../schema/bookings';
+import { publicColumns } from '../schema/protectedColumns';
 
 /** A reservation status the CHECK accepts. */
 export type ReservationStatusValue = (typeof RESERVATION_STATUSES)[number];
@@ -124,12 +125,12 @@ export async function findOverlappingReservation(
  * shape carries `status`, and an `available` window is a no-op for every
  * reader, so widening the scope adds blocks and never removes one.
  */
-export async function listAvailabilityWindows(
-  db: DatabaseOrTransaction,
-  propertyId: string,
-): Promise<readonly (typeof propertyAvailabilityWindows.$inferSelect)[]> {
+export async function listAvailabilityWindows(db: DatabaseOrTransaction, propertyId: string) {
+  // `publicColumns`: this read feeds the PUBLIC stay calendar, so the host's
+  // private `reason` is not on the row type at all and the projection cannot
+  // publish it by accident.
   return db
-    .select()
+    .select(publicColumns(propertyAvailabilityWindows))
     .from(propertyAvailabilityWindows)
     .where(eq(propertyAvailabilityWindows.propertyId, propertyId))
     .orderBy(asc(propertyAvailabilityWindows.startsAt));

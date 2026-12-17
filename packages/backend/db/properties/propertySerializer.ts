@@ -159,9 +159,24 @@ function serializeDocument(row: PropertyDocumentRow): Record<string, unknown> {
  *
  * The columns are `starts_at` / `ends_at` — renamed in the schema because `end`
  * is a reserved word — so the rename is undone here rather than on the wire.
+ *
+ * `reason` is the host's private note (a protected column): served to the
+ * `owner` audience only, and ABSENT rather than `null` when there is none, so
+ * an owner who re-sends the windows they read keeps their notes. Every other
+ * audience never sees the key at all.
  */
-function serializeAvailabilityWindow(row: PropertyAvailabilityWindowRow): Record<string, unknown> {
-  return { id: row.id, start: row.startsAt, end: row.endsAt, status: row.status };
+function serializeAvailabilityWindow(
+  row: PropertyAvailabilityWindowRow,
+  audience: PropertyAudience,
+): Record<string, unknown> {
+  const window: Record<string, unknown> = {
+    id: row.id,
+    start: row.startsAt,
+    end: row.endsAt,
+    status: row.status,
+  };
+  if (audience === 'owner' && row.reason !== null) window.reason = row.reason;
+  return window;
 }
 
 /**
@@ -286,7 +301,7 @@ export function serializeProperty(
           mode: row.exchangeMode,
           availabilityWindows: hydrated.availabilityWindows
             .filter((window) => window.scope === 'exchange')
-            .map(serializeAvailabilityWindow),
+            .map((window) => serializeAvailabilityWindow(window, audience)),
           minStay: row.exchangeMinStay,
           maxStay: row.exchangeMaxStay,
           welcomeNote: row.exchangeWelcomeNote,
@@ -388,7 +403,7 @@ export function serializeProperty(
 
     availabilityWindows: hydrated.availabilityWindows
       .filter((window) => window.scope === 'listing')
-      .map(serializeAvailabilityWindow),
+      .map((window) => serializeAvailabilityWindow(window, audience)),
 
     rules: {
       pets: row.rulesPets,

@@ -1388,6 +1388,15 @@ export const propertyAvailabilityWindows = pgTable(
     startsAt: timestamptz().notNull(),
     endsAt: timestamptz().notNull(),
     status: text({ enum: AVAILABILITY_WINDOW_STATUSES }).notNull().default('available'),
+    /**
+     * The host's PRIVATE note on why they closed these dates ("family visit",
+     * "repairs"). Only the listing's owner reads or writes it: it is a protected
+     * column (`protectedColumns.ts`), so the public calendar's read cannot even
+     * name it, and the listing serializer emits it for the `owner` audience only.
+     * No length CHECK: the table has production rows, so the cap
+     * (`AVAILABILITY_WINDOW_REASON_MAX_LENGTH`) is enforced on the way in.
+     */
+    reason: text(),
   },
   (table) => [
     /**

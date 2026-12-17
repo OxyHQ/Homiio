@@ -18,6 +18,7 @@ import { PropertyStatus, PropertyType } from '@homiio/shared-types';
 import {
   CREATABLE_PROPERTY_FIELDS,
   EDITABLE_PROPERTY_FIELDS,
+  pickAvailabilityWindowFields,
   invalidAddressPublishedPrecision,
 } from '../controllers/property/editableFields';
 import { normalizePropertyPhotos } from '../controllers/property/photoIntake';
@@ -194,7 +195,9 @@ export async function createRoom(oxyUserId: string, body: Body): Promise<Seriali
     // `NOT NULL` — there is always one to inherit.
     addressId = parent.property.addressId;
   }
-  const roomData = pickFields<PropertyWriteInput>(body, CREATABLE_PROPERTY_FIELDS);
+  const roomData = pickAvailabilityWindowFields(
+    pickFields<PropertyWriteInput>(body, CREATABLE_PROPERTY_FIELDS),
+  );
   const precisionError = invalidAddressPublishedPrecision(roomData);
   if (precisionError) throw precisionError;
   // `images` is on the same whitelist the listing paths use, so a room
@@ -251,7 +254,9 @@ export async function updateRoom(
   ) {
     throw new AppError('Room not found', 404, 'NOT_FOUND');
   }
-  const updateData = pickFields<PropertyWriteInput>(body, EDITABLE_PROPERTY_FIELDS);
+  const updateData = pickAvailabilityWindowFields(
+    pickFields<PropertyWriteInput>(body, EDITABLE_PROPERTY_FIELDS),
+  );
   const precisionError = invalidAddressPublishedPrecision(updateData);
   if (precisionError) throw precisionError;
   await normalizePropertyPhotos(updateData, oxyUserId);

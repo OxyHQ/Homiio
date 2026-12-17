@@ -69,6 +69,7 @@ import {
   propertyImages,
   regions,
 } from '../schema';
+import { publicColumns } from '../schema/protectedColumns';
 import { ADDRESS_GEO_NAME_COLUMNS, toAddressWithGeoNames } from '../addresses/addressSerializer';
 import { servableImageCondition } from '../images/servableImages';
 import { distanceTo } from './propertyGeo';
@@ -159,7 +160,12 @@ async function loadAvailabilityWindows(
 ): Promise<Map<string, PropertyAvailabilityWindowRow[]>> {
   if (propertyIds.length === 0) return new Map();
   const rows = await getDb()
-    .select()
+    .select({
+      ...publicColumns(propertyAvailabilityWindows),
+      // The host's private note, named explicitly because it is a protected
+      // column: `serializeProperty` emits it for the `owner` audience only.
+      reason: propertyAvailabilityWindows.reason,
+    })
     .from(propertyAvailabilityWindows)
     .where(inArray(propertyAvailabilityWindows.propertyId, propertyIds))
     .orderBy(
