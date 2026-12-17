@@ -1,0 +1,324 @@
+// The person's saved searches and the watches on them (the Expo app's `hooks/useSavedSearches.ts`, `store/savedSearchesStore.ts`,
+// `utils/savedSearchQuery.ts` and `@homiio/shared-types/watch`): what each one looks for and where, how it alerts (cadence,
+// channels, rules, a mute), which one is the person's primary area, and the writes on them. Every read and write is the session's
+// (`/api/profiles/me/saved-searches`): the API takes the owner from the bearer, and the list is kept under the account's key.
+//
+// A saved search that cannot state its place is never run against the whole world (ADR 0002): `savedSearchTarget` asks for a
+// place first.
+
+import HomiioApi
+import LocationScope
+import Property
+import SearchQuery
+import ShellKit
+
+let SAVED_SEARCHES_PATH = "/api/profiles/me/saved-searches"
+
+/// The rule types a watch may hold (`HOUSING_ALERT_RULE_TYPES`), in order.
+public let HOUSING_ALERT_RULE_TYPES = [
+  "new_listing", "price_decrease", "price_increase", "cost_terms_changed", "listing_removed", "listing_reappeared", "new_review",
+  "eviction_nearby", "source_conflict",
+]
+
+/// The rule types Homiio can evaluate today (`AVAILABLE_HOUSING_ALERT_RULE_TYPES`).
+public let AVAILABLE_HOUSING_ALERT_RULE_TYPES = ["new_listing", "price_decrease", "price_increase", "cost_terms_changed", "listing_removed"]
+
+/// Each rule's default (`HOUSING_ALERT_RULE_SPECS`): enabled by default, and its threshold when it takes one.
+public func ruleDefaultEnabled(_ type: String) -> Bool { type == "new_listing" || type == "price_decrease" }
+
+public func ruleDefaultThreshold(_ type: String) -> Double? {
+  switch type {
+  case "price_decrease": return 3.0
+  case "price_increase": return 5.0
+  default: return none
+  }
+}
+
+public func ruleSupportsThreshold(_ type: String) -> Bool { ruleDefaultThreshold(type) != none }
+
+/// The cadences and channels a watch may have (`WATCH_CADENCES`, `ALERT_CHANNELS`); in-app is always on, and the only one
+/// delivered today (`DELIVERABLE_ALERT_CHANNELS`).
+public let WATCH_CADENCES = ["instant", "daily", "weekly", "off"]
+public let ALERT_CHANNELS = ["in_app", "push", "email"]
+public let MANDATORY_ALERT_CHANNEL = "in_app"
+public let DELIVERABLE_ALERT_CHANNELS = ["in_app"]
+public let PUSH_PRIVACY_MODES = ["discreet", "detailed"]
+
+/// One rule of a watch.
+public struct HousingAlertRule: Equatable {
+  public var type: String
+  public var enabled: Bool
+  public var threshold: Double? = none
+}
+
+/// Why a watch does not alert, when it does not (`WatchAlertStatus`).
+public struct WatchAlertStatus: Equatable {
+  /// `active` or `inactive`.
+  public let status: String
+  /// `cadence_off`, `no_rules_enabled`, `location_needs_confirmation`, `legacy_query_version`, `no_area` or `muted`.
+  public var reason: String? = none
+}
+
+/// A saved search, as `normalizeSearch` makes it from whichever names the backend used.
+public struct SavedSearch: Equatable, Identifiable {
+  public let id: String
+  public var name: String
+  public var query: String
+  public var location: LocationSelection? = none
+  /// `resolved` or `needs_confirmation`; absent reads as `needs_confirmation` unless there is a location.
+  public var locationStatus: String = "needs_confirmation"
+  /// The stored filters, as the API carries them.
+  public var filters: JSONValue? = none
+  public var notifications: Bool = false
+  public var notificationsEnabled: Bool = false
+  public var createdAt: String = ""
+  public var updatedAt: String = ""
+  public var locToken: String? = none
+  public var queryVersion: Int? = none
+  public var isPrimaryArea: Bool = false
+  public var cadence: String = "off"
+  public var channels: [String] = ["in_app"]
+  public var alertRules: [HousingAlertRule] = []
+  public var availableRuleTypes: [String] = AVAILABLE_HOUSING_ALERT_RULE_TYPES
+  public var mutedUntil: String? = none
+  public var pushPrivacyMode: String = "discreet"
+  public var hasArea: Bool? = none
+  public var alertStatus: WatchAlertStatus? = none
+}
+
+func text(_ o: [String: JSONValue], _ key: String) -> String? {
+  guard let v = o[key]?.string, !v.isEmpty else { return none }
+  return v
+}
+
+func rulesOf(_ value: JSONValue?) -> [HousingAlertRule] {
+  (value?.array ?? []).compactMap { item in
+    guard let o = item.object, let type = o["type"]?.string else { return none }
+    return HousingAlertRule(type: type, enabled: o["enabled"]?.bool ?? false, threshold: o["threshold"]?.number)
+  }
+}
+
+/// A saved search from any of the shapes the backend has answered with (`normalizeSearch`); `fallback` fills what an answer to a
+/// write leaves out. None without an id.
+public func savedSearchOf(_ value: JSONValue?, fallback: SavedSearch? = none) -> SavedSearch? {
+  let o = value?.object ?? [:]
+  guard let id = text(o, "id") ?? fallback?.id, !id.isEmpty else { return none }
+  let location = LocationSelection.read(o["location"]) ?? fallback?.location
+  let notifications = o["notifications"]?.bool
+  let enabled = o["notificationsEnabled"]?.bool
+  let statusObject = o["alertStatus"]?.object
+  return SavedSearch(
+    id: id,
+    name: text(o, "name") ?? text(o, "title") ?? fallback?.name ?? "",
+    query: o["query"]?.string ?? o["search"]?.string ?? fallback?.query ?? "",
+    location: location,
+    locationStatus: text(o, "locationStatus") ?? (location != none ? "resolved" : "needs_confirmation"),
+    filters: o["filters"] ?? o["criteria"] ?? fallback?.filters,
+    notifications: notifications ?? enabled ?? o["emailNotifications"]?.bool ?? o["pushNotifications"]?.bool ?? false,
+    notificationsEnabled: enabled ?? notifications ?? false,
+    createdAt: text(o, "createdAt") ?? text(o, "created_at") ?? "",
+    updatedAt: text(o, "updatedAt") ?? text(o, "updated_at") ?? "",
+    locToken: text(o, "locToken"),
+    queryVersion: o["queryVersion"]?.int,
+    isPrimaryArea: o["isPrimaryArea"]?.bool ?? false,
+    cadence: text(o, "cadence") ?? "off",
+    channels: o["channels"]?.array.map { $0.compactMap { $0.string } } ?? ["in_app"],
+    alertRules: rulesOf(o["alertRules"]),
+    availableRuleTypes: o["availableRuleTypes"]?.array.map { $0.compactMap { $0.string } } ?? AVAILABLE_HOUSING_ALERT_RULE_TYPES,
+    mutedUntil: text(o, "mutedUntil"),
+    pushPrivacyMode: text(o, "pushPrivacyMode") ?? "discreet",
+    hasArea: o["hasArea"]?.bool,
+    alertStatus: statusObject.flatMap { s in s["status"]?.string.map { WatchAlertStatus(status: $0, reason: s["reason"]?.string) } },
+  )
+}
+
+/// The list in any of the envelopes the list endpoint has answered with (`extractSearchList`).
+public func savedSearchListOf(_ body: JSONValue?) -> [SavedSearch] {
+  let rows = body?.array ?? body?.object?["data"]?.array ?? body?.object?["searches"]?.array ?? []
+  return rows.compactMap { savedSearchOf($0) }
+}
+
+/// The one search in a write's answer (`extractSearch`): `{ data }`, `{ data: { search } }`, `{ search }` or a bare list.
+public func savedSearchAnswer(_ body: JSONValue?) -> JSONValue? {
+  if let list = body?.array { return list.first }
+  let o = body?.object
+  if let nested = o?["data"] {
+    if let list = nested.array { return list.first }
+    if let inner = nested.object?["search"], inner.object != none { return inner }
+    return nested
+  }
+  return o?["search"]
+}
+
+public func savedSearchesKey(_ accountId: String?) -> QueryKey {
+  ["savedSearches", accountId.map { String.encode($0) } ?? JSONValue.null]
+}
+
+/// Every saved-search read: what a write marks stale.
+public let SAVED_SEARCHES_PREFIX: QueryKey = ["savedSearches"]
+
+@MainActor
+public func loadSavedSearches(cancellation: TaskSignal? = none) async throws -> [SavedSearch] {
+  savedSearchListOf(try await HomiioApi.shared.get(SAVED_SEARCHES_PATH, requireAuth: true, cancellation: cancellation))
+}
+
+/// Why a new saved search is refused before it is sent (`saveSearch`): a name, and a place or a query, are required; an exact
+/// duplicate, or one of the same name, is refused. None when it may be saved.
+public func saveSearchRefusal(name: String, query: String, hasLocation: Bool, existing: [SavedSearch]) -> String? {
+  let n = name.trimmed().lowercased()
+  let q = query.trimmed().lowercased()
+  if n.isEmpty || (!hasLocation && q.isEmpty) { return "search.widgets.savedSearches.nameAndQueryRequired" }
+  if existing.contains(where: { $0.name.lowercased() == n && $0.query.lowercased() == q }) { return "search.duplicateExact" }
+  if existing.contains(where: { $0.name.lowercased() == n }) { return "search.duplicateName" }
+  return none
+}
+
+/// Saves a new search (`POST`), the server's answer read back over what was sent.
+@MainActor
+public func createSavedSearch(name: String, query: String, filters: JSONValue?, notificationsEnabled: Bool, location: LocationSelection?) async throws -> SavedSearch? {
+  var fields: [String: JSONValue] = [
+    "name": String.encode(name.trimmed()),
+    "query": String.encode(query.trimmed()),
+    "notificationsEnabled": Bool.encode(notificationsEnabled),
+  ]
+  if let f = filters { fields["filters"] = f }
+  if let l = location { fields["location"] = l.json }
+  let answer = try await HomiioApi.shared.post(SAVED_SEARCHES_PATH, json: jsonObject(fields), requireAuth: true)
+  return savedSearchOf(savedSearchAnswer(answer), fallback: SavedSearch(id: "", name: name.trimmed(), query: query.trimmed(), filters: filters))
+}
+
+/// Deletes a saved search.
+@MainActor
+public func deleteSavedSearch(_ id: String) async throws {
+  _ = try await HomiioApi.shared.delete("\(SAVED_SEARCHES_PATH)/\(percentEncoded(id))", requireAuth: true)
+}
+
+/// What the watch's settings may change (`WatchAlertSettingsInput`); a field left none is not sent.
+public struct WatchAlertSettings: Equatable {
+  public var name: String? = none
+  public var cadence: String? = none
+  public var channels: [String]? = none
+  public var alertRules: [HousingAlertRule]? = none
+  /// Set: an ISO time to mute until; `clearMute`: remove a mute.
+  public var mutedUntil: String? = none
+  public var clearMute: Bool = false
+  public var pushPrivacyMode: String? = none
+  public var isPrimaryArea: Bool? = none
+}
+
+/// The body of a settings write.
+public func watchSettingsBody(_ s: WatchAlertSettings) -> JSONValue {
+  var fields: [String: JSONValue] = [:]
+  if let v = s.name { fields["name"] = String.encode(v) }
+  if let v = s.cadence { fields["cadence"] = String.encode(v) }
+  if let v = s.channels { fields["channels"] = Array.encode(v, { String.encode($0) }) }
+  if let rules = s.alertRules {
+    fields["alertRules"] = Array.encode(rules, { r in
+      var o: [String: JSONValue] = ["type": String.encode(r.type), "enabled": Bool.encode(r.enabled)]
+      if let t = r.threshold { o["threshold"] = Double.encode(t) }
+      return jsonObject(o)
+    })
+  }
+  if let v = s.mutedUntil { fields["mutedUntil"] = String.encode(v) } else if s.clearMute { fields["mutedUntil"] = JSONValue.null }
+  if let v = s.pushPrivacyMode { fields["pushPrivacyMode"] = String.encode(v) }
+  if let v = s.isPrimaryArea { fields["isPrimaryArea"] = Bool.encode(v) }
+  return jsonObject(fields)
+}
+
+/// Writes a watch's settings (`PUT`), the server's answer read back.
+@MainActor
+public func updateWatchSettings(_ id: String, _ settings: WatchAlertSettings) async throws -> SavedSearch? {
+  let answer = try await HomiioApi.shared.put("\(SAVED_SEARCHES_PATH)/\(percentEncoded(id))", json: watchSettingsBody(settings), requireAuth: true)
+  return savedSearchOf(savedSearchAnswer(answer), fallback: SavedSearch(id: id, name: settings.name ?? "", query: ""))
+}
+
+/// The list with `search` in place of the one of its id, or added at the end (`upsertCachedSearch`).
+public func upserting(_ list: [SavedSearch], _ search: SavedSearch) -> [SavedSearch] {
+  if list.contains(where: { $0.id == search.id }) { return list.map { $0.id == search.id ? search : $0 } }
+  return list + [search]
+}
+
+/// The person's primary area (`primaryAreaOf`): the primary saved search's place, only once it is resolved.
+public func primaryAreaOf(_ searches: [SavedSearch]) -> LocationSelection? {
+  guard let primary = searches.first(where: { $0.isPrimaryArea }) else { return none }
+  if primary.locationStatus != "resolved" { return none }
+  return primary.location
+}
+
+/// The person's primary area, read now (for the location ladder): the one primary search whose place is resolved, never the
+/// latest; none when there is none. A failure throws (the rung is unavailable); a cancellation stays one.
+@MainActor
+public func fetchPrimaryArea(cancellation: TaskSignal? = none) async throws -> LocationSelection? {
+  primaryAreaOf(try await loadSavedSearches(cancellation: cancellation))
+}
+
+// MARK: - Running a saved search
+
+func numberIn(_ f: JSONValue?, _ key: String) -> Double? { f?.object?[key]?.number }
+
+func stringIn(_ f: JSONValue?, _ key: String) -> String? {
+  guard let s = f?.object?[key]?.string, !s.isEmpty else { return none }
+  return s
+}
+
+/// The search a saved one runs (`savedSearchFiltersToQuery`): its offering (long-term rent when unknown), types, price, rooms,
+/// amenities, guests, the stay's dates for a vacation search, and its words.
+public func savedSearchQuery(_ search: SavedSearch) -> SearchQuery {
+  let f = search.filters
+  var q = SearchQuery()
+  q.offering = stringIn(f, "offering").flatMap { Offering(rawValue: $0) } ?? .longTermRent
+  let types = f?.object?["propertyTypes"]?.array ?? f?.object?["type"]?.array ?? []
+  q.propertyTypes = types.compactMap { $0.string.flatMap { PropertyType(rawValue: $0) } }
+  q.priceMin = numberIn(f, "priceMin") ?? numberIn(f, "minPrice")
+  q.priceMax = numberIn(f, "priceMax") ?? numberIn(f, "maxPrice")
+  q.priceCurrency = parseListingCurrency(stringIn(f, "priceCurrency"))
+  q.bedrooms = numberIn(f, "bedrooms")
+  q.bathrooms = numberIn(f, "bathrooms")
+  q.amenities = (f?.object?["amenities"]?.array ?? []).compactMap { $0.string }
+  q.guests = numberIn(f, "guests")
+  let dates = f?.object?["dates"]?.object
+  let start = dates?["start"]?.string ?? stringIn(f, "checkIn")
+  let end = dates?["end"]?.string ?? stringIn(f, "checkOut")
+  if q.offering == .shortTermRent, let s = start, let e = end { q.dates = SearchDateRange(start: s, end: e) }
+  q.queryText = search.query.isEmpty ? none : search.query
+  return q
+}
+
+/// Where pressing a saved search goes (`savedSearchTarget`).
+public enum SavedSearchTarget: Equatable {
+  /// The search, on /explore.
+  case href(String)
+  /// It has no resolved place: the person chooses one first (ADR 0002).
+  case needsPlace
+  /// Its place cannot be written into an address.
+  case unshareable
+}
+
+public func savedSearchTarget(_ search: SavedSearch) -> SavedSearchTarget {
+  guard search.locationStatus == "resolved", let location = search.location else { return .needsPlace }
+  var q = savedSearchQuery(search)
+  q.location = location
+  guard let href = exploreHref(q) else { return .unshareable }
+  return .href(href)
+}
+
+/// A card's alert line (`alertLine`): the cadence's key when it alerts, else why it does not.
+public struct AlertLine: Equatable {
+  /// The cadence's locale key (`alerts.cadence.daily`), when the watch alerts.
+  public let cadenceKey: String?
+  /// The off label's key.
+  public let offKey: String
+}
+
+public func alertLine(_ search: SavedSearch, now: Date) -> AlertLine {
+  if let status = search.alertStatus, status.status == "inactive" {
+    if status.reason == "muted" { return AlertLine(cadenceKey: none, offKey: "saved.search.alertsPaused") }
+    if status.reason == "cadence_off" { return AlertLine(cadenceKey: none, offKey: "saved.search.alertsOff") }
+    return AlertLine(cadenceKey: none, offKey: "saved.search.alertsInactive")
+  }
+  if let until = search.mutedUntil, let date = Date.parse(iso8601: until), date > now {
+    return AlertLine(cadenceKey: none, offKey: "saved.search.alertsPaused")
+  }
+  if search.cadence == "off" { return AlertLine(cadenceKey: none, offKey: "saved.search.alertsOff") }
+  return AlertLine(cadenceKey: "alerts.cadence.\(search.cadence)", offKey: "saved.search.alertsOff")
+}
