@@ -9,7 +9,7 @@ name: Deploy Web Beta (Bloom)
 # file lives on `bloom`, starts on the push itself, and its gate is the checks of the code it ships, run in the same job before
 # anything is uploaded: the Worker target guard, `bloom check --platform web`, `bloom test`, the build and its Worker's answers.
 #
-# What it builds with: the app at the pushed commit, and Bloom, oxy and Gemies at the commits `packages/native/pins/<Repo>.pin`
+# What it builds with: the app at the pushed commit, and Bloom, oxy, Gemies and GoWay at the commits `packages/native/pins/<Repo>.pin`
 # names (.github/actions/bloom-app). A moved pin is a push here, so it redeploys like any other.
 #
 # `vars.BLOOM_BETA_DEPLOY` is the switch: nothing deploys unless that repository variable is `true`.

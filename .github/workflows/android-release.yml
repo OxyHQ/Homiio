@@ -1,7 +1,7 @@
 name: Android release
 
 # Releases Homiio for Android: Bloom's Kotlin/Compose host from the `.bloom` of `packages/native` (docs/bloom-app.md), built and
-# signed on Oxy's build machine by oxy's android-release.yml (Bloom, oxy and Gemies at the app's pins beside the checkout at
+# signed on Oxy's build machine by oxy's android-release.yml (Bloom, oxy, Gemies and GoWay at the app's pins beside the checkout at
 # `Homiio`, `bloom build android --store`), as `com.homiio.app` with the ecosystem key (the Expo app's id and key), on the same Play
 # track the Expo app went to (`internal`) with its APKs on the GitHub release, as before. Its tags are `android-native-v<version>`.
 # A dispatch with `halt` builds nothing and halts the newest release, for an emergency: a fix is a new version.
@@ -110,6 +110,7 @@ jobs:
             Bloom@${{ steps.pin.outputs.pin-bloom }}:compiler,runtime,stdlib,ui,Cargo.toml,Cargo.lock
             oxy@${{ steps.pin.outputs.pin-oxy }}:packages/core,packages/services
             Gemies@${{ steps.pin.outputs.pin-gemies }}:packages/sdk/bloom
+            GoWay@${{ steps.pin.outputs.pin-goway }}:packages/bloom
           NOTES_EN: ${{ inputs.notes-en }}
           NOTES_ES: ${{ inputs.notes-es }}
           # The first native release's "What's new" (3.0.0, dispatched by hand at the cutover).
@@ -125,7 +126,7 @@ jobs:
     uses: OxyHQ/oxy/.github/workflows/android-release.yml@main
     with:
       app-dir: packages/native
-      # Where oxy's workflow checks Homiio out, so bloom.json's `../../../Bloom/ui`, `../../../oxy` and `../../../Gemies` reach the
+      # Where oxy's workflow checks Homiio out, so bloom.json's `../../../Bloom/ui`, `../../../oxy`, `../../../Gemies` and `../../../GoWay` reach the
       # repositories it lays out beside it.
       checkout-path: Homiio
       bloom-refs: ${{ needs.plan.outputs.bloom-refs }}

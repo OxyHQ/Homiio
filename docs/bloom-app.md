@@ -24,7 +24,7 @@ The folders follow Bloom's app shape (Bloom ADR 0012):
 | Folder | What it holds |
 | --- | --- |
 | `bloom.json` | the app: `com.homiio.app` 3.0.0 (above the Expo app's 2.2.0), its icons and splash, `BuildConfig` (below), its dependencies |
-| `pins/<Repo>.pin` | the commit of each repository the app reads by path: Bloom (BloomUI), oxy (OxyCore, OxyServices), Gemies (GemiesSDK) |
+| `pins/<Repo>.pin` | the commit of each repository the app reads by path: Bloom (BloomUI), oxy (OxyCore, OxyServices), Gemies (GemiesSDK), GoWay (GoWayMap) |
 | `app/` | the screens, routes by file, at the same addresses as the Expo app |
 | `components/` | the views by area (`shell`…), each folder a module |
 | `lib/` | logic without views: the session, the API client, the illustrations |
@@ -43,13 +43,14 @@ The folders follow Bloom's app shape (Bloom ADR 0012):
 ### Pins
 
 Every build, check and deploy reads the commits in `packages/native/pins/` (`.github/scripts/sdk-pins.sh`), never a branch head.
-Locally, lay the three repositories out beside the Homiio worktree at those commits:
+Locally, lay the four repositories out beside the Homiio worktree at those commits:
 
 ```text
 Homiio/.worktrees/bloom    this branch
 Homiio/.worktrees/Bloom    OxyHQ/Bloom at pins/Bloom.pin
 Homiio/.worktrees/oxy      OxyHQ/oxy at pins/oxy.pin
 Homiio/.worktrees/Gemies   OxyHQ/Gemies at pins/Gemies.pin
+Homiio/.worktrees/GoWay    OxyHQ/GoWay at pins/GoWay.pin
 ```
 
 A pin moves through one pull request to `bloom`. Main's `bloom-pin.yml` opens it with oxy's `bloom-pin.yml` and `dep-pin.yml`.
