@@ -25,12 +25,12 @@ Rules for the port:
 | --- | --- | --- | --- | --- |
 | Oxy session: cold boot, sign in, sign out, account switch | `app/_layout.tsx` (`OxyProvider`), `utils/api.ts` (`bindApiToOxy`) | `lib/session/Session.bloom`, `app/_layout.bloom` | F0 | partial: the owner tests sign-in on the Pixel |
 | Linked API client: bearer, 5 s deadline, `requireAuth` refused before sending, error with status and message | `utils/api.ts` | `lib/homiio-api/HomiioApi.bloom` | F0 | done |
-| Multipart with several files (`upload-multiple`, applications) | `utils/api.ts` (FormData) | Bloom `HTTPClient.upload` sends one file | F3 | todo: Bloom gap, a multipart with several files |
+| Multipart with several files (`upload-multiple`, applications) | `utils/api.ts` (FormData) | `HomiioApi.uploadFiles` (Bloom `HTTPClient.uploadFiles`, #2220) | F3 | done (tested, #921) |
 | Reads dropped when the account changes or signs out | `hooks/useFollowSignedInAccount.ts` | `app/_layout.bloom` (`QueryCache.invalidate`) | F0 | done |
 | Retry only on no answer, 408, 425, 429 or 5xx | `app/_layout.tsx` (`isRetriable`) | `HomiioApi.isRetriable` | F0 | partial: queries still need to use it |
 | Account colour, else yellow; light/dark/system | `useAccountColor`, `BloomProvider` | `Session.colorPreset`, `.colorPreset` | F0 | done |
 | Language: the account's, else the device's; 12 catalogs | `useFollowOxyLanguage`, `locales/*` | `locales/*` (same keys) | F0 | partial: following Oxy's language still to do |
-| AppShell: framed, docked from `lg`, reveal drawer, gutter 8 | `AppFrame` | `components/shell/HomiioShell.bloom` | F1 | done |
+| AppShell: framed, docked from `lg`, reveal drawer, gutter 8 | `AppFrame` | `components/shell/HomiioShell.bloom` | F1 | done (the root toolbars' menu button is Bloom's, `menuButton`, #2223) |
 | Sidebar logo and wordmark | `SideBar` (`LogoIcon`) | `.homiio` glyph | F1 | done (Bloom #2195) |
 | Browse modes Long-term, Vacation, Buy, Exchange (⌥⌃1…4), kept between launches | `RentalModeContext`, `SideBar` | `state/shell-kit/RentalMode.bloom`, `HomiioSidebar` | F1 | partial: the search query must follow the offering (F2) |
 | Destinations, gated by mode, role and session | `SideBar` `items` | `HomiioSidebar`, `ShellRoles` | F1 | done (tested) |
@@ -50,6 +50,7 @@ Rules for the port:
 | Local notifications, badge, and the open-on-tap deep link | `utils/notifications.ts`, `NotificationContext` | Bloom `Notifications` (scheduling pending) | F4 | todo: Bloom gap |
 | Push token | none in the original | — | — | n/a: the Expo app registers none |
 | Android home-screen widget (listings, Glance) | `modules/homiio-widgets` | Bloom `app.widgets` | F7 | todo |
+| Maps: GoWay style, mark and credit; opening view, device fix without prompting, place pin | `@goway.to/maps`, `components/map/*` | `components/maps` (`HomiioMap`, `PlaceMap`) on GoWay's `GoWayMap` and Bloom `MapView` | F2 | partial: on `bloom` (#923, GoWay pinned in #920); the address picker and the screens' maps follow |
 | App Links (`com.homiio.app`, autoVerify homiio.com) | `worker/appAssociation.js`, `app.config.js` | `public/.well-known/assetlinks.json` | F0 | done (tested) |
 | robots.txt, llms.txt, manifest.json, sitemap.xml | `public/*`, `worker/index.js` | `public/*` | F0 | done (tested) |
 | Home page head, JSON-LD and readable body for crawlers; `noindex` on private paths | `worker/document.js`, `worker/pages.js` | Bloom document origin (`web.documents`), served by the API | F7 | todo: new public backend endpoint, ask first |
@@ -69,9 +70,9 @@ Rules for the port:
 | `/properties/:id/apply` | `[id]/apply.tsx` | — | F2 | todo: needs a multipart with several files |
 | `/properties/:id/book-viewing` | `[id]/book-viewing.tsx` | — | F2 | todo |
 | `/properties/:id/report` | `[id]/report.tsx` | — | F2 | todo |
-| `/properties/:id/viewing-availability` (owner) | `[id]/viewing-availability.tsx` | — | F3 | todo |
-| `/properties/create` (`?id=` edit, `?ref=` referral) | `properties/create.tsx`, `property/create/*` | — | F3 | todo: needs the map picker |
-| `/properties/drafts` | `drafts.tsx` | — | F3 | todo |
+| `/properties/:id/viewing-availability` (owner) | `[id]/viewing-availability.tsx` | app/properties/[id]/viewing-availability.bloom | F3 | partial: on `bloom` (#921), web and Android checked; owner device test pending |
+| `/properties/create` (`?id=` edit, `?ref=` referral) | `properties/create.tsx`, `property/create/*` | — | F3 | todo: form logic, drafts and photo upload on `bloom` (#921); the screen waits for Bloom #2209, Listing #2215 and the map picker |
+| `/properties/drafts` | `drafts.tsx` | app/properties/drafts.bloom | F3 | partial: on `bloom` (#921), web and Android checked; owner device test pending |
 | `/properties/my` | `my.tsx` | — | F3 | todo |
 | `/properties/recently-viewed` | `recently-viewed.tsx` | — | F2 | todo |
 | `/properties/city/:id` | `city/[id].tsx` | — | F2 | todo |
@@ -88,13 +89,13 @@ Rules for the port:
 | `/saved/watches/:watchId` | `(tabs)/saved/watches/[watchId].tsx` | — | F4 | todo |
 | `/sindi/shared/:token` → the Gemies shared conversation | `(tabs)/sindi/shared/[token].tsx` | app/sindi/shared/[token].bloom | F1 | partial: on `bloom` (#903); switches to GemiesSDK `gemiesSharedConversationUrl` when Gemies #373 is in the pin |
 | `/settings`, `/settings/currency`, `/settings/language`, `/settings/notifications` | `settings/*` | app/settings/* | F4 | partial: on `bloom` (#903); currency names wait for a Bloom PR; haptics kept once #2230 is in the pin |
-| `/applications`, `/applications/:id` | `applications/*` | app/applications/* | F5 | partial: on `bloom`; web checked, Android waits for Bloom #2229/#2245 (RadioGroup, Segmented tabs); owner device test pending |
-| `/landlord/applications`, `/landlord/applications/:id` | `landlord/applications/*` | app/landlord/applications/* | F5 | partial: on `bloom`; web checked, Android waits for Bloom #2229/#2245 (RadioGroup, Segmented tabs); owner device test pending |
+| `/applications`, `/applications/:id` | `applications/*` | app/applications/* | F5 | partial: on `bloom`; web and Android (Kotlin) checked; owner device test pending |
+| `/landlord/applications`, `/landlord/applications/:id` | `landlord/applications/*` | app/landlord/applications/* | F5 | partial: on `bloom`; web and Android (Kotlin) checked; owner device test pending |
 | `/contracts`, `/contracts/:id`, `/contracts/new` | `contracts/*` | — | F5 | todo: written, waits for Tenancy #2208 |
 | `/my-home` (lease, ledger, payments, maintenance, documents, upcoming bookings) | `my-home.tsx`, `tenancy/*` | — | F5 | todo: written, waits for Tenancy #2208, Booking #2212 |
-| `/maintenance/new`, `/maintenance/:id` | `maintenance/*` | app/maintenance/* | F5 | partial: /maintenance/new on `bloom` (#901, RadioGroup on Android waits for #2229); /maintenance/:id written, waits for Tenancy #2208 |
+| `/maintenance/new`, `/maintenance/:id` | `maintenance/*` | app/maintenance/* | F5 | partial: /maintenance/new on `bloom` (#901), web and Android checked; /maintenance/:id written, waits for Tenancy #2208 |
 | `/reservations/:id` | `reservations/[id].tsx` | — | F5 | todo: written, waits for Booking #2212 |
-| `/stays` | `stays/index.tsx` | app/stays/index.bloom | F5 | partial: on `bloom`; web checked, Android waits for Bloom #2229/#2245 (RadioGroup, Segmented tabs); owner device test pending |
+| `/stays` | `stays/index.tsx` | app/stays/index.bloom | F5 | partial: on `bloom`; web and Android (Kotlin) checked; owner device test pending |
 | `/exchange/requests`, `/exchange/:id` | `exchange/*` | app/exchange/* | F5 | partial: on `bloom` (#901); the review form waits for RatingInput (Bloom #2235) |
 | `/host/calendar`, `/host/reservations` | `host/*` | app/host/* | F5 | partial: /host/reservations on `bloom` (#901); /host/calendar written, waits for Calendars #2207 and RangeCalendar |
 | `/viewings` | `viewings/index.tsx` | app/viewings/index.bloom | F5 | partial: on `bloom` (#901), localized; device test pending |
