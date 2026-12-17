@@ -1,0 +1,303 @@
+// The profile editor's form (the Expo app's `components/profile/edit/types.ts`, `profileEditSchema.ts` and the seeding of
+// `hooks/profile/useProfileEditForm.ts`): every value as the controls hold it (numbers as typed text, dates as `YYYY-MM-DD`), seeded
+// from the stored profile with the editor's defaults, and turned back into the API's `UpdateProfileData` on save.
+
+public let EMPLOYMENT_STATUSES = ["employed", "self_employed", "student", "retired", "unemployed", "other"]
+public let LEASE_DURATIONS = ["monthly", "3_months", "6_months", "yearly", "flexible"]
+public let PRICE_UNITS = ["day", "night", "week", "month", "year"]
+public let PROPERTY_TYPES = ["apartment", "house", "room", "studio"]
+public let AMENITIES = ["parking", "gym", "pool", "washer", "dishwasher", "balcony", "elevator", "ac", "heating", "internet"]
+public let REFERENCE_RELATIONSHIPS = ["landlord", "employer", "personal", "other"]
+public let REASONS_FOR_LEAVING = ["lease_ended", "bought_home", "job_relocation", "family_reasons", "upgrade", "other"]
+public let PROFILE_VISIBILITIES = ["public", "private", "contacts_only"]
+
+/// `value` when it is one of `options`, else `fallback` (the schema's `safeParse(...).data ?? default`).
+public func oneOf(_ value: String?, _ options: [String], _ fallback: String) -> String {
+  guard let v = value, options.contains(v) else { return fallback }
+  return v
+}
+
+public struct PersonalInfoForm: Equatable {
+  public var bio: String = ""
+  public var occupation: String = ""
+  public var employer: String = ""
+  public var annualIncome: String = ""
+  public var employmentStatus: String = "employed"
+  public var moveInDate: String = ""
+  public var leaseDuration: String = "yearly"
+}
+
+public struct PreferencesForm: Equatable {
+  public var propertyTypes: [String] = []
+  public var maxRent: String = ""
+  public var priceUnit: String = "month"
+  public var minBedrooms: String = ""
+  public var minBathrooms: String = ""
+  public var preferredAmenities: [String] = []
+  public var petFriendly: Bool = false
+  public var smokingAllowed: Bool = false
+  public var furnished: Bool = false
+  public var parkingRequired: Bool = false
+  public var accessibility: Bool = false
+}
+
+public struct PrivacyForm: Equatable {
+  public var profileVisibility: String = "public"
+  public var showContactInfo: Bool = true
+  public var showIncome: Bool = false
+  public var showRentalHistory: Bool = false
+  public var showReferences: Bool = false
+}
+
+public struct SettingsForm: Equatable {
+  public var notifications: NotificationPreferences = NotificationPreferences()
+  public var privacy: PrivacyForm = PrivacyForm()
+  public var language: String = "en"
+  public var timezone: String = "UTC"
+  public var currency: String = "USD"
+}
+
+public struct ReferenceForm: Equatable {
+  public var name: String = ""
+  public var relationship: String = "personal"
+  public var phone: String = ""
+  public var email: String = ""
+}
+
+public struct LandlordContactForm: Equatable {
+  public var name: String = ""
+  public var phone: String = ""
+  public var email: String = ""
+}
+
+public struct RentalHistoryForm: Equatable {
+  public var address: String = ""
+  public var startDate: String = ""
+  public var endDate: String = ""
+  public var monthlyRent: String = ""
+  public var reasonForLeaving: String = "lease_ended"
+  public var landlordContact: LandlordContactForm = LandlordContactForm()
+}
+
+/// The whole form.
+public struct ProfileForm: Equatable {
+  public var personalInfo: PersonalInfoForm = PersonalInfoForm()
+  public var preferences: PreferencesForm = PreferencesForm()
+  public var settings: SettingsForm = SettingsForm()
+  public var references: [ReferenceForm] = []
+  public var rentalHistory: [RentalHistoryForm] = []
+
+  public mutating func toggleAmenity(_ amenity: String) {
+    preferences.preferredAmenities = toggled(preferences.preferredAmenities, amenity)
+  }
+
+  public mutating func togglePropertyType(_ type: String) {
+    preferences.propertyTypes = toggled(preferences.propertyTypes, type)
+  }
+}
+
+/// `list` with `value` taken out when it is in, else added at the end.
+public func toggled(_ list: [String], _ value: String) -> [String] {
+  list.contains(value) ? list.filter { $0 != value } : list + [value]
+}
+
+/// The form seeded from the stored `personalProfile`, the editor's defaults where nothing was stored.
+public func profileFormOf(_ personal: JSONValue?) -> ProfileForm {
+  let info = ["personalInfo"]
+  let prefs = ["preferences"]
+  let privacy = ["settings", "privacy"]
+  var form = ProfileForm()
+  form.personalInfo = PersonalInfoForm(
+    bio: textAt(personal, info + ["bio"]) ?? "",
+    occupation: textAt(personal, info + ["occupation"]) ?? "",
+    employer: textAt(personal, info + ["employer"]) ?? "",
+    annualIncome: numberText(personal, info + ["annualIncome"]),
+    employmentStatus: oneOf(textAt(personal, info + ["employmentStatus"]), EMPLOYMENT_STATUSES, "employed"),
+    moveInDate: dateInput(textAt(personal, info + ["moveInDate"])),
+    leaseDuration: oneOf(textAt(personal, info + ["leaseDuration"]), LEASE_DURATIONS, "yearly"),
+  )
+  form.preferences = PreferencesForm(
+    propertyTypes: stringsAt(personal, prefs + ["propertyTypes"]),
+    maxRent: numberText(personal, prefs + ["maxRent"]),
+    priceUnit: oneOf(textAt(personal, prefs + ["priceUnit"]), PRICE_UNITS, "month"),
+    minBedrooms: numberText(personal, prefs + ["minBedrooms"]),
+    minBathrooms: numberText(personal, prefs + ["minBathrooms"]),
+    preferredAmenities: stringsAt(personal, prefs + ["preferredAmenities"]),
+    petFriendly: boolAt(personal, prefs + ["petFriendly"]) ?? false,
+    smokingAllowed: boolAt(personal, prefs + ["smokingAllowed"]) ?? false,
+    furnished: boolAt(personal, prefs + ["furnished"]) ?? false,
+    parkingRequired: boolAt(personal, prefs + ["parkingRequired"]) ?? false,
+    accessibility: boolAt(personal, prefs + ["accessibility"]) ?? false,
+  )
+  form.settings = SettingsForm(
+    notifications: notificationPreferencesOf(personal),
+    privacy: PrivacyForm(
+      profileVisibility: oneOf(textAt(personal, privacy + ["profileVisibility"]), PROFILE_VISIBILITIES, "public"),
+      showContactInfo: boolAt(personal, privacy + ["showContactInfo"]) ?? true,
+      showIncome: boolAt(personal, privacy + ["showIncome"]) ?? false,
+      showRentalHistory: boolAt(personal, privacy + ["showRentalHistory"]) ?? false,
+      showReferences: boolAt(personal, privacy + ["showReferences"]) ?? false,
+    ),
+    language: nonEmpty(textAt(personal, ["settings", "language"])) ?? "en",
+    timezone: nonEmpty(textAt(personal, ["settings", "timezone"])) ?? "UTC",
+    currency: nonEmpty(textAt(personal, ["settings", "currency"])) ?? "USD",
+  )
+  form.references = (member(personal, ["references"])?.array ?? []).map { ref in
+    ReferenceForm(
+      name: textAt(ref, ["name"]) ?? "",
+      relationship: oneOf(textAt(ref, ["relationship"]), REFERENCE_RELATIONSHIPS, "personal"),
+      phone: textAt(ref, ["phone"]) ?? "",
+      email: textAt(ref, ["email"]) ?? "",
+    )
+  }
+  form.rentalHistory = (member(personal, ["rentalHistory"])?.array ?? []).map { rental in
+    RentalHistoryForm(
+      address: textAt(rental, ["address"]) ?? "",
+      startDate: dateInput(textAt(rental, ["startDate"])),
+      endDate: dateInput(textAt(rental, ["endDate"])),
+      monthlyRent: numberText(rental, ["monthlyRent"]),
+      reasonForLeaving: oneOf(textAt(rental, ["reasonForLeaving"]), REASONS_FOR_LEAVING, "lease_ended"),
+      landlordContact: LandlordContactForm(
+        name: textAt(rental, ["landlordContact", "name"]) ?? "",
+        phone: textAt(rental, ["landlordContact", "phone"]) ?? "",
+        email: textAt(rental, ["landlordContact", "email"]) ?? "",
+      ),
+    )
+  }
+  return form
+}
+
+func nonEmpty(_ text: String?) -> String? {
+  guard let t = text, !t.isEmpty else { return none }
+  return t
+}
+
+/// The whole number a typed text starts with (`parseInt(text, 10)`): "1200" and "1200 €" are 1200; none for "" or no digits.
+public func leadingInt(_ text: String) -> Int? {
+  var digits = ""
+  var sign = ""
+  var index = 0
+  for character in text.trimmed() {
+    index += 1
+    if index == 1 && (character == "-" || character == "+") {
+      sign = character == "-" ? "-" : ""
+      continue
+    }
+    if "0123456789".contains(character) { digits += String(character) } else { break }
+  }
+  if digits.isEmpty { return none }
+  return Int(sign + digits)
+}
+
+func optionalInt(_ text: String) -> JSONValue? { leadingInt(text).map { Int.encode($0) } }
+
+func optionalText(_ text: String) -> JSONValue? { text.isEmpty ? none : String.encode(text) }
+
+/// An object of the entries whose value is not none (the client's `undefined`, which JSON leaves out).
+func objectOf(_ entries: [(String, JSONValue?)]) -> JSONValue {
+  var out: [String: JSONValue] = [:]
+  for (key, value) in entries {
+    if let v = value { out[key] = v }
+  }
+  return jsonObject(out)
+}
+
+func stringsJSON(_ values: [String]) -> JSONValue { Array.encode(values, { String.encode($0) }) }
+
+/// The save's body (`buildPersonalUpdateData`): every block of the form; the references and the rental history without the ones
+/// whose name or address is blank.
+public func profileUpdate(_ form: ProfileForm) -> JSONValue {
+  let info = form.personalInfo
+  let prefs = form.preferences
+  let privacy = form.settings.privacy
+  let personalInfo = objectOf([
+    ("bio", optionalText(info.bio)),
+    ("occupation", optionalText(info.occupation)),
+    ("employer", optionalText(info.employer)),
+    ("annualIncome", optionalInt(info.annualIncome)),
+    ("employmentStatus", String.encode(info.employmentStatus)),
+    ("moveInDate", optionalText(info.moveInDate)),
+    ("leaseDuration", String.encode(info.leaseDuration)),
+  ])
+  let preferences = objectOf([
+    ("propertyTypes", stringsJSON(prefs.propertyTypes)),
+    ("maxRent", optionalInt(prefs.maxRent)),
+    ("priceUnit", String.encode(prefs.priceUnit)),
+    ("minBedrooms", optionalInt(prefs.minBedrooms)),
+    ("minBathrooms", optionalInt(prefs.minBathrooms)),
+    ("preferredAmenities", stringsJSON(prefs.preferredAmenities)),
+    ("petFriendly", Bool.encode(prefs.petFriendly)),
+    ("smokingAllowed", Bool.encode(prefs.smokingAllowed)),
+    ("furnished", Bool.encode(prefs.furnished)),
+    ("parkingRequired", Bool.encode(prefs.parkingRequired)),
+    ("accessibility", Bool.encode(prefs.accessibility)),
+  ])
+  let references = form.references.filter { !$0.name.trimmed().isEmpty }.map { ref in
+    objectOf([
+      ("name", String.encode(ref.name)),
+      ("relationship", String.encode(ref.relationship)),
+      ("phone", optionalText(ref.phone)),
+      ("email", optionalText(ref.email)),
+    ])
+  }
+  let rentalHistory = form.rentalHistory.filter { !$0.address.trimmed().isEmpty }.map { rental in
+    objectOf([
+      ("address", String.encode(rental.address)),
+      ("startDate", String.encode(rental.startDate)),
+      ("endDate", optionalText(rental.endDate)),
+      ("monthlyRent", optionalInt(rental.monthlyRent)),
+      ("reasonForLeaving", String.encode(rental.reasonForLeaving)),
+      ("landlordContact", objectOf([
+        ("name", optionalText(rental.landlordContact.name)),
+        ("phone", optionalText(rental.landlordContact.phone)),
+        ("email", optionalText(rental.landlordContact.email)),
+      ])),
+    ])
+  }
+  let settings = objectOf([
+    ("notifications", notificationsJSON(form.settings.notifications)),
+    ("privacy", objectOf([
+      ("profileVisibility", String.encode(privacy.profileVisibility)),
+      ("showContactInfo", Bool.encode(privacy.showContactInfo)),
+      ("showIncome", Bool.encode(privacy.showIncome)),
+      ("showRentalHistory", Bool.encode(privacy.showRentalHistory)),
+      ("showReferences", Bool.encode(privacy.showReferences)),
+    ])),
+    ("language", String.encode(form.settings.language)),
+    ("timezone", String.encode(form.settings.timezone)),
+    ("currency", String.encode(form.settings.currency)),
+  ])
+  return jsonObject([
+    "personalProfile": objectOf([
+      ("personalInfo", personalInfo),
+      ("preferences", preferences),
+      ("references", Array.encode(references, { $0 })),
+      ("rentalHistory", Array.encode(rentalHistory, { $0 })),
+      ("settings", settings),
+    ]),
+  ])
+}
+
+/// The editor's tabs, in order, and the one it opens on when none was kept.
+public let PROFILE_EDIT_TABS = ["personal", "preferences", "references", "rental-history", "settings"]
+public let DEFAULT_PROFILE_EDIT_TAB = "personal"
+
+/// The tab to open on: the kept one when it is still a tab, else the first.
+public func restoredTab(_ kept: String?) -> String { oneOf(kept, PROFILE_EDIT_TABS, DEFAULT_PROFILE_EDIT_TAB) }
+
+/// A form date (`YYYY-MM-DD`) as the picker's local midnight (`parseDateInput`); none for anything else.
+public func parseDateInput(_ value: String) -> Date? {
+  let parts = value.components(separatedBy: "-")
+  if parts.count != 3 || parts[0].count != 4 || parts[1].count != 2 || parts[2].count != 2 { return none }
+  guard let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]) else { return none }
+  return Calendar.current.date(year: year, month: month, day: day)
+}
+
+/// The picker's day as the form's `YYYY-MM-DD` (`formatDateInput`); "" for none.
+public func formatDateInput(_ date: Date?) -> String {
+  guard let d = date else { return "" }
+  let c = d.components()
+  let month = c.month < 10 ? "0\(c.month)" : "\(c.month)"
+  let day = c.day < 10 ? "0\(c.day)" : "\(c.day)"
+  return "\(c.year)-\(month)-\(day)"
+}

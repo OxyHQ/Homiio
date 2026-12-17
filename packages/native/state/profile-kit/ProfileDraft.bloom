@@ -1,0 +1,46 @@
+// The profile editor's draft (`useProfileEditForm`'s state): the form, whether it has unsaved changes, and the account and profile
+// it was seeded for. A change is taken only while the draft is the account in front's: after a switch the draft is dropped and
+// seeded again for the new account, so one account's edits never reach another's profile.
+
+import Profile
+
+@Observable
+public final class ProfileDraft {
+  public var form: ProfileForm = ProfileForm()
+  public private(set) var dirty: Bool = false
+  /// The account the draft belongs to, and the profile it was seeded from (`appliedProfileId`); none until seeded.
+  public private(set) var account: String? = none
+  public private(set) var profileId: String? = none
+
+  public init() {}
+
+  /// Whether the draft is seeded for `account`.
+  public func isSeeded(for account: String?) -> Bool { account != none && self.account == account && profileId != none }
+
+  /// Seeds the draft from `profile` once per account and profile; a draft already seeded from it keeps its edits.
+  public func seed(account: String, profile: OwnProfile) {
+    if self.account == account && profileId == profile.id { return }
+    form = profileFormOf(profile.personal)
+    self.account = account
+    profileId = profile.id
+    dirty = false
+  }
+
+  /// Drops the draft (the account in front changed).
+  public func reset() {
+    form = ProfileForm()
+    account = none
+    profileId = none
+    dirty = false
+  }
+
+  /// A change, applied only while the draft belongs to `current`.
+  public func change(_ current: String?, _ apply: () -> Void) {
+    if !isSeeded(for: current) { return }
+    apply()
+    dirty = true
+  }
+
+  /// The save went through.
+  public func saved() { dirty = false }
+}

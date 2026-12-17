@@ -1,0 +1,136 @@
+// The person's Homiio profile (the Expo app's `services/profileService.ts`, `hooks/query/useProfiles.ts` and
+// `components/profile/edit/profileEditSchema.ts`): the real-estate sidecar of their Oxy account, read and written as the session's
+// own (`GET` and `PUT /api/profiles/me`). The API takes the owner from the bearer; the answer must name the account in front, or it
+// is refused (`The profile does not belong to the active account`): a profile is never drawn or edited for another account.
+
+import HomiioApi
+import Session
+
+/// The profile's address on Homiio's API.
+let PROFILE_ME_PATH = "/api/profiles/me"
+
+/// A profile answer that names another account than the one in front.
+public enum ProfileOwnershipError: Error, Equatable {
+  case otherAccount
+  /// The answer held no profile.
+  case missing
+}
+
+/// The session's profile: its id, the account it belongs to, and its `personalProfile` as the API sends it.
+public struct OwnProfile: Equatable {
+  public let id: String
+  public let oxyUserId: String
+  public let personal: JSONValue
+}
+
+/// The profile in an answer, when it is the account's; none for an answer without one; `otherAccount` when it names another.
+public func ownProfileOf(_ body: JSONValue?, account: String) throws -> OwnProfile? {
+  guard let object = dataOf(body)?.object else { return none }
+  guard let owner = object["oxyUserId"]?.string else { return none }
+  if owner != account { throw ProfileOwnershipError.otherAccount }
+  return OwnProfile(id: object["id"]?.string ?? "", oxyUserId: owner, personal: object["personalProfile"] ?? jsonObject([:]))
+}
+
+/// The profile's cache key, under the account it was read for.
+public func profileKey(_ accountId: String?) -> QueryKey {
+  ["profile", "me", accountId.map { String.encode($0) } ?? JSONValue.null]
+}
+
+/// Every profile read: what a write marks stale.
+public let PROFILE_PREFIX: QueryKey = ["profile", "me"]
+
+/// The session's profile, created on first read (`getOrCreateProfile`), checked against `account`.
+@MainActor
+public func loadMyProfile(account: String, cancellation: TaskSignal? = none) async throws -> OwnProfile? {
+  try ownProfileOf(try await HomiioApi.shared.get(PROFILE_ME_PATH, requireAuth: true, cancellation: cancellation), account: account)
+}
+
+/// The profile of whoever is signed in now, checked against them; refused signed out or without one.
+@MainActor
+public func loadSessionProfile(cancellation: TaskSignal? = none) async throws -> OwnProfile {
+  guard let account = Session.shared.accountId else { throw ApiError.signedOut }
+  guard let profile = try await loadMyProfile(account: account, cancellation: cancellation) else { throw ProfileOwnershipError.missing }
+  return profile
+}
+
+/// Writes the session's profile (`updateMyProfile`), checked against `account`.
+@MainActor
+public func updateMyProfile(_ body: JSONValue, account: String) async throws -> OwnProfile? {
+  try ownProfileOf(try await HomiioApi.shared.put(PROFILE_ME_PATH, json: body, requireAuth: true), account: account)
+}
+
+// MARK: - Reading the wire shape
+
+/// The value at `path` inside `value`.
+public func member(_ value: JSONValue?, _ path: [String]) -> JSONValue? {
+  var node = value
+  for key in path { node = node?.object?[key] }
+  return node
+}
+
+func textAt(_ value: JSONValue?, _ path: [String]) -> String? { member(value, path)?.string }
+
+func boolAt(_ value: JSONValue?, _ path: [String]) -> Bool? { member(value, path)?.bool }
+
+func numberText(_ value: JSONValue?, _ path: [String]) -> String {
+  guard let n = member(value, path)?.number else { return "" }
+  return n == n.rounded() ? "\(Int(n))" : "\(n)"
+}
+
+func stringsAt(_ value: JSONValue?, _ path: [String]) -> [String] {
+  (member(value, path)?.array ?? []).compactMap { $0.string }
+}
+
+/// A stored date as the form's `YYYY-MM-DD` (`toDateInput`); "" for none.
+public func dateInput(_ value: String?) -> String {
+  guard let text = value, !text.isEmpty else { return "" }
+  if text.count >= 10, Date.parse(iso8601: text) != none { return text[..<10] }
+  return ""
+}
+
+// MARK: - The notification preferences
+
+/// The profile's notification preferences (`settings.notifications`), with the edit form's defaults where none was stored.
+public struct NotificationPreferences: Equatable {
+  public var email: Bool = true
+  public var push: Bool = true
+  public var sms: Bool = false
+  public var propertyAlerts: Bool = true
+  public var viewingReminders: Bool = true
+  public var leaseUpdates: Bool = true
+}
+
+/// The stored preferences, defaults where none.
+public func notificationPreferencesOf(_ personal: JSONValue?) -> NotificationPreferences {
+  let at = ["settings", "notifications"]
+  return NotificationPreferences(
+    email: boolAt(personal, at + ["email"]) ?? true,
+    push: boolAt(personal, at + ["push"]) ?? true,
+    sms: boolAt(personal, at + ["sms"]) ?? false,
+    propertyAlerts: boolAt(personal, at + ["propertyAlerts"]) ?? true,
+    viewingReminders: boolAt(personal, at + ["viewingReminders"]) ?? true,
+    leaseUpdates: boolAt(personal, at + ["leaseUpdates"]) ?? true,
+  )
+}
+
+func notificationsJSON(_ n: NotificationPreferences) -> JSONValue {
+  jsonObject([
+    "email": Bool.encode(n.email),
+    "push": Bool.encode(n.push),
+    "sms": Bool.encode(n.sms),
+    "propertyAlerts": Bool.encode(n.propertyAlerts),
+    "viewingReminders": Bool.encode(n.viewingReminders),
+    "leaseUpdates": Bool.encode(n.leaseUpdates),
+  ])
+}
+
+/// The write that changes only the notification preferences. The API replaces a block it is sent whole and writes a settings
+/// field it is not sent as empty, so the whole notifications block goes, with the stored language, time zone and currency as they
+/// are (the privacy block is left out, and so left alone).
+public func notificationPreferencesUpdate(_ prefs: NotificationPreferences, current personal: JSONValue?) -> JSONValue {
+  var settings: [String: JSONValue] = ["notifications": notificationsJSON(prefs)]
+  for key in ["language", "timezone", "currency"] {
+    if let value = textAt(personal, ["settings", key]) { settings[key] = String.encode(value) }
+  }
+  return jsonObject(["personalProfile": jsonObject(["settings": jsonObject(settings)])])
+}
