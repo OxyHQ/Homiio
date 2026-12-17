@@ -1,0 +1,169 @@
+// The agent (Partner) programme, "Earn with Homiio" (the Expo app's `services/partnerApi.ts`, `hooks/usePartner.ts` and the rules of
+// `@homiio/shared-types`' `partner.ts`, which the backend's ledger shares): the person's partner state, their referred listings and
+// their commissions, read for the account in front (`/api/partners/*`, every one needs a session), and the payout and tier rules.
+
+import HomiioApi
+import Session
+
+/// How often the partner state is read again: it changes rarely (a join, a closed deal).
+public let PARTNER_STALE = Duration.minutes(5)
+
+/// The partner (`Partner`): their referral code and points.
+public struct Partner: Codable, Equatable {
+  public let id: String
+  public let referralCode: String
+  public var status: String = "active"
+  public var points: Double = 0
+}
+
+/// The aggregate figures (`PartnerStats`), zeroed before joining.
+public struct PartnerStats: Codable, Equatable {
+  public var referredCount: Int = 0
+  public var activeListings: Int = 0
+  public var pendingEarnings: Double = 0
+  public var paidEarnings: Double = 0
+  public var currency: String = "EUR"
+}
+
+/// The person's state in the programme (`PartnerMeResponse`): no partner and no link until they join.
+public struct PartnerMe: Codable, Equatable {
+  public let partner: Partner?
+  public let link: String?
+  public var stats: PartnerStats = PartnerStats()
+}
+
+/// What a commission was derived from (`CommissionBasis`).
+public struct CommissionBasis: Codable, Equatable {
+  public let offering: String
+}
+
+/// A payout of the ledger (`Commission`), in its own currency.
+public struct Commission: Codable, Equatable {
+  public let id: String
+  public let amount: Double
+  public let currency: String
+  public let basis: CommissionBasis
+  public let status: String
+  public let createdAt: String
+}
+
+/// A referred listing as the dashboard names it: its address's street and city, or its country.
+public struct ReferredListing: Equatable {
+  public let id: String
+  public let label: String
+}
+
+/// The offerings a payout is computed for, in the calculator's order.
+public let COMMISSION_OFFERINGS = ["rent", "sale", "exchange"]
+
+/// The currency payouts are in (`COMMISSION_CONFIG.currency`).
+public let COMMISSION_CURRENCY = "EUR"
+
+/// A partner's payout for a deal (`commissionAmount`): 3% of the first month's rent, else a flat 150 for a sale and 15 for an
+/// exchange; to the cent.
+public func commissionAmount(_ offering: String, _ dealValue: Double) -> Double {
+  let raw: Double
+  switch offering {
+  case "rent":
+    raw = dealValue * 0.03
+  case "sale":
+    raw = 150
+  default:
+    raw = 15
+  }
+  return (raw * 100).rounded() / 100
+}
+
+/// The calculator's monthly rent: 400 to 5,000 in steps of 50, 1,200 at first (the €36 worked example).
+public let RENT_MIN = 400.0
+public let RENT_MAX = 5000.0
+public let RENT_STEP = 50.0
+public let RENT_DEFAULT = 1200.0
+
+/// A reward tier (`RewardTier`): its key, the points it starts at and the perks it unlocks (`agent.rewards.perks.*`).
+public struct RewardTier: Equatable {
+  public let key: String
+  public let minPoints: Double
+  public let perkKeys: [String]
+}
+
+/// The tiers (`REWARD_TIERS`), lowest first.
+public let REWARD_TIERS: [RewardTier] = [
+  RewardTier(key: "bronze", minPoints: 0, perkKeys: ["profile"]),
+  RewardTier(key: "silver", minPoints: 300, perkKeys: ["brandedPen", "prioritySupport"]),
+  RewardTier(key: "gold", minPoints: 1000, perkKeys: ["businessCards", "featuredBadge"]),
+  RewardTier(key: "platinum", minPoints: 3000, perkKeys: ["swagBox", "higherShare"]),
+]
+
+/// The tier `points` reach (`tierForPoints`).
+public func tierForPoints(_ points: Double) -> RewardTier {
+  var current = REWARD_TIERS[0]
+  for tier in REWARD_TIERS where points >= tier.minPoints { current = tier }
+  return current
+}
+
+/// The tier after `tier`; none at the top.
+public func nextTier(_ tier: RewardTier) -> RewardTier? {
+  guard let index = REWARD_TIERS.firstIndex(where: { $0.key == tier.key }) else { return none }
+  return index + 1 < REWARD_TIERS.count ? REWARD_TIERS[index + 1] : none
+}
+
+/// How far `points` are from their tier toward the next, 0 to 1; full at the top tier.
+public func tierProgress(_ points: Double) -> Double {
+  let current = tierForPoints(points)
+  guard let next = nextTier(current) else { return 1 }
+  let between = next.minPoints - current.minPoints
+  if between <= 0 { return 1 }
+  return min(max((points - current.minPoints) / between, 0), 1)
+}
+
+/// A share of a whole, 0 when the whole is nothing.
+public func shareOf(_ part: Double, _ whole: Double) -> Double { whole > 0 ? part / whole : 0 }
+
+/// A referred listing's line (`propertyLabel`): "street, city", the city, the street, else the country; "—" with no address.
+public func referredListing(_ property: JSONValue) -> ReferredListing {
+  let id = property["id"]?.string ?? property["_id"]?.string ?? (property["id"]?.number).map { "\(Int($0))" } ?? ""
+  guard let address = property["address"] else { return ReferredListing(id: id, label: "—") }
+  let city = address["city"]?.string ?? address["city"]?["name"]?.string ?? ""
+  let street = address["street"]?.string ?? ""
+  if !city.isEmpty { return ReferredListing(id: id, label: street.isEmpty ? city : "\(street), \(city)") }
+  if !street.isEmpty { return ReferredListing(id: id, label: street) }
+  let country = address["countryCode"]?.string ?? ""
+  return ReferredListing(id: id, label: country.isEmpty ? "—" : country)
+}
+
+/// The keys of the person's partner reads: the account's id in each, so no account ever sees another's.
+@MainActor
+public func partnerKey(_ part: String) -> QueryKey {
+  ["partner", Session.shared.accountId ?? "", part]
+}
+
+/// The person's partner state (`GET /api/partners/me`).
+@MainActor
+public func loadPartnerMe(cancellation: TaskSignal? = none) async throws -> PartnerMe {
+  let body = try await HomiioApi.shared.get("/api/partners/me", requireAuth: true, cancellation: cancellation)
+  guard let me = decodeAs(PartnerMe.self, dataOf(body)) else { throw ApiError(message: "Empty partner response", status: 500, body: body) }
+  return me
+}
+
+/// Joins the programme, idempotently (`POST /api/partners/join`): the new state, written into the cache by the caller.
+@MainActor
+public func joinPartner() async throws -> PartnerMe {
+  let body = try await HomiioApi.shared.post("/api/partners/join", requireAuth: true)
+  guard let me = decodeAs(PartnerMe.self, dataOf(body)) else { throw ApiError(message: "Empty partner join response", status: 500, body: body) }
+  return me
+}
+
+/// The listings the person brought (`GET /api/partners/me/referrals`).
+@MainActor
+public func loadReferrals(cancellation: TaskSignal? = none) async throws -> [ReferredListing] {
+  let body = try await HomiioApi.shared.get("/api/partners/me/referrals", requireAuth: true, cancellation: cancellation)
+  return (dataOf(body)?["properties"]?.array ?? []).map { referredListing($0) }
+}
+
+/// The person's commissions (`GET /api/partners/me/earnings`).
+@MainActor
+public func loadEarnings(cancellation: TaskSignal? = none) async throws -> [Commission] {
+  let body = try await HomiioApi.shared.get("/api/partners/me/earnings", requireAuth: true, cancellation: cancellation)
+  return (dataOf(body)?["commissions"]?.array ?? []).compactMap { decodeAs(Commission.self, $0) }
+}

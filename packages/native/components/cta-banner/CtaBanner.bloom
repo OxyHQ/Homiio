@@ -1,0 +1,40 @@
+// A photo call to action (the Expo app's `components/CtaBanner.tsx`): a headline, one line of copy and a button over a scrim at the
+// photo's foot, with an optional reassurance line under the button. Only the button presses (the card is no button). The caller lays
+// it out: full width, or beside a sibling. Home's two banners and the agent page's use it.
+
+/// The banner's least height (`min-h-[240px]`).
+public let CTA_BANNER_MIN_HEIGHT = 240.0
+
+public struct CtaBanner: View {
+  let title: String
+  let subtitle: String
+  let ctaLabel: String
+  /// A bundled picture's name (`assets/images/<image>.jpg`).
+  let image: String
+  let onPress: () -> Void
+  /// The small line under the button ("No license needed.").
+  var trustLine: String? = none
+
+  public var body: some View {
+    ZStack {
+      Image(image, "").contentFit(.cover).frame(width: .full, height: .full)
+      LinearGradient(colors: [.transparent, .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
+        .frame(width: .full, height: .full)
+      VStack(alignment: .leading, spacing: .sm) {
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(title).font(.title2).weight(.bold).foregroundStyle(.white).lineLimit(2)
+          Text(subtitle).font(.body2).foregroundStyle(.white).opacity("90").lineLimit(2)
+        }
+        Button(ctaLabel).style(.glass).size(.compact).onPress { onPress() }
+        if let line = trustLine { Text(line).font(.caption1).foregroundStyle(.white).opacity("80") }
+      }
+      .justify(.end)
+      .padding("xl")
+      .frame(width: .full, minHeight: CTA_BANNER_MIN_HEIGHT)
+    }
+    .frame(width: .full)
+    .background(.mutedFill)
+    .corner("3xl")
+    .clipped()
+  }
+}

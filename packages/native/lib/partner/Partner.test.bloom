@@ -1,0 +1,38 @@
+import HomiioApi
+import Partner
+
+test("a payout is 3% of the first month's rent, else a flat reward, to the cent") {
+  #expect(commissionAmount("rent", 1200) == 36)
+  #expect(commissionAmount("rent", 1234.6) == 37.04)
+  #expect(commissionAmount("sale", 250000) == 150)
+  #expect(commissionAmount("exchange", 0) == 15)
+}
+
+test("points reach a tier, and the bar runs toward the next one") {
+  #expect(tierForPoints(0).key == "bronze")
+  #expect(tierForPoints(299).key == "bronze")
+  #expect(tierForPoints(300).key == "silver")
+  #expect(tierForPoints(5000).key == "platinum")
+  #expect(nextTier(tierForPoints(300))?.key == "gold")
+  #expect(nextTier(tierForPoints(3000)) == none)
+  #expect(tierProgress(150) == 0.5)
+  #expect(tierProgress(650) == 0.5)
+  #expect(tierProgress(9000) == 1)
+}
+
+test("a referred listing is named by its street and city, else its country") {
+  #expect(referredListing(try JSON.parse("{\"id\":\"1\",\"address\":{\"street\":\"Carrer 1\",\"city\":{\"name\":\"Barcelona\"}}}")).label == "Carrer 1, Barcelona")
+  #expect(referredListing(try JSON.parse("{\"id\":\"2\",\"address\":{\"city\":\"Girona\"}}")).label == "Girona")
+  #expect(referredListing(try JSON.parse("{\"id\":\"3\",\"address\":{\"countryCode\":\"ES\"}}")).label == "ES")
+  #expect(referredListing(try JSON.parse("{\"id\":\"4\"}")).label == "—")
+}
+
+test("the partner state decodes before and after joining") {
+  let before = decodeAs(PartnerMe.self, try JSON.parse("{\"partner\":null,\"link\":null,\"stats\":{\"referredCount\":0,\"activeListings\":0,\"pendingEarnings\":0,\"paidEarnings\":0,\"currency\":\"EUR\"}}"))
+  #expect(before?.partner == none)
+  let after = decodeAs(PartnerMe.self, try JSON.parse("{\"partner\":{\"id\":\"p\",\"userId\":\"u\",\"referralCode\":\"nate-7f3a\",\"status\":\"active\",\"points\":120},\"link\":\"https://homiio.com/r/nate-7f3a\",\"stats\":{\"referredCount\":2,\"activeListings\":1,\"pendingEarnings\":36,\"paidEarnings\":0,\"currency\":\"EUR\"}}"))
+  #expect(after?.partner?.points == 120)
+  #expect(after?.stats.referredCount == 2)
+  #expect(shareOf(1, 2) == 0.5)
+  #expect(shareOf(1, 0) == 0)
+}
