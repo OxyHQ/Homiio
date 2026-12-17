@@ -2937,7 +2937,7 @@
       },
       "plus": {
         "title": "Suscripción Homiio+",
-        "price": "9,99 €/mes",
+        "price": "10 €/mes",
         "description": "Incluye hasta 10 contratos al mes gratis. A partir del 11.º contrato: 2,50 € cada uno.",
         "activeBadge": "Suscripción activa",
         "canceledBadge": "Cancelada el {{date}}",
@@ -2950,7 +2950,7 @@
       },
       "founder": {
         "title": "Patrocinador fundador",
-        "price": "Aportación desde 10 €/mes",
+        "price": "25 €/mes",
         "description": "Apoya la independencia de Homiio. Obtén reconocimiento en la app y acceso anticipado a funciones.",
         "becomeSupporter": "Hazte patrocinador"
       },
