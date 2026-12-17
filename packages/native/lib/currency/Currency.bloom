@@ -1,0 +1,374 @@
+// The currency catalogue and the exchange rates behind the currency picker in settings (the Expo app's `utils/currency.ts` and
+// `utils/exchangeRates.ts`). The display currency the person chooses is only a preference (`state/currency-kit`): a listing's price
+// is always shown in the listing's own currency, never converted (issue #357). The one place a rate reaches the screen is the picker,
+// which says so ("1 EUR = 1,08 US$").
+//
+// Live rates come from the free, key-less frankfurter.app API (relative to USD, kept 12 hours); while they load, or when the API
+// cannot be reached, `FALLBACK_RATES` stands in: approximate, last-resort values.
+
+/// A currency of the picker: its code, the symbol its row names it with (never used to build a price), its flag, and a name only for
+/// a code the platform cannot name.
+public struct Currency: Equatable, Identifiable {
+  public let code: String
+  public let symbol: String
+  public var flag: String? = none
+  public var name: String? = none
+
+  public var id: String { code }
+}
+
+/// The picker's currencies, in its order.
+public let CURRENCIES: [Currency] = [
+  Currency(code: "FAIR", symbol: "⊜", flag: "🌍"),
+  Currency(code: "USD", symbol: "$", flag: "🇺🇸"),
+  Currency(code: "EUR", symbol: "€", flag: "🇪🇺"),
+  Currency(code: "GBP", symbol: "£", flag: "🇬🇧"),
+  Currency(code: "JPY", symbol: "¥", flag: "🇯🇵"),
+  Currency(code: "CAD", symbol: "C$", flag: "🇨🇦"),
+  Currency(code: "AUD", symbol: "A$", flag: "🇦🇺"),
+  Currency(code: "CHF", symbol: "CHF", flag: "🇨🇭"),
+  Currency(code: "CNY", symbol: "¥", flag: "🇨🇳"),
+  Currency(code: "SEK", symbol: "kr", flag: "🇸🇪"),
+  Currency(code: "NZD", symbol: "NZ$", flag: "🇳🇿"),
+  Currency(code: "MXN", symbol: "$", flag: "🇲🇽"),
+  Currency(code: "SGD", symbol: "S$", flag: "🇸🇬"),
+  Currency(code: "HKD", symbol: "HK$", flag: "🇭🇰"),
+  Currency(code: "NOK", symbol: "kr", flag: "🇳🇴"),
+  Currency(code: "KRW", symbol: "₩", flag: "🇰🇷"),
+  Currency(code: "TRY", symbol: "₺", flag: "🇹🇷"),
+  Currency(code: "RUB", symbol: "₽", flag: "🇷🇺"),
+  Currency(code: "INR", symbol: "₹", flag: "🇮🇳"),
+  Currency(code: "BRL", symbol: "R$", flag: "🇧🇷"),
+  Currency(code: "ZAR", symbol: "R", flag: "🇿🇦"),
+  Currency(code: "PLN", symbol: "zł", flag: "🇵🇱"),
+  Currency(code: "THB", symbol: "฿", flag: "🇹🇭"),
+  Currency(code: "IDR", symbol: "Rp", flag: "🇮🇩"),
+  Currency(code: "MYR", symbol: "RM", flag: "🇲🇾"),
+  Currency(code: "PHP", symbol: "₱", flag: "🇵🇭"),
+  Currency(code: "CZK", symbol: "Kč", flag: "🇨🇿"),
+  Currency(code: "HUF", symbol: "Ft", flag: "🇭🇺"),
+  Currency(code: "ILS", symbol: "₪", flag: "🇮🇱"),
+  Currency(code: "CLP", symbol: "$", flag: "🇨🇱"),
+  Currency(code: "COP", symbol: "$", flag: "🇨🇴"),
+  Currency(code: "ARS", symbol: "$", flag: "🇦🇷"),
+  Currency(code: "PEN", symbol: "S/", flag: "🇵🇪"),
+  Currency(code: "UYU", symbol: "$", flag: "🇺🇾"),
+  Currency(code: "VND", symbol: "₫", flag: "🇻🇳"),
+  Currency(code: "EGP", symbol: "£", flag: "🇪🇬"),
+  Currency(code: "NGN", symbol: "₦", flag: "🇳🇬"),
+  Currency(code: "KES", symbol: "KSh", flag: "🇰🇪"),
+  Currency(code: "GHS", symbol: "₵", flag: "🇬🇭"),
+  Currency(code: "MAD", symbol: "د.م.", flag: "🇲🇦"),
+  Currency(code: "TND", symbol: "د.ت", flag: "🇹🇳"),
+  Currency(code: "AED", symbol: "د.إ", flag: "🇦🇪"),
+  Currency(code: "SAR", symbol: "ر.س", flag: "🇸🇦"),
+  Currency(code: "QAR", symbol: "ر.ق", flag: "🇶🇦"),
+  Currency(code: "KWD", symbol: "د.ك", flag: "🇰🇼"),
+  Currency(code: "BHD", symbol: ".د.ب", flag: "🇧🇭"),
+  Currency(code: "OMR", symbol: "ر.ع.", flag: "🇴🇲"),
+  Currency(code: "JOD", symbol: "د.ا", flag: "🇯🇴"),
+  Currency(code: "LBP", symbol: "ل.ل", flag: "🇱🇧"),
+  Currency(code: "IRR", symbol: "﷼", flag: "🇮🇷"),
+  Currency(code: "PKR", symbol: "₨", flag: "🇵🇰"),
+  Currency(code: "BDT", symbol: "৳", flag: "🇧🇩"),
+  Currency(code: "LKR", symbol: "Rs", flag: "🇱🇰"),
+  Currency(code: "NPR", symbol: "₨", flag: "🇳🇵"),
+  Currency(code: "MMK", symbol: "K", flag: "🇲🇲"),
+  Currency(code: "KHR", symbol: "៛", flag: "🇰🇭"),
+  Currency(code: "LAK", symbol: "₭", flag: "🇱🇦"),
+  Currency(code: "MNT", symbol: "₮", flag: "🇲🇳"),
+  Currency(code: "KZT", symbol: "₸", flag: "🇰🇿"),
+  Currency(code: "UZS", symbol: "so'm", flag: "🇺🇿"),
+  Currency(code: "TJS", symbol: "ЅМ", flag: "🇹🇯"),
+  Currency(code: "TMT", symbol: "T", flag: "🇹🇲"),
+  Currency(code: "GEL", symbol: "₾", flag: "🇬🇪"),
+  Currency(code: "AMD", symbol: "֏", flag: "🇦🇲"),
+  Currency(code: "AZN", symbol: "₼", flag: "🇦🇿"),
+  Currency(code: "BYN", symbol: "Br", flag: "🇧🇾"),
+  Currency(code: "MDL", symbol: "L", flag: "🇲🇩"),
+  Currency(code: "UAH", symbol: "₴", flag: "🇺🇦"),
+  Currency(code: "RSD", symbol: "дин.", flag: "🇷🇸"),
+  Currency(code: "BGN", symbol: "лв", flag: "🇧🇬"),
+  Currency(code: "HRK", symbol: "kn", flag: "🇭🇷"),
+  Currency(code: "RON", symbol: "lei", flag: "🇷🇴"),
+  Currency(code: "ALL", symbol: "L", flag: "🇦🇱"),
+  Currency(code: "MKD", symbol: "ден", flag: "🇲🇰"),
+  Currency(code: "BAM", symbol: "KM", flag: "🇧🇦"),
+  Currency(code: "MNE", symbol: "€", flag: "🇲🇪"),
+  Currency(code: "XCD", symbol: "EC$", flag: "🇦🇬"),
+  Currency(code: "BBD", symbol: "Bds$", flag: "🇧🇧"),
+  Currency(code: "BZD", symbol: "BZ$", flag: "🇧🇿"),
+  Currency(code: "BMD", symbol: "BD$", flag: "🇧🇲"),
+  Currency(code: "KYD", symbol: "CI$", flag: "🇰🇾"),
+  Currency(code: "JMD", symbol: "J$", flag: "🇯🇲"),
+  Currency(code: "TTD", symbol: "TT$", flag: "🇹🇹"),
+  Currency(code: "GYD", symbol: "G$", flag: "🇬🇾"),
+  Currency(code: "SRD", symbol: "SR$", flag: "🇸🇷"),
+  Currency(code: "FJD", symbol: "FJ$", flag: "🇫🇯"),
+  Currency(code: "WST", symbol: "T", flag: "🇼🇸"),
+  Currency(code: "TOP", symbol: "T$", flag: "🇹🇴"),
+  Currency(code: "VUV", symbol: "VT", flag: "🇻🇺"),
+  Currency(code: "SBD", symbol: "SI$", flag: "🇸🇧"),
+  Currency(code: "PGK", symbol: "K", flag: "🇵🇬"),
+  Currency(code: "KID", symbol: "$", flag: "🇰🇮"),
+  Currency(code: "TVD", symbol: "$", flag: "🇹🇻"),
+  Currency(code: "NAD", symbol: "N$", flag: "🇳🇦"),
+  Currency(code: "BWP", symbol: "P", flag: "🇧🇼"),
+  Currency(code: "LSL", symbol: "L", flag: "🇱🇸"),
+  Currency(code: "SZL", symbol: "L", flag: "🇸🇿"),
+  Currency(code: "MUR", symbol: "₨", flag: "🇲🇺"),
+  Currency(code: "SCR", symbol: "₨", flag: "🇸🇨"),
+  Currency(code: "DJF", symbol: "Fdj", flag: "🇩🇯"),
+  Currency(code: "ETB", symbol: "Br", flag: "🇪🇹"),
+  Currency(code: "SOS", symbol: "Sh.So.", flag: "🇸🇴"),
+  Currency(code: "TZS", symbol: "TSh", flag: "🇹🇿"),
+  Currency(code: "UGX", symbol: "USh", flag: "🇺🇬"),
+  Currency(code: "RWF", symbol: "FRw", flag: "🇷🇼"),
+  Currency(code: "BIF", symbol: "FBu", flag: "🇧🇮"),
+  Currency(code: "CDF", symbol: "FC", flag: "🇨🇩"),
+  Currency(code: "XAF", symbol: "FCFA", flag: "🇨🇲"),
+  Currency(code: "XOF", symbol: "CFA", flag: "🇧🇯"),
+  Currency(code: "XPF", symbol: "₣", flag: "🇵🇫"),
+  Currency(code: "KMF", symbol: "CF", flag: "🇰🇲"),
+  Currency(code: "MGA", symbol: "Ar", flag: "🇲🇬"),
+  Currency(code: "MZN", symbol: "MT", flag: "🇲🇿"),
+  Currency(code: "MWK", symbol: "MK", flag: "🇲🇼"),
+  Currency(code: "ZMW", symbol: "ZK", flag: "🇿🇲"),
+  Currency(code: "ZWL", symbol: "$", flag: "🇿🇼"),
+  Currency(code: "STN", symbol: "Db", flag: "🇸🇹"),
+  Currency(code: "CVE", symbol: "$", flag: "🇨🇻"),
+  Currency(code: "GMD", symbol: "D", flag: "🇬🇲"),
+  Currency(code: "GNF", symbol: "FG", flag: "🇬🇳"),
+  Currency(code: "SLL", symbol: "Le", flag: "🇸🇱"),
+  Currency(code: "LRD", symbol: "L$", flag: "🇱🇷"),
+  Currency(code: "GIP", symbol: "£", flag: "🇬🇮"),
+  Currency(code: "FKP", symbol: "£", flag: "🇫🇰"),
+  Currency(code: "SHP", symbol: "£", flag: "🇸🇭"),
+  Currency(code: "IMP", symbol: "£", flag: "🇮🇲"),
+  Currency(code: "JEP", symbol: "£", flag: "🇯🇪"),
+  Currency(code: "GGP", symbol: "£", flag: "🇬🇬"),
+  Currency(code: "AOA", symbol: "Kz", flag: "🇦🇴"),
+  Currency(code: "ERN", symbol: "Nfk", flag: "🇪🇷"),
+  Currency(code: "SSP", symbol: "£", flag: "🇸🇸"),
+  Currency(code: "SDG", symbol: "ج.س.", flag: "🇸🇩"),
+  Currency(code: "LYD", symbol: "ل.د", flag: "🇱🇾"),
+  Currency(code: "DZD", symbol: "د.ج", flag: "🇩🇿"),
+  Currency(code: "MRO", symbol: "UM", flag: "🇲🇷"),
+  Currency(code: "SYP", symbol: "£", flag: "🇸🇾"),
+  Currency(code: "IQD", symbol: "ع.د", flag: "🇮🇶"),
+  Currency(code: "AFN", symbol: "؋", flag: "🇦🇫"),
+  Currency(code: "BTN", symbol: "Nu.", flag: "🇧🇹"),
+  Currency(code: "BND", symbol: "B$", flag: "🇧🇳"),
+  Currency(code: "PAL", symbol: "£", flag: "🇵🇸", name: "Palestinian Pound"),
+]
+
+/// The catalogued currency of `code`; none for a code the picker does not list.
+public func currencyByCode(_ code: String) -> Currency? {
+  CURRENCIES.first { $0.code == code }
+}
+
+/// A table of rates relative to the US dollar (1 USD is `rates[code]` of `code`).
+public typealias ExchangeRateTable = [String: Double]
+
+/// Last-resort rates (base: USD), used only until live rates arrive or when the API is unreachable. Approximate and intentionally not
+/// authoritative.
+public let FALLBACK_RATES: ExchangeRateTable = [
+  "USD": 1.0,
+  "EUR": 0.85,
+  "GBP": 0.73,
+  "JPY": 110.0,
+  "CAD": 1.25,
+  "AUD": 1.35,
+  "CHF": 0.92,
+  "CNY": 6.45,
+  "SEK": 8.65,
+  "NZD": 1.4,
+  "MXN": 20.0,
+  "SGD": 1.35,
+  "HKD": 7.78,
+  "NOK": 8.5,
+  "KRW": 1150.0,
+  "TRY": 8.5,
+  "RUB": 75.0,
+  "INR": 74.0,
+  "BRL": 5.25,
+  "ZAR": 14.5,
+  "PLN": 3.85,
+  "THB": 32.0,
+  "IDR": 14250.0,
+  "MYR": 4.15,
+  "PHP": 50.0,
+  "CZK": 21.5,
+  "HUF": 300.0,
+  "ILS": 3.25,
+  "CLP": 750.0,
+  "COP": 3750.0,
+  "ARS": 95.0,
+  "PEN": 3.95,
+  "UYU": 42.0,
+  "VND": 23000.0,
+  "EGP": 15.7,
+  "NGN": 410.0,
+  "KES": 108.0,
+  "GHS": 5.85,
+  "MAD": 9.0,
+  "TND": 2.75,
+  "AED": 3.67,
+  "SAR": 3.75,
+  "QAR": 3.64,
+  "KWD": 0.3,
+  "BHD": 0.38,
+  "OMR": 0.38,
+  "JOD": 0.71,
+  "LBP": 1500.0,
+  "IRR": 42000.0,
+  "PKR": 155.0,
+  "BDT": 85.0,
+  "LKR": 200.0,
+  "NPR": 118.0,
+  "MMK": 1650.0,
+  "KHR": 4050.0,
+  "LAK": 9500.0,
+  "MNT": 2850.0,
+  "KZT": 425.0,
+  "UZS": 10500.0,
+  "TJS": 11.0,
+  "TMT": 3.5,
+  "GEL": 3.1,
+  "AMD": 520.0,
+  "AZN": 1.7,
+  "BYN": 2.5,
+  "MDL": 17.5,
+  "UAH": 27.0,
+  "RSD": 100.0,
+  "BGN": 1.65,
+  "HRK": 6.5,
+  "RON": 4.2,
+  "ALL": 105.0,
+  "MKD": 52.0,
+  "BAM": 1.65,
+  "MNE": 0.85,
+  "XCD": 2.7,
+  "BBD": 2.0,
+  "BZD": 2.0,
+  "BMD": 1.0,
+  "KYD": 0.83,
+  "JMD": 150.0,
+  "TTD": 6.75,
+  "GYD": 208.0,
+  "SRD": 21.0,
+  "FJD": 2.1,
+  "WST": 2.6,
+  "TOP": 2.3,
+  "VUV": 110.0,
+  "SBD": 8.0,
+  "PGK": 3.5,
+  "KID": 1.0,
+  "TVD": 1.0,
+  "NAD": 14.5,
+  "BWP": 10.8,
+  "LSL": 14.5,
+  "SZL": 14.5,
+  "MUR": 40.0,
+  "SCR": 20.0,
+  "DJF": 177.0,
+  "ETB": 43.0,
+  "SOS": 580.0,
+  "TZS": 2300.0,
+  "UGX": 3500.0,
+  "RWF": 1000.0,
+  "BIF": 1950.0,
+  "CDF": 2000.0,
+  "XAF": 550.0,
+  "XOF": 550.0,
+  "XPF": 110.0,
+  "KMF": 440.0,
+  "MGA": 3800.0,
+  "MZN": 60.0,
+  "MWK": 800.0,
+  "ZMW": 17.0,
+  "ZWL": 1.0,
+  "STN": 20.0,
+  "CVE": 100.0,
+  "GMD": 50.0,
+  "GNF": 10000.0,
+  "SLL": 10000.0,
+  "LRD": 150.0,
+  "GIP": 0.73,
+  "FKP": 0.73,
+  "SHP": 0.73,
+  "IMP": 0.73,
+  "JEP": 0.73,
+  "GGP": 0.73,
+  "AOA": 650.0,
+  "ERN": 15.0,
+  "SSP": 0.73,
+  "SDG": 450.0,
+  "LYD": 4.5,
+  "DZD": 135.0,
+  "MRO": 35.0,
+  "SYP": 2500.0,
+  "IQD": 1460.0,
+  "AFN": 80.0,
+  "BTN": 74.0,
+  "BND": 1.35,
+  "PAL": 0.73,
+  "FAIR": 1.0,
+]
+
+/// Rates that never come from the live API: FAIRCoin has no public market feed and is pegged 1:1 to the US dollar by design.
+public let FIXED_RATES: ExchangeRateTable = ["FAIR": 1.0]
+
+/// Where the live rates are read.
+let FRANKFURTER_BASE = "https://api.frankfurter.app"
+
+/// How long live rates are kept before they are read again (12 hours).
+public let RATES_STALE_TIME = Duration.seconds(12 * 60 * 60)
+
+/// The rates' cache key.
+public let EXCHANGE_RATES_KEY: QueryKey = ["exchangeRates"]
+
+/// The table a live answer makes: the fallback, the live rates over it, the fixed ones over those, and the dollar at 1. None when the
+/// answer has no rates.
+public func liveRateTable(_ body: JSONValue?) -> ExchangeRateTable? {
+  guard let rates = body?.object?["rates"]?.object else { return none }
+  var table = FALLBACK_RATES
+  for (code, value) in rates {
+    if let rate = value.number { table[code] = rate }
+  }
+  for (code, rate) in FIXED_RATES { table[code] = rate }
+  table["USD"] = 1.0
+  return table
+}
+
+/// The live rates (`fetchLiveRates`): frankfurter.app's latest from USD, merged as `liveRateTable` merges them.
+public func loadLiveRates(cancellation: TaskSignal? = none) async throws -> ExchangeRateTable {
+  let client = HTTPClient(baseURL: URL.parse(FRANKFURTER_BASE) ?? fatal("no frankfurter.app URL")).timeout(.seconds(5))
+  let response = try await client.send(.get, "/latest", query: ["from": "USD"], cancellation: cancellation)
+  guard let table = liveRateTable(try? JSON.parse(response.text)) else {
+    throw RatesError.unexpectedPayload
+  }
+  return table
+}
+
+/// The live answer was not a table of rates.
+public enum RatesError: Error {
+  case unexpectedPayload
+}
+
+/// One unit of `from` in `to`, through the USD-based table; none when either is missing or the result is not a real, positive rate.
+public func exchangeRate(_ from: String, _ to: String, _ rates: ExchangeRateTable) -> Double? {
+  guard let fromRate = rates[from], let toRate = rates[to] else { return none }
+  if !(fromRate > 0.0) || !(toRate > 0.0) { return none }
+  let rate = toRate / fromRate
+  if !rate.isFinite || !(rate > 0.0) { return none }
+  return rate
+}
+
+/// "1 EUR = 1,08 US$" for the picker (`getExchangeRateDisplay`): "1:1" for the same currency, nothing for a pair the table cannot
+/// convert.
+public func exchangeRateDisplay(_ from: String, _ to: String, locale: String, rates: ExchangeRateTable) -> String {
+  if from == to { return "1:1" }
+  guard let rate = exchangeRate(from, to, rates) else { return "" }
+  return "1 \(from) = \(rate.formatted(fractionDigits: 0...4, currency: to, locale: locale))"
+}
