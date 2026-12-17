@@ -1,0 +1,53 @@
+// The account a write belongs to (the Expo app's `useAccountOwnerGuard` and `withAccountOwner`): a change the person starts is the
+// account's in front when they start it, and it is never sent, nor its answer shown, once another account is in front. The person who
+// opened a confirmation as A and switched to B before pressing it sends nothing as B; an answer to A's request that lands after the
+// switch writes nothing B sees. A screen reads the account once, when the press starts (`owner()`), and runs the request through
+// `asOwner`.
+
+import HomiioApi
+import Session
+
+/// The account in front changed while a change was in flight: nothing was sent for the new one, and the answer is dropped. A screen
+/// says nothing about it (the account that asked is no longer shown).
+public struct AccountChanged: Error, Equatable {
+  /// The account the change belonged to.
+  public let owner: String
+}
+
+/// Whether an error is the account having changed, which a screen never reports.
+public func isAccountChange(_ error: Error) -> Bool {
+  do { throw error } catch let changed as AccountChanged { return !changed.owner.isEmpty } catch {
+    return false
+  }
+}
+
+/// `work` run for `owner`, as `current()` names the account in front: refused before it starts when nobody is signed in or another
+/// account is in front, and its answer dropped when the account in front changed while it ran.
+@MainActor
+public func ownedBy<T>(
+  _ owner: String?,
+  current: () -> String?,
+  _ work: () async throws -> T,
+) async throws -> T {
+  guard let account = owner else { throw ApiError.signedOut }
+  if current() != account { throw AccountChanged(owner: account) }
+  let answer = try await work()
+  if current() != account { throw AccountChanged(owner: account) }
+  return answer
+}
+
+/// The account in front now: what a press captures before it confirms or sends anything.
+@MainActor
+public func owner() -> String? { Session.shared.accountId }
+
+/// `work` for `owner`, against the app's session.
+@MainActor
+public func asOwner<T>(_ owner: String?, _ work: () async throws -> T) async throws -> T {
+  try await ownedBy(owner, current: { Session.shared.accountId }, work)
+}
+
+/// Whether `owner` is still the account in front: a confirmation that comes back checks it before it sends.
+@MainActor
+public func stillOwner(_ owner: String?) -> Bool {
+  owner != none && Session.shared.accountId == owner
+}

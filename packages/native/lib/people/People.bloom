@@ -1,0 +1,61 @@
+// Who the other party of a tenancy is, as Oxy names them: the applicant in a landlord's inbox, the guest of a host's reservation. One
+// batched read of Oxy's public profiles (`POST /users/by-ids`, the same public data as `GET /users/:id`) for every id a screen shows,
+// as the Expo app's `useOxyAvatars` batched the avatars. The name is Oxy's own `name.displayName` (else the full name, else the
+// username): the Expo inbox showed a Homiio profile's `bio` as the person's name, which is not a name, and is not carried over.
+
+import OxyClient
+import OxyHost
+import Session
+
+/// A person as a row shows them.
+public struct Person: Equatable {
+  public let id: String
+  public let name: String
+  /// Their avatar's URL (Oxy's `thumb` rendition), none without one.
+  public var avatarURL: String? = none
+}
+
+/// A person from Oxy's public user record, or none when it is not one.
+public func personOf(_ user: OxyUser) -> Person {
+  let display = user.name?.displayName ?? user.name?.full ?? user.plainName ?? user.username ?? ""
+  return Person(id: user.id, name: display, avatarURL: oxyImageURL(user.avatar, variant: "thumb"))
+}
+
+/// The people behind `ids` (at most 100 at once, as Oxy reads them), by id; an id Oxy does not resolve is left out.
+@MainActor
+public func fetchPeople(
+  _ ids: [String],
+  cancellation: TaskSignal?,
+) async throws -> [String: Person] {
+  let wanted = uniqued(ids.filter { !$0.isEmpty })
+  if wanted.isEmpty { return [:] }
+  let plain = HTTPClient(baseURL: URL.parse(oxyAPIBase) ?? fatal("no Oxy API base URL"))
+  let client = Session.shared.account.client(plain)
+  var people: [String: Person] = [:]
+  var start = 0
+  while start < wanted.count {
+    let batch = Array(wanted[start..<min(start + 100, wanted.count)])
+    let response = try await client.send(
+      HTTPMethod.post,
+      "/users/by-ids",
+      json: jsonObject(["ids": Array.encode(batch, String.encode)]),
+      cancellation: cancellation,
+    )
+    let body = try? JSON.parse(response.text)
+    let rows = body?["data"]?.array ?? body?.array ?? []
+    for row in rows { if let user = readUser(row) { people[user.id] = personOf(user) } }
+    start += 100
+  }
+  return people
+}
+
+/// The people behind `ids`, shared by every reader of the same set (the key is the sorted ids).
+public func peopleQuery(_ ids: [String]) -> QuerySpec<[String: Person]> {
+  let wanted = uniqued(ids.filter { !$0.isEmpty }).sorted()
+  return QuerySpec(
+    key: ["oxy-people", wanted.joined(separator: ",")],
+    enabled: !wanted.isEmpty,
+    staleTime: .minutes(5),
+    gcTime: .minutes(30),
+  ) { signal in try await fetchPeople(wanted, cancellation: signal) }
+}

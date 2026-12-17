@@ -1,0 +1,7 @@
+// Android's hand-off of a private document: the person saves it where they choose (`ACTION_CREATE_DOCUMENT`), then the app's copy
+// in its cache is deleted. The Expo app handed the file to the share sheet; Bloom's `share` sends a link, not a file (a Bloom gap).
+
+func handOff(_ file: PickedDocument, _ document: PrivateDocumentBytes) async throws {
+  defer { file.release() }
+  _ = try await FileBytes.save(file.url, name: document.filename, mimeType: document.contentType)
+}

@@ -1,0 +1,130 @@
+// What the tenancy cards read of a listing: its title and its cover photo, from `GET /api/properties/:id` (the Expo app's `useProperty`
+// with `getPropertyTitle` and `getPropertyImageSource`). TEMPORARY: the core helper's `lib/property` (`import Property`:
+// `propertyQuery`, `propertyTitle`, `propertyCoverURL`) replaces this module, under the same names and the same `["property", id]` key,
+// once it lands; nothing else here is to grow.
+
+import HomiioApi
+
+/// The few fields a card shows of a listing.
+public struct PropertyGlance: Equatable {
+  public let id: String
+  /// `PropertyType`'s raw value (`apartment`, `room`…).
+  public var type: String = "apartment"
+  public var street: String? = none
+  public var neighborhoodName: String? = none
+  public var cityName: String? = none
+  public var regionName: String? = none
+  public var countryName: String? = none
+  /// The photos' URLs, in the listing's order.
+  public var photos: [String] = []
+  public var coverImageIndex: Int? = none
+
+  /// The listing as the API serializes it, or none when it is not one.
+  public static func read(_ value: JSONValue?) -> PropertyGlance? {
+    guard let object = value?.object else { return none }
+    guard let id = object["id"]?.string ?? object["_id"]?.string else { return none }
+    let address = object["address"]?.object
+    var photos: [String] = []
+    for entry in object["images"]?.array ?? [] {
+      if let url = entry.string ?? entry.object?["url"]?.string {
+        if !url.isEmpty { photos.append(url) }
+      }
+    }
+    return PropertyGlance(
+      id: id,
+      type: object["type"]?.string ?? "apartment",
+      street: address?["street"]?.string,
+      neighborhoodName: address?["neighborhoodName"]?.string,
+      cityName: address?["cityName"]?.string,
+      regionName: address?["regionName"]?.string,
+      countryName: address?["countryName"]?.string,
+      photos: photos,
+      coverImageIndex: object["coverImageIndex"]?.int,
+    )
+  }
+}
+
+/// One listing, by id; none when the API has no such listing (404), the request's failure otherwise.
+public func fetchProperty(_ id: String, cancellation: TaskSignal?) async throws -> PropertyGlance? {
+  do {
+    let body = try await HomiioApi.shared.get("/api/properties/\(id)", cancellation: cancellation)
+    return PropertyGlance.read(dataOf(body))
+  } catch {
+    if apiErrorOf(error).status == 404 { return none }
+    throw error
+  }
+}
+
+/// The listing's read, shared by every card that shows it (`useProperty`'s key).
+public func propertyQuery(_ id: String) -> QuerySpec<PropertyGlance?> {
+  QuerySpec(
+    key: ["property", id],
+    enabled: !id.isEmpty,
+    staleTime: .seconds(30),
+    gcTime: .minutes(10),
+  ) { signal in try await fetchProperty(id, cancellation: signal) }
+}
+
+/// The street without its number (`removePropertyNumber`): what comes before its first digit, on its last line, without a trailing
+/// comma.
+public func streetWithoutNumber(_ street: String) -> String {
+  let lines = street.components(separatedBy: "\n")
+  let line = lines.last ?? ""
+  var kept = ""
+  for character in line {
+    if "0123456789".contains(character) { break }
+    kept += String(character)
+  }
+  var trimmed = kept.trimmed()
+  if trimmed.hasSuffix(",") { trimmed = String(trimmed.dropLast()).trimmed() }
+  return trimmed
+}
+
+/// The short title's place (`resolveShortTitleLocation`): the neighbourhood, else the street's first part that is not a street word,
+/// else the city, else the region.
+public func shortTitleLocation(_ property: PropertyGlance) -> String? {
+  if let neighborhood = property.neighborhoodName, !neighborhood.isEmpty { return neighborhood }
+  let street = streetWithoutNumber(property.street ?? "")
+  if !street.isEmpty {
+    let parts = street.components(separatedBy: ",").map { $0.trimmed() }
+    let first = parts.first ?? ""
+    let prefixes = ["carrer", "calle", "street", "avenue", "plaza", "passeig", "rambla"]
+    let lowered = first.lowercased()
+    if !prefixes.contains(where: { lowered.hasPrefix($0) }) && !first.isEmpty { return first }
+    if parts.count > 1 && !parts[1].isEmpty { return parts[1] }
+    return street
+  }
+  if let city = property.cityName, !city.isEmpty { return city }
+  if let region = property.regionName, !region.isEmpty { return region }
+  return none
+}
+
+/// The listing's short title (`getPropertyTitle`): "Room in Sant Andreu", at most 100 characters.
+public func propertyTitle(_ property: PropertyGlance) -> String {
+  let type = String.localized("properties.titles.types.\(property.type)")
+  let location = shortTitleLocation(property) ??
+    String(localized: "properties.titles.locationNotSpecified")
+  let title = String.localized(
+    "properties.titles.shortTitle",
+    args: ["type": type, "location": location],
+    defaultValue: "{type} in {location}",
+  )
+  return title.count <= 100 ? title : String(title.prefix(100)).trimmed()
+}
+
+/// The cover photo's URL (`getPropertyImageSource`): the host's cover when its index is valid, else the first photo; none without
+/// photos (the card draws its neutral tile).
+public func propertyCoverURL(_ property: PropertyGlance) -> String? {
+  if let index = property.coverImageIndex, index > 0 && index < property.photos.count {
+    return property.photos[index]
+  }
+  return property.photos.first
+}
+
+/// "City, Country", the detail's line under the title.
+public func propertyCityCountry(_ property: PropertyGlance) -> String {
+  [property.cityName, property.countryName]
+  .compactMap { $0 }
+  .filter { !$0.isEmpty }
+  .joined(separator: ", ")
+}

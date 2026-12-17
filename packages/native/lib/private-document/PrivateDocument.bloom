@@ -1,0 +1,39 @@
+// Opening a document that needs the session (#518 §7.4; the Expo app's `utils/privateDocument.ts`). An application's payslip, a
+// lease's contract and a payment's receipt are private Oxy files: the server hands their bytes, base64 inside its ordinary envelope,
+// only to a party of the row, through the API client that carries the session. A plain link (`Browser.open`) cannot carry the session,
+// so it is never how one opens.
+//
+// The bytes become a file the app owns (`FileWriter`: a `blob:` URL on the web, a file in the app's cache on Android) and are handed
+// to the platform: on the web a new tab shows it, as `window.open` of the object URL did; on Android the person saves it where they
+// choose (`FileBytes.save`). The Expo app handed it to the share sheet there; Bloom shares links, not files, so that is listed as a
+// Bloom gap. The `downloadPath` is always the server's, from the row it serialized: a screen never builds one.
+
+import HomiioApi
+
+/// What the private-document endpoint answers with.
+public struct PrivateDocumentBytes: Codable, Equatable {
+  public let id: String
+  public let filename: String
+  public let contentType: String
+  /// The document's bytes, base64.
+  public let base64: String
+}
+
+/// The document at `downloadPath`, read through the authenticated API: a refusal or an empty answer throws, never an empty document.
+public func fetchPrivateDocument(_ downloadPath: String) async throws -> PrivateDocumentBytes {
+  let body = try await HomiioApi.shared.get(downloadPath, requireAuth: true)
+  guard let document = decodeAs(PrivateDocumentBytes.self, dataOf(body)) else {
+    throw ApiError(message: "The document response carried no bytes.", status: none, body: body)
+  }
+  return document
+}
+
+/// Fetches the document and hands it to the platform to open; throws on any failure, so the caller says so (a silent catch would look
+/// like a row that does nothing).
+public func openPrivateDocument(_ downloadPath: String) async throws {
+  let document = try await fetchPrivateDocument(downloadPath)
+  let writer = try await FileWriter.create(name: document.filename, mimeType: document.contentType)
+  try await writer.append(document.base64)
+  let file = try await writer.finish()
+  try await handOff(file, document)
+}

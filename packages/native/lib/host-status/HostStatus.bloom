@@ -1,0 +1,23 @@
+// Whether the person lists at least one property, and is therefore a host (the Expo app's `useHostStatus`): one short read of their
+// listings' count (`GET /api/properties/me/list?page=1&limit=1`), keyed by the account, so the host screens draw their skeleton until
+// it answers instead of flashing "Hosts only". The sidebar's own row reads the same fact through `ShellRoles`.
+
+import HomiioApi
+import Shell
+
+/// Whether `account` lists a property.
+public func hostStatusQuery(_ account: String?) -> QuerySpec<Bool> {
+  QuerySpec(
+    key: ["host-status", account ?? ""],
+    enabled: account != none,
+    staleTime: .minutes(5),
+  ) { signal in
+    let body = try await HomiioApi.shared.get(
+      "/api/properties/me/list",
+      query: ["page": "1", "limit": "1"],
+      requireAuth: true,
+      cancellation: signal,
+    )
+    return listedCount(body) > 0
+  }
+}

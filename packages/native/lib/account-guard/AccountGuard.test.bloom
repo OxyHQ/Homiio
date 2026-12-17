@@ -1,0 +1,59 @@
+import AccountGuard
+import HomiioApi
+
+// The Expo app's leaseSignAccountIsolation and reservationOwnerAudit: a change started as A is never sent as B, and an answer to A's
+// request that lands after B came in front is dropped.
+
+test("a change runs for the account that started it") {
+  var front: String? = "a"
+  var sent = 0
+  let answer = try await ownedBy("a", current: { front }) {
+    sent += 1
+    return "signed"
+  }
+  #expect(answer == "signed")
+  #expect(sent == 1)
+}
+
+test("a retained change is not sent once another account is in front") {
+  var front: String? = "b"
+  var sent = 0
+  do {
+    _ = try await ownedBy("a", current: { front }) {
+      sent += 1
+      return 1
+    }
+    #expect(false)
+  } catch { #expect(isAccountChange(error)) }
+  #expect(sent == 0)
+}
+
+test("an answer that lands after the switch is dropped") {
+  var front: String? = "a"
+  do {
+    _ = try await ownedBy("a", current: { front }) {
+      front = "b"
+      return 1
+    }
+    #expect(false)
+  } catch { #expect(isAccountChange(error)) }
+}
+
+test("nothing is sent signed out, and A to B to A does not revive A's change") {
+  var front: String? = none
+  do {
+    _ = try await ownedBy(none, current: { front }) { 1 }
+    #expect(false)
+  } catch {
+    #expect(apiErrorOf(error).status == 401)
+    #expect(!isAccountChange(error))
+  }
+  front = "a"
+  do {
+    _ = try await ownedBy("a", current: { front }) {
+      front = "b"
+      front = "a"
+      return 1
+    }
+  } catch { #expect(false) }
+}
