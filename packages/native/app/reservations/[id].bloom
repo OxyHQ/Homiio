@@ -1,0 +1,189 @@
+import ApplicationViews
+import Booking
+import BookingViews
+import Bookings
+import Dates
+import HomiioApi
+import PropertyGlance
+import QueryContent
+import Session
+import States
+
+private let DETAIL_CARD_HEIGHT = 84.0
+private let DETAIL_GROUP_HEIGHT = 200.0
+
+/// One reservation (`/reservations/<id>`, `app/(pages)/reservations/[id].tsx`): the listing, the trip's details, its price, and the
+/// actions of each side: the host approves or declines a pending request and cancels a pending or confirmed stay; the guest cancels
+/// while the policy's notice holds, and is told why not once it no longer does. Each is confirmed first.
+struct ReservationScreen: View {
+  let id: String
+  @Query private var reservation: Reservation = reservationQuery(Session.shared.accountId, id)
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        QueryContent(
+          loading: reservation.isLoading,
+          failed: reservation.isFailed,
+          retry: { try? await reservation.refetch() },
+          skeleton: SkeletonGroup {
+            VStack(alignment: .leading, spacing: .lg) {
+              Skeleton("box").aspectRatio(16.0 / 9.0).frame(width: .full).corner(.xxl)
+              Skeleton("box").frame(width: .full, height: DETAIL_CARD_HEIGHT).corner(.lg)
+              Skeleton("box").frame(width: .full, height: DETAIL_GROUP_HEIGHT).corner(.lg)
+            }
+            .frame(width: .full)
+          },
+          failure: FailedState(
+            title: String(localized: "reservations.detail.unavailable"),
+            description: reservation.error.map { apiErrorOf($0).message } ?? String(localized: "reservations.detail.unavailableDescription"),
+            retryLabel: String(localized: "reservations.detail.goBack"),
+            retry: { dismiss() },
+          ),
+        ) {
+          if let shown = reservation.value {
+            ReservationDetail(reservation: shown)
+          }
+        }
+      }
+      .padding(.all, .lg)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(String(localized: "reservations.detail.title")))
+  }
+}
+
+/// "Mon, Jun 1, 2026" in UTC: a stay's days are civil days.
+private func stayDay(_ text: String) -> String {
+  apiDate(text).map { weekdayDayText($0, timeZone: "UTC") } ?? ""
+}
+
+/// The reservation once read.
+private struct ReservationDetail: View {
+  let reservation: Reservation
+  @Query private var property: PropertyGlance? = propertyQuery(reservation.propertyId)
+  @State private var saving = false
+
+  var body: some View {
+    let me = Session.shared.accountId
+    let role = me == none ? "" : (reservation.hostOxyUserId == me ? "host" : (reservation.guestOxyUserId == me ? "guest" : ""))
+    let listing = property.value.flatMap { $0 }
+    let open = reservation.status == "pending" || reservation.status == "confirmed"
+    let guestCancels = role == "guest" && open && canGuestCancel(reservation, now: Date.now)
+    let hostCancels = role == "host" && open
+    let hostDecides = role == "host" && reservation.status == "pending"
+    let money = { (amount: Double) in amount.formatted(fractionDigits: 2...2, currency: reservation.currency, locale: Locale.current.identifier) }
+    VStack(alignment: .leading, spacing: .lg) {
+      PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) }).aspectRatio(16.0 / 9.0).frame(width: .full).corner(.xxl).clipped()
+      Card {
+        HStack(spacing: .md) {
+          Text(listing.map { propertyTitle($0) } ?? String(localized: "reservations.card.propertyFallback")).font(.xxl).weight(.bold).grow().role(.header)
+          ReservationStatusBadge(status: reservation.status)
+        }
+        .align(.center)
+        if let place = listing.map({ propertyCityCountry($0) }), !place.isEmpty {
+          Text(place).font(.sm).foregroundStyle(.muted)
+        }
+      }
+      .style(.outline)
+      .radius(.lg)
+      .spacing(.xs)
+      .padding(.all, .xl)
+      DetailGroup(title: String(localized: "reservations.detail.tripDetails")) {
+        GroupedSectionItem(String(localized: "reservations.detail.checkIn")).value(stayDay(reservation.checkIn))
+        GroupedSectionItem(String(localized: "reservations.detail.checkOut")).value(stayDay(reservation.checkOut))
+        GroupedSectionItem(String(localized: "reservations.detail.guests"))
+          .value(
+            "\(reservation.guestCount) \(reservation.guestCount == 1 ? String(localized: "reservations.card.guest") : String(localized: "reservations.card.guests"))",
+          )
+        GroupedSectionItem(String(localized: "reservations.detail.nights")).value("\(reservation.nights)")
+      }
+      // The amounts the reservation holds, as booked: never recomputed from a rate, which could disagree with what was charged.
+      Card {
+        Text(String(localized: "reservations.detail.price")).font(.caption2).weight(.bold).textCase(.uppercase).foregroundStyle(.muted)
+        PriceBreakdown(
+          rows: priceRows(money),
+          total: money(reservation.total),
+          totalLabel: String(localized: "booking.breakdown.total"),
+        )
+      }
+      .style(.outline)
+      .radius(.lg)
+      .spacing(.sm)
+      .padding(.all, .xl)
+      if hostDecides || guestCancels || hostCancels {
+        HStack(spacing: .sm) {
+          if hostDecides {
+            Button(String(localized: "reservations.detail.approve")).style(.solid).tint(.accent).disabled(saving).grow().onPress { act("confirmed") }
+            Button(String(localized: "reservations.detail.decline")).style(.outline).tint(.neutral).disabled(saving).grow().onPress { act("declined") }
+          }
+          if guestCancels || hostCancels {
+            Button(String(localized: "reservations.detail.cancelReservation")).style(.subtle).tint(.accent).disabled(saving).grow().onPress { act("cancelled") }
+          }
+        }
+        .wrap()
+      }
+      if role == "guest" && reservation.status == "confirmed" && !guestCancels {
+        Text(String(localized: "reservations.detail.cancelPolicyNote", args: ["policy": reservation.cancellationPolicy.replacingOccurrences(of: "_", with: " ")]))
+          .font(.xs)
+          .italic()
+          .foregroundStyle(.muted)
+      }
+    }
+    .frame(width: .full)
+  }
+
+  /// The nights at their rate, then each fee and the taxes the reservation carries.
+  func priceRows(_ money: (Double) -> String) -> [PriceBreakdownRow] {
+    var rows = [
+      PriceBreakdownRow(
+        label: String(localized: "booking.breakdown.nights", args: ["price": money(reservation.nightlyRate)], count: reservation.nights),
+        amount: money(reservation.subtotal),
+      ),
+    ]
+    if reservation.cleaningFee > 0.0 { rows.append(PriceBreakdownRow(label: String(localized: "property.moveInCost.cleaningFee"), amount: money(reservation.cleaningFee))) }
+    if reservation.serviceFee > 0.0 { rows.append(PriceBreakdownRow(label: String(localized: "property.moveInCost.serviceFee"), amount: money(reservation.serviceFee))) }
+    if reservation.taxes > 0.0 { rows.append(PriceBreakdownRow(label: String(localized: "property.moveInCost.taxes"), amount: money(reservation.taxes))) }
+    return rows
+  }
+
+  /// A decision or a cancellation, confirmed first, sent as the account that pressed.
+  func act(_ status: String) {
+    let who = Session.shared.accountId
+    Task {
+      let title: String
+      let message: String
+      let label: String
+      var destructive = true
+      switch status {
+      case "confirmed":
+        title = String(localized: "reservations.detail.confirmApproveTitle")
+        message = String(localized: "reservations.detail.confirmApproveBody")
+        label = String(localized: "reservations.detail.approve")
+        destructive = false
+      case "declined":
+        title = String(localized: "reservations.detail.confirmDeclineTitle")
+        message = String(localized: "reservations.detail.confirmDeclineBody")
+        label = String(localized: "reservations.detail.decline")
+      default:
+        title = String(localized: "reservations.detail.confirmCancelTitle")
+        message = String(localized: "reservations.detail.confirmCancelBody")
+        label = String(localized: "reservations.detail.confirmCancelAction")
+      }
+      let sure = await confirm(title: title, message: message, confirmLabel: label, cancelLabel: String(localized: "common.cancel"), destructive: destructive)
+      if !sure { return }
+      saving = true
+      do {
+        let answer = try await updateReservationStatus(reservation.id, status, owner: who)
+        reservationChanged(answer, account: who)
+        let done = status == "confirmed" ? "toastConfirmed" : (status == "declined" ? "toastDeclined" : "toastCancelled")
+        toast.success(String.localized("reservations.detail.\(done)"))
+      } catch {
+        if !isCancelled(error) {
+          toast.error(apiErrorOf(error).status == none ? String(localized: "reservations.detail.toastUpdateFailed") : apiErrorOf(error).message)
+        }
+      }
+      saving = false
+    }
+  }
+}
