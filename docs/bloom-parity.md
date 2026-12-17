@@ -76,28 +76,28 @@ Rules for the port:
 | `/properties/recently-viewed` | `recently-viewed.tsx` | — | F2 | todo |
 | `/properties/city/:id` | `city/[id].tsx` | — | F2 | todo |
 | `/properties/type/:type` | `type/[type].tsx` | — | F2 | todo |
-| `/inbox` notifications, search, unread filter, scheduled reminders, deep links | `(tabs)/inbox/index.tsx` | — | F4 | todo: needs scheduled local notifications |
-| `/notifications` → `/inbox` | `notifications.tsx` | — | F4 | todo |
-| `/profile` | `(tabs)/profile/index.tsx` | — | F4 | todo |
-| `/profile/edit` (5 tabs) | `(tabs)/profile/edit.tsx` | — | F4 | todo |
-| `/profile/subscriptions` | `(tabs)/profile/subscriptions.tsx` | — | F4 | todo |
+| `/inbox` notifications, search, unread filter, scheduled reminders, deep links | `(tabs)/inbox/index.tsx` | app/inbox.bloom | F4 | partial: on `bloom` (#903); Scheduled uses Bloom #2197; device test pending |
+| `/notifications` → `/inbox` | `notifications.tsx` | app/notifications.bloom | F4 | done (#903) |
+| `/profile` | `(tabs)/profile/index.tsx` | app/profile/index.bloom | F4 | partial: on `bloom` (#903); the Saved count waits for the saved store's PR |
+| `/profile/edit` (5 tabs) | `(tabs)/profile/edit.tsx` | app/profile/edit.bloom | F4 | partial: on `bloom` (#903), phones on Bloom's PhoneNumberField; device test pending |
+| `/profile/subscriptions` | `(tabs)/profile/subscriptions.tsx` | app/profile/subscriptions.bloom | F4 | partial: on `bloom` (#903); the checkout answers 501 until Stripe or Oxy billing is set up (coordinator) |
 | `/saved` (searches, trips, folders, homes) | `(tabs)/saved/index.tsx`, `saved/*` | — | F4 | todo |
 | `/saved/:folderId`, `/saved/:folderId/edit` | `(tabs)/saved/[folderId]/*` | — | F4 | todo |
 | `/saved/notes` | `(tabs)/saved/notes.tsx` | — | F4 | todo |
 | `/saved/alerts`, `/saved/alerts/:alertId` | `(tabs)/saved/alerts/*` | — | F4 | todo |
 | `/saved/watches/:watchId` | `(tabs)/saved/watches/[watchId].tsx` | — | F4 | todo |
-| `/sindi/shared/:token` → the Gemies shared conversation | `(tabs)/sindi/shared/[token].tsx` | — | F1 | todo |
-| `/settings`, `/settings/currency`, `/settings/language`, `/settings/notifications` | `settings/*` | — | F4 | todo |
-| `/applications`, `/applications/:id` | `applications/*` | — | F5 | todo |
-| `/landlord/applications`, `/landlord/applications/:id` | `landlord/applications/*` | — | F5 | todo |
-| `/contracts`, `/contracts/:id`, `/contracts/new` | `contracts/*` | — | F5 | todo |
-| `/my-home` (lease, ledger, payments, maintenance, documents, upcoming bookings) | `my-home.tsx`, `tenancy/*` | — | F5 | todo |
-| `/maintenance/new`, `/maintenance/:id` | `maintenance/*` | — | F5 | todo |
-| `/reservations/:id` | `reservations/[id].tsx` | — | F5 | todo |
-| `/stays` | `stays/index.tsx` | — | F5 | todo |
-| `/exchange/requests`, `/exchange/:id` | `exchange/*` | — | F5 | todo |
-| `/host/calendar`, `/host/reservations` | `host/*` | — | F5 | todo |
-| `/viewings` | `viewings/index.tsx` | — | F5 | todo |
+| `/sindi/shared/:token` → the Gemies shared conversation | `(tabs)/sindi/shared/[token].tsx` | app/sindi/shared/[token].bloom | F1 | partial: on `bloom` (#903); switches to GemiesSDK `gemiesSharedConversationUrl` when Gemies #373 is in the pin |
+| `/settings`, `/settings/currency`, `/settings/language`, `/settings/notifications` | `settings/*` | app/settings/* | F4 | partial: on `bloom` (#903); currency names wait for a Bloom PR; haptics kept once #2230 is in the pin |
+| `/applications`, `/applications/:id` | `applications/*` | app/applications/* | F5 | partial: on `bloom`; web checked, Android waits for Bloom #2229/#2245 (RadioGroup, Segmented tabs); owner device test pending |
+| `/landlord/applications`, `/landlord/applications/:id` | `landlord/applications/*` | app/landlord/applications/* | F5 | partial: on `bloom`; web checked, Android waits for Bloom #2229/#2245 (RadioGroup, Segmented tabs); owner device test pending |
+| `/contracts`, `/contracts/:id`, `/contracts/new` | `contracts/*` | — | F5 | todo: written, waits for Tenancy #2208 |
+| `/my-home` (lease, ledger, payments, maintenance, documents, upcoming bookings) | `my-home.tsx`, `tenancy/*` | — | F5 | todo: written, waits for Tenancy #2208, Booking #2212 |
+| `/maintenance/new`, `/maintenance/:id` | `maintenance/*` | app/maintenance/* | F5 | partial: /maintenance/new on `bloom` (#901, RadioGroup on Android waits for #2229); /maintenance/:id written, waits for Tenancy #2208 |
+| `/reservations/:id` | `reservations/[id].tsx` | — | F5 | todo: written, waits for Booking #2212 |
+| `/stays` | `stays/index.tsx` | app/stays/index.bloom | F5 | partial: on `bloom`; web checked, Android waits for Bloom #2229/#2245 (RadioGroup, Segmented tabs); owner device test pending |
+| `/exchange/requests`, `/exchange/:id` | `exchange/*` | app/exchange/* | F5 | partial: on `bloom` (#901); the review form waits for RatingInput (Bloom #2235) |
+| `/host/calendar`, `/host/reservations` | `host/*` | app/host/* | F5 | partial: /host/reservations on `bloom` (#901); /host/calendar written, waits for Calendars #2207 and RangeCalendar |
+| `/viewings` | `viewings/index.tsx` | app/viewings/index.bloom | F5 | partial: on `bloom` (#901), localized; device test pending |
 | `/evictions` (scope, filters, list, clustered map) | `evictions/index.tsx` | — | F6 | todo: needs the map |
 | `/evictions/:id` (case, help, contacts, map, resources, timeline, collaborators, owner controls, comments, RSVP and Follow) | `evictions/[id].tsx`, `evictions/*` | — | F6 | todo |
 | Case team chat: everyone opens Allo's team address `allo.you/team/homiio/<caseId>`; adding and removing goes through the operations endpoint | Homiio #891 (merged) | — | F6 | todo: carry #891's behaviour as merged. The end-to-end path with a real owner's session is unverified: the owner tests it on the Pixel |
@@ -107,10 +107,10 @@ Rules for the port:
 | `/addresses/:id` | `addresses/[id].tsx` | — | F6 | todo |
 | `/agency/:slug` | `agency/[slug].tsx` | — | F6 | todo |
 | `/roommates`, `/roommates/:id`, `/roommates/preferences` | `roommates/*` | — | F6 | todo |
-| `/tips`, `/tips/:slug` (Newsroom API) | `tips/*` | — | F6 | todo |
+| `/tips`, `/tips/:slug` (Newsroom API) | `tips/*` | app/tips/* | F6 | partial: written and checked (community), PR pending |
 | `/insights` | `insights/index.tsx` | — | F6 | todo |
-| `/agent` | `agent/index.tsx`, `agent/*` | — | F6 | todo |
-| `/donate` | `donate.tsx` | — | F6 | todo |
+| `/agent` | `agent/index.tsx`, `agent/*` | app/agent.bloom | F6 | partial: written and checked (community), PR pending |
+| `/donate` | `donate.tsx` | app/donate.bloom | F6 | partial: written and checked (community), PR pending; prices fixed in #904/#914 |
 | any other address: not found, Go back or Go home | `+not-found.tsx` | `app/+not-found.bloom` | F0 | done |
 
 ## Oddities of the original
@@ -121,11 +121,16 @@ The coordinator ruled: do not port bugs, fix them at the root.
 | --- | --- |
 | Hard-coded English in `/viewings` and `/applications/:id` | Localized strings, with new keys in every catalog. |
 | `/host/calendar` asks for a block reason and never sends it; blocking dates also returns 400, because the screen sends only `{availabilityWindows}` to `PUT /api/properties/:id`, which requires the whole listing | Homiio #893 (merged): an owner-only nullable `reason` column, never in public responses (tested). An owner-only `PUT /api/properties/:id/availability-windows` (approved, in progress) fixes the 400. The Expo app on `main` moves to the new route too, so blocking dates works before the cutover. |
-| `/settings`: Notifications, Auto-sync and Offline mode switches with no effect; Export data, Clear cache and the three Support rows only show toasts | Wired where the backend has the setting; otherwise listed for the coordinator, not ported as dead controls (pending). |
-| `/settings/notifications` preferences kept only on the device | Wired to the profile's `settings.notifications` (property alerts, lease updates, viewing reminders, push). The categories with no backend field (message, payment, system, marketing, sound, badge) are not ported, and are listed for the coordinator. |
+| `/settings`: Notifications, Auto-sync and Offline mode switches with no effect; Export data, Clear cache and the three Support rows only show toasts | Not ported: the backend has nothing behind them (listed to the coordinator, #903). |
+| `/settings/notifications` preferences kept only on the device | Wired to the profile's `settings.notifications`, and the dispatch now respects them (Homiio #907). Categories with no backend field (message, payment, system, marketing, sound, badge) are not ported. |
 | `/maintenance/:id` "Schedule" always picks now + 7 days | A date dialog: from today onwards, preset to today + 7, sent at local noon. The backend already takes any `scheduledFor`. |
 | `/saved/:folderId` signed out shows a skeleton forever | The signed-out state, as `/saved` has it. |
 | PropertyCard's heart signed out does nothing | Opens the sign-in, as the other signed-in actions do. |
 | The short title's " in" was hard-coded English | A localized key, `properties.titles.shortTitle`. |
 | `search.summary.nearYou` was used but missing from every catalog | Added to every catalog. |
 | Home showed the destinations board while the scope was still resolving | A skeleton until the scope is known. |
+| Donation tiers said €10/€25 a month, the backend charged 9.99 and 10 | The owner's prices, €10 and €25 a month, in the backend (#904) and both catalogues (#913, #914). |
+| `/api/addresses/:id` sat behind sign-in, so an address page was "not found" signed out | Public at building precision, as ADR 0001 §2.2 and 0003 §9 say (#905). |
+| The ethical price always used the 1980 build-year band | Explicit bands in shared-types, for the app and the backend (#911). |
+| Cancelling Founder never turned `founder_supporter` off | Cancellation, failed payment and scheduled cancellation turn it off (#915). |
+| `Chip(...).hue` status badges drew no colour on any platform | `Badge(...).tint(Tone)` (#906). |
