@@ -5,7 +5,7 @@
 import ApplicationViews
 import Bookings
 import Dates
-import PropertyGlance
+import Property
 import Session
 import States
 
@@ -61,7 +61,7 @@ public func exchangeModeLabel(_ mode: String) -> String {
 public struct ExchangeRequestCard: View {
   let request: ExchangeRequest
   var actions: View? = none
-  @Query private var property: PropertyGlance? = propertyQuery(request.propertyId)
+  @Query private var property: Property? = propertyQuery(request.propertyId)
 
   public var body: some View {
     let listing = property.value.flatMap { $0 }

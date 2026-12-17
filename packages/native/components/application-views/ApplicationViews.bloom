@@ -6,7 +6,7 @@ import Applications
 import Dates
 import People
 import PrivateDocument
-import PropertyGlance
+import Property
 import Session
 import States
 
@@ -43,6 +43,14 @@ public func applicationStatusTone(_ status: ApplicationStatus) -> Tone {
   default:
     return .neutral
   }
+}
+
+/// "City, Country", the published place only, never the street (the detail screens' line under the title).
+public func propertyCityCountry(_ property: Property) -> String {
+  [property.address.cityName, property.address.countryName]
+  .compactMap { $0 }
+  .filter { !$0.isEmpty }
+  .joined(separator: ", ")
 }
 
 /// The card's edge length for the listing's photo.
@@ -89,7 +97,7 @@ public struct ApplicationCard: View {
   var href: String? = none
   /// The landlord's look: the applicant as Oxy names them, once read.
   var applicant: Person? = none
-  @Query private var property: PropertyGlance? = propertyQuery(application.propertyId)
+  @Query private var property: Property? = propertyQuery(application.propertyId)
 
   public var body: some View {
     let listing = property.value.flatMap { $0 }

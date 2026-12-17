@@ -182,8 +182,8 @@ private func viewingTone(_ status: String) -> Tone {
   }
 }
 
-/// "Jun 11, 2026, 09:00 · Europe/Madrid": the visit's time in the HOME's zone when the server said which (#518 §7.5), else the
-/// device's, on a 24-hour clock, with the zone named so a traveller sees it is not theirs.
+/// "Jun 11, 2026, 09:00 CEST": the visit's time in the HOME's zone when the server said which (#518 §7.5), else the device's, on a
+/// 24-hour clock, with the zone's short name, so a traveller sees it is not theirs.
 private func viewingTimeText(_ viewing: ViewingRequest) -> String {
   guard let at = Date.parse(iso8601: viewing.scheduledAt) else { return viewing.scheduledAt }
   let zone = viewing.timeZone ?? Calendar.timeZone
@@ -195,10 +195,11 @@ private func viewingTimeText(_ viewing: ViewingRequest) -> String {
       .day()
       .hour(.twoDigits(amPM: .omitted))
       .minute(.twoDigits)
+      .timeZone()
       .locale(clock),
     timeZone: zone,
   )
-  return "\(text) · \(zone)"
+  return text
 }
 
 /// One viewing (`ViewingCard`).

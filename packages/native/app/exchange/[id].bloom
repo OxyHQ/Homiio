@@ -3,7 +3,7 @@ import BookingViews
 import Bookings
 import Dates
 import HomiioApi
-import PropertyGlance
+import Property
 import QueryContent
 import Session
 import States
@@ -60,8 +60,8 @@ private enum ExchangeAction: Equatable {
 /// The request once read.
 private struct ExchangeDetail: View {
   let request: ExchangeRequest
-  @Query private var property: PropertyGlance? = propertyQuery(request.propertyId)
-  @Query private var offered: PropertyGlance? = propertyQuery(request.offeredPropertyId ?? "")
+  @Query private var property: Property? = propertyQuery(request.propertyId)
+  @Query private var offered: Property? = propertyQuery(request.offeredPropertyId ?? "")
   @Query private var reviews: [ExchangeReview] = exchangeReviewsQuery(
     Session.shared.accountId,
     request.id,
