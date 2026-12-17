@@ -1,0 +1,64 @@
+// The map pane's rules, ported from the Expo app's `__tests__/searchArea.test.ts` and `__tests__/searchMarkers.test.ts`.
+
+import ExploreMap
+import LocationScope
+import Property
+
+let BCN_VIEW = Bounds(west: 2.05, south: 41.32, east: 2.23, north: 41.47)
+let MAD_VIEW = Bounds(west: -3.75, south: 40.38, east: -3.65, north: 40.45)
+
+func shift(_ b: Bounds, _ d: Double) -> Bounds { Bounds(west: b.west + d, south: b.south + d, east: b.east + d, north: b.north + d) }
+
+test("viewports match within a tolerance scaled to the box, the short way across the antimeridian") {
+  #expect(viewportsMatch(BCN_VIEW, shift(BCN_VIEW, 0.0005)))
+  #expect(!viewportsMatch(BCN_VIEW, shift(BCN_VIEW, 0.02)))
+  let continent = Bounds(west: -10, south: 35, east: 30, north: 60)
+  let block = Bounds(west: 2.17, south: 41.385, east: 2.18, north: 41.39)
+  #expect(viewportsMatch(continent, shift(continent, 0.05)))
+  #expect(!viewportsMatch(block, shift(block, 0.05)))
+  #expect(viewportsMatch(Bounds(west: 179.9999, south: -18, east: -179.9801, north: -16), Bounds(west: -179.9999, south: -18, east: -179.9799, north: -16)))
+  #expect(!viewportsMatch(Bounds(west: 170, south: -20, east: -170, north: -16), Bounds(west: -170, south: -20, east: 170, north: -16)))
+  #expect(!viewportsMatch(Bounds(west: 170, south: -20, east: 169.9999, north: -16), Bounds(west: 170, south: -20, east: 170.0001, north: -16)))
+  #expect(viewportsMatch(BCN_VIEW, shift(BCN_VIEW, 0.02), toleranceRatio: 0.5))
+  #expect(VIEWPORT_MATCH_TOLERANCE_RATIO < 0.5)
+}
+
+test("the app framing never arms the button; a person's pan does; panning back disarms it") {
+  let start = SearchAreaState()
+  #expect(reduceMapMovement(start, MapMovement(bounds: MAD_VIEW, isFinal: false, source: .user)) == start)
+  let framed = reduceMapMovement(start, MapMovement(bounds: BCN_VIEW, source: .programmatic))
+  #expect(framed == SearchAreaState(anchor: BCN_VIEW, pending: none))
+  let panned = reduceMapMovement(framed, MapMovement(bounds: MAD_VIEW, source: .user))
+  #expect(panned == SearchAreaState(anchor: BCN_VIEW, pending: MAD_VIEW))
+  let back = reduceMapMovement(panned, MapMovement(bounds: shift(BCN_VIEW, 0.0004), source: .user))
+  #expect(back.pending == none)
+  let reframed = reduceMapMovement(SearchAreaState(anchor: BCN_VIEW, pending: MAD_VIEW), MapMovement(bounds: MAD_VIEW, source: .programmatic))
+  #expect(reframed == SearchAreaState(anchor: MAD_VIEW, pending: none))
+  #expect(reduceMapMovement(start, MapMovement(bounds: MAD_VIEW, source: .user)).pending == MAD_VIEW)
+  #expect(reduceMapMovement(framed, MapMovement(bounds: shift(BCN_VIEW, 0.0002), source: .programmatic)) == framed)
+  let state = SearchAreaState(anchor: BCN_VIEW, pending: none)
+  #expect(reduceMapMovement(state, MapMovement(bounds: MAD_VIEW, source: .programmatic)).pending == none)
+  #expect(reduceMapMovement(state, MapMovement(bounds: MAD_VIEW, source: .user)).pending == MAD_VIEW)
+}
+
+test("the committed area frames a viewport or a place's extent, and nothing for everywhere or the device") {
+  #expect(committedScopeBounds(LocationSelection.mapBounds(MAD_VIEW, label: "x")) == MAD_VIEW)
+  let withBounds = LocationSelection.read(try! JSON.parse("{\"kind\":\"place\",\"label\":{\"primary\":\"Barcelona\"},\"bounds\":{\"west\":2.05,\"south\":41.32,\"east\":2.23,\"north\":41.47}}"))
+  #expect(committedScopeBounds(withBounds) == BCN_VIEW)
+  #expect(committedScopeBounds(LocationSelection.read(try! JSON.parse("{\"kind\":\"place\",\"label\":{\"primary\":\"x\"}}"))) == none)
+  #expect(committedScopeBounds(none) == none)
+  #expect(committedScopeBounds(LocationSelection.currentLocation(Coordinate(longitude: 1, latitude: 1), radiusMeters: 5)) == none)
+}
+
+test("every listing with coordinates is a pin, priced in its own currency; the rest stay listed and counted") {
+  let listings = Property.readAll(try! JSON.parse("[{\"id\":\"a\",\"offerings\":[\"long_term_rent\"],\"longTermRent\":{\"monthlyAmount\":1700.6,\"currency\":\"PLN\"},\"location\":{\"type\":\"Point\",\"coordinates\":[2.17,41.38]}},{\"id\":\"b\",\"offerings\":[\"exchange\"],\"address\":{\"coordinates\":{\"type\":\"Point\",\"coordinates\":[-3.7,40.4]}}},{\"id\":\"c\"},{\"id\":\"d\",\"location\":{\"type\":\"Point\",\"coordinates\":[\"x\",1]}}]"))
+  let markers = toMarkers(listings, offering: .longTermRent, locale: "en-US")
+  #expect(markers.map { $0.id } == ["a", "b"])
+  #expect(markers[0].coordinate == Coordinate(longitude: 2.17, latitude: 41.38))
+  #expect(markers[0].label.contains("1,701"))
+  #expect(!markers[0].label.contains("€"))
+  #expect(markers[1].label == "Free")
+  #expect(unmappableCount(listings, markers) == 2)
+  let ids = Set(listings.map { $0.id })
+  for marker in markers { #expect(ids.contains(marker.id)) }
+}

@@ -1,0 +1,32 @@
+// The map's price pins for a result set (`components/search/searchMarkers.ts`): the projection and nothing else. A pin is priced off
+// the ACTIVE offering's block in the listing's own currency, whole units (a pin is a few characters wide). A listing with no
+// coordinates cannot be drawn: it stays in the list and is counted (`unmappableCount`), never silently missing.
+
+import LocationScope
+import Property
+import ShellKit
+
+/// One pin (`MapMarkerData`): the listing, where it is, its label.
+public struct SearchMarker: Equatable {
+  public let id: String
+  public let coordinate: Coordinate
+  public let label: String
+}
+
+/// The pins of `properties` for `offering` (`toMarkers`).
+public func toMarkers(_ properties: [Property], offering: Offering, locale: String = formatLocale()) -> [SearchMarker] {
+  let mode = browseModeOf(offering)
+  var markers: [SearchMarker] = []
+  for p in properties {
+    guard let at = p.location else { continue }
+    let primary = resolvePrimaryOffering(p, mode, freeLabel: String(localized: "listing.exchange.free"))
+    let label = toPriceDescriptor(primary).map { formatMoney($0.amount, $0.currency, locale: locale, maximumFractionDigits: 0) } ?? primary.label
+    markers.append(SearchMarker(id: p.id, coordinate: Coordinate(longitude: at.longitude, latitude: at.latitude), label: label))
+  }
+  return markers
+}
+
+/// How many listings of the list the map cannot draw.
+public func unmappableCount(_ properties: [Property], _ markers: [SearchMarker]) -> Int {
+  properties.count - markers.count
+}
