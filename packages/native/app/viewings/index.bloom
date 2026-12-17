@@ -1,0 +1,292 @@
+import Bookings
+import HomiioApi
+import Session
+import States
+
+/// 14 points.
+private let SIZE_14 = 14.0
+/// 160 points.
+private let SIZE_160 = 160.0
+/// 18 points.
+private let SIZE_18 = 18.0
+/// 180 points.
+private let SIZE_180 = 180.0
+/// 20 points.
+private let SIZE_20 = 20.0
+/// 220 points.
+private let SIZE_220 = 220.0
+/// 64 points.
+private let SIZE_64 = 64.0
+
+/// The viewing filter: everything, or one status.
+private let VIEWING_FILTERS = ["all", "pending", "approved", "declined", "cancelled"]
+
+/// My viewings (`/viewings`, `app/(pages)/viewings/index.tsx`): every visit the person asked for, filtered by status, each with its
+/// time in the home's own zone, how, for how long, what they wrote and what the owner answered; a pending one can be modified, a pending
+/// or approved one cancelled. The original's English-only heading and signed-out words are the catalogs' (`viewings.*`).
+struct ViewingsScreen: View {
+  private let session = Session.shared
+  @State private var filter = "all"
+  @State private var cancelling: String? = none
+  @Query private var viewings: [ViewingRequest] = myViewingsQuery(Session.shared.accountId)
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        if !session.resolved {
+          ViewingsSkeleton()
+        } else if !session.signedIn {
+          SignedOutState(
+            title: String(localized: "viewings.signInTitle"),
+            description: String(localized: "viewings.signInDescription"),
+            art: .calendar,
+            actionLabel: String(localized: "common.signIn"),
+          )
+        } else {
+          VStack(alignment: .leading, spacing: .xs) {
+            Text(String(localized: "viewings.eyebrow"))
+            .font(.caption2)
+            .weight(.semibold)
+            .textCase(.uppercase)
+            .foregroundStyle(.muted)
+            Text(String(localized: "viewings.heading")).font(.title1).weight(.bold).role(.header)
+            Text(String(localized: "viewings.subtitle")).font(.body).foregroundStyle(.muted)
+          }
+          ScrollArea {
+            HStack(spacing: .sm) {
+              for id in VIEWING_FILTERS {
+                Chip(
+                  Text(
+                    id == "all" ? String(localized: "common.all") : String.localized(
+                      "viewings.status.\(id)",
+                    ),
+                  ),
+                )
+                .style(.subtle)
+                .selected(filter == id)
+                .onPress { filter = id }
+                .id(id)
+              }
+            }
+            .padding(.vertical, .xs)
+          }
+          .axis(.horizontal)
+          if viewings.isLoading {
+            ViewingsSkeleton()
+          } else if viewings.isFailed {
+            FailedState(
+              title: String(localized: "viewings.error.generic"),
+              description: viewings.error.map { apiErrorOf($0).message } ??
+                String(localized: "common.tryAgain"),
+              icon: .alert,
+              retry: { Task { try? await viewings.refetch() } },
+            )
+          } else if shown().isEmpty {
+            HomiioEmptyState(
+              title: String(localized: "viewings.empty.title"),
+              description: String(localized: "viewings.empty.description"),
+              art: .calendar,
+            )
+          } else {
+            VStack(spacing: .md) {
+              for viewing in shown() {
+                ViewingCard(
+                  viewing: viewing,
+                  cancelling: cancelling == viewing.id,
+                  onCancel: { cancel(viewing) },
+                  onModify: {
+                    push(
+                      href: "/properties/\(viewing.propertyId)/book-viewing?modifyViewingId=\(viewing.id)",
+                    )
+                  },
+                )
+                .id(viewing.id)
+              }
+            }
+            .frame(width: .full)
+          }
+        }
+      }
+      .padding(.all, .lg)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(String(localized: "viewings.title")))
+  }
+
+  func shown() -> [ViewingRequest] {
+    let all = viewings.value ?? []
+    return filter == "all" ? all : all.filter { $0.status == filter }
+  }
+
+  func cancel(_ viewing: ViewingRequest) {
+    let who = Session.shared.accountId
+    Task {
+      let sure = await confirm(
+        title: String(localized: "viewings.actions.cancel"),
+        message: String(localized: "viewings.cancel.confirmMessage"),
+        confirmLabel: String(localized: "viewings.actions.cancel"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !sure { return }
+      cancelling = viewing.id
+      do {
+        _ = try await answerViewing(viewing.id, "cancel", response: none, owner: who)
+        toast.success(String(localized: "viewings.success.cancelled"))
+        QueryCache.shared.invalidate([VIEWINGS_KEY])
+      } catch { if !isCancelled(error) { toast.error(viewingErrorText(error)) } }
+      cancelling = none
+    }
+  }
+}
+
+/// The words of a refused viewing change, by the server's code (`extractErrorMessage`).
+private func viewingErrorText(_ error: Error) -> String {
+  switch apiErrorOf(error).code {
+  case "VIEWING_NOT_FOUND":
+    return String(localized: "viewings.error.notFound")
+  case "CANNOT_CANCEL":
+    return String(localized: "viewings.error.cannotCancel")
+  case "AUTHENTICATION_REQUIRED":
+    return String(localized: "viewings.error.authRequired")
+  default:
+    return String(localized: "viewings.error.generic")
+  }
+}
+
+/// The status chip's hue: pending yellow, approved lime, declined rose, cancelled neutral.
+private struct ViewingStatusChip: View {
+  let status: String
+
+  var body: some View {
+    let label = Text(String.localized("viewings.status.\(status)"))
+    switch status {
+    case "approved":
+      Chip(label).size(.sm).hue(.lime)
+    case "declined":
+      Chip(label).size(.sm).hue(.rose)
+    case "cancelled":
+      Chip(label).size(.sm).hue(.neutral)
+    default:
+      Chip(Text(String(localized: "viewings.status.pending"))).size(.sm).hue(.yellow)
+    }
+  }
+}
+
+/// "Jun 11, 2026, 09:00 · Europe/Madrid": the visit's time in the HOME's zone when the server said which (#518 §7.5), else the
+/// device's, on a 24-hour clock, with the zone named so a traveller sees it is not theirs.
+private func viewingTimeText(_ viewing: ViewingRequest) -> String {
+  guard let at = Date.parse(iso8601: viewing.scheduledAt) else { return viewing.scheduledAt }
+  let zone = viewing.timeZone ?? Calendar.timeZone
+  let clock = Locale(identifier: Locale.current.identifier, hourCycle: .zeroToTwentyThree)
+  let text = at.formatted(
+    .dateTime
+      .year()
+      .month(.abbreviated)
+      .day()
+      .hour(.twoDigits(amPM: .omitted))
+      .minute(.twoDigits)
+      .locale(clock),
+    timeZone: zone,
+  )
+  return "\(text) · \(zone)"
+}
+
+/// One viewing (`ViewingCard`).
+private struct ViewingCard: View {
+  let viewing: ViewingRequest
+  let cancelling: Bool
+  let onCancel: () -> Void
+  let onModify: () -> Void
+
+  var body: some View {
+    let actionable = viewing.status == "pending" || viewing.status == "approved"
+    Card {
+      HStack(spacing: .md) {
+        Text(viewingTimeText(viewing)).font(.headline).weight(.semibold).grow()
+        ViewingStatusChip(status: viewing.status)
+      }
+      .align(.center)
+      HStack(spacing: .sm) {
+        Chip(Text(String.localized("viewings.modality.\(viewing.modality)"))).size(.sm)
+        if viewing.durationMinutes > 0 {
+          Text(
+            String(
+              localized: "viewings.durationMinutes",
+              args: ["minutes": "\(viewing.durationMinutes)"],
+            ),
+          )
+          .font(.body)
+          .foregroundStyle(.muted)
+        }
+      }
+      .align(.center)
+      .wrap()
+      if let title = viewing.propertyTitle, !title.isEmpty { Text(title).font(.body) }
+      if let message = viewing.message, !message.isEmpty {
+        Text(message).font(.body).italic().foregroundStyle(.muted)
+      }
+      if let response = viewing.ownerResponse, !response.isEmpty {
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(String(localized: "viewings.ownerResponse"))
+          .font(.xs)
+          .textCase(.uppercase)
+          .foregroundStyle(.muted)
+          Text(response).font(.body)
+        }
+      }
+      if actionable {
+        HStack(spacing: .sm) {
+          if viewing.status == "pending" {
+            Button(String(localized: "viewings.actions.modify"))
+            .style(.solid)
+            .tint(.accent)
+            .grow()
+            .onPress { onModify() }
+          }
+          Button(String(localized: "viewings.actions.cancel"))
+          .style(.subtle)
+          .tint(.accent)
+          .loading(cancelling)
+          .disabled(cancelling)
+          .grow()
+          .onPress { onCancel() }
+        }
+        .padding(.top, .sm)
+      }
+    }
+    .style(.outline)
+    .radius(.lg)
+    .spacing(.sm)
+    .padding(.all, .lg)
+    .frame(width: .full)
+  }
+}
+
+/// Three cards' shape while the list is read (`ViewingsSkeleton`).
+private struct ViewingsSkeleton: View {
+  var body: some View {
+    SkeletonGroup {
+      VStack(spacing: .md) {
+        for index in 0..<3 {
+          VStack(alignment: .leading, spacing: .sm) {
+            HStack(spacing: .md) {
+              Skeleton("box").frame(width: SIZE_160, height: SIZE_18).corner(.xsPlus)
+              Skeleton("box").frame(width: SIZE_64, height: SIZE_20).corner(.full)
+            }
+            .justify(.between)
+            .frame(width: .full)
+            Skeleton("box").frame(width: SIZE_220, height: SIZE_14).corner(.xsPlus)
+            Skeleton("box").frame(width: SIZE_180, height: SIZE_14).corner(.xsPlus)
+          }
+          .padding(.all, .lg)
+          .frame(width: .full)
+          .border(.border, .thin)
+          .corner(.lg)
+          .id(index)
+        }
+      }
+      .frame(width: .full)
+    }
+  }
+}

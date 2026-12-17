@@ -1,0 +1,185 @@
+// Money, area and percentages as a person reads them (shared-types' `format/money.ts`, `format/units.ts`, `format/percentage.ts`,
+// and the app's `utils/format.ts` binding), the ONE place an amount becomes text:
+//
+//  - the currency is the entity's own, never the locale's;
+//  - nothing is converted: no exchange rate is read anywhere here (a listing's price is never converted);
+//  - a malformed or non-ISO code never breaks a screen: FairCoin (`FAIR`) is Bloom's ⊜, any other unknown code is the grouped
+//    amount beside the raw code;
+//  - the frequency comes from the priced block (`PriceDescriptor.unit`), never from the screen asking.
+//
+// The locale is the one the app's strings show in (`Locale.current`), as the Expo app's `getFormatLocale(i18n.language)` was.
+
+/// How often a price is charged (`PriceFrequency`): the stored rent units, a booking's `total` and a `sale` asking price.
+public enum PriceFrequency: String, Equatable, CaseIterable {
+  case night
+  case day
+  case week
+  case month
+  case year
+  case total
+  case sale
+}
+
+/// A price as the model holds it: the amount, ITS currency and the frequency of its priced block.
+public struct PriceDescriptor: Equatable {
+  public let amount: Double
+  public let currency: String
+  public let unit: PriceFrequency
+  /// Whether fees and taxes are inside `amount` (a booking total); none means not stated.
+  public var includesMandatoryFees: Bool? = none
+}
+
+/// The reader's locale for every number.
+public func formatLocale() -> String { Locale.current.identifier }
+
+/// Whether `code` is a currency the formatter writes with its own sign: an ISO 4217 code (three letters) or FairCoin.
+public func isSupportedCurrencyCode(_ code: String) -> Bool {
+  let upper = code.trimmed().uppercased()
+  if upper == "FAIR" { return true }
+  if upper.count != 3 { return false }
+  for c in upper.characters {
+    if !"ABCDEFGHIJKLMNOPQRSTUVWXYZ".contains(c) { return false }
+  }
+  return true
+}
+
+/// `amount` of `currency` for `locale` (`formatMoney`), whole amounts with no decimals (`€1,700`), others up to two. A non-finite
+/// amount is 0; an unsupported code is the grouped amount and the code.
+public func formatMoney(_ amount: Double, _ currency: String, locale: String = formatLocale(), minimumFractionDigits: Int = 0, maximumFractionDigits: Int = 2) -> String {
+  let safe = amount.isFinite ? amount : 0.0
+  let digits = minimumFractionDigits...max(minimumFractionDigits, maximumFractionDigits)
+  let code = currency.trimmed().uppercased()
+  if !isSupportedCurrencyCode(code) {
+    let grouped = safe.formatted(fractionDigits: digits, locale: locale)
+    return code.isEmpty ? grouped : "\(grouped) \(currency.trimmed())"
+  }
+  return safe.formatted(fractionDigits: digits, currency: code, locale: locale)
+}
+
+/// A deposit (`formatDeposit`): money in whole units.
+public func formatDeposit(_ amount: Double, _ currency: String, locale: String = formatLocale()) -> String {
+  formatMoney(amount, currency, locale: locale, minimumFractionDigits: 0, maximumFractionDigits: 0)
+}
+
+/// A range in one currency (`formatMoneyRange`): both ends "min–max", one end alone (the caller's words say "from" or "up to"),
+/// neither, or no finite number, "".
+public func formatMoneyRange(_ low: Double?, _ high: Double?, _ currency: String, locale: String = formatLocale()) -> String {
+  let a = low.flatMap { $0.isFinite ? $0 : none }
+  let b = high.flatMap { $0.isFinite ? $0 : none }
+  if let l = a, let h = b { return "\(formatMoney(l, currency, locale: locale))–\(formatMoney(h, currency, locale: locale))" }
+  if let l = a { return formatMoney(l, currency, locale: locale) }
+  if let h = b { return formatMoney(h, currency, locale: locale) }
+  return ""
+}
+
+/// A frequency's visible suffix (`format.priceUnit.<unit>.short`): "month" in "€1,700 / month"; none for a sale or a total.
+public func priceUnitShort(_ unit: PriceFrequency) -> String {
+  switch unit {
+  case .night: return String(localized: "format.priceUnit.night.short", defaultValue: "night")
+  case .day: return String(localized: "format.priceUnit.day.short", defaultValue: "day")
+  case .week: return String(localized: "format.priceUnit.week.short", defaultValue: "week")
+  case .month: return String(localized: "format.priceUnit.month.short", defaultValue: "month")
+  case .year: return String(localized: "format.priceUnit.year.short", defaultValue: "year")
+  case .total: return ""
+  case .sale: return ""
+  }
+}
+
+/// A frequency's spoken form (`format.priceUnit.<unit>.spoken`): "per month".
+public func priceUnitSpoken(_ unit: PriceFrequency) -> String {
+  switch unit {
+  case .night: return String(localized: "format.priceUnit.night.spoken", defaultValue: "per night")
+  case .day: return String(localized: "format.priceUnit.day.spoken", defaultValue: "per day")
+  case .week: return String(localized: "format.priceUnit.week.spoken", defaultValue: "per week")
+  case .month: return String(localized: "format.priceUnit.month.spoken", defaultValue: "per month")
+  case .year: return String(localized: "format.priceUnit.year.spoken", defaultValue: "per year")
+  case .total: return String(localized: "format.priceUnit.total.spoken", defaultValue: "in total")
+  case .sale: return ""
+  }
+}
+
+/// A price's headline text (`formatPrice`): the money, then " / " and its unit; a sale or a total alone.
+public func formatPrice(_ price: PriceDescriptor, locale: String = formatLocale()) -> String {
+  let money = formatMoney(price.amount, price.currency, locale: locale)
+  let suffix = priceUnitShort(price.unit)
+  return suffix.isEmpty ? money : "\(money) / \(suffix)"
+}
+
+/// A price as a screen reader says it (`formatPriceLabel`): the amount and its frequency in words.
+public func formatPriceLabel(_ price: PriceDescriptor, locale: String = formatLocale()) -> String {
+  let money = formatMoney(price.amount, price.currency, locale: locale)
+  let spoken = priceUnitSpoken(price.unit)
+  return spoken.isEmpty ? money : "\(money) \(spoken)"
+}
+
+/// An area's unit (`AreaUnit`).
+public enum AreaUnit: Equatable {
+  case sqm
+  case sqft
+}
+
+let SQFT_PER_SQM = 10.763910416709722
+
+/// The regions that measure in feet (`IMPERIAL_REGIONS`).
+let IMPERIAL_REGIONS: [String] = ["US", "LR", "MM"]
+
+/// The region subtag of a BCP 47 locale (`regionOf`): a two-letter or three-digit subtag after the language and an optional script.
+public func regionOfLocale(_ locale: String) -> String? {
+  let subtags = locale.replacingOccurrences(of: "_", with: "-").components(separatedBy: "-")
+  var i = 1
+  while i < subtags.count {
+    let tag = subtags[i]
+    if tag.count == 2 && tag.characters.allSatisfy({ $0.isLetter }) { return tag.uppercased() }
+    if tag.count == 3 && tag.characters.allSatisfy({ isAsciiDigit($0) }) { return tag }
+    if !(tag.count == 4 && tag.characters.allSatisfy({ $0.isLetter })) { return none }
+    i += 1
+  }
+  return none
+}
+
+/// Whether `locale` measures in feet.
+public func usesImperial(_ locale: String) -> Bool {
+  guard let region = regionOfLocale(locale) else { return false }
+  return IMPERIAL_REGIONS.contains(region)
+}
+
+/// An area in the reader's system, whole units, with its notation (`formatArea`): "85 m²", "915 ft²".
+public func formatArea(_ value: Double, _ unit: AreaUnit = .sqm, locale: String = formatLocale()) -> String {
+  let safe = value.isFinite ? value : 0.0
+  let imperial = usesImperial(locale)
+  let converted = unit == (imperial ? .sqft : .sqm) ? safe : (imperial ? safe * SQFT_PER_SQM : safe / SQFT_PER_SQM)
+  return "\(converted.formatted(fractionDigits: 0...0, locale: locale)) \(imperial ? "ft²" : "m²")"
+}
+
+/// An area as a screen reader says it (`formatAreaLabel`): "85 square metres".
+public func formatAreaLabel(_ value: Double, _ unit: AreaUnit = .sqm, locale: String = formatLocale()) -> String {
+  let safe = value.isFinite ? value : 0.0
+  let imperial = usesImperial(locale)
+  let converted = unit == (imperial ? .sqft : .sqm) ? safe : (imperial ? safe * SQFT_PER_SQM : safe / SQFT_PER_SQM)
+  let word = imperial
+    ? String(localized: "format.areaUnit.sqft.spoken", defaultValue: "square feet")
+    : String(localized: "format.areaUnit.sqm.spoken", defaultValue: "square metres")
+  return "\(converted.formatted(fractionDigits: 0...0, locale: locale)) \(word)"
+}
+
+/// A percentage (`formatPercentage`): `value` a fraction (0.123) unless `fromPercent` (12.3), at most one decimal by default.
+public func formatPercentage(_ value: Double, fromPercent: Bool = false, minimumFractionDigits: Int = 0, maximumFractionDigits: Int = 1, locale: String = formatLocale()) -> String {
+  let safe = value.isFinite ? value : 0.0
+  let fraction = fromPercent ? safe / 100.0 : safe
+  return fraction.formatted(fractionDigits: minimumFractionDigits...max(minimumFractionDigits, maximumFractionDigits), percent: true, locale: locale)
+}
+
+let METRES_PER_MILE = 1609.344
+let FEET_PER_METRE = 3.280839895013123
+
+/// A distance in the reader's system (`formatDistance`): whole metres under a kilometre, else kilometres to one decimal; feet under
+/// a mile, else miles to one decimal. A negative or non-finite distance is 0.
+public func formatDistance(_ meters: Double, locale: String = formatLocale()) -> String {
+  let safe = meters.isFinite ? max(meters, 0.0) : 0.0
+  if usesImperial(locale) {
+    if safe < METRES_PER_MILE { return "\((safe * FEET_PER_METRE).formatted(fractionDigits: 0...0, locale: locale)) ft" }
+    return "\((safe / METRES_PER_MILE).formatted(fractionDigits: 0...1, locale: locale)) mi"
+  }
+  if safe < 1000.0 { return "\(safe.formatted(fractionDigits: 0...0, locale: locale)) m" }
+  return "\((safe / 1000.0).formatted(fractionDigits: 0...1, locale: locale)) km"
+}

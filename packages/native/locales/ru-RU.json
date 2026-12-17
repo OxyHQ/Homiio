@@ -574,7 +574,8 @@
       "anyWeek": "Any week",
       "addGuests": "Add guests",
       "guestCount_one": "{{count}} guest",
-      "guestCount_other": "{{count}} guests"
+      "guestCount_other": "{{count}} guests",
+      "nearYou": "Near you"
     },
     "step": {
       "dates": {
@@ -912,7 +913,8 @@
         "treehouse": "Treehouse",
         "yurt": "Yurt",
         "other": "Other"
-      }
+      },
+      "shortTitle": "{{type}} in {{location}}"
     },
     "actions": {
       "create": "Add property",
@@ -1106,6 +1108,32 @@
         "document_added": "Документ добавлен",
         "terminated": "Вручено уведомление о расторжении",
         "renewed": "Продлён"
+      },
+      "duration": {
+        "seconds_one": "{{count}} секунда",
+        "seconds_few": "{{count}} секунды",
+        "seconds_many": "{{count}} секунд",
+        "seconds_other": "{{count}} секунды",
+        "minutes_one": "{{count}} минута",
+        "minutes_few": "{{count}} минуты",
+        "minutes_many": "{{count}} минут",
+        "minutes_other": "{{count}} минуты",
+        "hours_one": "{{count}} час",
+        "hours_few": "{{count}} часа",
+        "hours_many": "{{count}} часов",
+        "hours_other": "{{count}} часа",
+        "days_one": "{{count}} день",
+        "days_few": "{{count}} дня",
+        "days_many": "{{count}} дней",
+        "days_other": "{{count}} дня",
+        "months_one": "{{count}} месяц",
+        "months_few": "{{count}} месяца",
+        "months_many": "{{count}} месяцев",
+        "months_other": "{{count}} месяца",
+        "years_one": "{{count}} год",
+        "years_few": "{{count}} года",
+        "years_many": "{{count}} лет",
+        "years_other": "{{count}} года"
       }
     }
   },
@@ -2064,7 +2092,12 @@
         "fri": "Пт",
         "sat": "Сб"
       }
-    }
+    },
+    "signInTitle": "Sign in to see your viewings",
+    "signInDescription": "Schedule property visits and track host responses.",
+    "eyebrow": "Upcoming visits",
+    "heading": "Your viewings",
+    "subtitle": "Track every visit you have requested and reschedule or cancel with one tap."
   },
   "donations": {
     "page": {
@@ -2560,7 +2593,12 @@
     },
     "detail": {
       "viewStatus": "View status",
-      "alreadySubmitted": "Application submitted"
+      "alreadySubmitted": "Application submitted",
+      "title": "Application",
+      "withdraw": "Withdraw application",
+      "withdrawTitle": "Withdraw application?",
+      "withdrawMessage": "The landlord will see this application as withdrawn. You can submit a new one for this property afterwards.",
+      "withdrawConfirm": "Withdraw"
     },
     "actions": {
       "submit": "Submit application"

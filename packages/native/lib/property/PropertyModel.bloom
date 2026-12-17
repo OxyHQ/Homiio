@@ -1,0 +1,262 @@
+// A listing as Homiio's API serializes it (`packages/shared-types` `Property`, written by the backend's property serializer): what
+// every card, list and screen of the app reads. A `properties.id` is an advertisement, not a home (ADR 0001).
+//
+// The reader is lenient by design, as the Expo app's TypeScript reads were: a field of the wrong shape reads as absent, so one
+// malformed listing never empties a whole list. `images` is a union on the wire (a bare URL for legacy and external payloads, an
+// `{ url, urls, caption }` reference for the canonical Image collection) and reads as one `PropertyImage` either way. The whole JSON
+// object stays on the value (`raw`), so a screen that needs a field the cards never read (the detail's rules, the exchange offer)
+// reads it there without a second request.
+
+import ShellKit
+
+/// A listing's kind (`PropertyType`). The raw value is the API's; a kind the app does not know reads as `.other`.
+public enum PropertyType: String, Equatable, CaseIterable {
+  case apartment
+  case house
+  case room
+  case studio
+  case duplex
+  case penthouse
+  case couchsurfing
+  case roommates
+  case coliving
+  case hostel
+  case guesthouse
+  case campsite
+  case boat
+  case treehouse
+  case yurt
+  case other
+}
+
+/// The address as the API serves it: building-level fields and the server-resolved geo NAMES (`cityName`, `regionName`,
+/// `countryName`, `neighborhoodName`, `location`). The geo `*Id` fields are ids, never words to show. Below `exact` precision the
+/// floor and unit are absent (ADR 0003): the reader never invents them.
+public struct PropertyAddress: Equatable {
+  public var street: String? = none
+  public var number: String? = none
+  public var postalCode: String? = none
+  public var cityId: String? = none
+  public var regionId: String? = none
+  public var countryId: String? = none
+  public var neighborhoodId: String? = none
+  public var countryCode: String? = none
+  public var cityName: String? = none
+  public var regionName: String? = none
+  public var countryName: String? = none
+  public var neighborhoodName: String? = none
+  /// The server's display location (`"Barcelona, Catalonia"`), when it composed one.
+  public var location: String? = none
+}
+
+/// A point on the map: the API's GeoJSON `[longitude, latitude]`.
+public struct GeoPoint: Equatable {
+  public let latitude: Double
+  public let longitude: Double
+}
+
+/// Monthly rent (`LongTermRent`): present iff the listing carries the long-term offering. The amount is always monthly.
+public struct LongTermRent: Equatable {
+  public let monthlyAmount: Double
+  public let currency: String
+  public var deposit: Double? = none
+}
+
+/// Nightly rent (`ShortTermRent`): present iff the listing carries the short-term offering. The rate is always per night.
+public struct ShortTermRent: Equatable {
+  public let nightlyRate: Double
+  public let currency: String
+  public var cleaningFee: Double? = none
+  public var serviceFee: Double? = none
+  public var taxesPercent: Double? = none
+  public var minNights: Int? = none
+  public var maxNights: Int? = none
+  public var instantBook: Bool = false
+}
+
+/// The asking price (`PropertySale`): present iff the listing is for sale.
+public struct PropertySale: Equatable {
+  public let price: Double
+  public let currency: String
+  public var pricePerSqm: Double? = none
+}
+
+/// One photo (`PropertyImage` / `PropertyImageRef`): its medium `url`, the other renditions when the API sent them, its caption.
+public struct PropertyImage: Equatable {
+  public let url: String
+  /// `small`, `medium`, `large`, `original`.
+  public var urls: [String: String] = [:]
+  public var caption: String? = none
+}
+
+/// The persisted price score (`PropertyPriceEthics`), as far as the app reads it.
+public struct PriceEthics: Equatable {
+  public let isFairPrice: Bool
+  public var fairnessScore: Double? = none
+}
+
+/// A listing.
+public struct Property: Equatable {
+  public let id: String
+  public var type: PropertyType = .apartment
+  public var address: PropertyAddress = PropertyAddress()
+  public var bedrooms: Double? = none
+  public var bathrooms: Double? = none
+  /// Its area in square metres (the API's name is historical).
+  public var squareFootage: Double? = none
+  /// How the listing is offered: the one source of truth, each offering with its own priced block.
+  public var offerings: [Offering] = []
+  public var longTermRent: LongTermRent? = none
+  public var shortTermRent: ShortTermRent? = none
+  public var sale: PropertySale? = none
+  public var images: [PropertyImage] = []
+  /// The host's cover photo, an index into `images`.
+  public var coverImageIndex: Int? = none
+  public var status: String = ""
+  public var isExternal: Bool = false
+  public var isVerified: Bool = false
+  public var isEcoFriendly: Bool = false
+  public var priceEthics: PriceEthics? = none
+  public var location: GeoPoint? = none
+  public var maxGuests: Int? = none
+  /// The server's hint that the person saved it, before the saved store has read their folders.
+  public var isSaved: Bool? = none
+  public var createdAt: Date? = none
+  /// The object as the API sent it.
+  public var raw: JSONValue = JSONValue.null
+}
+
+/// A non-empty string, else none.
+func textOf(_ value: JSONValue?) -> String? {
+  guard let text = value?.string else { return none }
+  return text.isEmpty ? none : text
+}
+
+/// A number, also when the API sent it as a numeric string (Postgres `numeric` columns).
+func numberOf(_ value: JSONValue?) -> Double? {
+  if let n = value?.number { return n }
+  if let text = value?.string, let n = Double(text.trimmed()) { return n.isFinite ? n : none }
+  return none
+}
+
+func intOf(_ value: JSONValue?) -> Int? {
+  if let n = value?.int { return n }
+  guard let d = numberOf(value) else { return none }
+  let whole = Int(d)
+  return Double(whole) == d ? whole : none
+}
+
+func addressOf(_ value: JSONValue?) -> PropertyAddress {
+  guard let a = value, a.object != none else { return PropertyAddress() }
+  return PropertyAddress(
+    street: textOf(a["street"]),
+    number: textOf(a["number"]),
+    postalCode: textOf(a["postal_code"]),
+    cityId: textOf(a["cityId"]),
+    regionId: textOf(a["regionId"]),
+    countryId: textOf(a["countryId"]),
+    neighborhoodId: textOf(a["neighborhoodId"]),
+    countryCode: textOf(a["countryCode"]),
+    cityName: textOf(a["cityName"]),
+    regionName: textOf(a["regionName"]),
+    countryName: textOf(a["countryName"]),
+    neighborhoodName: textOf(a["neighborhoodName"]),
+    location: textOf(a["location"]),
+  )
+}
+
+/// A GeoJSON point (`{ type: "Point", coordinates: [lng, lat] }`); none for anything else.
+public func geoPointOf(_ value: JSONValue?) -> GeoPoint? {
+  guard let coordinates = value?["coordinates"]?.array, coordinates.count >= 2 else { return none }
+  guard let lng = coordinates[0].number, let lat = coordinates[1].number else { return none }
+  return GeoPoint(latitude: lat, longitude: lng)
+}
+
+func imagesOf(_ value: JSONValue?) -> [PropertyImage] {
+  guard let entries = value?.array else { return [] }
+  var images: [PropertyImage] = []
+  for entry in entries {
+    if let url = entry.string {
+      images.append(PropertyImage(url: url))
+    } else if let object = entry.object {
+      var urls: [String: String] = [:]
+      if let variants = object["urls"]?.object {
+        for (name, variant) in variants {
+          if let u = variant.string { urls[name] = u }
+        }
+      }
+      images.append(PropertyImage(url: object["url"]?.string ?? "", urls: urls, caption: object["caption"]?.string))
+    }
+  }
+  return images
+}
+
+/// A date the API sent (ISO 8601), none when absent or unreadable.
+func dateOf(_ value: JSONValue?) -> Date? {
+  guard let text = textOf(value) else { return none }
+  return Date.parse(iso8601: text)
+}
+
+extension Property {
+  /// The listing a JSON object is; none when it is not an object or has no id.
+  public static func read(_ value: JSONValue?) -> Property? {
+    guard let json = value, json.object != none else { return none }
+    guard let id = textOf(json["id"]) ?? textOf(json["_id"]) else { return none }
+    var offerings: [Offering] = []
+    for raw in json["offerings"]?.array ?? [] {
+      if let name = raw.string, let offering = Offering(rawValue: name), !offerings.contains(offering) { offerings.append(offering) }
+    }
+    let long = json["longTermRent"]
+    let short = json["shortTermRent"]
+    let sale = json["sale"]
+    let ethics = json["priceEthics"]
+    return Property(
+      id: id,
+      type: PropertyType(rawValue: json["type"]?.string ?? "apartment") ?? .other,
+      address: addressOf(json["address"]),
+      bedrooms: numberOf(json["bedrooms"]),
+      bathrooms: numberOf(json["bathrooms"]),
+      squareFootage: numberOf(json["squareFootage"]),
+      offerings: offerings,
+      longTermRent: numberOf(long?["monthlyAmount"]).map { amount in
+        LongTermRent(monthlyAmount: amount, currency: long?["currency"]?.string ?? "", deposit: numberOf(long?["deposit"]))
+      },
+      shortTermRent: numberOf(short?["nightlyRate"]).map { rate in
+        ShortTermRent(
+          nightlyRate: rate,
+          currency: short?["currency"]?.string ?? "",
+          cleaningFee: numberOf(short?["cleaningFee"]),
+          serviceFee: numberOf(short?["serviceFee"]),
+          taxesPercent: numberOf(short?["taxesPercent"]),
+          minNights: intOf(short?["minNights"]),
+          maxNights: intOf(short?["maxNights"]),
+          instantBook: short?["instantBook"]?.bool ?? false,
+        )
+      },
+      sale: numberOf(sale?["price"]).map { price in
+        PropertySale(price: price, currency: sale?["currency"]?.string ?? "", pricePerSqm: numberOf(sale?["pricePerSqm"]))
+      },
+      images: imagesOf(json["images"]),
+      coverImageIndex: json["coverImageIndex"]?.int,
+      status: json["status"]?.string ?? "",
+      isExternal: json["isExternal"]?.bool ?? false,
+      isVerified: json["isVerified"]?.bool ?? false,
+      isEcoFriendly: json["isEcoFriendly"]?.bool ?? false,
+      priceEthics: ethics?.object == none ? none : PriceEthics(isFairPrice: ethics?["isFairPrice"]?.bool ?? false, fairnessScore: numberOf(ethics?["fairnessScore"])),
+      location: geoPointOf(json["location"]) ?? geoPointOf(json["address"]?["coordinates"]),
+      maxGuests: intOf(json["maxGuests"]),
+      isSaved: json["isSaved"]?.bool,
+      createdAt: dateOf(json["createdAt"]),
+      raw: json,
+    )
+  }
+
+  /// The listings of a JSON array, the unreadable ones left out.
+  public static func readAll(_ value: JSONValue?) -> [Property] {
+    var out: [Property] = []
+    for entry in value?.array ?? [] {
+      if let property = Property.read(entry) { out.append(property) }
+    }
+    return out
+  }
+}

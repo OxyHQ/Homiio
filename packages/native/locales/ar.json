@@ -576,7 +576,8 @@
       "anyWeek": "Any week",
       "addGuests": "Add guests",
       "guestCount_one": "{{count}} guest",
-      "guestCount_other": "{{count}} guests"
+      "guestCount_other": "{{count}} guests",
+      "nearYou": "Near you"
     },
     "step": {
       "dates": {
@@ -914,7 +915,8 @@
         "treehouse": "Treehouse",
         "yurt": "Yurt",
         "other": "Other"
-      }
+      },
+      "shortTitle": "{{type}} in {{location}}"
     },
     "actions": {
       "create": "Add property",
@@ -1108,6 +1110,44 @@
         "document_added": "تمت إضافة مستند",
         "terminated": "تم تسليم إشعار الإنهاء",
         "renewed": "تم التجديد"
+      },
+      "duration": {
+        "seconds_zero": "{{count}} ثانية",
+        "seconds_one": "ثانية واحدة",
+        "seconds_two": "ثانيتان",
+        "seconds_few": "{{count}} ثوانٍ",
+        "seconds_many": "{{count}} ثانية",
+        "seconds_other": "{{count}} ثانية",
+        "minutes_zero": "{{count}} دقيقة",
+        "minutes_one": "دقيقة واحدة",
+        "minutes_two": "دقيقتان",
+        "minutes_few": "{{count}} دقائق",
+        "minutes_many": "{{count}} دقيقة",
+        "minutes_other": "{{count}} دقيقة",
+        "hours_zero": "{{count}} ساعة",
+        "hours_one": "ساعة واحدة",
+        "hours_two": "ساعتان",
+        "hours_few": "{{count}} ساعات",
+        "hours_many": "{{count}} ساعة",
+        "hours_other": "{{count}} ساعة",
+        "days_zero": "{{count}} يوم",
+        "days_one": "يوم واحد",
+        "days_two": "يومان",
+        "days_few": "{{count}} أيام",
+        "days_many": "{{count}} يومًا",
+        "days_other": "{{count}} يوم",
+        "months_zero": "{{count}} شهر",
+        "months_one": "شهر واحد",
+        "months_two": "شهران",
+        "months_few": "{{count}} أشهر",
+        "months_many": "{{count}} شهرًا",
+        "months_other": "{{count}} شهر",
+        "years_zero": "{{count}} سنة",
+        "years_one": "سنة واحدة",
+        "years_two": "سنتان",
+        "years_few": "{{count}} سنوات",
+        "years_many": "{{count}} سنة",
+        "years_other": "{{count}} سنة"
       }
     }
   },
@@ -2074,7 +2114,12 @@
         "fri": "الجمعة",
         "sat": "السبت"
       }
-    }
+    },
+    "signInTitle": "Sign in to see your viewings",
+    "signInDescription": "Schedule property visits and track host responses.",
+    "eyebrow": "Upcoming visits",
+    "heading": "Your viewings",
+    "subtitle": "Track every visit you have requested and reschedule or cancel with one tap."
   },
   "donations": {
     "page": {
@@ -2574,7 +2619,12 @@
     },
     "detail": {
       "viewStatus": "View status",
-      "alreadySubmitted": "Application submitted"
+      "alreadySubmitted": "Application submitted",
+      "title": "Application",
+      "withdraw": "Withdraw application",
+      "withdrawTitle": "Withdraw application?",
+      "withdrawMessage": "The landlord will see this application as withdrawn. You can submit a new one for this property afterwards.",
+      "withdrawConfirm": "Withdraw"
     },
     "actions": {
       "submit": "Submit application"

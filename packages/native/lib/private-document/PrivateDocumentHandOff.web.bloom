@@ -1,0 +1,15 @@
+// The web's hand-off of a private document: a new tab shows the file (`window.open` of its object URL), which is let go a minute
+// later, long enough for the tab to have taken it and short enough that the bytes do not stay readable on this origin.
+
+import HomiioApi
+
+func handOff(_ file: PickedDocument, _ document: PrivateDocumentBytes) async throws {
+  if !Browser.open(file.url, target: .newTab) {
+    file.release()
+    throw ApiError(message: "The browser refused to open the document.", status: none, body: none)
+  }
+  Task {
+    try? await sleep(for: Duration.seconds(60))
+    file.release()
+  }
+}

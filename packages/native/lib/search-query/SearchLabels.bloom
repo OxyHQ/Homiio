@@ -1,0 +1,80 @@
+// The words a search's segments show (`components/search/searchLabels.ts`): its price range in the area's currency (else EUR), its
+// kinds, its dates, its guests, and the one-line summary of a compact search bar. None where the search asks for nothing, so the
+// caller shows its own "Any price", "Any type".
+
+import Property
+
+/// A kind's word in the search's own vocabulary (`PROPERTY_TYPE_LABEL_KEYS`).
+public func searchTypeLabel(_ type: PropertyType) -> String {
+  switch type {
+  case .apartment, .house, .room, .studio: return String(localized: "properties.titles.types.\(type.rawValue)")
+  case .duplex, .penthouse: return String(localized: "properties.titles.types.\(type.rawValue)")
+  default: return String(localized: "search.propertyType.\(type.rawValue)")
+  }
+}
+
+func wholeMoney(_ amount: Double, _ currency: String, _ locale: String) -> String {
+  formatMoney(amount, currency, locale: locale, maximumFractionDigits: 0)
+}
+
+/// The price range (`priceLabel`): both ends, "Up to …", "From …", or none.
+public func priceLabel(_ query: SearchQuery, locale: String = formatLocale()) -> String? {
+  let currency = query.priceCurrency ?? SEARCH_PRICE_CURRENCY
+  if let low = query.priceMin, let high = query.priceMax {
+    return "\(wholeMoney(low, currency, locale))–\(wholeMoney(high, currency, locale))"
+  }
+  if let high = query.priceMax { return String(localized: "format.range.upTo", args: ["value": wholeMoney(high, currency, locale)]) }
+  if let low = query.priceMin { return String(localized: "format.range.from", args: ["value": wholeMoney(low, currency, locale)]) }
+  return none
+}
+
+/// The kinds (`typeLabel`): one kind's word, or "N types".
+public func typeLabel(_ query: SearchQuery) -> String? {
+  if query.propertyTypes.isEmpty { return none }
+  if query.propertyTypes.count == 1 { return searchTypeLabel(query.propertyTypes[0]) }
+  return String(localized: "search.summary.typeCount", count: Double(query.propertyTypes.count))
+}
+
+/// The stay's dates (`datesLabel`).
+public func datesLabel(_ query: SearchQuery, locale: String = formatLocale()) -> String? {
+  guard let d = query.dates, !d.start.isEmpty else { return none }
+  return d.end.isEmpty ? formatDate(d.start, locale: locale, timeZone: "UTC") : formatDateRange(d.start, d.end, locale: locale, timeZone: "UTC")
+}
+
+/// The guests, and pets (`guestsLabel`).
+public func guestsLabel(_ query: SearchQuery) -> String? {
+  var parts: [String] = []
+  if let g = query.guests, g > 0 { parts.append(String(localized: "search.summary.guestCount", count: g)) }
+  if query.petFriendly == true { parts.append(String(localized: "home.category.petFriendly")) }
+  return parts.isEmpty ? none : parts.joined(separator: " · ")
+}
+
+/// Whether the search is for a stay (`isStayQuery`).
+public func isStayQuery(_ query: SearchQuery) -> Bool { query.offering == .shortTermRent }
+
+/// The compact bar's second line (`summaryLine`): dates and guests for a stay, else price and kinds.
+public func summaryLine(_ query: SearchQuery, locale: String = formatLocale()) -> String {
+  if isStayQuery(query) {
+    return "\(datesLabel(query, locale: locale) ?? String(localized: "search.summary.anyWeek")) · \(guestsLabel(query) ?? String(localized: "search.summary.addGuests"))"
+  }
+  return "\(priceLabel(query, locale: locale) ?? String(localized: "search.summary.anyPrice")) · \(typeLabel(query) ?? String(localized: "search.summary.anyType"))"
+}
+
+/// How many refinements a search has (`countActiveFilters`), for the filters button's badge: a range is one (both ends of a price
+/// or an area are one control), "available now" or a date is one, each kind, feature and amenity chip is its own.
+public func countActiveFilters(_ q: SearchQuery, includeTypes: Bool = true) -> Int {
+  var count = includeTypes ? q.propertyTypes.count : 0
+  if q.priceMin != none || q.priceMax != none { count += 1 }
+  if q.bedrooms != none { count += 1 }
+  if q.bathrooms != none { count += 1 }
+  if q.sizeMin != none || q.sizeMax != none { count += 1 }
+  if q.availableNow == true || q.availableBy != none { count += 1 }
+  if q.groundFloor == true { count += 1 }
+  if q.hasElevator == true { count += 1 }
+  count += q.features?.count ?? 0
+  count += q.amenities.count
+  if q.fairPrice == true { count += 1 }
+  if q.instantBook == true { count += 1 }
+  if q.petFriendly == true { count += 1 }
+  return count
+}

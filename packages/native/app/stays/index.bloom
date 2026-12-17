@@ -1,0 +1,103 @@
+import BookingViews
+import Bookings
+import HomiioApi
+import Session
+import States
+
+/// The stays filter.
+private let STAY_FILTERS: [String] = ["all", "upcoming", "past", "cancelled"]
+
+/// A word of the catalog by a filter or bucket name: `filterUpcoming`, `groupPast`…
+private func stayWord(_ prefix: String, _ name: String) -> String {
+  String.localized("stays.list.\(prefix)\(name.prefix(1).uppercased())\(name.dropFirst())")
+}
+private let STAY_SKELETON_HEIGHT = 140.0
+
+/// My stays (`/stays`, `app/(pages)/stays/index.tsx`): the person's short-term bookings under a filter (All, Upcoming, Past,
+/// Cancelled), grouped Upcoming, Past and Cancelled.
+struct StaysScreen: View {
+  private let session = Session.shared
+  @State private var filter = "all"
+  @Query private var reservations: [Reservation] = reservationsQuery(
+    Session.shared.accountId,
+    asHost: false,
+  )
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: .xxl) {
+        if !session.resolved {
+          StaysSkeleton()
+        } else if !session.signedIn {
+          SignedOutState(
+            title: String(localized: "stays.list.signInTitle"),
+            description: String(localized: "stays.list.signInDescription"),
+            art: .calendar,
+            actionLabel: String(localized: "stays.list.signIn"),
+          )
+        } else if reservations.isFailed {
+          FailedState(
+            title: String(localized: "stays.list.loadError"),
+            description: reservations.error.map { apiErrorOf($0).message } ??
+              String(localized: "stays.list.tryAgain"),
+            retryLabel: String(localized: "applications.list.retry"),
+            retry: { Task { try? await reservations.refetch() } },
+          )
+        } else {
+          Segmented($filter) { for id in STAY_FILTERS { Option(id, stayWord("filter", id)) } }
+          .tabs()
+          .label(String(localized: "stays.list.title"))
+          if reservations.isLoading {
+            StaysSkeleton()
+          } else if stayGroups(reservations.value ?? [], filter: filter, now: Date.now).isEmpty {
+            HomiioEmptyState(
+              title: filter == "all" ? String(localized: "stays.list.emptyAllTitle") : String(
+                localized: "stays.list.emptyFilteredTitle",
+              ),
+              description: filter == "all" ? String(
+                localized: "stays.list.emptyAllDescription",
+              ) : String(localized: "stays.list.emptyFilteredDescription"),
+              art: .calendar,
+              actionLabel: String(localized: "stays.list.exploreStays"),
+              actionIcon: .search,
+              onAction: { push(href: "/explore?offering=short_term_rent") },
+            )
+          } else {
+            for group in stayGroups(reservations.value ?? [], filter: filter, now: Date.now) {
+              VStack(alignment: .leading, spacing: .md) {
+                Text(stayWord("group", group.bucket))
+                .font(.caption2)
+                .weight(.semibold)
+                .textCase(.uppercase)
+                .foregroundStyle(.muted)
+                .role(.header)
+                for reservation in group.items {
+                  ReservationCard(reservation: reservation).id(reservation.id)
+                }
+              }
+              .frame(width: .full)
+              .id(group.bucket)
+            }
+          }
+        }
+      }
+      .padding(.all, .lg)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(String(localized: "stays.list.title")))
+  }
+}
+
+/// Four cards' shape while the stays are read.
+private struct StaysSkeleton: View {
+  var body: some View {
+    SkeletonGroup {
+      VStack(spacing: .lg) {
+        for index in 0..<4 {
+          Skeleton("box").frame(width: .full, height: STAY_SKELETON_HEIGHT).corner(.lg).id(index)
+        }
+      }
+      .frame(width: .full)
+    }
+  }
+}

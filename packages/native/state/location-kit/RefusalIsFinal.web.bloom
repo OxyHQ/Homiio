@@ -1,0 +1,5 @@
+// When a location permission that is not granted counts as a refusal, on the web: a browser's "denied" is final (a page cannot
+// prompt again), as the Expo app read it.
+
+/// Whether asking again cannot help.
+func refusalIsFinal(_ status: PermissionStatus) -> Bool { status == .denied || status == .blocked }

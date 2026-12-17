@@ -1,0 +1,46 @@
+// The signed-in person's recently viewed listings (`hooks/useRecentlyViewed.ts`, `services/recentlyViewedService.ts`): the server's
+// history, and nothing else. The server records a view when the detail screen opens a listing, so nothing here records anything; a
+// signed-out viewer has no history, and every surface reading this draws nothing for them. The history is kept by account: switching
+// account never shows the previous one's.
+
+import HomiioApi
+import Property
+
+/// Every account's history lives under this prefix; opening a listing marks it stale (`RECENTLY_VIEWED_KEY`).
+public let RECENTLY_VIEWED_KEY = "recentlyViewed"
+
+/// The listings this person opened most recently, newest first (`GET /api/profiles/me/recent-properties`).
+public func fetchRecentlyViewed(cancellation: TaskSignal? = none) async throws -> [Property] {
+  let body = try await HomiioApi.shared.get("/api/profiles/me/recent-properties", requireAuth: true, cancellation: cancellation)
+  return Property.readAll(dataOf(body))
+}
+
+/// Forgets this person's whole history (`DELETE /api/profiles/me/recent-properties`).
+public func sendClearRecentlyViewed() async throws {
+  _ = try await HomiioApi.shared.delete("/api/profiles/me/recent-properties", requireAuth: true)
+}
+
+/// The history of `account` (none signed out: nothing is read), fresh 30 seconds.
+public func recentlyViewedQuery(_ account: String?) -> QuerySpec<[Property]> {
+  QuerySpec(key: [String.encode(RECENTLY_VIEWED_KEY), String.encode(account ?? "")], enabled: account != none, staleTime: .seconds(30)) { signal in
+    try await fetchRecentlyViewed(cancellation: signal)
+  }
+}
+
+/// Forgets the history of `account` and empties its key, telling the person how it went (`clear`).
+public func clearRecentlyViewed(_ account: String?) async {
+  guard let me = account else { return }
+  do {
+    try await sendClearRecentlyViewed()
+    QueryCache.shared.set([String.encode(RECENTLY_VIEWED_KEY), String.encode(me)], [Property]())
+    toast.success(String(localized: "recentlyViewed.clearSuccess"))
+  } catch {
+    if isCancelled(error) { return }
+    toast.error(String(localized: "recentlyViewed.clearFailed"))
+  }
+}
+
+/// The history goes stale for everyone after a listing is opened.
+public func invalidateRecentlyViewed() {
+  QueryCache.shared.invalidate([String.encode(RECENTLY_VIEWED_KEY)])
+}

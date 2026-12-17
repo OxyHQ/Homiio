@@ -1,0 +1,5 @@
+// When a location permission that is not granted counts as a refusal: on Android only once the system will not ask again
+// (`canAskAgain` false in the Expo app); a "denied" the person can still change is "not asked", never told as "location is off".
+
+/// Whether asking again cannot help.
+func refusalIsFinal(_ status: PermissionStatus) -> Bool { status == .blocked }

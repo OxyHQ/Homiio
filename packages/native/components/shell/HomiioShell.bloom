@@ -3,6 +3,7 @@
 // compact window's bottom bar, and, from `lg`, the right rail of the screens that have one (`RightBar`, 350 wide; components/widgets).
 
 import AppShell
+import Rail
 import Session
 import ShellKit
 import Sidebar
@@ -11,6 +12,7 @@ public struct HomiioShell: View {
   let stack: View
   private let sidebarState = homiioSidebarState
   private let session = Session.shared
+  @Environment(\.pathname) private var pathname
 
   public var body: some View {
     let open = sidebarState.open
@@ -21,6 +23,8 @@ public struct HomiioShell: View {
       scroll: .document,
       sidebar: HomiioSidebar(form: .docked),
       main: stack,
+      // The right rail (`RightBar`), from `lg`, only beside the routes that have one (components/rail).
+      context: hasRightRail(pathname) ? HomiioRail() : none,
       bar: HomiioBottomBar(),
       mobileSidebar: HomiioSidebar(form: .drawer),
       // Between 768 and `lg` the docked panel folded to its glyphs, as Bloom's shells draw it; the drawer below 768.

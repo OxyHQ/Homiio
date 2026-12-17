@@ -572,7 +572,8 @@
       "anyWeek": "Any week",
       "addGuests": "Add guests",
       "guestCount_one": "{{count}} guest",
-      "guestCount_other": "{{count}} guests"
+      "guestCount_other": "{{count}} guests",
+      "nearYou": "Near you"
     },
     "step": {
       "dates": {
@@ -910,7 +911,8 @@
         "treehouse": "Treehouse",
         "yurt": "Yurt",
         "other": "Other"
-      }
+      },
+      "shortTitle": "{{type}} in {{location}}"
     },
     "actions": {
       "create": "Add property",
@@ -1104,6 +1106,14 @@
         "document_added": "Dokumen ditambahkan",
         "terminated": "Pemberitahuan pengakhiran disampaikan",
         "renewed": "Diperpanjang"
+      },
+      "duration": {
+        "seconds_other": "{{count}} detik",
+        "minutes_other": "{{count}} menit",
+        "hours_other": "{{count}} jam",
+        "days_other": "{{count}} hari",
+        "months_other": "{{count}} bulan",
+        "years_other": "{{count}} tahun"
       }
     }
   },
@@ -2054,7 +2064,12 @@
         "fri": "Jum",
         "sat": "Sab"
       }
-    }
+    },
+    "signInTitle": "Sign in to see your viewings",
+    "signInDescription": "Schedule property visits and track host responses.",
+    "eyebrow": "Upcoming visits",
+    "heading": "Your viewings",
+    "subtitle": "Track every visit you have requested and reschedule or cancel with one tap."
   },
   "donations": {
     "page": {
@@ -2546,7 +2561,12 @@
     },
     "detail": {
       "viewStatus": "View status",
-      "alreadySubmitted": "Application submitted"
+      "alreadySubmitted": "Application submitted",
+      "title": "Application",
+      "withdraw": "Withdraw application",
+      "withdrawTitle": "Withdraw application?",
+      "withdrawMessage": "The landlord will see this application as withdrawn. You can submit a new one for this property afterwards.",
+      "withdrawConfirm": "Withdraw"
     },
     "actions": {
       "submit": "Submit application"

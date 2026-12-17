@@ -1,0 +1,262 @@
+// Listings for a search (`hooks/usePropertySearch.ts`): `GET /api/properties/search`, a page at a time (24), the search's area sent as
+// what the server indexes (a Homiio city, region or neighbourhood by id, a country by its ISO code, a viewport as a rounded box, the
+// device as its position and radius at full precision, in the request only), typed text as `q` and never a place's name. The query
+// id travels with the request; an answer echoing another id is an older search's answer, and is dropped.
+
+import HomiioApi
+import LocationScope
+import Property
+import ShellKit
+
+/// A page's size (`PROPERTY_LIST_PAGE_SIZE`).
+public let PROPERTY_LIST_PAGE_SIZE = 24
+
+/// A request parameter: a number or a string, kept apart so a number is written as the API reads it.
+public enum SearchParam: Equatable {
+  case number(Double)
+  case text(String)
+
+  public var text: String {
+    switch self {
+    case let .number(n): return plainNumber(n)
+    case let .text(t): return t
+    }
+  }
+}
+
+func boxParams(_ b: Bounds) -> [String: SearchParam] {
+  ["swLat": SearchParam.number(roundTo(b.south, 3)), "swLng": SearchParam.number(roundTo(b.west, 3)), "neLat": SearchParam.number(roundTo(b.north, 3)), "neLng": SearchParam.number(roundTo(b.east, 3))]
+}
+
+func geometryParams(_ s: LocationSelection) -> [String: SearchParam]? {
+  if let b = s.bounds { return boxParams(b) }
+  if let c = coordinateOf(s.json["center"]) { return ["lat": SearchParam.number(c.latitude), "lng": SearchParam.number(c.longitude)] }
+  return none
+}
+
+func boxOf(_ area: LocationSelection) -> Bounds? {
+  switch area.kind {
+  case .polygon, .mapBounds: return area.bounds
+  case .currentLocation:
+    guard let c = area.center else { return none }
+    return Bounds(west: c.longitude, south: c.latitude, east: c.longitude, north: c.latitude)
+  default:
+    if let b = area.bounds { return b }
+    guard let c = coordinateOf(area.json["center"]) else { return none }
+    return Bounds(west: c.longitude, south: c.latitude, east: c.longitude, north: c.latitude)
+  }
+}
+
+/// The box that covers several areas (`coveringBounds`), none when none of them has geometry.
+public func coveringBounds(_ areas: [LocationSelection]) -> Bounds? {
+  var west = 180.0
+  var south = 90.0
+  var east = -180.0
+  var north = -90.0
+  var contributors = 0
+  for area in areas {
+    guard let b = boxOf(area) else { continue }
+    contributors += 1
+    west = min(west, b.west)
+    south = min(south, b.south)
+    east = max(east, b.east)
+    north = max(north, b.north)
+  }
+  return contributors > 0 ? Bounds(west: west, south: south, east: east, north: north) : none
+}
+
+/// The area's parameters (`locationParams`); none when the area cannot be asked for (no id, no code, no geometry).
+public func locationParams(_ s: LocationSelection) -> [String: SearchParam]? {
+  switch s.kind {
+  case .currentLocation:
+    guard let c = s.center else { return none }
+    return ["lat": SearchParam.number(c.latitude), "lng": SearchParam.number(c.longitude), "radius": SearchParam.number(s.radiusMeters ?? 0)]
+  case .place:
+    if let entity = s.homiioEntity {
+      if entity.entity == "city" { return ["city": SearchParam.text(entity.id)] }
+      if entity.entity == "region" { return ["state": SearchParam.text(entity.id)] }
+      if entity.entity == "neighborhood" { return ["neighborhood": SearchParam.text(entity.id)] }
+      if entity.entity == "country", let code = s.countryCode, code.count == 2, code.characters.allSatisfy({ $0.isLetter }) {
+        return ["country": SearchParam.text(code.uppercased())]
+      }
+    }
+    return geometryParams(s)
+  case .addressCandidate:
+    return geometryParams(s)
+  case .mapBounds, .polygon:
+    return s.bounds.map { boxParams($0) }
+  case .multiArea:
+    return coveringBounds(s.areas).map { boxParams($0) }
+  }
+}
+
+/// Whether a search's area cannot be asked for (`isUnscopeableLocation`): then nothing is read, never a worldwide list instead.
+public func isUnscopeableLocation(_ location: LocationSelection?) -> Bool {
+  guard let s = location else { return false }
+  return locationParams(s) == none
+}
+
+/// A search's request parameters (`buildSearchParams`), page 1.
+public func buildSearchParams(_ q: SearchQuery) -> [String: SearchParam] {
+  let isSale = q.offering == .sale
+  var p: [String: SearchParam] = [
+    "page": SearchParam.number(1),
+    "limit": SearchParam.number(Double(PROPERTY_LIST_PAGE_SIZE)),
+    "offering": SearchParam.text(q.offering.rawValue),
+    "sortBy": SearchParam.text(isSale && q.sortBy == .price ? "salePrice" : q.sortBy.rawValue),
+    "sortOrder": SearchParam.text(q.sortOrder.rawValue),
+  ]
+  if let s = q.location, let area = locationParams(s) {
+    for (k, v) in area { p[k] = v }
+  }
+  if let text = q.queryText, !text.isEmpty { p["q"] = .text(text) }
+  if !q.propertyTypes.isEmpty { p["propertyType"] = .text(q.propertyTypes.map { $0.rawValue }.joined(separator: ",")) }
+  if let v = q.priceMin { p[isSale ? "minSalePrice" : "priceMin"] = .number(v) }
+  if let v = q.priceMax { p[isSale ? "maxSalePrice" : "priceMax"] = .number(v) }
+  if let c = q.priceCurrency, q.priceMin != none || q.priceMax != none { p["priceCurrency"] = .text(c) }
+  if let f = q.features, !f.isEmpty { p["features"] = .text(f.joined(separator: ",")) }
+  if q.groundFloor == true { p["groundFloor"] = .text("true") }
+  if q.hasElevator == true { p["hasElevator"] = .text("true") }
+  if let v = q.bedrooms, v > 0 { p["bedrooms"] = .number(v) }
+  if let v = q.bathrooms, v > 0 { p["bathrooms"] = .number(v) }
+  if let v = q.sizeMin, v > 0 { p["sizeMin"] = .number(v) }
+  if let v = q.sizeMax, v > 0 { p["sizeMax"] = .number(v) }
+  if q.availableNow == true {
+    p["availableNow"] = .text("true")
+  } else if let by = q.availableBy, !by.isEmpty {
+    p["availableBy"] = .text(by)
+  }
+  if !q.amenities.isEmpty { p["amenities"] = .text(q.amenities.joined(separator: ",")) }
+  if let g = q.guests, g > 0 { p["guests"] = .number(g) }
+  if let d = q.dates {
+    p["checkIn"] = .text(d.start)
+    p["checkOut"] = .text(d.end)
+  }
+  if q.fairPrice == true { p["fairPrice"] = .text("true") }
+  if q.instantBook == true { p["instantBook"] = .text("true") }
+  if q.petFriendly == true { p["petFriendly"] = .text("true") }
+  if let mode = q.exchangeMode { p["exchangeMode"] = .text(mode) }
+  return p
+}
+
+/// The location parameters, which say WHERE rather than WHAT: never part of the identifying filters.
+let NON_IDENTIFYING: [String] = ["page", "limit", "lat", "lng", "radius", "swLat", "swLng", "neLat", "neLng", "city", "state", "neighborhood"]
+
+/// The parameters that identify a search, the area's own aside (`identifyingParams`).
+public func identifyingParams(_ p: [String: SearchParam]) -> [String: SearchParam] {
+  var out: [String: SearchParam] = [:]
+  for (k, v) in p where !NON_IDENTIFYING.contains(k) { out[k] = v }
+  return out
+}
+
+/// What kind of area a search is about (`descriptorLocationKind`).
+public func descriptorLocationKind(_ s: LocationSelection?) -> String {
+  guard let sel = s else { return "none" }
+  switch sel.kind {
+  case .currentLocation: return "radius"
+  case .mapBounds, .polygon, .multiArea: return "bbox"
+  case .addressCandidate: return "neighborhood"
+  case .place:
+    switch sel.json["placeType"]?.string ?? "" {
+    case "country": return "country"
+    case "region": return "region"
+    case "city": return "city"
+    default: return "neighborhood"
+    }
+  }
+}
+
+/// A search's descriptor (`searchQueryDescriptor`): the device's radius, never its position.
+public func searchQueryDescriptor(_ q: SearchQuery) -> QueryDescriptor {
+  let p = buildSearchParams(q)
+  func num(_ k: String) -> Double? {
+    guard let value = p[k] else { return none }
+    if case let .number(n) = value { return n }
+    return none
+  }
+  var bounds: Bounds? = none
+  if let w = num("swLng"), let s = num("swLat"), let e = num("neLng"), let n = num("neLat") { bounds = Bounds(west: w, south: s, east: e, north: n) }
+  var filters: [String: String] = [:]
+  for (k, v) in identifyingParams(p) { filters[k] = v.text }
+  return QueryDescriptor(
+    locationKind: descriptorLocationKind(q.location),
+    placeKey: locationKey(q.location),
+    radiusKm: num("radius").map { $0 / 1000.0 },
+    bounds: bounds,
+    freeText: (q.queryText ?? "").isEmpty ? none : q.queryText,
+    filters: filters,
+    sort: "\(q.sortBy.rawValue):\(q.sortOrder.rawValue)",
+  )
+}
+
+/// A search's id (`searchQueryId`).
+public func searchQueryId(_ q: SearchQuery) -> String { deriveQueryId(searchQueryDescriptor(q)) }
+
+/// A search's cache key (`searchQueryKey`): its id, its area's key and its identifying filters; every page of it shares one entry.
+public func searchQueryKey(_ q: SearchQuery) -> QueryKey {
+  let filters = identifyingParams(buildSearchParams(q))
+  let text = filters.keys.sorted().map { "\($0)=\(filters[$0]?.text ?? "")" }.joined(separator: "&")
+  return [String.encode("propertySearch"), String.encode(searchQueryId(q)), String.encode(locationKey(q.location)), String.encode(text)]
+}
+
+/// The price histogram's parameters (`buildPriceHistogramParams`): the search without paging, sort or price bounds; its currency
+/// as `currency`.
+public func buildPriceHistogramParams(_ q: SearchQuery) -> [String: SearchParam] {
+  var p = buildSearchParams(q)
+  for key in ["page", "limit", "sortBy", "sortOrder", "priceCurrency", "priceMin", "priceMax", "minSalePrice", "maxSalePrice"] { p.removeValue(forKey: key) }
+  if let c = q.priceCurrency { p["currency"] = .text(c) }
+  return p
+}
+
+/// What the server says it applied to the area (`SearchLocationEcho`).
+public struct SearchLocationEcho: Equatable {
+  /// `resolved`, `unresolved` or `none`.
+  public let status: String
+  public let appliedKind: String?
+  public let cityId: String?
+}
+
+/// One page of results (`PropertySearchPage`).
+public struct PropertySearchPage: Equatable {
+  public let properties: [Property]
+  public let page: Int
+  public let totalPages: Int
+  public let total: Int
+  public let hasMore: Bool
+  public let queryId: String?
+  public let location: SearchLocationEcho?
+}
+
+/// An answer that belongs to another, older search (`StaleSearchResponseError`).
+public struct StaleSearchResponse: Error, Equatable {
+  public let expected: String
+  public let received: String
+}
+
+/// A page read from the API's answer, or the stale answer refused (`mapResponse`).
+public func searchPageOf(_ body: JSONValue?, page: Int, expectedQueryId: String) throws -> PropertySearchPage {
+  let echoed = body?["queryId"]?.string ?? ""
+  if !echoed.isEmpty && echoed != expectedQueryId { throw StaleSearchResponse(expected: expectedQueryId, received: echoed) }
+  let properties = Property.readAll(body?["data"])
+  let loc = body?["location"]
+  return PropertySearchPage(
+    properties: properties,
+    page: body?["page"]?.int ?? page,
+    totalPages: body?["totalPages"]?.int ?? 1,
+    total: body?["total"]?.int ?? properties.count,
+    hasMore: body?["hasMore"]?.bool ?? false,
+    queryId: echoed.isEmpty ? none : echoed,
+    location: loc?.object == none ? none : SearchLocationEcho(status: loc?["status"]?.string ?? "none", appliedKind: loc?["appliedLocationKind"]?.string, cityId: loc?["cityId"]?.string),
+  )
+}
+
+/// One page of a search (`GET /api/properties/search`).
+public func fetchSearchPage(_ q: SearchQuery, page: Int, cancellation: TaskSignal? = none) async throws -> PropertySearchPage {
+  let id = searchQueryId(q)
+  var query: [String: String] = [:]
+  for (k, v) in buildSearchParams(q) { query[k] = v.text }
+  query["page"] = "\(page)"
+  query["queryId"] = id
+  let body = try await HomiioApi.shared.get("/api/properties/search", query: query, cancellation: cancellation)
+  return try searchPageOf(body, page: page, expectedQueryId: id)
+}

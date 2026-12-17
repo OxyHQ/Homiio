@@ -689,7 +689,8 @@
       "anyWeek": "Qualsiasi settimana",
       "addGuests": "Aggiungi ospiti",
       "guestCount_one": "{{count}} ospite",
-      "guestCount_other": "{{count}} ospiti"
+      "guestCount_other": "{{count}} ospiti",
+      "nearYou": "Vicino a te"
     },
     "step": {
       "dates": {
@@ -1019,7 +1020,8 @@
         "treehouse": "Casa sull'albero",
         "yurt": "Yurta",
         "other": "Altro"
-      }
+      },
+      "shortTitle": "{{type}} a {{location}}"
     },
     "type": {
       "title": "{{type}}",
@@ -1443,7 +1445,12 @@
         "fri": "Ven",
         "sat": "Sab"
       }
-    }
+    },
+    "signInTitle": "Accedi per vedere le tue visite",
+    "signInDescription": "Programma le visite agli immobili e segui le risposte dei proprietari.",
+    "eyebrow": "Prossime visite",
+    "heading": "Le tue visite",
+    "subtitle": "Segui ogni visita che hai richiesto e spostala o annullala con un tocco."
   },
   "payments": {
     "dueDate": "Scadenza",
@@ -1600,6 +1607,20 @@
         "document_added": "Documento aggiunto",
         "terminated": "Disdetta notificata",
         "renewed": "Rinnovato"
+      },
+      "duration": {
+        "seconds_one": "{{count}} secondo",
+        "seconds_other": "{{count}} secondi",
+        "minutes_one": "{{count}} minuto",
+        "minutes_other": "{{count}} minuti",
+        "hours_one": "{{count}} ora",
+        "hours_other": "{{count}} ore",
+        "days_one": "{{count}} giorno",
+        "days_other": "{{count}} giorni",
+        "months_one": "{{count}} mese",
+        "months_other": "{{count}} mesi",
+        "years_one": "{{count}} anno",
+        "years_other": "{{count}} anni"
       }
     }
   },
@@ -2526,7 +2547,12 @@
     },
     "detail": {
       "viewStatus": "View status",
-      "alreadySubmitted": "Application submitted"
+      "alreadySubmitted": "Application submitted",
+      "title": "Candidatura",
+      "withdraw": "Ritira candidatura",
+      "withdrawTitle": "Ritirare la candidatura?",
+      "withdrawMessage": "Il proprietario vedrà questa candidatura come ritirata. Potrai inviarne una nuova per questo immobile in seguito.",
+      "withdrawConfirm": "Ritira"
     },
     "actions": {
       "submit": "Submit application"

@@ -1,0 +1,5 @@
+// Home's footer: the web's (HomeFooter.web.bloom). The store builds reach the same pages from the sidebar, so here it draws nothing.
+
+public struct HomeFooter: View {
+  public var body: some View { EmptyView() }
+}

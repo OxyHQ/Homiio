@@ -1,0 +1,124 @@
+import HomiioApi
+import Maintenance
+import Session
+import States
+
+/// Report a repair (`/maintenance/new?lease=<id>`, `app/(pages)/maintenance/new.tsx`): the title, the description, the category and
+/// the urgency, filed against the tenancy the address names. With no lease there is nothing to file it against.
+struct NewMaintenanceScreen: View {
+  @query("lease") let lease: String?
+  private let session = Session.shared
+  @State private var title = ""
+  @State private var details = ""
+  @State private var category = "plumbing"
+  @State private var urgency = "normal"
+  @State private var sending = false
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        if !session.resolved {
+          ReportFormSkeleton()
+        } else if !session.signedIn {
+          SignedOutState(
+            title: String(localized: "sindi.auth.required"),
+            description: String(localized: "sindi.auth.message"),
+            actionLabel: String(localized: "common.signIn"),
+          )
+        } else if (lease ?? "").isEmpty {
+          HomiioEmptyState(
+            title: String(localized: "maintenance.report.noLeaseTitle"),
+            description: String(localized: "maintenance.report.noLeaseBody"),
+            art: .people,
+            actionLabel: String(localized: "maintenance.report.goToMyHome"),
+            onAction: { replace(href: "/my-home") },
+          )
+        } else {
+          Field(String(localized: "maintenance.field.title")) {
+            TextField($title, String(localized: "maintenance.field.title"))
+            .placeholder(String(localized: "maintenance.field.titlePlaceholder"))
+            .maxLength(MAINTENANCE_TITLE_MAX)
+          }
+          Field(String(localized: "maintenance.field.description")) {
+            TextEditor($details)
+            .placeholder(String(localized: "maintenance.field.descriptionPlaceholder"))
+            .maxLength(MAINTENANCE_DESCRIPTION_MAX)
+          }
+          .description(String(localized: "maintenance.field.descriptionHint"))
+          Field(String(localized: "maintenance.field.category")) {
+            RadioGroup($category) {
+              for value in MAINTENANCE_CATEGORIES {
+                Option(value, String.localized(maintenanceCategoryKey(value)))
+              }
+            }
+          }
+          Field(String(localized: "maintenance.field.urgency")) {
+            RadioGroup($urgency) {
+              for value in MAINTENANCE_URGENCIES {
+                if value == "emergency" {
+                  Option(value, String.localized(maintenanceUrgencyKey(value)))
+                  .description(String(localized: "maintenance.urgency.emergencyHint"))
+                } else {
+                  Option(value, String.localized(maintenanceUrgencyKey(value)))
+                }
+              }
+            }
+          }
+          HStack(spacing: .none) {
+            Button(String(localized: "maintenance.report.submit"))
+            .style(.solid)
+            .tint(.accent)
+            .loading(sending)
+            .disabled(title.trimmed().isEmpty || details.trimmed().isEmpty || sending)
+            .label(String(localized: "maintenance.report.submitAccessible"))
+            .onPress { submit() }
+          }
+        }
+      }
+      .padding(.all, .lg)
+      .padding(.bottom, .xxxl)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(String(localized: "maintenance.report.title")))
+  }
+
+  func submit() {
+    guard let leaseId = lease, !leaseId.isEmpty else { return }
+    let who = Session.shared.accountId
+    sending = true
+    Task {
+      do {
+        let request = try await reportRepair(
+          leaseId: leaseId,
+          category: category,
+          urgency: urgency,
+          title: title.trimmed(),
+          description: details.trimmed(),
+          owner: who,
+        )
+        maintenanceChanged()
+        toast.success(String(localized: "maintenance.report.sent"))
+        // Replaced, not pushed: the form is done, and Back from the request returns to My home, not to an empty form.
+        replace(href: "/maintenance/\(request.id)")
+      } catch {
+        if isCancelled(error) { return }
+        toast.error(String(localized: "maintenance.errors.reportFailed"))
+        sending = false
+      }
+    }
+  }
+}
+
+/// The form's shape while the session is read.
+private struct ReportFormSkeleton: View {
+  var body: some View {
+    SkeletonGroup {
+      VStack(alignment: .leading, spacing: .lg) {
+        Skeleton("box").frame(width: .full, height: "44").corner(.md)
+        Skeleton("box").frame(width: .full, height: "120").corner(.md)
+        Skeleton("box").frame(width: .full, height: "120").corner(.md)
+      }
+      .frame(width: .full)
+    }
+  }
+}

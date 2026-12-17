@@ -1,0 +1,95 @@
+// A listing's photos as URLs (`utils/propertyUtils.ts` and `utils/imageUrl.ts`): the host's cover first, the rendition a surface
+// asks for (cards `medium`, compact cards `small`, the detail `large`), each URL re-homed when it points at a development host or
+// the retired media bucket. No placeholder entry: an empty list lets the card draw its own neutral tile.
+
+import BuildConfig
+
+/// A photo's renditions (`ImageVariantName`).
+public enum ImageVariant: String, Equatable {
+  case small
+  case medium
+  case large
+  case original
+}
+
+/// The renditions tried, in order, for each one asked for.
+func variantFallbacks(_ variant: ImageVariant) -> [ImageVariant] {
+  switch variant {
+  case .small: return [.small, .medium, .large, .original]
+  case .medium: return [.medium, .large, .small, .original]
+  case .large: return [.large, .medium, .small, .original]
+  case .original: return [.original, .large, .medium, .small]
+  }
+}
+
+/// The legacy media bucket's virtual-hosted URLs, read through the API's image route now.
+let HOMIIO_S3_IMAGE = "^https://oxy-[a-z]+-media-[a-z0-9-]+\\.s3\\.[a-z0-9-]+\\.amazonaws\\.com/(.+)$"
+/// A development or loopback origin baked into a stored URL by the host that uploaded it.
+let DEV_ORIGIN = "^(https?://(?:10\\.0\\.2\\.2|localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0)(?::\\d+)?)"
+let BACKEND_IMAGE_PATH = "/api/images"
+
+/// The API's origin, without a trailing slash.
+func apiOrigin(_ base: String) -> String {
+  var origin = base
+  while origin.hasSuffix("/") { origin = origin.dropLast() }
+  return origin
+}
+
+/// A stored image URL on the API's origin (`resolveBackendImageUrl`): the retired bucket's URLs through `/api/images/file/…`, and a
+/// development host's `/api/images…` URLs on `api`; every other URL (external, CDN, relative) as it is.
+public func resolveBackendImageUrl(_ url: String, api: String = BuildConfig.homiioApi) -> String {
+  let origin = apiOrigin(api)
+  if let s3 = try? Regex.compile(HOMIIO_S3_IMAGE, flags: "i"), let m = s3.firstMatch(in: url), let key = m.group(1) {
+    return "\(origin)/api/images/file/\(key)"
+  }
+  guard let dev = try? Regex.compile(DEV_ORIGIN, flags: "i"), let m = dev.firstMatch(in: url), let host = m.group(1) else { return url }
+  let rest = url.dropFirst(host.count)
+  if !rest.hasPrefix(BACKEND_IMAGE_PATH) { return url }
+  return "\(origin)\(rest)"
+}
+
+/// The list with the host's cover first (`moveCoverToFront`): unchanged for no index, zero, a negative one or one out of range; the
+/// others keep their order.
+public func moveCoverToFront<T>(_ items: [T], _ coverIndex: Int?) -> [T] {
+  guard let cover = coverIndex, cover > 0, cover < items.count else { return items }
+  var out: [T] = [items[cover]]
+  for (i, item) in items.enumerated() where i != cover { out.append(item) }
+  return out
+}
+
+/// A photo's URL at `variant` (its renditions in fallback order, then its medium `url`), re-homed; none when it has none.
+public func imageURL(_ image: PropertyImage, variant: ImageVariant? = none, api: String = BuildConfig.homiioApi) -> String? {
+  if let v = variant {
+    for name in variantFallbacks(v) {
+      if let candidate = image.urls[name.rawValue], !candidate.isEmpty { return resolveBackendImageUrl(candidate, api: api) }
+    }
+  }
+  return image.url.isEmpty ? none : resolveBackendImageUrl(image.url, api: api)
+}
+
+/// One usable photo: its URL and the host's caption.
+public struct PropertyPhoto: Equatable {
+  public let source: String
+  public var alt: String? = none
+}
+
+/// The listing's usable photos, cover first, each with its caption (`getPropertyPhotos`).
+public func propertyPhotos(_ property: Property, variant: ImageVariant? = none, api: String = BuildConfig.homiioApi) -> [PropertyPhoto] {
+  var photos: [PropertyPhoto] = []
+  for image in moveCoverToFront(property.images, property.coverImageIndex) {
+    guard let source = imageURL(image, variant: variant, api: api) else { continue }
+    let caption = (image.caption ?? "").trimmed()
+    photos.append(PropertyPhoto(source: source, alt: caption.isEmpty ? none : caption))
+  }
+  return photos
+}
+
+/// The listing's photo URLs, cover first (`getPropertyPhotoUrls`).
+public func propertyPhotoURLs(_ property: Property, variant: ImageVariant? = none, api: String = BuildConfig.homiioApi) -> [String] {
+  propertyPhotos(property, variant: variant, api: api).map { $0.source }
+}
+
+/// The cover photo's URL (`getPropertyImageSource`), none when the listing has no usable photo: the caller draws its neutral tile.
+public func propertyCoverURL(_ property: Property, variant: ImageVariant = .medium, api: String = BuildConfig.homiioApi) -> String? {
+  propertyPhotoURLs(property, variant: variant, api: api).first
+}

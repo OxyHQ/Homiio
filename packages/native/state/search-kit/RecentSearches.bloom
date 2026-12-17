@@ -1,0 +1,88 @@
+// The searches made on this device (the Expo app's `store/recentSearchesStore.ts`): the Where panel's "Recent searches", newest first,
+// at most 8, one per area (a newer search of the same area replaces the older), kept between launches. The area itself is not kept
+// (its key and its words are): picking one runs the filters again with the area resolved anew.
+
+import LocationScope
+import SearchQuery
+
+let MAX_RECENT_SEARCHES = 8
+let recentStore = KeyValueStore(name: "homiio.recent-searches")
+let RECENT_KEY = "searches"
+
+/// One recent search (`RecentSearch`).
+public struct RecentSearch: Equatable {
+  public let id: String
+  public let label: String
+  public var sublabel: String? = none
+  public let locationKey: String
+  /// The search's address parameters, without its area (`filters`).
+  public let filters: [String: String]
+  public let savedAt: Double
+}
+
+func recentJSON(_ r: RecentSearch) -> JSONValue {
+  var filters: [String: JSONValue] = [:]
+  for (k, v) in r.filters { filters[k] = String.encode(v) }
+  var entries: [String: JSONValue] = [
+    "id": String.encode(r.id), "label": String.encode(r.label), "locationKey": String.encode(r.locationKey),
+    "filters": jsonObject(filters), "savedAt": Double.encode(r.savedAt),
+  ]
+  if let s = r.sublabel { entries["sublabel"] = String.encode(s) }
+  return jsonObject(entries)
+}
+
+func recentOf(_ value: JSONValue) -> RecentSearch? {
+  guard let id = value["id"]?.string, let label = value["label"]?.string, let key = value["locationKey"]?.string else { return none }
+  var filters: [String: String] = [:]
+  for (k, v) in value["filters"]?.object ?? [:] {
+    if let s = v.string { filters[k] = s }
+  }
+  return RecentSearch(id: id, label: label, sublabel: value["sublabel"]?.string, locationKey: key, filters: filters, savedAt: value["savedAt"]?.number ?? 0)
+}
+
+/// The list with a search added first (`addSearch`): an empty label adds nothing; the same area's older entry goes; at most 8.
+public func addingRecent(_ list: [RecentSearch], _ query: SearchQuery, label: String, sublabel: String? = none, now: Double) -> [RecentSearch] {
+  let trimmed = label.trimmed()
+  if trimmed.isEmpty { return list }
+  let key = locationKey(query.location)
+  var withoutArea = query
+  withoutArea.location = none
+  let entry = RecentSearch(id: "\(key)-\(plainNumber(now))", label: trimmed, sublabel: sublabel, locationKey: key, filters: buildSearchParamsForUrl(withoutArea).dictionary, savedAt: now)
+  return Array(([entry] + list.filter { $0.locationKey != key }).prefix(MAX_RECENT_SEARCHES))
+}
+
+@Observable
+@MainActor
+public final class RecentSearches {
+  /// The device's one list.
+  public static let shared = RecentSearches()
+
+  public private(set) var searches: [RecentSearch] = RecentSearches.kept()
+
+  public init() {}
+
+  static func kept() -> [RecentSearch] {
+    guard let text = recentStore.string(RECENT_KEY), let json = try? JSON.parse(text) else { return [] }
+    return (json.array ?? []).compactMap { recentOf($0) }
+  }
+
+  func keep() {
+    let text = "[\(searches.map { JSON.stringify(recentJSON($0)) }.joined(separator: ","))]"
+    recentStore.set(text, for: RECENT_KEY)
+  }
+
+  public func add(_ query: SearchQuery, label: String, sublabel: String? = none) {
+    searches = addingRecent(searches, query, label: label, sublabel: sublabel, now: Date.now.millisecondsSince1970)
+    keep()
+  }
+
+  public func remove(_ id: String) {
+    searches = searches.filter { $0.id != id }
+    keep()
+  }
+
+  public func clear() {
+    searches = []
+    keep()
+  }
+}

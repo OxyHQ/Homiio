@@ -1,0 +1,106 @@
+// Homiio's cities (`hooks/useCityQueries.ts`, `services/cityService.ts`, `utils/cityDisplay.ts`): a city with its region and
+// country when the API populated them, its centre and its cover photo. Home's destinations board, a city's page and the hero's photo
+// read them. A city with no cover draws its neutral tile; a country code the API did not give is left empty, never guessed.
+
+import HomiioApi
+import LocationScope
+import Property
+
+/// A city (`City`).
+public struct City: Equatable {
+  public let id: String
+  public let name: String
+  public var regionName: String? = none
+  public var regionId: String? = none
+  public var countryName: String? = none
+  public var countryId: String? = none
+  public var countryCode: String? = none
+  public var center: Coordinate? = none
+  /// The cover's renditions (`small`, `medium`, `large`, `original`).
+  public var coverURLs: [String: String] = [:]
+  public var propertiesCount: Int? = none
+}
+
+/// A populated reference's name and id, or a bare id.
+func refOf(_ value: JSONValue?) -> (id: String?, name: String?, code: String?) {
+  if let id = value?.string { return (id: id, name: none, code: none) }
+  return (id: value?["id"]?.string ?? value?["_id"]?.string, name: value?["name"]?.string, code: value?["code"]?.string)
+}
+
+extension City {
+  /// The city a JSON object is; none without an id and a name.
+  public static func read(_ value: JSONValue?) -> City? {
+    guard let json = value, let id = json["id"]?.string ?? json["_id"]?.string, let name = json["name"]?.string else { return none }
+    let region = refOf(json["regionId"])
+    let country = refOf(json["countryId"])
+    var urls: [String: String] = [:]
+    for (k, v) in json["coverImageId"]?["urls"]?.object ?? [:] {
+      if let u = v.string, !u.isEmpty { urls[k] = u }
+    }
+    var center: Coordinate? = none
+    if let lat = json["coordinates"]?["lat"]?.number, let lng = json["coordinates"]?["lng"]?.number { center = Coordinate(longitude: lng, latitude: lat) }
+    return City(
+      id: id, name: name, regionName: region.name, regionId: region.id, countryName: country.name, countryId: country.id,
+      countryCode: country.code, center: center, coverURLs: urls, propertiesCount: json["propertiesCount"]?.int,
+    )
+  }
+}
+
+/// The cover photo at `variant`, falling back through the others (`getCityImageSource`); none without one.
+public func cityImageURL(_ city: City?, variant: ImageVariant = .large) -> String? {
+  guard let c = city else { return none }
+  for name in [variant.rawValue, "large", "medium", "small", "original"] {
+    if let url = c.coverURLs[name] { return resolveBackendImageUrl(url) }
+  }
+  return none
+}
+
+/// The selection a destination is (`destinationSelection`): the Homiio city by id, its centre when known, else its area.
+public func destinationSelection(_ city: City) -> LocationSelection {
+  var label: [String: JSONValue] = ["primary": String.encode(city.name), "kind": String.encode("place")]
+  var admin: [String: JSONValue] = ["countryCode": String.encode((city.countryCode ?? "").uppercased()), "cityName": String.encode(city.name)]
+  if let region = city.regionName {
+    label["secondary"] = String.encode(region)
+    admin["regionName"] = String.encode(region)
+  }
+  var entries: [String: JSONValue] = [
+    "kind": String.encode("place"),
+    "source": jsonObject(["kind": String.encode("homiio"), "entity": String.encode("city"), "id": String.encode(city.id)]),
+    "placeType": String.encode("city"),
+    "label": jsonObject(label),
+    "admin": jsonObject(admin),
+  ]
+  if let c = city.center {
+    entries["precision"] = String.encode("centroid")
+    entries["center"] = jsonObject(["longitude": Double.encode(c.longitude), "latitude": Double.encode(c.latitude)])
+  } else {
+    entries["precision"] = String.encode("area")
+  }
+  return LocationSelection(json: jsonObject(entries))
+}
+
+/// The most-listed cities (`GET /api/cities/popular?limit=`).
+public func fetchPopularCities(_ limit: Int, cancellation: TaskSignal? = none) async throws -> [City] {
+  let body = try await HomiioApi.shared.get("/api/cities/popular", query: ["limit": "\(limit)"], cancellation: cancellation)
+  return (dataOf(body)?.array ?? []).compactMap { City.read($0) }
+}
+
+/// One city (`GET /api/cities/:id`).
+public func fetchCity(_ id: String, cancellation: TaskSignal? = none) async throws -> City? {
+  let body = try await HomiioApi.shared.get("/api/cities/\(percentEncoded(id))", cancellation: cancellation)
+  return City.read(dataOf(body))
+}
+
+/// The popular cities' shared key, fresh ten minutes (`usePopularCities`).
+public func popularCitiesQuery(_ limit: Int) -> QuerySpec<[City]> {
+  QuerySpec(key: [String.encode("cities"), String.encode("popular"), Int.encode(limit)], staleTime: .minutes(10), gcTime: .minutes(60)) { signal in
+    try await fetchPopularCities(limit, cancellation: signal)
+  }
+}
+
+/// One city's shared key (`useCity`).
+public func cityQuery(_ id: String) -> QuerySpec<City?> {
+  QuerySpec(key: [String.encode("cities"), String.encode("detail"), String.encode(id)], enabled: !id.isEmpty, staleTime: .minutes(10), gcTime: .minutes(60)) { signal in
+    try await fetchCity(id, cancellation: signal)
+  }
+}

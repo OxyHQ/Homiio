@@ -1,0 +1,25 @@
+// One listing from the API (`propertyService.getPropertyById`, `useProperty`): `GET /api/properties/:id`, public, read as the person
+// when signed in. A 404 is an answer (the listing does not exist: `none`), anything else is a failure to ask and throws, so a caller
+// can tell "gone" from "could not read".
+
+import HomiioApi
+
+/// `GET /api/properties/:id` read as a `Property`; none when the API answers 404.
+public func fetchProperty(_ id: String, cancellation: TaskSignal? = none) async throws -> Property? {
+  do {
+    let body = try await HomiioApi.shared.get("/api/properties/\(percentEncoded(id))", cancellation: cancellation)
+    return Property.read(dataOf(body))
+  } catch {
+    if isCancelled(error) { throw error }
+    if apiErrorOf(error).status == 404 { return none }
+    throw error
+  }
+}
+
+/// The one key every reader of a listing shares (`['property', id]`): the detail, the cards of applications and contracts, the
+/// prefetch on hover. Fresh 30 seconds, kept 10 minutes, as the Expo query was.
+public func propertyQuery(_ id: String) -> QuerySpec<Property?> {
+  QuerySpec(key: ["property", id], enabled: !id.isEmpty, staleTime: .seconds(30), gcTime: .minutes(10), retry: .count(3)) { signal in
+    try await fetchProperty(id, cancellation: signal)
+  }
+}

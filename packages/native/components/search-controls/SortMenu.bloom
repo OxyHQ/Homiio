@@ -1,0 +1,52 @@
+// How results are ordered (the Expo app's `components/search/SortMenu.tsx`): Recommended, Fair price first, Price low to high,
+// Price high to low, Newest, as one menu; the trigger says "Sort" at the default, else the order in force.
+
+import SearchQuery
+
+/// One order (`SortOption`).
+public struct SortOption: Equatable {
+  public let key: String
+  public let labelKey: String
+  public let sortBy: SearchSortBy
+  public let sortOrder: SearchSortOrder
+}
+
+/// The orders, the default first (`SORT_OPTIONS`).
+public let SORT_OPTIONS: [SortOption] = [
+  SortOption(key: "relevance", labelKey: "search.sort.recommended", sortBy: .relevance, sortOrder: .desc),
+  SortOption(key: "fairness", labelKey: "search.sort.fairness", sortBy: .fairness, sortOrder: .desc),
+  SortOption(key: "price_asc", labelKey: "search.sort.priceAsc", sortBy: .price, sortOrder: .asc),
+  SortOption(key: "price_desc", labelKey: "search.sort.priceDesc", sortBy: .price, sortOrder: .desc),
+  SortOption(key: "newest", labelKey: "search.sort.newest", sortBy: .createdAt, sortOrder: .desc),
+]
+
+/// The order in force, else the default (`matchOption`).
+public func matchSortOption(_ sortBy: SearchSortBy, _ sortOrder: SearchSortOrder) -> SortOption {
+  SORT_OPTIONS.first(where: { $0.sortBy == sortBy && $0.sortOrder == sortOrder }) ?? SORT_OPTIONS[0]
+}
+
+/// The sort menu.
+public struct SortMenu: View {
+  public let sortBy: SearchSortBy
+  public let sortOrder: SearchSortOrder
+  public let onChange: (SearchSortBy, SearchSortOrder) -> Void
+  public var iconOnly: Bool = false
+
+  public var body: some View {
+    let active = matchSortOption(sortBy, sortOrder)
+    let activeLabel = String(localized: active.labelKey)
+    let word = String(localized: "search.actions.sort")
+    let isDefault = active.key == SORT_OPTIONS[0].key
+    let trigger = iconOnly
+      ? Button(Icon(.expandUpDown)).iconOnly().style(.outline).tint(.neutral).label("\(word): \(activeLabel)")
+      : Button(Icon(.expandUpDown), Text(isDefault ? word : activeLabel)).style(.outline).tint(.neutral).label("\(word): \(activeLabel)")
+    Menu(trigger) {
+      Section(String(localized: "search.sort.title")) {
+        for option in SORT_OPTIONS {
+          Item(String(localized: option.labelKey)).checked(option.key == active.key).onPress { onChange(option.sortBy, option.sortOrder) }
+        }
+      }
+    }
+    .menuStyle(.dropdown)
+  }
+}

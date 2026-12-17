@@ -557,7 +557,8 @@
       "anyWeek": "Qualsevol setmana",
       "addGuests": "Afegeix hostes",
       "guestCount_one": "{{count}} hoste",
-      "guestCount_other": "{{count}} hostes"
+      "guestCount_other": "{{count}} hostes",
+      "nearYou": "A prop teu"
     },
     "step": {
       "dates": {
@@ -887,7 +888,8 @@
         "treehouse": "Casa de l'arbre",
         "yurt": "Iurta",
         "other": "Altre"
-      }
+      },
+      "shortTitle": "{{type}} a {{location}}"
     },
     "type": {
       "title": "{{type}}",
@@ -1311,7 +1313,12 @@
         "fri": "Dv",
         "sat": "Ds"
       }
-    }
+    },
+    "signInTitle": "Inicia la sessió per veure les teves visites",
+    "signInDescription": "Programa visites a habitatges i segueix les respostes dels amfitrions.",
+    "eyebrow": "Properes visites",
+    "heading": "Les teves visites",
+    "subtitle": "Segueix cada visita que has demanat i canvia-la o cancel·la-la amb un toc."
   },
   "payments": {
     "dueDate": "Venciment",
@@ -1468,6 +1475,20 @@
         "document_added": "Document afegit",
         "terminated": "Preavís de resolució lliurat",
         "renewed": "Renovat"
+      },
+      "duration": {
+        "seconds_one": "{{count}} segon",
+        "seconds_other": "{{count}} segons",
+        "minutes_one": "{{count}} minut",
+        "minutes_other": "{{count}} minuts",
+        "hours_one": "{{count}} hora",
+        "hours_other": "{{count}} hores",
+        "days_one": "{{count}} dia",
+        "days_other": "{{count}} dies",
+        "months_one": "{{count}} mes",
+        "months_other": "{{count}} mesos",
+        "years_one": "{{count}} any",
+        "years_other": "{{count}} anys"
       }
     }
   },
@@ -2526,7 +2547,12 @@
     },
     "detail": {
       "viewStatus": "View status",
-      "alreadySubmitted": "Application submitted"
+      "alreadySubmitted": "Application submitted",
+      "title": "Sol·licitud",
+      "withdraw": "Retirar la sol·licitud",
+      "withdrawTitle": "Vols retirar la sol·licitud?",
+      "withdrawMessage": "El propietari veurà aquesta sol·licitud com a retirada. Després en podràs enviar una de nova per a aquest habitatge.",
+      "withdrawConfirm": "Retirar"
     },
     "actions": {
       "submit": "Submit application"

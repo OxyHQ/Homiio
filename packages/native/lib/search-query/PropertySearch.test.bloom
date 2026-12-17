@@ -1,0 +1,140 @@
+// The search request, ported from the Expo app's `__tests__/buildSearchParams.test.ts`, `searchQueryIdentity.test.ts`,
+// `searchStaleResponse.test.tsx` and `priceHistogramParams.test.ts`: a place is its id and never `q`, a viewport a rounded box, the
+// device its position in the request only; the id changes with every identifying parameter; an older search's answer is refused.
+
+import LocationScope
+import Property
+import SearchQuery
+
+func area(_ json: String) -> LocationSelection { LocationSelection.read(try! JSON.parse(json)) ?? fatal("no area") }
+
+let BCN_ID = "01H8XQ7C2R9V6WQ2N4M0KJ3ZTA"
+let BCN = area("{\"kind\":\"place\",\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"\(BCN_ID)\"},\"placeType\":\"city\",\"label\":{\"primary\":\"Barcelona\",\"kind\":\"place\"},\"admin\":{\"countryCode\":\"ES\"},\"center\":{\"longitude\":2.1734,\"latitude\":41.3851},\"precision\":\"centroid\"}")
+let MAD_BOX = LocationSelection.mapBounds(Bounds(west: -3.75012, south: 40.38004, east: -3.65, north: 40.45), label: "search.summary.mapArea")
+let FIX = LocationSelection.currentLocation(Coordinate(longitude: 2.1734035, latitude: 41.3850639), radiusMeters: 25000)
+let SPAIN = "\"kind\":\"place\",\"source\":{\"kind\":\"homiio\",\"entity\":\"country\",\"id\":\"COUNTRY-ES\"},\"placeType\":\"country\",\"label\":{\"primary\":\"Spain\",\"kind\":\"place\"},\"admin\":{\"countryCode\":\"ES\"},\"precision\":\"area\""
+
+func params(_ q: SearchQuery) -> [String: String] {
+  var out: [String: String] = [:]
+  for (k, v) in buildSearchParams(q) { out[k] = v.text }
+  return out
+}
+
+test("paging, offering and sort are always sent") {
+  #expect(params(SearchQuery()) == ["page": "1", "limit": "24", "offering": "long_term_rent", "sortBy": "relevance", "sortOrder": "desc"])
+}
+
+test("a place is its canonical id, never its name as q; typed text is q; both when both are meant") {
+  let city = params(SearchQuery(location: BCN))
+  #expect(city["city"] == BCN_ID)
+  #expect(city["q"] == none)
+  #expect(city["swLat"] == none)
+  #expect(city["lat"] == none)
+  let both = params(SearchQuery(location: BCN, queryText: "apartamento luminoso"))
+  #expect(both["q"] == "apartamento luminoso")
+  #expect(both["city"] == BCN_ID)
+}
+
+test("a viewport is a rounded box and no centre; the device is its full position and a radius") {
+  let box = params(SearchQuery(location: MAD_BOX))
+  #expect(box["swLng"] == "-3.75")
+  #expect(box["swLat"] == "40.38")
+  #expect(box["neLng"] == "-3.65")
+  #expect(box["lat"] == none)
+  #expect(box["city"] == none)
+  let device = params(SearchQuery(location: FIX))
+  #expect(device["lat"] == "41.3850639")
+  #expect(device["lng"] == "2.1734035")
+  #expect(device["radius"] == "25000")
+  #expect(device["swLat"] == none)
+}
+
+test("filters: lists joined, zeros dropped, sale prices routed, stay dates and fairness sent") {
+  let p = params(SearchQuery(propertyTypes: [.apartment, .studio], priceMin: 500, bedrooms: 0, bathrooms: 2, amenities: ["wifi", "parking"], guests: 0))
+  #expect(p["propertyType"] == "apartment,studio")
+  #expect(p["amenities"] == "wifi,parking")
+  #expect(p["bedrooms"] == none)
+  #expect(p["guests"] == none)
+  #expect(p["bathrooms"] == "2")
+  #expect(p["priceMin"] == "500")
+  let sale = params(SearchQuery(offering: .sale, priceMin: 100000, priceMax: 400000, sortBy: .price))
+  #expect(sale["minSalePrice"] == "100000")
+  #expect(sale["maxSalePrice"] == "400000")
+  #expect(sale["priceMin"] == none)
+  #expect(sale["sortBy"] == "salePrice")
+  let stay = params(SearchQuery(offering: .shortTermRent, dates: SearchDateRange(start: "2026-06-01", end: "2026-06-08"), guests: 2, sortBy: .fairness, fairPrice: true))
+  #expect(stay["checkIn"] == "2026-06-01")
+  #expect(stay["checkOut"] == "2026-06-08")
+  #expect(stay["fairPrice"] == "true")
+  #expect(stay["sortBy"] == "fairness")
+}
+
+test("a country is its ISO code, over any box; a malformed code with no geometry refuses rather than widening") {
+  let spain = area("{\(SPAIN)}")
+  #expect(!isUnscopeableLocation(spain))
+  #expect(params(SearchQuery(location: spain))["country"] == "ES")
+  #expect(params(SearchQuery(location: area("{\(SPAIN),\"bounds\":{\"west\":-9.3,\"south\":36,\"east\":3.3,\"north\":43.8}}")))["swLng"] == none)
+  let malformed = area("{\"kind\":\"place\",\"source\":{\"kind\":\"homiio\",\"entity\":\"country\",\"id\":\"C\"},\"placeType\":\"country\",\"label\":{\"primary\":\"Spain\"},\"admin\":{\"countryCode\":\"Spain\"}}")
+  #expect(isUnscopeableLocation(malformed))
+  let refused = params(SearchQuery(location: malformed))
+  for key in ["country", "city", "state", "neighborhood", "lat", "lng", "swLat", "neLat"] { #expect(refused[key] == none) }
+  let withBounds = area("{\"kind\":\"place\",\"source\":{\"kind\":\"homiio\",\"entity\":\"country\",\"id\":\"C\"},\"placeType\":\"country\",\"label\":{\"primary\":\"Spain\"},\"admin\":{\"countryCode\":\"Spain\"},\"bounds\":{\"west\":-9.3,\"south\":36,\"east\":3.3,\"north\":43.8}}")
+  #expect(!isUnscopeableLocation(withBounds))
+  #expect(params(SearchQuery(location: withBounds))["swLng"] == "-9.3")
+}
+
+test("the id is stable, and changes with every identifying parameter") {
+  let base = searchQueryId(SearchQuery())
+  #expect(isOpaqueId(base))
+  #expect(searchQueryId(SearchQuery()) == base)
+  let changed: [SearchQuery] = [
+    SearchQuery(offering: .sale), SearchQuery(queryText: "loft"), SearchQuery(propertyTypes: [.room]), SearchQuery(priceMin: 1),
+    SearchQuery(priceMax: 9), SearchQuery(bedrooms: 2), SearchQuery(bathrooms: 1), SearchQuery(amenities: ["balcony"]), SearchQuery(guests: 3),
+    SearchQuery(dates: SearchDateRange(start: "2026-06-01", end: "2026-06-08")), SearchQuery(sortBy: .price), SearchQuery(sortOrder: .asc),
+    SearchQuery(fairPrice: true), SearchQuery(instantBook: true), SearchQuery(petFriendly: true), SearchQuery(location: BCN),
+  ]
+  for q in changed { #expect(searchQueryId(q) != base) }
+}
+
+test("no person's coordinate reaches the id or the key; a place is keyed by its id; a viewport by its box") {
+  let device = searchQueryDescriptor(SearchQuery(location: FIX))
+  let canonical = canonicalQueryDescriptor(device)
+  #expect(!canonical.contains("41.385"))
+  #expect(!canonical.contains("2.173"))
+  #expect(device.radiusKm == 25.0)
+  #expect(device.locationKind == "radius")
+  let keyText = searchQueryKey(SearchQuery(location: FIX)).map { JSON.stringify($0) }.joined(separator: "|")
+  #expect(!keyText.contains("41.3850639"))
+  #expect(searchQueryDescriptor(SearchQuery(location: BCN)).placeKey == "homiio:city:\(BCN_ID)")
+  #expect(searchQueryDescriptor(SearchQuery(location: MAD_BOX)).bounds == Bounds(west: -3.75, south: 40.38, east: -3.65, north: 40.45))
+  #expect(searchQueryKey(SearchQuery(bedrooms: 2)) == searchQueryKey(SearchQuery(bedrooms: 2)))
+}
+
+test("the histogram asks without the price bounds, paging or sort; its unit as currency") {
+  let h = buildPriceHistogramParams(SearchQuery(priceMin: 500, priceMax: 1200, priceCurrency: "PLN"))
+  #expect(h["priceMin"] == none)
+  #expect(h["priceMax"] == none)
+  #expect(h["page"] == none)
+  #expect(h["sortBy"] == none)
+  #expect(h["priceCurrency"] == none)
+  #expect(h["currency"]?.text == "PLN")
+  #expect(buildPriceHistogramParams(SearchQuery())["currency"] == none)
+}
+
+test("an answer for another search is refused; a page reads its totals and the area the server applied") {
+  let stale = try! JSON.parse("{\"data\":[],\"queryId\":\"0000000000000000\"}")
+  var refused = false
+  do {
+    _ = try searchPageOf(stale, page: 1, expectedQueryId: "1111111111111111")
+  } catch {
+    refused = true
+  }
+  #expect(refused)
+  let body = try! JSON.parse("{\"data\":[{\"id\":\"a\"},{\"id\":\"b\"}],\"total\":30,\"page\":1,\"totalPages\":2,\"hasMore\":true,\"queryId\":\"1111111111111111\",\"location\":{\"status\":\"unresolved\"}}")
+  let page = try! searchPageOf(body, page: 1, expectedQueryId: "1111111111111111")
+  #expect(page.properties.map { $0.id } == ["a", "b"])
+  #expect(page.total == 30)
+  #expect(page.hasMore)
+  #expect(page.location?.status == "unresolved")
+  #expect((try? searchPageOf(try! JSON.parse("{\"data\":[]}"), page: 3, expectedQueryId: "x"))?.page == 3)
+}

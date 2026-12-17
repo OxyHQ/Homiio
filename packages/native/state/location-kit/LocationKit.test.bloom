@@ -1,0 +1,58 @@
+// The location store's reads and choices, ported from the Expo app's `__tests__/location/approximateLocation.test.ts`,
+// `noPermissionOnMount.test.ts` and `observeInferredScope.test.ts`: the device rung says nothing it was not asked, a network answer
+// reads as the ladder wants it, and only "Explore everywhere" reaches a worldwide feed.
+
+import LocationKit
+import LocationScope
+
+let SPOT = Coordinate(longitude: 2.17, latitude: 41.38)
+
+test("the device rung: idle when unneeded or never asked, resolving while read, failed by its reason, resolved as a radius") {
+  #expect(devicePositionOf(needed: false, reading: true, fix: none) == DevicePosition.idle)
+  #expect(devicePositionOf(needed: true, reading: true, fix: none) == DevicePosition.resolving)
+  #expect(devicePositionOf(needed: true, reading: false, fix: .notAsked) == DevicePosition.idle)
+  #expect(devicePositionOf(needed: true, reading: false, fix: .denied) == DevicePosition.failed(.permissionDenied))
+  #expect(devicePositionOf(needed: true, reading: false, fix: .unavailable) == DevicePosition.failed(.positionUnavailable))
+  // A settled read with no answer is "unavailable", never "denied": a refusal the person never made is not said.
+  #expect(devicePositionOf(needed: true, reading: false, fix: none) == DevicePosition.failed(.positionUnavailable))
+  let fixed = devicePositionOf(needed: true, reading: false, fix: .granted(SPOT))
+  #expect(fixed == DevicePosition.resolved(LocationSelection.currentLocation(SPOT, radiusMeters: DEVICE_SCOPE_RADIUS_METERS)))
+}
+
+test("the network's answer: resolved with its granularity, anything else unavailable") {
+  let resolved = try! JSON.parse("{\"status\":\"resolved\",\"source\":\"ip\",\"granularity\":\"region\",\"selection\":{\"kind\":\"place\",\"label\":{\"primary\":\"Ilfov\",\"kind\":\"place\"}}}")
+  if case let .resolved(selection, granularity) = approximatePositionOf(resolved) {
+    #expect(selection.label == "Ilfov")
+    #expect(granularity == Granularity.region)
+  } else {
+    #expect(false)
+  }
+  #expect(approximatePositionOf(try! JSON.parse("{\"status\":\"unavailable\",\"reason\":\"private_address\"}")) == ApproximatePosition.unavailable)
+  #expect(approximatePositionOf(try! JSON.parse("{\"status\":\"resolved\"}")) == ApproximatePosition.unavailable)
+  #expect(approximatePositionOf(none) == ApproximatePosition.unavailable)
+}
+
+test("the saved area is the one primary search whose place resolved, never the latest") {
+  let searches = try! JSON.parse("{\"data\":[{\"name\":\"a\",\"location\":{\"kind\":\"place\",\"label\":{\"primary\":\"Rome\"}},\"locationStatus\":\"resolved\"},{\"name\":\"b\",\"isPrimaryArea\":true,\"locationStatus\":\"resolved\",\"location\":{\"kind\":\"place\",\"label\":{\"primary\":\"Lisbon\"}}}]}")
+  #expect(primaryAreaOf(savedSearchList(searches))?.label == "Lisbon")
+  let pending = try! JSON.parse("[{\"isPrimaryArea\":true,\"locationStatus\":\"pending\",\"location\":{\"kind\":\"place\"}}]")
+  #expect(primaryAreaOf(savedSearchList(pending)) == none)
+  #expect(primaryAreaOf(savedSearchList(try! JSON.parse("{\"searches\":[]}"))) == none)
+}
+
+test("a chosen area wins and is remembered; the device's position never is; everywhere only by the button") {
+  let store = LocationScopeStore()
+  let rome = LocationSelection.read(try! JSON.parse("{\"kind\":\"place\",\"label\":{\"primary\":\"Rome\",\"kind\":\"place\"}}")) ?? fatal("no place")
+  await store.choose(rome)
+  #expect(await store.scope.selection == rome)
+  #expect(await store.scope.source == ScopeSource.session)
+  #expect(await store.lastChosenArea == rome)
+  await store.choose(LocationSelection.currentLocation(SPOT, radiusMeters: 1000))
+  #expect(await store.lastChosenArea == rome)
+  #expect(!(await store.scope.isGlobal))
+  await store.exploreGlobal()
+  #expect(await store.scope.isGlobal)
+  #expect(await store.scope.canQuery)
+  await store.choose(rome)
+  #expect(!(await store.scope.isGlobal))
+}

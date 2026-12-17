@@ -1,0 +1,80 @@
+// How the search bar's first segment states the area in force (`components/location/scopeWhere.ts`, ADR 0002 principle 2: location
+// is never implicit). "Near Madrid · 25 km", "Everywhere" only when chosen, "Choose an area" when nothing is, "Finding where you
+// are…" while resolving, and an inferred network area disclosed as approximate. The device's own position is never shown, only its
+// radius and, when the server named one, the place around it.
+
+import LocationScope
+import Property
+
+/// The area's words (`describeScope`).
+public func describeScope(_ selection: LocationSelection?, isGlobal: Bool = false, nearbyPlace: String? = none, inferredFromNetwork: Bool = false, locale: String = formatLocale()) -> String {
+  guard let s = selection else {
+    return String(localized: isGlobal ? "location.scope.everywhere" : "location.scope.chooseArea")
+  }
+  if s.kind == .currentLocation {
+    let distance = formatDistance(s.radiusMeters ?? 0, locale: locale)
+    if let place = nearbyPlace { return String(localized: "location.scope.nearPlace", args: ["place": place, "distance": distance]) }
+    return String(localized: "location.scope.nearYou", args: ["distance": distance])
+  }
+  let label = locationDisplayLabel(s)
+  return inferredFromNetwork ? String(localized: "location.scope.approximateArea", args: ["place": label]) : label
+}
+
+/// What a "where?" control shows (`ScopeStatement`): a value when an area is in force, else a placeholder that is a prompt or a
+/// progress line, never an empty field.
+public struct ScopeStatement: Equatable {
+  public let value: String?
+  public let placeholder: String
+}
+
+/// `scopeStatement`.
+public func scopeStatement(_ scope: ScopeState, nearbyPlace: String? = none, savedAreaUnavailable: Bool = false, locale: String = formatLocale()) -> ScopeStatement {
+  let placeholder = savedAreaUnavailable
+    ? String(localized: "search.widgets.savedSearches.loadFailed")
+    : (scope.resolution == .resolving ? String(localized: "location.scope.resolving") : String(localized: "location.scope.chooseArea"))
+  if scope.selection == none && !scope.isGlobal { return ScopeStatement(value: none, placeholder: placeholder) }
+  let value = describeScope(scope.selection, isGlobal: scope.isGlobal, nearbyPlace: nearbyPlace, inferredFromNetwork: scope.source == .ip, locale: locale)
+  return ScopeStatement(value: value, placeholder: placeholder)
+}
+
+/// The search a scoped surface runs (`scopedSearchQuery`): everywhere only when chosen; none when no area is in force (nothing is
+/// queried, never a worldwide feed).
+public func scopedSearchQuery(_ query: SearchQuery, _ scope: ScopeState) -> SearchQuery? {
+  var next = query
+  if scope.isGlobal {
+    next.location = none
+    return next
+  }
+  guard let s = scope.selection else { return none }
+  next.location = s
+  return next
+}
+
+/// The "Use my current location" row (`DeviceOptionState`).
+public enum DeviceOption: Equatable {
+  case hidden
+  case ready
+  case locating
+  case denied
+  case retry
+}
+
+/// `deviceOptionState`: hidden where there is no location service or the device already supplies the area.
+public func deviceOptionState(_ scope: ScopeState, geolocationSupported: Bool = true) -> DeviceOption {
+  if !geolocationSupported || scope.source == .device { return .hidden }
+  if scope.deviceIssue == .permissionDenied { return .denied }
+  if scope.resolution == .resolving { return .locating }
+  if scope.deviceIssue != none { return .retry }
+  return .ready
+}
+
+/// The row's second line (`deviceOptionDescription`).
+public func deviceOptionDescription(_ state: DeviceOption, radius: String) -> String? {
+  switch state {
+  case .ready: return String(localized: "location.scope.useCurrentHint", args: ["distance": radius])
+  case .locating: return String(localized: "location.scope.resolving")
+  case .denied: return String(localized: "location.scope.locationOff")
+  case .retry: return String(localized: "location.scope.positionRetry")
+  case .hidden: return none
+  }
+}

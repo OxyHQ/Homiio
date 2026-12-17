@@ -21,7 +21,7 @@ struct HomiioBottomBar: View {
       Tab(route: "/inbox", title: String(localized: "sidebar.navigation.inbox"), icon: "inbox"),
       Tab(route: "/profile", title: String(localized: "sidebar.navigation.profile"), icon: "user"),
     ])
-    .selection(Binding(get: bottomSection(pathname), set: { href in navigate(href: href) }))
+    .selection(Binding(get: bottomSection(pathname), set: { href in push(href: href) }))
     .action(FAB(GemieAvatarIcon()).label(String(localized: "sidebar.navigation.askAlia")).onPress { askAlia() })
   }
 }
