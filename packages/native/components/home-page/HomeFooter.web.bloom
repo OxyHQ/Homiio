@@ -1,0 +1,31 @@
+// Home's footer on the web (the Expo app's `components/home/HomeFooter.tsx`): who makes Homiio, and the legal pages and the source.
+// The store builds reach the same pages from the sidebar and their listing (HomeFooter.bloom).
+
+let OXY_URL = "https://oxy.so/"
+let FOOTER_LINKS: [(String, String)] = [
+  ("https://oxy.so/transparency/legal/privacy/", "home.footer.privacy"),
+  ("https://oxy.so/transparency/legal/health-privacy/", "home.footer.healthPrivacy"),
+  ("https://oxy.so/transparency/legal/terms/", "home.footer.terms"),
+  ("https://github.com/OxyHQ/Homiio", "home.footer.sourceCode"),
+]
+
+/// "Homiio is made by <oxy>Oxy</oxy>." as inline markdown, the tagged words the link to Oxy.
+public func madeByMarkdown(_ sentence: String) -> String {
+  sentence.replacingOccurrences(of: "<oxy>", with: "[").replacingOccurrences(of: "</oxy>", with: "](\(OXY_URL))")
+}
+
+public struct HomeFooter: View {
+  public var body: some View {
+    VStack(alignment: .center, spacing: .sm) {
+      Text(InlineMarkdown(madeByMarkdown(String(localized: "home.footer.madeBy")))).font(.sm).foreground(.muted)
+      HStack(spacing: .lg) {
+        for (href, key) in FOOTER_LINKS {
+          Text(String(localized: key)).font(.sm).foreground(.muted).underline().link(href)
+        }
+      }
+      .wrap()
+      .justify(.center)
+    }
+    .frame(width: .full)
+  }
+}

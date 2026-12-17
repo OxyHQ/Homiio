@@ -1,0 +1,5 @@
+// What Homiio is, on Home: the web's (HomeAbout.web.bloom). The store builds say it in their listing, so here it draws nothing.
+
+public struct HomeAbout: View {
+  public var body: some View { EmptyView() }
+}

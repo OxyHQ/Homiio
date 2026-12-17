@@ -1,0 +1,29 @@
+// What Homiio is, on the web's Home (the Expo app's `components/home/HomeAbout.tsx`, `constants/homeAbout.json`): the questions a
+// first visit asks, answered once, and the links to the public pages. The store builds say this in their listing (HomeAbout.bloom).
+
+/// The sections, in order (`ABOUT.sections`).
+let ABOUT_SECTIONS: [String] = ["whatIs", "audience", "homes", "listing", "reviews", "tenancy", "evictions", "platforms", "account", "software", "code"]
+
+/// The links under them (`ABOUT.links`).
+let ABOUT_LINKS: [(String, String)] = [("/explore", "explore"), ("/reviews", "reviews"), ("/evictions", "evictions"), ("/tips", "tips")]
+
+public struct HomeAbout: View {
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .xl) {
+      for id in ABOUT_SECTIONS {
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(String(localized: "home.about.sections.\(id).title")).font(.xl).weight(.semibold).headingLevel(2)
+          Text(String(localized: "home.about.sections.\(id).text")).font(.md).foreground(.muted)
+        }
+      }
+      HStack(spacing: .lg) {
+        for (href, key) in ABOUT_LINKS {
+          Text(String(localized: "home.about.links.\(key)")).font(.sm).underline().link(href)
+        }
+      }
+      .wrap()
+    }
+    .frame(width: .full, maxWidth: "640")
+    .alignSelf(.center)
+  }
+}
