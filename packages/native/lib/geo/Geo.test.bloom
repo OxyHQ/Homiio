@@ -30,3 +30,22 @@ test("a lookup's failure says why: offline without an answer, the status otherwi
   #expect(geoFailureOf(ApiError(message: "x", status: 418, body: none)) == GeoFailure.unknown)
   #expect(geoFailureOf(GeoFailure.notFound) == GeoFailure.notFound)
 }
+
+test("a picked point gets a small box to frame; an area keeps its own bounds or none") {
+  let poi = placeToSearchArea(place("{\"source\":{\"kind\":\"external\",\"provider\":\"osm\",\"ref\":\"N1\"},\"placeType\":\"address\",\"label\":{\"primary\":\"Gran Via 1\"},\"admin\":{},\"precision\":\"exact\",\"center\":{\"longitude\":-3.7,\"latitude\":40.4}}"))
+  #expect(poi.bounds != none)
+  #expect(abs((poi.bounds?.west ?? 0) - -3.75) < 1e-9)
+  let city = placeToSearchArea(place("{\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"c\"},\"placeType\":\"city\",\"label\":{\"primary\":\"Madrid\"},\"admin\":{},\"precision\":\"centroid\",\"center\":{\"longitude\":-3.7,\"latitude\":40.4}}"))
+  #expect(city.bounds == none)
+}
+
+test("every non-result state of a place search has its own words") {
+  #expect(whereStatusKey(.idle) == none)
+  #expect(whereStatusKey(.loading) == "search.header.geocoding")
+  #expect(whereStatusKey(.empty) == "search.where.noResults")
+  #expect(whereStatusKey(.failed(.offline)) == "search.where.offline")
+  #expect(whereStatusKey(.failed(.rateLimited)) == "search.where.rateLimited")
+  #expect(whereStatusKey(.failed(.timeout)) == "search.where.providerUnavailable")
+  #expect(whereStatusKey(.failed(.unknown)) == "search.where.failed")
+  #expect(whereStatusKey(.results([], degraded: false)) == none)
+}

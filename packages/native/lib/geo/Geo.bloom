@@ -179,3 +179,43 @@ public final class AddressSearch {
     attribution = none
   }
 }
+
+/// How far a point's synthetic box reaches each way, in degrees (`LOCATION_BOUNDS_DELTA_DEG`).
+let LOCATION_BOUNDS_DELTA_DEG = 0.05
+
+/// The place types that are areas: they keep the geocoder's bounds or none, never a synthetic box (`AREA_PLACE_TYPES`).
+let AREA_PLACE_TYPES: [String] = ["country", "region", "city", "district", "neighborhood", "postcode"]
+
+/// A picked suggestion as a search area (`toLocationSelection` of WhereStep): a point that is not an area (an address, a POI) gets a
+/// small box around it so the map can frame it; an area keeps its own bounds or has none.
+public func placeToSearchArea(_ place: GeoPlace) -> LocationSelection {
+  if place.hasBounds || AREA_PLACE_TYPES.contains(place.placeType) { return geoPlaceToSelection(place) }
+  guard let c = coordinateOf(place.json["center"]) else { return geoPlaceToSelection(place) }
+  let box = Bounds(
+    west: normalizeLongitude(c.longitude - LOCATION_BOUNDS_DELTA_DEG),
+    south: c.latitude - LOCATION_BOUNDS_DELTA_DEG,
+    east: normalizeLongitude(c.longitude + LOCATION_BOUNDS_DELTA_DEG),
+    north: c.latitude + LOCATION_BOUNDS_DELTA_DEG,
+  )
+  if !isValidBounds(box) { return geoPlaceToSelection(place) }
+  var entries = place.json.object ?? [:]
+  entries["bounds"] = jsonObject(["west": Double.encode(box.west), "south": Double.encode(box.south), "east": Double.encode(box.east), "north": Double.encode(box.north)])
+  return geoPlaceToSelection(GeoPlace(json: jsonObject(entries)))
+}
+
+/// The line a place search says when it has no rows to show (`statusMessage` of WhereSuggestions): searching, nothing matched, or why
+/// it failed; none while idle or with results. Each state has its own words, so a failure never reads as "no results".
+public func whereStatusKey(_ state: AddressSearchState) -> String? {
+  switch state {
+  case .debouncing, .loading: return "search.header.geocoding"
+  case .empty: return "search.where.noResults"
+  case let .failed(reason):
+    switch reason {
+    case .offline: return "search.where.offline"
+    case .rateLimited: return "search.where.rateLimited"
+    case .timeout, .providerUnavailable: return "search.where.providerUnavailable"
+    default: return "search.where.failed"
+    }
+  default: return none
+  }
+}
