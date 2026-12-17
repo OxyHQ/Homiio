@@ -83,7 +83,11 @@ public final class HomiioApi {
     let session = Session.shared
     var plain = HTTPClient(baseURL: URL.parse(base) ?? fatal("no Homiio API base URL")).timeout(REQUEST_TIMEOUT)
     if !session.language.isEmpty { plain = plain.adding(header: "Accept-Language", value: session.language) }
-    return session.account.client(plain)
+    // Signed in, the client belongs to the account in front (`scoped()`): once another account is in front, a request it would
+    // send throws `AccountLeft` (a cancellation) and an answer already sent lands with the account that asked. The Expo client's
+    // `RequestOwner` guard, as Bloom owns it.
+    let linked = session.account.client(plain)
+    return session.signedIn ? linked.scoped() : linked
   }
 
   /// One request, its answer's body as JSON (none for an empty one).
