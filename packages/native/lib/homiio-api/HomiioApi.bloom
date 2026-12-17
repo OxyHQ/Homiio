@@ -160,6 +160,29 @@ public final class HomiioApi {
     }
     return try answerBody(response)
   }
+
+  /// Several files as one multipart request, each its own part (`HTTPUploadFile`: the file, its part's field name, its file name and
+  /// type), after the form fields: the Expo client's `FormData` with several `append`s (`upload-multiple`). Refused before it leaves
+  /// when nobody is signed in, as `upload` is.
+  public func uploadFiles(
+    _ path: String,
+    files: [HTTPUploadFile],
+    fields: [String: String] = [:],
+    method: HTTPMethod = .post,
+    as account: String? = none,
+    onProgress: ((Double) -> Void)? = none,
+  ) async throws -> JSONValue? {
+    if !Session.shared.signedIn { throw ApiError.signedOut }
+    var response: HTTPResponse? = none
+    do {
+      response = try await client(as: account).uploadFiles(method, path, files: files, fields: fields, onProgress: onProgress)
+    } catch {
+      // A cancellation stays a cancellation, as in `upload`.
+      if isCancelled(error) { throw error }
+      throw ApiError.of(error)
+    }
+    return try answerBody(response)
+  }
 }
 
 /// A successful answer's body as JSON, none when it is empty; a body that is not JSON is the contract broken.

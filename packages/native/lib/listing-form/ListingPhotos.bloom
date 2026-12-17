@@ -1,0 +1,62 @@
+// The listing's photos on their way up (the Expo app's `imageUploadService.uploadMultipleImages` and `planUploadBatches` of
+// `packages/shared-types/src/upload.ts`): a set picked together goes in as many `POST /api/images/upload-multiple` requests as the
+// per-request byte budget needs, each request's photos landing together. Each photo is a file in the uploader's own Oxy account
+// (ADR 0043): the answer names it, and publishing sends its file id.
+
+import HomiioApi
+
+let MIB = 1048576
+/// The most one request to the API may carry, envelope included, and what a batch leaves for the envelope.
+public let UPLOAD_REQUEST_MAX_BYTES = 64 * MIB
+public let UPLOAD_REQUEST_ENVELOPE_BYTES = 1 * MIB
+/// The most one photo may weigh, and the most photos one request may carry.
+public let IMAGE_UPLOAD_MAX_FILE_BYTES = 10 * MIB
+public let IMAGE_UPLOAD_MAX_FILES_PER_REQUEST = 10
+
+/// Consecutive batches of `sizes` (a size of none counts as the per-file cap), each one request, in order (`planUploadBatches`): a
+/// batch closes when the next file would push its bytes past the budget or its count past the cap; every batch holds at least one.
+public func planUploadBatches(_ sizes: [Int?], maxFileBytes: Int = IMAGE_UPLOAD_MAX_FILE_BYTES, maxFilesPerRequest: Int = IMAGE_UPLOAD_MAX_FILES_PER_REQUEST) -> [[Int]] {
+  let budget = UPLOAD_REQUEST_MAX_BYTES - UPLOAD_REQUEST_ENVELOPE_BYTES
+  var batches: [[Int]] = []
+  var current: [Int] = []
+  var bytes = 0
+  for (index, known) in sizes.enumerated() {
+    let size = (known ?? -1) >= 0 ? (known ?? 0) : maxFileBytes
+    if current.count >= maxFilesPerRequest || (!current.isEmpty && bytes + size > budget) {
+      batches.append(current)
+      current = []
+      bytes = 0
+    }
+    current.append(index)
+    bytes += size
+  }
+  if !current.isEmpty { batches.append(current) }
+  return batches
+}
+
+/// The photos an `upload-multiple` answer holds (`data.images`), as the picker keeps them; the first of an empty list is the cover.
+public func uploadedImagesOf(_ body: JSONValue?, coverFirst: Bool) -> [UploadedImage] {
+  var out: [UploadedImage] = []
+  for entry in body?["data"]?["images"]?.array ?? [] {
+    guard let read = uploadedImageOf(entry) else { continue }
+    var image = read
+    let original = image.urls["original"] ?? ""
+    for name in ["small", "medium", "large"] {
+      if (image.urls[name] ?? "").isEmpty { image.urls[name] = original }
+    }
+    image.isPrimary = coverFirst && out.isEmpty
+    out.append(image)
+  }
+  return out
+}
+
+/// One request of photos (`uploadMultipleImages`): each file the part `images` named `image<n>.jpg`, then the `folder`.
+public func uploadPhotoBatch(_ files: [URL], folder: String, coverFirst: Bool) async throws -> [UploadedImage] {
+  var parts: [HTTPUploadFile] = []
+  for (index, file) in files.enumerated() {
+    parts.append(HTTPUploadFile(file: file, name: "image\(index).jpg", fieldName: "images", mimeType: "image/jpeg"))
+  }
+  let body = try await HomiioApi.shared.uploadFiles("/api/images/upload-multiple", files: parts, fields: ["folder": folder])
+  if body?["success"]?.bool == false { throw ApiError(message: body?["message"]?.string ?? "Upload failed", status: none, body: body) }
+  return uploadedImagesOf(body, coverFirst: coverFirst)
+}

@@ -217,3 +217,24 @@ test("numbers typed with a comma decimal read as the same number") {
   #expect(parseWhole("-3") == -3)
   #expect(parseWhole("x") == none)
 }
+
+test("a picked set goes in as many requests as the budget needs, in order") {
+  #expect(planUploadBatches([1, 2, 3]) == [[0, 1, 2]])
+  let tenMib = 10 * 1048576
+  let eleven: [Int?] = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  #expect(planUploadBatches(eleven).map { $0.count } == [10, 1])
+  let unknown: [Int?] = [none, none, none, none, none, none, none]
+  #expect(planUploadBatches(unknown).map { $0.count } == [6, 1])
+  #expect(planUploadBatches([tenMib * 7]).count == 1)
+  #expect(planUploadBatches([]).isEmpty)
+}
+
+test("an upload's answer reads as the picker's photos, the first of an empty list the cover") {
+  let body = JSON.parse("{\"success\":true,\"data\":{\"images\":[{\"imageId\":\"f1\",\"fileId\":\"f1\",\"urls\":{\"original\":\"o1\",\"medium\":\"m1\"},\"keys\":{\"original\":\"k1\",\"variants\":{}},\"metadata\":{\"originalSize\":10}},{\"imageId\":\"f2\",\"urls\":{\"original\":\"o2\"}}]}}")
+  let images = uploadedImagesOf(body, coverFirst: true)
+  #expect(images.map { $0.imageId } == ["f1", "f2"])
+  #expect(images[0].isPrimary && !images[1].isPrimary)
+  #expect(images[0].urls["small"] == "o1" && images[0].urls["medium"] == "m1")
+  #expect(images[0].fileId == "f1")
+  #expect(!uploadedImagesOf(body, coverFirst: false)[0].isPrimary)
+}
