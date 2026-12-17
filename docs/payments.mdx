@@ -14,11 +14,11 @@ All billing endpoints live under `/api/billing` (`packages/backend/routes/billin
 
 | Product | Stripe mode | Effect | Default price |
 |---------|-------------|--------|---------------|
-| `plus` | `subscription` | `Billing.plusActive = true`, `plusSince` set, links `plusStripeSubscriptionId`. | EUR 9.99 / month |
+| `plus` | `subscription` | `Billing.plusActive = true`, `plusSince` set, links `plusStripeSubscriptionId`. | EUR 10.00 / month |
 | `file` | `payment` | One-off — increments `Billing.fileCredits` by 1. | EUR 5.00 |
-| `founder` | `subscription` | Sets `Billing.founderSupporter = true`, `founderSince`. | EUR 10.00 / month |
+| `founder` | `subscription` | Sets `Billing.founderSupporter = true`, `founderSince`. | EUR 25.00 / month |
 
-Price IDs are read from env (`STRIPE_PRICE_PLUS`, `STRIPE_PRICE_FILE`). If they're absent the controller falls back to inline `price_data` so the flow still works in dev without a configured catalogue.
+The amounts and modes are code constants in `packages/backend/services/billing/checkoutPrices.ts` (`CHECKOUT_PRICES`, pinned by `__tests__/unit/checkoutPrices.test.ts`). `STRIPE_PRICE_PLUS` and `STRIPE_PRICE_FILE` may name a Stripe price for their own product, which then decides the amount; without one, Checkout charges the code amount as inline `price_data`. `founder` has no price-id setting and always charges its code amount.
 
 ## The Billing document
 

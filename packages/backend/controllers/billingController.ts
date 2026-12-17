@@ -13,6 +13,7 @@ import {
 import type { billing } from '../db/schema';
 import { logUnexpectedError } from '../middlewares/errorHandler';
 import Stripe from 'stripe';
+import { checkoutSessionLineItem } from '../services/billing/checkoutPrices';
 
 /** The products a Checkout session can carry, as the wire spells them. */
 const CHECKOUT_PRODUCTS: readonly CheckoutProduct[] = ['plus', 'file', 'founder'];
@@ -110,40 +111,13 @@ export async function createCheckoutSession(req: Request, res: Response) {
       });
     }
 
-    const priceId = product === 'plus' ? config.stripe?.pricePlus : config.stripe?.priceFile;
-    const mode: 'subscription' | 'payment' = product === 'plus' ? 'subscription' : 'payment';
-
-    // Support fallback when price IDs aren't configured: use price_data
-    const lineItem: any = priceId
-      ? { price: priceId, quantity: 1 }
-      : product === 'plus'
-        ? {
-            price_data: {
-              currency: 'eur',
-              unit_amount: 999, // 9.99 €
-              recurring: { interval: 'month' },
-              product_data: { name: 'Homiio+ Subscription' },
-            },
-            quantity: 1,
-          }
-        : product === 'file'
-          ? {
-              price_data: {
-                currency: 'eur',
-                unit_amount: 500, // 5.00 €
-                product_data: { name: 'Contract Review' },
-              },
-              quantity: 1,
-            }
-          : {
-              price_data: {
-                currency: 'eur',
-                unit_amount: 1000, // 10.00 €
-                recurring: { interval: 'month' },
-                product_data: { name: 'Founder Supporter' },
-              },
-              quantity: 1,
-            };
+    // The amount and the mode both come from the product's own row, so a
+    // monthly product can never be sent in `payment` mode or under another
+    // product's price id.
+    const { mode, lineItem } = checkoutSessionLineItem(product, {
+      plus: config.stripe?.pricePlus,
+      file: config.stripe?.priceFile,
+    });
 
     const session = await stripe.checkout.sessions.create({
       mode,
