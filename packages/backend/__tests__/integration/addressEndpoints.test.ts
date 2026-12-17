@@ -16,6 +16,7 @@ import request from 'supertest';
 import { eq } from 'drizzle-orm';
 
 import addressRoutes from '../../routes/addresses';
+import publicRoutes from '../../routes/public';
 import { errorHandler } from '../../middlewares/errorHandler';
 import { getDb } from '../../db/postgres';
 import { addresses } from '../../db/schema';
@@ -38,9 +39,11 @@ jest.mock('../../services/geocodingService', () => ({
   })),
 }));
 
+/** The public router (`GET /:id`) first, then the address router, as `server.ts` mounts them. */
 function buildApp(): Express {
   const app = express();
   app.use(express.json());
+  app.use('/api', publicRoutes());
   app.use('/api/addresses', addressRoutes);
   app.use(errorHandler);
   return app;
