@@ -2,7 +2,7 @@
 // a Bloom test reads no files, so the list below is every address the Expo router serves (the same addresses the Bloom app keeps,
 // docs/bloom-parity.md), and the table must decide each one, name nothing else, reach every rail, and match each to itself.
 
-import Rail
+import RouteRail
 
 let ROUTES: [String] = [
   "/", "/addresses/[id]", "/agency/[slug]", "/agent", "/applications", "/applications/[id]", "/contracts", "/contracts/[id]", "/contracts/new",
