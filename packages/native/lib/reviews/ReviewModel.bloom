@@ -1,0 +1,312 @@
+// A review as the API publishes it (`ReviewDTO` of `@homiio/shared-types`' review.ts) and what a card may show of it (the Expo app's
+// `components/reviews/publishedFacts.ts`, `dimensions.ts` and `PlaceReviewsSummary.tsx`'s figures): the read side of ADR 0003 §5.2
+// (how the author is published), §5.6 (the rent as a band, the tenancy by month) and §4.4 (an aggregate only above its floor).
+
+/// How the author chose to be published (`ReviewAuthorIdentity`).
+@unknownCase(verifiedAnonymousResident)
+public enum ReviewAuthorIdentity: String, Codable, Equatable {
+  case identified
+  case pseudonymous
+  case verifiedAnonymousResident = "verified_anonymous_resident"
+}
+
+/// The band a public reader is served in place of the rent: `min` inclusive, `max` exclusive, absent on the open top band.
+public struct ReviewPriceBand: Codable, Equatable {
+  public let min: Double
+  public var max: Double? = none
+  public let currency: String
+}
+
+/// The agency a tenancy was managed by.
+public struct ReviewAgency: Codable, Equatable {
+  public let id: String
+  public let name: String
+  public let slug: String
+}
+
+/// A review as the API serves it to this reader.
+public struct Review: Codable, Equatable {
+  public let id: String
+  public var addressId: String = ""
+  public var buildingLevelId: String = ""
+  public var authorIdentity: ReviewAuthorIdentity = .verifiedAnonymousResident
+  /// The author's Oxy account: present only for the author, or when identified.
+  public var oxyUserId: String? = none
+  /// The per-building pseudonym, present only when pseudonymous.
+  public var authorKey: String? = none
+  public var title: String = ""
+  /// The exact rent: the author's own copy only.
+  public var price: Double? = none
+  public var priceBand: ReviewPriceBand? = none
+  public var currency: String = "EUR"
+  public var livedFromMonth: String = ""
+  public var livedToMonth: String = ""
+  public var livedForMonths: Int = 0
+  public var rating: Double = 0
+  public var recommendation: Bool = false
+  public var opinion: String = ""
+  public var prosItems: [String] = []
+  public var consItems: [String] = []
+  public var positiveComment: String? = none
+  public var negativeComment: String? = none
+  public var adviceToAgency: String? = none
+  public var adviceToLandlord: String? = none
+  public var agency: ReviewAgency? = none
+  public var summerTemperature: String? = none
+  public var winterTemperature: String? = none
+  public var noise: String? = none
+  public var light: String? = none
+  public var conditionAndMaintenance: String? = none
+  public var services: [String] = []
+  public var landlordTreatment: String? = none
+  public var problemResponse: String? = none
+  public var staircaseNeighbors: String? = none
+  public var touristApartments: Bool? = none
+  public var neighborRelations: String? = none
+  public var cleaning: String? = none
+  public var areaTourists: String? = none
+  public var areaSecurity: String? = none
+  public var areaNoise: String? = none
+  public var areaCleanliness: String? = none
+  public var depositReturned: String? = none
+  public var images: [String] = []
+  public var verified: Bool = false
+  public var moderationStatus: String = "active"
+  public var createdAt: String = ""
+  public var helpfulCount: Int = 0
+  public var viewerHasVotedHelpful: Bool = false
+}
+
+/// How many characters of the pseudonym become the visible reference.
+let PSEUDONYM_REFERENCE_LENGTH = 4
+
+/// Whose name a review is shown under (`reviewAuthorDisplay`): an identified author by their Oxy name (and face); a pseudonymous one by
+/// a short reference of the per-building pseudonym, no face; anyone else (an anonymous resident, or a pseudonym that did not travel) by
+/// the one shared label. A face is an identity: none is drawn for either anonymous form, whoever the parent hydrated.
+public enum ReviewAuthorShown: Equatable {
+  /// Identified: the account to read the name and face of.
+  case identified(String)
+  /// "Resident 4F2A".
+  case pseudonymous(String)
+  /// "A resident".
+  case anonymousResident
+}
+
+public func reviewAuthorShown(_ review: Review) -> ReviewAuthorShown {
+  if review.authorIdentity == .identified, let account = review.oxyUserId { return .identified(account) }
+  if review.authorIdentity == .identified { return .anonymousResident }
+  if review.authorIdentity == .pseudonymous, let key = review.authorKey, !key.isEmpty {
+    return .pseudonymous(String(key.prefix(PSEUDONYM_REFERENCE_LENGTH)).uppercased())
+  }
+  return .anonymousResident
+}
+
+/// The rent as this review publishes it (`reviewRentLabel`), or none: the exact figure on the author's own copy, else the band
+/// ("€1,250–€1,500/month", "€3,000 or more/month"). `money` writes an amount in its currency.
+public func reviewRentLabel(_ review: Review, money: (Double, String) -> String) -> String? {
+  if let price = review.price, price > 0 {
+    return String(localized: "reviews.card.perMonth", args: ["price": price.formatted(fractionDigits: 0...2), "currency": review.currency])
+  }
+  guard let band = review.priceBand else { return none }
+  guard let top = band.max else {
+    return String(localized: "reviews.card.perMonthFrom", args: ["price": money(band.min, band.currency)])
+  }
+  return String(localized: "reviews.card.perMonthBand", args: ["range": "\(money(band.min, band.currency))–\(money(top, band.currency))"])
+}
+
+/// A `YYYY-MM` tenancy month as a date at noon UTC on its first day (noon: no zone shows it as the month before), or none.
+public func tenancyMonthDate(_ month: String) -> Date? {
+  let parts = month.components(separatedBy: "-")
+  if parts.count != 2 || parts[0].count != 4 || parts[1].count != 2 { return none }
+  guard let year = Int(parts[0]), let m = Int(parts[1]), (1...12).contains(m) else { return none }
+  return Date.parse(iso8601: "\(year)-\(parts[1])-01T12:00:00Z")
+}
+
+/// The review's pros, else its legacy positive comment.
+public func reviewPros(_ review: Review) -> [String] {
+  if !review.prosItems.isEmpty { return review.prosItems }
+  if let c = review.positiveComment, !c.isEmpty { return [c] }
+  return []
+}
+
+/// The review's cons, else its legacy negative comment.
+public func reviewCons(_ review: Review) -> [String] {
+  if !review.consItems.isEmpty { return review.consItems }
+  if let c = review.negativeComment, !c.isEmpty { return [c] }
+  return []
+}
+
+/// The sections a review's dimensions are grouped by.
+public enum ReviewSection: String, Equatable, CaseIterable {
+  case apartment
+  case management
+  case building
+  case area
+}
+
+/// One categorical dimension (`DimensionDescriptor`): its field, its label key, its values' key prefix and their order.
+public struct ReviewDimension: Equatable {
+  public let field: String
+  public let labelKey: String
+  public let enumPrefix: String
+  public let values: [String]
+}
+
+let TEMPERATURE = ["very_cold", "cold", "moderate", "warm", "very_warm"]
+let NOISE = ["very_quiet", "quiet", "moderate", "noisy", "very_noisy"]
+let CLEANING = ["very_dirty", "dirty", "acceptable", "clean", "very_clean"]
+
+func dimension(_ field: String, _ prefix: String, _ values: [String]) -> ReviewDimension {
+  ReviewDimension(field: field, labelKey: "reviews.write.fields.\(field)", enumPrefix: "reviews.enums.\(prefix)", values: values)
+}
+
+/// The dimensions of each section (`SECTION_DIMENSIONS`), in order.
+public func sectionDimensions(_ section: ReviewSection) -> [ReviewDimension] {
+  switch section {
+  case .apartment:
+    return [
+      dimension("summerTemperature", "temperature", TEMPERATURE),
+      dimension("winterTemperature", "temperature", TEMPERATURE),
+      dimension("noise", "noise", NOISE),
+      dimension("light", "light", ["very_dark", "dark", "moderate", "bright", "very_bright"]),
+      dimension("conditionAndMaintenance", "condition", ["poor", "fair", "good", "very_good", "excellent"]),
+    ]
+  case .management:
+    return [
+      dimension("landlordTreatment", "landlordTreatment", ["very_poor", "poor", "fair", "good", "excellent"]),
+      dimension("problemResponse", "problemResponse", ["never_responded", "very_slow", "slow", "reasonable", "fast", "very_fast"]),
+      dimension("depositReturned", "depositReturned", ["full", "partial", "no"]),
+    ]
+  case .building:
+    return [
+      dimension("staircaseNeighbors", "staircaseNeighbors", ["very_unfriendly", "unfriendly", "neutral", "friendly", "very_friendly"]),
+      dimension("neighborRelations", "neighborRelations", ["very_poor", "poor", "fair", "good", "excellent"]),
+      dimension("cleaning", "cleaning", CLEANING),
+    ]
+  case .area:
+    return [
+      dimension("areaTourists", "areaTourists", ["none", "few", "moderate", "many", "overwhelming"]),
+      dimension("areaNoise", "noise", NOISE),
+      dimension("areaCleanliness", "cleaning", CLEANING),
+      dimension("areaSecurity", "areaSecurity", ["very_unsafe", "unsafe", "neutral", "safe", "very_safe"]),
+    ]
+  }
+}
+
+/// The shared services, in order (`SERVICE_VALUES`).
+public let SERVICE_VALUES = ["internet", "cable_tv", "parking", "laundry", "gym", "pool", "concierge", "security", "maintenance", "cleaning"]
+
+/// A review's answer for a dimension's field, none when it gave none.
+public func reviewAnswer(_ review: Review, _ field: String) -> String? {
+  let value: String?
+  switch field {
+  case "summerTemperature": value = review.summerTemperature
+  case "winterTemperature": value = review.winterTemperature
+  case "noise": value = review.noise
+  case "light": value = review.light
+  case "conditionAndMaintenance": value = review.conditionAndMaintenance
+  case "landlordTreatment": value = review.landlordTreatment
+  case "problemResponse": value = review.problemResponse
+  case "depositReturned": value = review.depositReturned
+  case "staircaseNeighbors": value = review.staircaseNeighbors
+  case "neighborRelations": value = review.neighborRelations
+  case "cleaning": value = review.cleaning
+  case "areaTourists": value = review.areaTourists
+  case "areaNoise": value = review.areaNoise
+  case "areaCleanliness": value = review.areaCleanliness
+  case "areaSecurity": value = review.areaSecurity
+  default: value = none
+  }
+  guard let answer = value, !answer.isEmpty else { return none }
+  return answer
+}
+
+/// Whether the review answered anything of `section` (`reviewHasSection`).
+public func reviewHasSection(_ review: Review, _ section: ReviewSection) -> Bool {
+  if sectionDimensions(section).contains(where: { reviewAnswer(review, $0.field) != none }) { return true }
+  if section == .building { return review.touristApartments != none || !review.services.isEmpty }
+  return false
+}
+
+/// One row of a section's distribution: the answer's catalog key (or the words already) and how many gave it.
+public struct DistributionEntry: Equatable {
+  public let labelKey: String
+  public let count: Int
+}
+
+/// A dimension's distribution block: its title's key and its rows.
+public struct DistributionBlock: Equatable {
+  public let titleKey: String
+  public let entries: [DistributionEntry]
+}
+
+/// The distribution of each dimension of `section` over `reviews` (`DimensionBreakdown`): only the answers given, in the dimension's
+/// order; for the building, the tourist flats (yes, no) and the services too. Empty when the section has no answers.
+public func sectionDistribution(_ reviews: [Review], _ section: ReviewSection) -> [DistributionBlock] {
+  var blocks: [DistributionBlock] = []
+  for dim in sectionDimensions(section) {
+    var counts: [String: Int] = [:]
+    for review in reviews {
+      if let answer = reviewAnswer(review, dim.field) { counts[answer] = (counts[answer] ?? 0) + 1 }
+    }
+    let entries = dim.values.filter { counts[$0] != none }.map { DistributionEntry(labelKey: "\(dim.enumPrefix).\($0)", count: counts[$0] ?? 0) }
+    if !entries.isEmpty { blocks.append(DistributionBlock(titleKey: dim.labelKey, entries: entries)) }
+  }
+  if section == .building {
+    let yes = reviews.filter { $0.touristApartments == true }.count
+    let no = reviews.filter { $0.touristApartments == false }.count
+    if yes + no > 0 {
+      blocks.append(
+        DistributionBlock(
+          titleKey: "reviews.write.fields.touristApartments",
+          entries: [DistributionEntry(labelKey: "common.yes", count: yes), DistributionEntry(labelKey: "common.no", count: no)].filter { $0.count > 0 },
+        ),
+      )
+    }
+    var services: [String: Int] = [:]
+    for review in reviews {
+      for s in review.services { services[s] = (services[s] ?? 0) + 1 }
+    }
+    let entries = SERVICE_VALUES.filter { services[$0] != none }.map { DistributionEntry(labelKey: "reviews.enums.services.\($0)", count: services[$0] ?? 0) }
+    if !entries.isEmpty { blocks.append(DistributionBlock(titleKey: "reviews.write.fields.services", entries: entries)) }
+  }
+  return blocks
+}
+
+/// ADR 0003 §4.4: an aggregate needs this many records, from at least this many distinct authors.
+public let AGGREGATE_MIN_RECORDS = 5
+public let AGGREGATE_MIN_AUTHORS = 3
+
+/// How many distinct people wrote `reviews`, from what is published of them (`distinctPublishedAuthors`): every handle once, and every
+/// handle-less review together as ONE. It under-counts on purpose: when in doubt, publish less.
+public func distinctPublishedAuthors(_ reviews: [Review]) -> Int {
+  var handles: Set<String> = []
+  var anonymous = 0
+  for review in reviews {
+    if let handle = review.authorKey ?? review.oxyUserId { handles.insert(handle) } else { anonymous = 1 }
+  }
+  return handles.count + anonymous
+}
+
+/// A place's summary figures (`PlaceReviewStats`): the shares only above the floor, the deposit share only over enough answers.
+public struct PlaceReviewStats: Equatable {
+  public let averageRating: Double
+  public let totalReviews: Int
+  public var recommendRate: Double? = none
+  public var depositReturnedRate: Double? = none
+}
+
+public func placeReviewStats(_ reviews: [Review]) -> PlaceReviewStats {
+  let total = reviews.count
+  if total == 0 { return PlaceReviewStats(averageRating: 0, totalReviews: 0) }
+  let average = reviews.reduce(0.0) { $0 + $1.rating } / Double(total)
+  if total < AGGREGATE_MIN_RECORDS || distinctPublishedAuthors(reviews) < AGGREGATE_MIN_AUTHORS {
+    return PlaceReviewStats(averageRating: average, totalReviews: total)
+  }
+  let recommend = Double(reviews.filter { $0.recommendation }.count) / Double(total)
+  let answered = reviews.filter { ($0.depositReturned ?? "") != "" }
+  let deposit: Double? = answered.count >= AGGREGATE_MIN_RECORDS
+    ? Double(answered.filter { $0.depositReturned == "full" }.count) / Double(answered.count)
+    : none
+  return PlaceReviewStats(averageRating: average, totalReviews: total, recommendRate: recommend, depositReturnedRate: deposit)
+}

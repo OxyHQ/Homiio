@@ -1,0 +1,86 @@
+// Review explore (the Expo app's `hooks/useExploreReviews.ts` and the explore reads of `services/reviewService.ts`): the cities with
+// reviews, a city's neighborhoods, and a neighborhood's reviewed buildings a page at a time. All public.
+
+import HomiioApi
+
+/// How long an explore list stays fresh (`STALE_TIME_MS`).
+public let EXPLORE_STALE = Duration.minutes(2)
+/// A neighborhood's buildings per page.
+public let EXPLORE_PAGE = 10
+
+/// A city with reviews (`ExploreCitySummary`).
+public struct ExploreCity: Codable, Equatable {
+  public let cityId: String
+  public let name: String
+  public var reviewCount: Int = 0
+  public var averageRating: Double = 0
+}
+
+/// A neighborhood with reviews (`ExploreNeighborhoodSummary`).
+public struct ExploreNeighborhood: Codable, Equatable {
+  public let neighborhoodId: String
+  public let name: String
+  public var reviewCount: Int = 0
+  public var averageRating: Double = 0
+}
+
+/// A reviewed building (`ExploreBuildingSummary`).
+public struct ExploreBuilding: Codable, Equatable {
+  public let buildingLevelId: String
+  public let street: String
+  public var number: String? = none
+  public var reviewCount: Int = 0
+  public var averageRating: Double = 0
+  public var recommendationPercentage: Double = 0
+}
+
+/// A page of a neighborhood's buildings.
+public struct ExploreBuildingsPage: Equatable {
+  public let buildings: [ExploreBuilding]
+  public let page: Int
+  public let hasMore: Bool
+}
+
+/// A building's line: "street, number", or the street.
+public func buildingTitle(_ building: ExploreBuilding) -> String {
+  guard let n = building.number, !n.isEmpty else { return building.street }
+  return "\(building.street), \(n)"
+}
+
+/// Each element of `key` in `body` that decodes as a `T`.
+func listOf<T>(_ codec: Codec<T>, _ body: JSONValue?, _ key: String) -> [T] {
+  (body?[key]?.array ?? []).compactMap { decodeAs(codec, $0) }
+}
+
+/// The cities with reviews (`GET /api/reviews/explore`).
+@MainActor
+public func loadExploreCities(cancellation: TaskSignal? = none) async throws -> [ExploreCity] {
+  listOf(ExploreCity.self, try await HomiioApi.shared.get("/api/reviews/explore", cancellation: cancellation), "cities")
+}
+
+/// A city's neighborhoods with reviews (`GET /api/reviews/explore/city/:cityId`).
+@MainActor
+public func loadExploreCity(_ cityId: String, cancellation: TaskSignal? = none) async throws -> [ExploreNeighborhood] {
+  let body = try await HomiioApi.shared.get("/api/reviews/explore/city/\(percentEncoded(cityId))", cancellation: cancellation)
+  return listOf(ExploreNeighborhood.self, body, "neighborhoods")
+}
+
+/// A page of a neighborhood's reviewed buildings (`GET /api/reviews/explore/neighborhood/:id?page=&limit=`).
+@MainActor
+public func loadExploreNeighborhood(_ neighborhoodId: String, page: Int, cancellation: TaskSignal? = none) async throws -> ExploreBuildingsPage {
+  let body = try await HomiioApi.shared.get(
+    "/api/reviews/explore/neighborhood/\(percentEncoded(neighborhoodId))",
+    query: ["page": "\(page)", "limit": "\(EXPLORE_PAGE)"],
+    cancellation: cancellation,
+  )
+  return explorePageOf(body, page: page)
+}
+
+/// A buildings page from its answer: the page it says (else the one asked for) and whether another follows.
+public func explorePageOf(_ body: JSONValue?, page: Int) -> ExploreBuildingsPage {
+  ExploreBuildingsPage(
+    buildings: listOf(ExploreBuilding.self, body, "buildings"),
+    page: body?["pagination"]?["currentPage"]?.int ?? page,
+    hasMore: body?["hasMore"]?.bool ?? false,
+  )
+}

@@ -432,7 +432,7 @@ public struct AgentPage: View {
         let joined = try await joinPartner()
         QueryCache.shared.set(key, joined)
       } catch {
-        toast.error(String(localized: "agent.join.error"))
+        if !isCancelled(error) { toast.error(String(localized: "agent.join.error")) }
       }
       joining = false
     }

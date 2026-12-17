@@ -111,7 +111,9 @@ public struct DonatePage: View {
           description: error.message ?? String(localized: "donations.page.error.generic"),
         )
       } catch {
-        toast.error(String(localized: "donations.page.error.title"), description: apiErrorOf(error).message)
+        if !isCancelled(error) {
+          toast.error(String(localized: "donations.page.error.title"), description: apiErrorOf(error).message)
+        }
       }
       opening = false
     }
