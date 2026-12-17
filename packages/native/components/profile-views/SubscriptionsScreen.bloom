@@ -2,8 +2,8 @@
 // Homiio+, the founder supporter) as cards, with what the account holds. Stripe's checkout and customer portal open outside the
 // app. The development build adds the debug group (Bloom's `#if DEBUG`): what is held, and cancel, sync and debug.
 //
-// Every action is bound to the account in front when it started (`ActionOwner`): an answer that arrives after a switch, even back
-// to the same account, opens nothing, writes nothing and says nothing.
+// The screen is drawn for one account (`PerAccount`) and its requests belong to it (`HomiioApi`'s scoped client): a request the
+// account left is never sent (a cancellation, said nothing about), and a URL issued for one account is never opened for another.
 
 import Billing
 import Person
@@ -12,8 +12,6 @@ import States
 
 public struct SubscriptionsScreen: View {
   private let session = Session.shared
-  /// How many times the account in front changed while this screen was up.
-  @State private var generation: Int = 0
   @State private var busy: Bool = false
 
   @Query(key: entitlementsKey(session.accountId), enabled: session.signedIn)
@@ -21,7 +19,8 @@ public struct SubscriptionsScreen: View {
 
   public init() {}
 
-  func owner() -> ActionOwner { ActionOwner(account: session.accountId, generation: generation) }
+  /// Whether the account an action started for is still the one in front.
+  func inFront(_ started: String?) -> Bool { started != none && started == session.accountId }
 
   /// The entitlements as they are now, when known for the account in front.
   func held() -> Entitlements? { session.signedIn ? entitlements.value : none }
@@ -29,7 +28,7 @@ public struct SubscriptionsScreen: View {
   /// A checkout (`handleStartCheckout`): refused before anything is sent when it cannot be bought, else Stripe's page outside the
   /// app.
   func checkout(_ product: Product) {
-    let started = owner()
+    let started = session.accountId
     if busy { return }
     if let refusal = checkoutRefusal(product, held()) {
       if held() != none { toast.error(String(localized: refusal)) }
@@ -39,17 +38,18 @@ public struct SubscriptionsScreen: View {
     Task {
       do {
         let url = try await startCheckout(product)
-        if stillCurrent(started, owner()) && held() != none { _ = Browser.open(url) }
+        if inFront(started) && held() != none { _ = Browser.open(url) }
       } catch {
-        if stillCurrent(started, owner()) && held() != none { toast.error(String(localized: "subscriptions.checkoutFailed")) }
+        if isCancelled(error) { return }
+        if inFront(started) && held() != none { toast.error(String(localized: "subscriptions.checkoutFailed")) }
       }
-      if stillCurrent(started, owner()) { busy = false }
+      if inFront(started) { busy = false }
     }
   }
 
   /// Manage (`handleManageSubscription`): Stripe's customer portal for the subscription held.
   func manage() {
-    let started = owner()
+    let started = session.accountId
     guard let current = held() else { return }
     guard let subscriptionId = current.plusStripeSubscriptionId else {
       toast.error(String(localized: "subscriptions.noSubscription"))
@@ -58,33 +58,35 @@ public struct SubscriptionsScreen: View {
     Task {
       do {
         let url = try await openCustomerPortal(subscriptionId)
-        if stillCurrent(started, owner()) && held() != none { _ = Browser.open(url) }
+        if inFront(started) && held() != none { _ = Browser.open(url) }
       } catch {
-        if stillCurrent(started, owner()) && held() != none { toast.error(String(localized: "subscriptions.portalFailed")) }
+        if isCancelled(error) { return }
+        if inFront(started) && held() != none { toast.error(String(localized: "subscriptions.portalFailed")) }
       }
     }
   }
 
   /// A write that answers with the new entitlements, put in place only for the account it started for.
-  func apply(_ started: ActionOwner, _ next: Entitlements) {
-    if stillCurrent(started, owner()) { QueryCache.shared.set(entitlementsKey(started.account), next) }
+  func apply(_ started: String?, _ next: Entitlements) {
+    QueryCache.shared.set(entitlementsKey(started), next)
   }
 
   func sync() {
-    let started = owner()
+    let started = session.accountId
     if held() == none { return }
     Task {
       do {
         apply(started, try await syncSubscription())
-        if stillCurrent(started, owner()) { toast.success(String(localized: "subscriptions.syncSuccess")) }
+        if inFront(started) { toast.success(String(localized: "subscriptions.syncSuccess")) }
       } catch {
-        if stillCurrent(started, owner()) { toast.error(String(localized: "subscriptions.syncFailed")) }
+        if isCancelled(error) { return }
+        if inFront(started) { toast.error(String(localized: "subscriptions.syncFailed")) }
       }
     }
   }
 
   func cancel(immediate: Bool) {
-    let started = owner()
+    let started = session.accountId
     if held() == none { return }
     Task {
       if immediate {
@@ -95,28 +97,30 @@ public struct SubscriptionsScreen: View {
           cancelLabel: String(localized: "subscriptions.page.no"),
           destructive: true,
         )
-        if !ok || !stillCurrent(started, owner()) || held() == none { return }
+        if !ok || !inFront(started) || held() == none { return }
       }
       do {
         apply(started, try await cancelSubscription(immediate: immediate))
-        if stillCurrent(started, owner()) {
+        if inFront(started) {
           toast.success(immediate ? String(localized: "subscriptions.cancelImmediateSuccess") : String(localized: "subscriptions.cancelEndOfPeriodSuccess"))
         }
       } catch {
-        if stillCurrent(started, owner()) { toast.error(String(localized: "subscriptions.cancelFailed")) }
+        if isCancelled(error) { return }
+        if inFront(started) { toast.error(String(localized: "subscriptions.cancelFailed")) }
       }
     }
   }
 
   func debug() {
-    let started = owner()
+    let started = session.accountId
     if held() == none { return }
     Task {
       do {
         let lines = try await debugSubscription()
-        if stillCurrent(started, owner()) { await alert(title: String(localized: "subscriptions.debug.title"), message: lines.joined(separator: "\n")) }
+        if inFront(started) { await alert(title: String(localized: "subscriptions.debug.title"), message: lines.joined(separator: "\n")) }
       } catch {
-        if stillCurrent(started, owner()) { toast.error(String(localized: "subscriptions.debugFailed")) }
+        if isCancelled(error) { return }
+        if inFront(started) { toast.error(String(localized: "subscriptions.debugFailed")) }
       }
     }
   }
@@ -264,10 +268,6 @@ public struct SubscriptionsScreen: View {
       .alignSelf(.center)
     }
     .topToolbar(TopToolbar(String(localized: "subscriptions.title")).backLabel(String(localized: "common.goBack")))
-    .onChange(of: session.accountId) { _, _ in
-      generation += 1
-      busy = false
-    }
   }
 }
 

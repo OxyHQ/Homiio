@@ -38,6 +38,7 @@ public struct InboxScreen: View {
         do {
           try await markNotificationRead(n.id)
         } catch {
+          if isCancelled(error) { return }
           // The server kept it unread: read the mailbox again rather than show it read.
           QueryCache.shared.invalidate(exactly: key)
         }
@@ -64,6 +65,7 @@ public struct InboxScreen: View {
         QueryCache.shared.invalidate(MAILBOX_PREFIX)
         toast.success(String(localized: "notification.delete.success"))
       } catch {
+        if isCancelled(error) { return }
         toast.error(String(localized: "notification.delete.error"))
       }
     }
@@ -79,6 +81,7 @@ public struct InboxScreen: View {
         QueryCache.shared.invalidate(MAILBOX_PREFIX)
         toast.success(String(localized: "notification.markAllRead.success"))
       } catch {
+        if isCancelled(error) { return }
         toast.error(String(localized: "notification.markAllRead.error"))
       }
     }

@@ -35,12 +35,11 @@ public struct NotificationSettingsScreen: View {
     Task {
       do {
         let saved = try await updateMyProfile(notificationPreferencesUpdate(prefs, current: current.personal), account: account)
-        if session.accountId == account {
-          QueryCache.shared.set(key, saved)
-          toast.success(String(localized: "notification.settings.updated"))
-        }
+        QueryCache.shared.set(key, saved)
+        toast.success(String(localized: "notification.settings.updated"))
       } catch {
-        if session.accountId == account { toast.error(String(localized: "notification.settings.error")) }
+        if isCancelled(error) { return }
+        toast.error(String(localized: "notification.settings.error"))
       }
       saving = false
     }
@@ -150,6 +149,7 @@ public struct NotificationSettingsScreen: View {
         QueryCache.shared.invalidate(MAILBOX_PREFIX)
         toast.success(String(localized: "notification.clearAll.success"))
       } catch {
+        if isCancelled(error) { return }
         toast.error(String(localized: "notification.clearAll.error"))
       }
     }

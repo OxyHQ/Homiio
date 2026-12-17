@@ -46,13 +46,7 @@ test("nothing is bought before the entitlements are known; Homiio+ never twice; 
   #expect(checkoutRefusal(.founder, plus) == none)
 }
 
-test("an action started for one account never acts for another, nor for A again after B") {
-  let a = ActionOwner(account: "A", generation: 1)
-  #expect(stillCurrent(a, ActionOwner(account: "A", generation: 1)))
-  #expect(!stillCurrent(a, ActionOwner(account: "B", generation: 2)))
-  #expect(!stillCurrent(a, ActionOwner(account: "A", generation: 3)))
-  #expect(!stillCurrent(a, ActionOwner(account: none, generation: 2)))
-  #expect(!stillCurrent(ActionOwner(account: none, generation: 0), ActionOwner(account: none, generation: 0)))
+test("entitlements are kept under their account") {
   #expect(entitlementsKey("A") != entitlementsKey("B"))
 }
 

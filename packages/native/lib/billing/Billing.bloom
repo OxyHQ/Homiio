@@ -1,7 +1,7 @@
 // The person's Homiio subscription (the Expo app's `app/(pages)/(tabs)/profile/subscriptions.tsx` and its billing calls): what the
 // account holds (`GET /api/profiles/me/entitlements`), and the Stripe checkout, portal, sync and cancel the API starts for the
-// session. Checkout and the portal open outside the app. Every action is bound to the account in front when it started: an answer
-// that arrives after the account changed opens nothing, writes nothing and says nothing (the original's owner guards).
+// session. Checkout and the portal open outside the app. Requests belong to the account in front (`HomiioApi`'s scoped client): one
+// that account left is never sent, and the screen opens nothing an answer for another account names.
 
 import HomiioApi
 
@@ -22,8 +22,6 @@ public enum BillingError: Error, Equatable {
   case invalidEntitlements
   /// The server answered `success: false`, or no URL.
   case refused
-  /// The account in front changed while the action ran.
-  case accountChanged
 }
 
 func optionalString(_ object: [String: JSONValue], _ key: String) throws -> String? {
@@ -92,18 +90,6 @@ public func urlAnswer(_ body: JSONValue?) throws -> URL {
     throw BillingError.refused
   }
   return url
-}
-
-/// Who an action was started for: the account in front, and how many times the account in front had changed by then (a screen
-/// counts them), so A, then B, then A again is not the A it started for.
-public struct ActionOwner: Equatable {
-  public let account: String?
-  public let generation: Int
-}
-
-/// Whether an action started for `started` may still act now: the same account, never changed away and back since.
-public func stillCurrent(_ started: ActionOwner, _ now: ActionOwner) -> Bool {
-  started.account != none && started == now
 }
 
 @MainActor

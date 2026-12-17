@@ -5,11 +5,9 @@
 
 import Profile
 import ProfileKit
-import Session
 
-/// A change to the draft, only while it is the account in front's.
-@MainActor
-func changeDraft(_ draft: ProfileDraft, _ apply: () -> Void) { draft.change(Session.shared.accountId, apply) }
+/// A change to the draft.
+func changeDraft(_ draft: ProfileDraft, _ apply: () -> Void) { draft.change(apply) }
 
 /// Two controls side by side on a wide screen, stacked when they cannot fit (each at least 240 wide).
 func pair(_ first: View, _ second: View) -> View {

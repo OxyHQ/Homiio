@@ -2,10 +2,9 @@
 // `hooks/profile/useProfileEditForm.ts`): the profile's five tabs (personal, preferences, references, history, settings), the tab
 // the person left on kept between visits, Save in the toolbar and a mark in the title while there are unsaved changes.
 //
-// The form belongs to the account it was seeded for: a switch drops it and seeds the new account's; a save started for one account
-// never reports into another, nor into the same account after it was switched away and back (`ActionOwner`).
+// The screen is drawn for one account (`PerAccount`): another account in front makes it again, its draft fresh and seeded from that
+// account's profile, and a save the account left is never sent (`HomiioApi`'s scoped client).
 
-import Billing
 import Person
 import Profile
 import ProfileKit
@@ -23,19 +22,16 @@ public struct ProfileEditScreen: View {
   @State private var draft = ProfileDraft()
   @State private var saving: Bool = false
   @State private var tab: String = restoredTab(editStore.string(ACTIVE_SECTION_KEY))
-  @State private var generation: Int = 0
 
   @Query(key: profileKey(session.accountId), enabled: session.signedIn)
   private var profile: OwnProfile = { signal in try await loadSessionProfile(cancellation: signal) }
 
   public init() {}
 
-  func owner() -> ActionOwner { ActionOwner(account: session.accountId, generation: generation) }
-
   /// Seeds the draft from the profile once per account and profile (`appliedProfileId`).
   func seedIfNeeded() {
-    guard let account = session.accountId, let current = profile.value else { return }
-    draft.seed(account: account, profile: current)
+    guard let current = profile.value else { return }
+    draft.seed(current)
   }
 
   func choose(_ next: String) {
@@ -45,8 +41,7 @@ public struct ProfileEditScreen: View {
 
   /// Save (`handleSave`).
   func save() {
-    let started = owner()
-    guard let account = started.account else { return }
+    guard let account = session.accountId else { return }
     if profile.value == none {
       toast.error(String(localized: "profile.edit.noProfile"))
       return
@@ -57,15 +52,14 @@ public struct ProfileEditScreen: View {
     Task {
       do {
         let saved = try await updateMyProfile(body, account: account)
-        if !stillCurrent(started, owner()) { return }
         QueryCache.shared.set(profileKey(account), saved)
         QueryCache.shared.invalidate(PROFILE_PREFIX)
         draft.saved()
         toast.success(String(localized: "profile.edit.updateSuccess"))
       } catch {
-        if stillCurrent(started, owner()) { toast.error(String(localized: "profile.edit.updateFailed")) }
+        if !isCancelled(error) { toast.error(String(localized: "profile.edit.updateFailed")) }
       }
-      if stillCurrent(started, owner()) { saving = false }
+      saving = false
     }
   }
 
@@ -76,7 +70,7 @@ public struct ProfileEditScreen: View {
 
   func toolbar() -> View {
     TopToolbar(title()).backLabel(String(localized: "common.goBack")).toolbar {
-      if draft.isSeeded(for: session.accountId) {
+      if draft.isSeeded {
         Button(saving ? String(localized: "common.saving") : String(localized: "common.save"))
           .size(.sm)
           .style(.solid)
@@ -140,7 +134,7 @@ public struct ProfileEditScreen: View {
           .padding(.all, .lg)
         } else {
           QueryContent(
-            loading: profile.isLoading || !draft.isSeeded(for: session.accountId) && profile.value != none,
+            loading: profile.isLoading || !draft.isSeeded && profile.value != none,
             failed: profile.isFailed,
             retry: { try? await profile.refetch() },
             skeleton: skeleton(),
@@ -163,11 +157,6 @@ public struct ProfileEditScreen: View {
       .alignSelf(.center)
     }
     .topToolbar(toolbar())
-    .task(id: "\(session.accountId ?? ""):\(profile.value?.id ?? "")") { seedIfNeeded() }
-    .onChange(of: session.accountId) { _, _ in
-      generation += 1
-      draft.reset()
-      saving = false
-    }
+    .task(id: profile.value?.id ?? "") { seedIfNeeded() }
   }
 }
