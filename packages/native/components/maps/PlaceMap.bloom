@@ -1,0 +1,22 @@
+// A map of one place (the Expo app's `components/map/PlaceMap.tsx`): opened on it at street zoom and, with `pin`, marked by a pill
+// that carries `label` (a compact pin without one). The reader can still pan and zoom.
+
+import GoWayMap
+
+/// A map of `point`, at `ADDRESS_ZOOM`.
+public struct PlaceMap: View {
+  public let point: GeoCoordinate
+  /// Mark the place with a pin.
+  public var pin: Bool = false
+  /// The pin's text; none, a compact pin.
+  public var label: String? = none
+
+  public var body: some View {
+    HomiioMap(camera: .center(point, zoom: ADDRESS_ZOOM), markers: placeMarkers(point, pin: pin, label: label))
+  }
+}
+
+/// The place's one marker, when it is pinned.
+public func placeMarkers(_ point: GeoCoordinate, pin: Bool, label: String?) -> [MapMarker] {
+  pin ? [MapMarker(id: "place", coordinate: point, label: label)] : []
+}
