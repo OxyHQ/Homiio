@@ -10,26 +10,38 @@ import PropertyGlance
 import Session
 import States
 
-/// The status as a small Chip in its hue (`ApplicationStatusBadge`): submitted cyan, reviewing yellow, approved lime, rejected rose,
-/// withdrawn neutral.
+/// The status as Bloom's small subtle Badge in its tone (`ApplicationStatusBadge`).
 public struct ApplicationStatusBadge: View {
   let status: ApplicationStatus
 
   public var body: some View {
-    switch status {
-    case .submitted:
-      Chip(Text(String(localized: "statusBadge.application.submitted"))).size(.sm).hue(.cyan)
-    case .reviewing:
-      Chip(Text(String(localized: "statusBadge.application.reviewing"))).size(.sm).hue(.yellow)
-    case .approved:
-      Chip(Text(String(localized: "statusBadge.application.approved"))).size(.sm).hue(.lime)
-    case .rejected:
-      Chip(Text(String(localized: "statusBadge.application.rejected"))).size(.sm).hue(.rose)
-    case .withdrawn:
-      Chip(Text(String(localized: "statusBadge.application.withdrawn"))).size(.sm).hue(.neutral)
-    case .other:
-      Chip(Text(String(localized: "statusBadge.application.submitted"))).size(.sm).hue(.neutral)
-    }
+    Badge(String.localized(applicationStatusKey(status)))
+    .tint(applicationStatusTone(status))
+    .style(.subtle)
+    .size(.sm)
+  }
+}
+
+/// A status's words (an unknown status reads as submitted, as the API's default).
+public func applicationStatusKey(_ status: ApplicationStatus) -> String {
+  status ==
+    .other ? "statusBadge.application.submitted" : "statusBadge.application.\(status.rawValue)"
+}
+
+/// A status's tone: submitted info, reviewing warning, approved success, rejected danger, withdrawn and unknown neutral (the
+/// Expo badge's cyan, yellow, lime, rose and neutral hues).
+public func applicationStatusTone(_ status: ApplicationStatus) -> Tone {
+  switch status {
+  case .submitted:
+    return .info
+  case .reviewing:
+    return .warning
+  case .approved:
+    return .success
+  case .rejected:
+    return .danger
+  default:
+    return .neutral
   }
 }
 
