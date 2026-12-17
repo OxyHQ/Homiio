@@ -1,0 +1,102 @@
+// Home's bands and the area's words, ported from the Expo app's `__tests__/home/homeSectionsScope.test.ts`,
+// `homeFailureSurfacing.test.ts` and `__tests__/location/scopeWhere.test.ts`: one key per scope and offering, a snapshot only for
+// its own scope, "failed" never drawn as "empty", and the area always said.
+
+import Home
+import HomiioApi
+import LocationScope
+import SearchQuery
+
+func city(_ id: String, _ name: String) -> LocationSelection {
+  LocationSelection.read(try! JSON.parse("{\"kind\":\"place\",\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"\(id)\"},\"placeType\":\"city\",\"label\":{\"primary\":\"\(name)\",\"kind\":\"place\"}}")) ?? fatal("no city")
+}
+
+let BCN = city("city-barcelona", "Barcelona")
+let MAD = city("city-madrid", "Madrid")
+let HERE = LocationSelection.currentLocation(Coordinate(longitude: 2.1734035, latitude: 41.3850639), radiusMeters: 25000)
+
+test("the request sends a city as its token alone, the device as here.<radius> plus its position, everywhere as no loc") {
+  if case let .success(p) = homeSectionsParams(none, offering: "long_term_rent") { #expect(p == ["offering": "long_term_rent"]) } else { #expect(false) }
+  if case let .success(p) = homeSectionsParams(BCN, offering: "sale") {
+    #expect(p["loc"] == "city.homiio.city-barcelona")
+    #expect(p["lat"] == none)
+  } else {
+    #expect(false)
+  }
+  if case let .success(p) = homeSectionsParams(HERE, offering: "sale") {
+    #expect(p["loc"] == "here.25000")
+    #expect(p["lat"] == "41.3850639")
+    #expect(p["lng"] == "2.1734035")
+  } else {
+    #expect(false)
+  }
+  let polygon = LocationSelection.read(try! JSON.parse("{\"kind\":\"polygon\",\"bounds\":{\"west\":1,\"south\":1,\"east\":2,\"north\":2}}")) ?? fatal("no polygon")
+  if case .failure = homeSectionsParams(polygon, offering: "sale") {} else { #expect(false) }
+}
+
+test("a snapshot serves only the scope and offering it was taken for, trimmed to four homes a band") {
+  let data = try! JSON.parse("{\"generatedAt\":\"2026-12-17T10:00:00Z\",\"sections\":[{\"id\":\"newest\",\"reason\":\"home.sections.newest.reason\",\"items\":[{\"id\":\"1\"},{\"id\":\"2\"},{\"id\":\"3\"},{\"id\":\"4\"},{\"id\":\"5\"}]},{\"id\":\"empty\",\"items\":[]}]}")
+  let kept = jsonObject(["locationKey": String.encode(locationKey(BCN)), "offering": String.encode("long_term_rent"), "data": trimmedSnapshot(data)])
+  let served = snapshotFor(kept, locationKey(BCN), "long_term_rent")
+  #expect(served?.sections.sections.count == 1)
+  #expect(served?.sections.sections.first?.items.count == 4)
+  #expect(snapshotFor(kept, locationKey(MAD), "long_term_rent") == none)
+  #expect(snapshotFor(kept, locationKey(BCN), "sale") == none)
+}
+
+test("freshness: a snapshot is cached, a failed refresh or an old answer is stale") {
+  #expect(resolveFreshness(hasLiveData: true, servedFromSnapshot: false, failed: false, ageSeconds: 10) == HomeFreshness.live)
+  #expect(resolveFreshness(hasLiveData: false, servedFromSnapshot: true, failed: false, ageSeconds: 1) == HomeFreshness.cached)
+  #expect(resolveFreshness(hasLiveData: true, servedFromSnapshot: false, failed: true, ageSeconds: 10) == HomeFreshness.stale)
+  #expect(resolveFreshness(hasLiveData: true, servedFromSnapshot: false, failed: false, ageSeconds: STALE_AFTER_SECONDS + 1) == HomeFreshness.stale)
+  #expect(resolveFreshness(hasLiveData: true, servedFromSnapshot: false, failed: false, ageSeconds: STALE_AFTER_SECONDS - 0.001) == HomeFreshness.live)
+}
+
+test("a 4xx is not retried, a 5xx or no answer is") {
+  #expect(!isRetryableHomeSectionsError(ApiError(message: "UNSUPPORTED_LOCATION", status: 400, body: none)))
+  #expect(!isRetryableHomeSectionsError(ApiError(message: "x", status: 404, body: none)))
+  #expect(isRetryableHomeSectionsError(ApiError(message: "x", status: 503, body: none)))
+  #expect(isRetryableHomeSectionsError(ApiError(message: "x", status: none, body: none)))
+}
+
+test("the surface has one answer: discovery first, sections over a background failure, failed never drawn as empty") {
+  #expect(homeSurfaceState(discovery: true, canQuery: false, isLoading: false, hasError: true, sectionCount: 0) == HomeSurface.discovery)
+  #expect(homeSurfaceState(discovery: false, canQuery: true, isLoading: false, hasError: true, sectionCount: 0) == HomeSurface.failed)
+  #expect(homeSurfaceState(discovery: false, canQuery: true, isLoading: false, hasError: false, sectionCount: 0) == HomeSurface.empty)
+  #expect(homeSurfaceState(discovery: false, canQuery: true, isLoading: false, hasError: true, sectionCount: 3) == HomeSurface.sections)
+  #expect(homeSurfaceState(discovery: false, canQuery: true, isLoading: true, hasError: true, sectionCount: 0) == HomeSurface.loading)
+  // Still resolving (no area, not discovery): the skeleton, never the destinations board flashing in.
+  #expect(homeSurfaceState(discovery: false, canQuery: false, isLoading: false, hasError: false, sectionCount: 0) == HomeSurface.loading)
+}
+
+test("the area's words tell nothing chosen from everywhere, and never show the device's position") {
+  #expect(describeScope(none) == "Choose an area")
+  #expect(describeScope(none, isGlobal: true) == "Everywhere")
+  let near = describeScope(HERE, locale: "es-ES")
+  #expect(near.contains("25"))
+  #expect(!near.contains("41.38"))
+  #expect(describeScope(HERE, nearbyPlace: "Bucharest", locale: "es-ES").contains("Bucharest"))
+  #expect(describeScope(BCN) == "Barcelona")
+  #expect(describeScope(BCN, inferredFromNetwork: true).contains("Barcelona"))
+  #expect(describeScope(BCN, inferredFromNetwork: true) != "Barcelona")
+}
+
+test("a scoped search runs only with an area, or everywhere when chosen") {
+  let discovery = resolveLocationScope(ScopeInputs())
+  #expect(scopedSearchQuery(SearchQuery(), discovery) == none)
+  let global = resolveLocationScope(ScopeInputs(explicitGlobal: true))
+  #expect(scopedSearchQuery(SearchQuery(location: BCN), global)?.location == none)
+  let chosen = resolveLocationScope(ScopeInputs(sessionSelection: MAD))
+  #expect(scopedSearchQuery(SearchQuery(), chosen)?.location == MAD)
+  #expect(scopeStatement(discovery).value == none)
+  #expect(scopeStatement(resolveLocationScope(ScopeInputs(device: .resolving))).placeholder == String(localized: "location.scope.resolving"))
+}
+
+test("the use-my-location row: hidden when the device is the area, denied, locating, retry or ready") {
+  #expect(deviceOptionState(resolveLocationScope(ScopeInputs(device: .resolved(HERE)))) == DeviceOption.hidden)
+  #expect(deviceOptionState(resolveLocationScope(ScopeInputs(device: .failed(.permissionDenied)))) == DeviceOption.denied)
+  #expect(deviceOptionState(resolveLocationScope(ScopeInputs(device: .resolving))) == DeviceOption.locating)
+  #expect(deviceOptionState(resolveLocationScope(ScopeInputs(device: .failed(.positionUnavailable)))) == DeviceOption.retry)
+  #expect(deviceOptionState(resolveLocationScope(ScopeInputs())) == DeviceOption.ready)
+  #expect(deviceOptionState(resolveLocationScope(ScopeInputs()), geolocationSupported: false) == DeviceOption.hidden)
+}
