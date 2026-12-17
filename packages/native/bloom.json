@@ -74,5 +74,7 @@
     // Alia and Sindi (the Gemies SDK's Bloom package: `AskAlia`, the API client and the chat model), from the Gemies checkout beside
     // this one at `pins/Gemies.pin` (its `bloom` line).
     "GemiesSDK": { "path": "../../../Gemies/packages/sdk/bloom" },
+    // GoWay's map (`import GoWayMap`): Bloom's MapView in the GoWay style with its mark and credit, as `@goway.to/maps` draws the Expo app's.
+    "GoWay": { "path": "../../../GoWay/packages/bloom" },
   },
 }

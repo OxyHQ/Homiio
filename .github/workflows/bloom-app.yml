@@ -3,7 +3,7 @@ name: Bloom app
 # The Bloom app (`packages/native`, docs/bloom-app.md) on every pull request to `bloom` and every push to it: the web (the Worker
 # target guard, `bloom check --platform web`, `bloom test`, the release build and its Worker's answers) and Android
 # (`bloom build android --check-only`: the Gradle project written and its Kotlin compiled, no APK; `bloom check --platform android`
-# runs no kotlinc). Both build against the Bloom, oxy and Gemies commits the app pins (packages/native/pins/), never a branch head.
+# runs no kotlinc). Both build against the Bloom, oxy, Gemies and GoWay commits the app pins (packages/native/pins/), never a branch head.
 # CI (ci.yml) still runs everything else on the same pull request.
 
 on:
@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      # `bloom.json` reads Bloom, oxy and Gemies by path from `packages/native` (`../../../Bloom/ui`…), so the checkouts are
+      # `bloom.json` reads Bloom, oxy, Gemies and GoWay by path from `packages/native` (`../../../Bloom/ui`…), so the checkouts are
       # siblings under the workspace.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
