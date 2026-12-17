@@ -1085,6 +1085,20 @@
         "document_added": "Documento adicionado",
         "terminated": "Aviso de rescisão entregue",
         "renewed": "Renovado"
+      },
+      "duration": {
+        "seconds_one": "{{count}} segundo",
+        "seconds_other": "{{count}} segundos",
+        "minutes_one": "{{count}} minuto",
+        "minutes_other": "{{count}} minutos",
+        "hours_one": "{{count}} hora",
+        "hours_other": "{{count}} horas",
+        "days_one": "{{count}} dia",
+        "days_other": "{{count}} dias",
+        "months_one": "{{count}} mês",
+        "months_other": "{{count}} meses",
+        "years_one": "{{count}} ano",
+        "years_other": "{{count}} anos"
       }
     }
   },
@@ -2030,7 +2044,12 @@
         "fri": "Sex",
         "sat": "Sáb"
       }
-    }
+    },
+    "signInTitle": "Sign in to see your viewings",
+    "signInDescription": "Schedule property visits and track host responses.",
+    "eyebrow": "Upcoming visits",
+    "heading": "Your viewings",
+    "subtitle": "Track every visit you have requested and reschedule or cancel with one tap."
   },
   "donations": {
     "page": {
@@ -2522,7 +2541,12 @@
     },
     "detail": {
       "viewStatus": "View status",
-      "alreadySubmitted": "Application submitted"
+      "alreadySubmitted": "Application submitted",
+      "title": "Application",
+      "withdraw": "Withdraw application",
+      "withdrawTitle": "Withdraw application?",
+      "withdrawMessage": "The landlord will see this application as withdrawn. You can submit a new one for this property afterwards.",
+      "withdrawConfirm": "Withdraw"
     },
     "actions": {
       "submit": "Submit application"

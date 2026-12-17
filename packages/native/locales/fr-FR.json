@@ -1085,6 +1085,20 @@
         "document_added": "Document ajouté",
         "terminated": "Préavis de résiliation remis",
         "renewed": "Renouvelé"
+      },
+      "duration": {
+        "seconds_one": "{{count}} seconde",
+        "seconds_other": "{{count}} secondes",
+        "minutes_one": "{{count}} minute",
+        "minutes_other": "{{count}} minutes",
+        "hours_one": "{{count}} heure",
+        "hours_other": "{{count}} heures",
+        "days_one": "{{count}} jour",
+        "days_other": "{{count}} jours",
+        "months_one": "{{count}} mois",
+        "months_other": "{{count}} mois",
+        "years_one": "{{count}} an",
+        "years_other": "{{count}} ans"
       }
     }
   },
@@ -2030,7 +2044,12 @@
         "fri": "Ven",
         "sat": "Sam"
       }
-    }
+    },
+    "signInTitle": "Sign in to see your viewings",
+    "signInDescription": "Schedule property visits and track host responses.",
+    "eyebrow": "Upcoming visits",
+    "heading": "Your viewings",
+    "subtitle": "Track every visit you have requested and reschedule or cancel with one tap."
   },
   "donations": {
     "page": {
@@ -2522,7 +2541,12 @@
     },
     "detail": {
       "viewStatus": "View status",
-      "alreadySubmitted": "Application submitted"
+      "alreadySubmitted": "Application submitted",
+      "title": "Application",
+      "withdraw": "Withdraw application",
+      "withdrawTitle": "Withdraw application?",
+      "withdrawMessage": "The landlord will see this application as withdrawn. You can submit a new one for this property afterwards.",
+      "withdrawConfirm": "Withdraw"
     },
     "actions": {
       "submit": "Submit application"

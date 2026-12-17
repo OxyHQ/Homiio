@@ -1085,6 +1085,14 @@
         "document_added": "已添加文件",
         "terminated": "已送达解约通知",
         "renewed": "已续约"
+      },
+      "duration": {
+        "seconds_other": "{{count}} 秒",
+        "minutes_other": "{{count}} 分钟",
+        "hours_other": "{{count}} 小时",
+        "days_other": "{{count}} 天",
+        "months_other": "{{count}} 个月",
+        "years_other": "{{count}} 年"
       }
     }
   },
@@ -2030,7 +2038,12 @@
         "fri": "周五",
         "sat": "周六"
       }
-    }
+    },
+    "signInTitle": "Sign in to see your viewings",
+    "signInDescription": "Schedule property visits and track host responses.",
+    "eyebrow": "Upcoming visits",
+    "heading": "Your viewings",
+    "subtitle": "Track every visit you have requested and reschedule or cancel with one tap."
   },
   "donations": {
     "page": {
@@ -2522,7 +2535,12 @@
     },
     "detail": {
       "viewStatus": "View status",
-      "alreadySubmitted": "Application submitted"
+      "alreadySubmitted": "Application submitted",
+      "title": "Application",
+      "withdraw": "Withdraw application",
+      "withdrawTitle": "Withdraw application?",
+      "withdrawMessage": "The landlord will see this application as withdrawn. You can submit a new one for this property afterwards.",
+      "withdrawConfirm": "Withdraw"
     },
     "actions": {
       "submit": "Submit application"

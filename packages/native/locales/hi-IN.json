@@ -1085,6 +1085,20 @@
         "document_added": "दस्तावेज़ जोड़ा गया",
         "terminated": "समाप्ति नोटिस दिया गया",
         "renewed": "नवीनीकृत"
+      },
+      "duration": {
+        "seconds_one": "{{count}} सेकंड",
+        "seconds_other": "{{count}} सेकंड",
+        "minutes_one": "{{count}} मिनट",
+        "minutes_other": "{{count}} मिनट",
+        "hours_one": "{{count}} घंटा",
+        "hours_other": "{{count}} घंटे",
+        "days_one": "{{count}} दिन",
+        "days_other": "{{count}} दिन",
+        "months_one": "{{count}} महीना",
+        "months_other": "{{count}} महीने",
+        "years_one": "{{count}} साल",
+        "years_other": "{{count}} साल"
       }
     }
   },
@@ -2030,7 +2044,12 @@
         "fri": "शुक्र",
         "sat": "शनि"
       }
-    }
+    },
+    "signInTitle": "Sign in to see your viewings",
+    "signInDescription": "Schedule property visits and track host responses.",
+    "eyebrow": "Upcoming visits",
+    "heading": "Your viewings",
+    "subtitle": "Track every visit you have requested and reschedule or cancel with one tap."
   },
   "donations": {
     "page": {
@@ -2522,7 +2541,12 @@
     },
     "detail": {
       "viewStatus": "View status",
-      "alreadySubmitted": "Application submitted"
+      "alreadySubmitted": "Application submitted",
+      "title": "Application",
+      "withdraw": "Withdraw application",
+      "withdrawTitle": "Withdraw application?",
+      "withdrawMessage": "The landlord will see this application as withdrawn. You can submit a new one for this property afterwards.",
+      "withdrawConfirm": "Withdraw"
     },
     "actions": {
       "submit": "Submit application"
