@@ -22,3 +22,7 @@ test("the server's code is read where Homiio's routes put it") {
   #expect(ApiError(message: "x", status: 409, body: try JSON.parse("{\"code\":\"TIME_CONFLICT\"}")).code == "TIME_CONFLICT")
   #expect(ApiError(message: "x", status: 409, body: try JSON.parse("{\"error\":{\"code\":\"CANNOT_CANCEL\"}}")).code == "CANNOT_CANCEL")
 }
+
+test("a cancellation (the account left) is never retried") {
+  #expect(!isRetriable(AccountLeft.error("someone")))
+}
