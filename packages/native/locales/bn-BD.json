@@ -1994,7 +1994,7 @@
       "cheaper": "cheaper",
       "pricier": "pricier"
     },
-    "fraudWarning": "Never pay or transfer funds outside the Homio platform",
+    "fraudWarning": "Never pay or transfer funds outside the Homiio platform",
     "photos": {
       "showAll": "সব ছবি দেখুন",
       "label": "বিজ্ঞাপনের ছবি",
@@ -2010,6 +2010,11 @@
       "highFloor": "Very high floor - ensure elevator access and emergency procedures",
       "amenityPremium": "High amenity value - ensure amenities justify the premium",
       "exceedsMax": "Rent exceeds ethical maximum ({{max}}) - may be speculative"
+    },
+    "share": {
+      "title": "প্রপার্টি শেয়ার করুন",
+      "copied": "প্রপার্টির বিবরণ ক্লিপবোর্ডে কপি হয়েছে",
+      "failed": "প্রপার্টি শেয়ার করা যায়নি"
     }
   },
   "viewings": {
