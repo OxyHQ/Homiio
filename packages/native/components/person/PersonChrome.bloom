@@ -1,0 +1,7 @@
+// What the person's settings rows lead with (the Expo app's `SettingsRowIcon`).
+
+/// A settings row's leading icon (`SettingsRowIcon`): the glyph on its disc, the destructive rows' in the error tone.
+public func rowIcon(_ glyph: Glyph, destructive: Bool = false) -> View {
+  if destructive { return GroupedSectionIcon(glyph).tint(.error) }
+  return GroupedSectionIcon(glyph).tint(.primary)
+}

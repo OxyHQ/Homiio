@@ -1,0 +1,5 @@
+/// The old `/notifications` address (`app/(pages)/notifications.tsx`): older builds and earlier notifications still name it, so it
+/// stays and sends on to Inbox.
+struct NotificationsRedirect: View {
+  var body: some View { Redirect(to: "/inbox") }
+}
