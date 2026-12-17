@@ -1,8 +1,9 @@
 name: Bloom pins
 
 # Moves the Bloom app's pins (`packages/native/pins/<Repo>.pin` on the `bloom` line, docs/bloom-app.md) to each pinned repository's
-# line through ONE pull request per repository: `bloom-pin/bloom` for Bloom (OxyHQ/oxy bloom-pin.yml), `pin-oxy/bloom` and
-# `pin-Gemies/bloom` for oxy and Gemies (OxyHQ/oxy dep-pin.yml; oxy docs/engineering/build-and-deploy.md#the-sdk-pins). CI, the
+# line through ONE pull request per repository: `bloom-pin/bloom` for Bloom (OxyHQ/oxy bloom-pin.yml), `pin-oxy/bloom`,
+# `pin-Gemies/bloom` and `pin-GoWay/bloom` for oxy, Gemies and GoWay (OxyHQ/oxy dep-pin.yml; oxy
+# docs/engineering/build-and-deploy.md#the-sdk-pins). CI, the
 # beta (deploy-web-beta.yml) and the Android Kotlin check build against the pins, never a branch head: another repository's change
 # reaches the app only through one of these pull requests, whose checks (bloom-app.yml, dispatched on its branch) run first, and
 # beta.homiio.com changes only when it merges. `bloom` has no merge queue, so oxy's workflows wait for every check on the head and
@@ -71,6 +72,22 @@ jobs:
       repo: Gemies
       line: bloom
       pin-file: packages/native/pins/Gemies.pin
+      base: bloom
+      ci-workflows: bloom-app.yml
+      after-merge: deploy-web-beta.yml
+
+  goway:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push'
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      checks: read
+      statuses: read
+    uses: OxyHQ/oxy/.github/workflows/dep-pin.yml@main
+    with:
+      repo: GoWay
+      pin-file: packages/native/pins/GoWay.pin
       base: bloom
       ci-workflows: bloom-app.yml
       after-merge: deploy-web-beta.yml
