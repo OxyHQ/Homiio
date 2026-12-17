@@ -1,0 +1,409 @@
+// A tenant application as the lists and the detail draw it (the Expo app's `components/ApplicationCard.tsx`,
+// `ApplicationStatusBadge.tsx` and `applications/ApplicationDetailGroups.tsx`): the card (the applicant's or the landlord's look), its
+// skeleton, the status chip, and the detail's read-only blocks: terms, finances, references and the document checklist.
+
+import AccountGuard
+import Applications
+import Dates
+import People
+import PrivateDocument
+import PropertyGlance
+import States
+
+/// The status as a small Chip in its hue (`ApplicationStatusBadge`): submitted cyan, reviewing yellow, approved lime, rejected rose,
+/// withdrawn neutral.
+public struct ApplicationStatusBadge: View {
+  let status: ApplicationStatus
+
+  public var body: some View {
+    switch status {
+    case .submitted:
+      Chip(Text(String(localized: "statusBadge.application.submitted"))).size(.sm).hue(.cyan)
+    case .reviewing:
+      Chip(Text(String(localized: "statusBadge.application.reviewing"))).size(.sm).hue(.yellow)
+    case .approved:
+      Chip(Text(String(localized: "statusBadge.application.approved"))).size(.sm).hue(.lime)
+    case .rejected:
+      Chip(Text(String(localized: "statusBadge.application.rejected"))).size(.sm).hue(.rose)
+    case .withdrawn:
+      Chip(Text(String(localized: "statusBadge.application.withdrawn"))).size(.sm).hue(.neutral)
+    case .other:
+      Chip(Text(String(localized: "statusBadge.application.submitted"))).size(.sm).hue(.neutral)
+    }
+  }
+}
+
+/// The card's edge length for the listing's photo.
+let THUMBNAIL_SIZE = 96.0
+/// The landlord look's applicant avatar.
+let CARD_AVATAR = 20.0
+/// The skeleton's photo square and its three lines' widths and heights.
+let SKELETON_PHOTO = 84.0
+let SKELETON_TITLE_WIDTH = 180.0
+let SKELETON_TITLE_HEIGHT = 18.0
+let SKELETON_LINE_WIDTH = 220.0
+let SKELETON_SHORT_WIDTH = 140.0
+let SKELETON_LINE_HEIGHT = 14.0
+
+/// A listing's photo, or the neutral tile when it has none (`ThumbnailImage`).
+public struct PropertyThumbnail: View {
+  let url: String?
+
+  public var body: some View {
+    if let source = url {
+      Image(source).contentFit(.cover).frame(width: .full, height: .full)
+    } else {
+      VStack { Icon(.home).size(.xl).foregroundStyle(.muted) }
+      .align(.center)
+      .justify(.center)
+      .frame(width: .full, height: .full)
+      .background(.mutedFill)
+    }
+  }
+}
+
+/// Which look the card takes: the applicant's (the listing, the lease, when it was sent) or the landlord's (the applicant, their
+/// income and work, when they move in).
+public enum ApplicationCardVariant: Equatable {
+  case applicant
+  case landlord
+}
+
+/// One application in a list (`ApplicationCard`): the listing's photo, then the title and status, and two lines of facts. Pressing it
+/// opens the detail at `href` (the applicant's `/applications/<id>` by default).
+public struct ApplicationCard: View {
+  let application: TenantApplication
+  var variant: ApplicationCardVariant = .applicant
+  var href: String? = none
+  /// The landlord's look: the applicant as Oxy names them, once read.
+  var applicant: Person? = none
+  @Query private var property: PropertyGlance? = propertyQuery(application.propertyId)
+
+  public var body: some View {
+    let listing = property.value.flatMap { $0 }
+    let propertyName = listing.map { propertyTitle($0) } ??
+      String(localized: "applications.card.propertyFallback")
+    let applicantName = applicant?.name ?? String(localized: "applications.card.applicantFallback")
+    let moveIn = apiDate(application.moveInDate).map {
+      variant == .landlord ? shortDayText($0) : dayText($0)
+    } ??
+      ""
+    Card {
+      HStack(alignment: .top, spacing: .none) {
+        PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) })
+        .frame(width: THUMBNAIL_SIZE, height: THUMBNAIL_SIZE)
+        VStack(alignment: .leading, spacing: .xs) {
+          HStack(spacing: .sm) {
+            Text(variant == .landlord ? applicantName : propertyName)
+            .font(.md)
+            .weight(.bold)
+            .lineLimit(1)
+            .grow()
+            ApplicationStatusBadge(status: application.status)
+          }
+          .align(.center)
+          if variant == .landlord {
+            HStack(spacing: .xsPlus) {
+              Avatar(applicant?.avatarURL, { name: applicantName })
+              .frame(width: CARD_AVATAR, height: CARD_AVATAR)
+              Text(propertyName).font(.sm).foregroundStyle(.muted).lineLimit(1).grow()
+            }
+            .align(.center)
+            Text(
+              "\(incomeText(application.monthlyIncome))\(String(localized: "applications.card.perMonth")) · " +
+                "\(String.localized("profile.edit.options.employmentStatus.\(application.employmentStatus)")) · " +
+                "\(String(localized: "applications.card.moveIn")) \(moveIn)",
+            )
+            .font(.xs)
+            .foregroundStyle(.textTertiary)
+            .lineLimit(1)
+          } else {
+            Text(
+              "\(String(localized: "applications.card.monthLease", count: application.leaseTermMonths)) · " +
+                "\(String(localized: "applications.card.moveIn")) \(moveIn)",
+            )
+            .font(.sm)
+            .foregroundStyle(.muted)
+            .lineLimit(1)
+            Text(
+              String(
+                localized: "applications.card.submitted",
+                args: ["date": dayTextOf(application.submittedAt)],
+              ),
+            )
+            .font(.xs)
+            .foregroundStyle(.textTertiary)
+            .lineLimit(1)
+          }
+        }
+        .justify(.between)
+        .padding(.all, .md)
+        .grow()
+      }
+      .frame(width: .full)
+    }
+    .style(.outline)
+    .radius(.lg)
+    .clipped()
+    .frame(width: .full)
+    .label(String(localized: "applications.card.accessibility", args: ["id": application.id]))
+    .onPress { push(href: href ?? "/applications/\(application.id)") }
+  }
+}
+
+/// The card's shape while the list is read: the photo's square and three lines, so the cards land where it stood.
+public struct ApplicationCardSkeleton: View {
+  public var body: some View {
+    HStack(spacing: .md) {
+      Skeleton("box").frame(width: SKELETON_PHOTO, height: SKELETON_PHOTO).corner(.md)
+      VStack(alignment: .leading, spacing: .sm) {
+        Skeleton("box")
+        .frame(width: SKELETON_TITLE_WIDTH, height: SKELETON_TITLE_HEIGHT)
+        .corner(.xsPlus)
+        Skeleton("box")
+        .frame(width: SKELETON_LINE_WIDTH, height: SKELETON_LINE_HEIGHT)
+        .corner(.xsPlus)
+        Skeleton("box")
+        .frame(width: SKELETON_SHORT_WIDTH, height: SKELETON_LINE_HEIGHT)
+        .corner(.xsPlus)
+      }
+      .justify(.center)
+      .grow()
+    }
+    .padding(.all, .lg)
+    .frame(width: .full)
+    .border(.border, .thin)
+    .corner(.lg)
+  }
+}
+
+/// `count` card skeletons, 12 apart.
+public struct ApplicationListSkeleton: View {
+  var count: Int = 3
+
+  public var body: some View {
+    SkeletonGroup {
+      VStack(spacing: .md) { for index in 0..<count { ApplicationCardSkeleton().id(index) } }
+      .frame(width: .full)
+    }
+  }
+}
+
+/// A block of the detail: its heading over its rows (`GroupedSection title=`).
+public struct DetailGroup: View {
+  let title: String
+  let content: View
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      Text(title)
+      .font(.sm)
+      .weight(.semibold)
+      .foregroundStyle(.muted)
+      .padding(.horizontal, .lg)
+      .role(.header)
+      GroupedSection { content }
+    }
+    .frame(width: .full)
+  }
+}
+
+/// Move-in, the lease's length, and when it was sent and decided (`ApplicationTermsGroup`).
+public struct ApplicationTermsGroup: View {
+  let application: TenantApplication
+
+  public var body: some View {
+    DetailGroup(title: String(localized: "applications.landlord.sectionTenancy")) {
+      GroupedSectionItem(String(localized: "applications.card.moveIn"))
+      .value(applicationDay(application.moveInDate))
+      GroupedSectionItem(String(localized: "applications.field.leaseTerm"))
+      .value(
+        String(localized: "applications.field.leaseTermMonths", count: application.leaseTermMonths),
+      )
+      GroupedSectionItem(String(localized: "applications.landlord.submittedLabel"))
+      .value(applicationDay(application.submittedAt))
+      if let decided = application.decidedAt {
+        GroupedSectionItem(String(localized: "applications.landlord.decidedLabel"))
+        .value(applicationDay(decided))
+      }
+    }
+  }
+}
+
+/// "Mon, 1 Jun 2026", or the text itself when it names no date (`formatApplicationDate`).
+public func applicationDay(_ text: String) -> String {
+  guard let date = apiDate(text) else { return text }
+  return weekdayDayText(date)
+}
+
+/// The declared income and work (`ApplicationFinancesGroup`).
+public struct ApplicationFinancesGroup: View {
+  let application: TenantApplication
+
+  public var body: some View {
+    DetailGroup(title: String(localized: "applications.section.finances")) {
+      GroupedSectionItem(String(localized: "applications.field.monthlyIncome"))
+      .value(incomeText(application.monthlyIncome))
+      GroupedSectionItem(String(localized: "applications.field.employment"))
+      .value(
+        String.localized("profile.edit.options.employmentStatus.\(application.employmentStatus)"),
+      )
+    }
+  }
+}
+
+/// The references the applicant gave (`ApplicationReferencesGroup`).
+public struct ApplicationReferencesGroup: View {
+  let application: TenantApplication
+
+  public var body: some View {
+    DetailGroup(title: String(localized: "applications.section.references")) {
+      if application.referenceContacts.isEmpty {
+        HomiioEmptyState(
+          title: String(localized: "applications.landlord.noReferences"),
+          description: String(localized: "emptyStates.applicationReferences"),
+          art: .people,
+          compact: true,
+        )
+      } else {
+        for (index, reference) in application.referenceContacts.enumerated() {
+          GroupedSectionItem(reference.name)
+          .description(referenceLines(reference))
+          .descriptionLines(0)
+          .id("\(reference.email)-\(index)")
+        }
+      }
+    }
+  }
+}
+
+/// A reference's relationship and phone, then their email (`[relationship · phone, email]`).
+public func referenceLines(_ reference: ApplicationReference) -> String {
+  let relationship = reference.relationship.isEmpty ? "" : String.localized(
+    "profile.edit.options.referenceRelationship.\(reference.relationship)",
+  )
+  let first = [relationship, reference.phone].filter { !$0.isEmpty }.joined(separator: " · ")
+  return [first, reference.email].filter { !$0.isEmpty }.joined(separator: "\n")
+}
+
+/// The glyph of a document type.
+public func documentGlyph(_ type: String) -> Glyph {
+  switch type {
+  case "id":
+    return .user
+  case "income":
+    return .wallet3
+  case "reference":
+    return .mail
+  default:
+    return .fileText
+  }
+}
+
+/// The checklist (#518 §7.4): what was asked for, what arrived and what has been checked (`ApplicationDocumentsGroup`). Each document
+/// opens through the authenticated API; only the landlord of this application sees Verify and Reject, and a decision shows only once
+/// the server answers it.
+public struct ApplicationDocumentsGroup: View {
+  let application: TenantApplication
+  var viewerIsLandlord: Bool = false
+  /// What the screen does with the server's answer to a decision (the cache's detail and lists).
+  var onDecided: (TenantApplication) -> Void = { _ in }
+  @State private var busyId: String? = none
+
+  public var body: some View {
+    let items = applicationChecklist(
+      required: application.requiredDocuments,
+      documents: application.documents,
+    )
+    DetailGroup(title: String(localized: "applications.landlord.sectionDocuments")) {
+      if items.isEmpty {
+        HomiioEmptyState(
+          title: String(localized: "applications.landlord.noDocuments"),
+          description: String(localized: "emptyStates.applicationDocuments"),
+          art: .collections,
+          compact: true,
+        )
+      } else {
+        for item in items {
+          GroupedSectionItem(String.localized("applications.documentType.\(item.type)"))
+          .leadingView(Icon(documentGlyph(item.type)))
+          .description(String.localized("applications.checklist.status.\(item.status.rawValue)"))
+          .value(item.required ? String(localized: "applications.checklist.required") : "")
+          .id("type-\(item.type)")
+          for document in item.documents {
+            GroupedSectionItem(document.filename)
+            .description(
+              document.rejectionReason.map {
+                String(localized: "applications.checklist.rejectedBecause", args: ["reason": $0])
+              } ??
+                "",
+            )
+            .role(.link)
+            .label(
+              String(
+                localized: "applications.landlord.openDocument",
+                args: ["filename": document.filename],
+              ),
+            )
+            .onPress { open(document) }
+            .id("doc-\(document.id)")
+            if viewerIsLandlord {
+              HStack(spacing: .sm) {
+                Button(String(localized: "applications.checklist.verify"))
+                .style(.outline)
+                .tint(.neutral)
+                .size(.compact)
+                .disabled(busyId != none || document.verification == .verified)
+                .label(String(localized: "applications.checklist.verifyAccessible"))
+                .onPress { decide(document.id, .verified) }
+                Button(String(localized: "applications.checklist.reject"))
+                .style(.outline)
+                .tint(.neutral)
+                .size(.compact)
+                .disabled(busyId != none || document.verification == .rejected)
+                .label(String(localized: "applications.checklist.rejectAccessible"))
+                .onPress { decide(document.id, .rejected) }
+              }
+              .padding(.horizontal, .md)
+              .padding(.bottom, .sm)
+              .id("actions-\(document.id)")
+            }
+          }
+        }
+      }
+    }
+  }
+
+  func open(_ document: ApplicationDocument) {
+    if document.downloadPath.isEmpty { return }
+    Task {
+      do { try await openPrivateDocument(document.downloadPath) } catch {
+        toast.error(String(localized: "applications.landlord.toastOpenDocumentFailed"))
+      }
+    }
+  }
+
+  func decide(_ documentId: String, _ verification: DocumentVerification) {
+    let who = owner()
+    busyId = documentId
+    Task {
+      do {
+        let answer = try await verifyApplicationDocument(
+          application.id,
+          documentId: documentId,
+          verification: verification,
+          reason: verification == .rejected ? String(
+            localized: "applications.checklist.defaultReason",
+          ) : none,
+          owner: who,
+        )
+        onDecided(answer)
+      } catch {
+        if !isAccountChange(error) {
+          toast.error(String(localized: "applications.checklist.decisionFailed"))
+        }
+      }
+      if stillOwner(who) { busyId = none }
+    }
+  }
+}

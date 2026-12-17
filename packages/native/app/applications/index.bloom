@@ -1,0 +1,99 @@
+import ApplicationViews
+import Applications
+import Dates
+import HomiioApi
+import QueryContent
+import Session
+import States
+
+/// My applications (`/applications`, `app/(pages)/applications/index.tsx`): the applicant's long-term applications under a filter
+/// (All, Active, Decided, Withdrawn), grouped Today, This week, Earlier.
+struct ApplicationsScreen: View {
+  private let session = Session.shared
+  @State private var filter: ApplicationFilter = .all
+  @Query private var applications: [TenantApplication] = myApplicationsQuery(
+    Session.shared.accountId,
+  )
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: .xxl) {
+        if !session.resolved {
+          ApplicationListSkeleton(count: 5)
+        } else if !session.signedIn {
+          SignedOutState(
+            title: String(localized: "applications.list.signInTitle"),
+            description: String(localized: "applications.list.signInDescription"),
+            actionLabel: String(localized: "applications.list.signIn"),
+          )
+        } else {
+          if !applications.isFailed {
+            Segmented($filter) {
+              for option in ApplicationFilter.allCases {
+                Option(option, String.localized(option.labelKey))
+              }
+            }
+            .tabs()
+            .label(String(localized: "applications.list.title"))
+          }
+          QueryContent(
+            loading: applications.isLoading,
+            failed: applications.isFailed,
+            isEmpty: filterApplications(applications.value ?? [], filter).isEmpty,
+            retry: { try? await applications.refetch() },
+            skeleton: ApplicationListSkeleton(count: 5),
+            failure: FailedState(
+              title: String(localized: "applications.list.loadError"),
+              description: applications.error.map { apiErrorOf($0).message } ??
+                String(localized: "applications.list.tryAgain"),
+              retryLabel: String(localized: "applications.list.retry"),
+              retry: { Task { try? await applications.refetch() } },
+            ),
+            empty: emptyFace(),
+          ) {
+            for group in groupByDate(
+              filterApplications(applications.value ?? [], filter),
+              now: Date.now,
+            ) {
+              VStack(alignment: .leading, spacing: .md) {
+                Text(String.localized("applications.list.\(group.bucket)"))
+                .font(.caption2)
+                .weight(.bold)
+                .textCase(.uppercase)
+                .foregroundStyle(.muted)
+                .role(.header)
+                for application in group.items {
+                  ApplicationCard(application: application).id(application.id)
+                }
+              }
+              .frame(width: .full)
+              .id(group.bucket)
+            }
+          }
+        }
+      }
+      .padding(.all, .lg)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(String(localized: "applications.list.title")))
+  }
+
+  /// Nothing under the filter: All offers Explore; another filter suggests a different one.
+  func emptyFace() -> View {
+    if filter == .all {
+      return HomiioEmptyState(
+        title: String(localized: "applications.list.emptyAllTitle"),
+        description: String(localized: "applications.list.emptyAllDescription"),
+        art: .people,
+        actionLabel: String(localized: "applications.list.exploreStays"),
+        actionIcon: .search,
+        onAction: { push(href: "/explore") },
+      )
+    }
+    return HomiioEmptyState(
+      title: String(localized: "applications.list.emptyFilteredTitle"),
+      description: String(localized: "applications.list.emptyFilteredDescription"),
+      art: .people,
+    )
+  }
+}

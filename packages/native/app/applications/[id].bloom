@@ -1,0 +1,179 @@
+import AccountGuard
+import ApplicationViews
+import Applications
+import HomiioApi
+import PropertyGlance
+import QueryContent
+import Session
+import States
+
+/// 120 points.
+private let SIZE_120 = 120.0
+/// 160 points.
+private let SIZE_160 = 160.0
+/// 84 points.
+private let SIZE_84 = 84.0
+
+/// One of my applications (`/applications/<id>`, `app/(pages)/applications/[id].tsx`): the listing, the terms, finances, references
+/// and documents, the notes; the applicant withdraws a waiting one, the landlord of an approved one makes its lease. The original's
+/// English-only words are the catalogs' (`applications.detail.*`).
+struct ApplicationScreen: View {
+  let id: String
+  @Query private var application: TenantApplication = applicationQuery(Session.shared.accountId, id)
+  @State private var withdrawing = false
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        QueryContent(
+          loading: application.isLoading,
+          failed: application.isFailed,
+          retry: { try? await application.refetch() },
+          skeleton: ApplicationDetailSkeleton(),
+          failure: FailedState(
+            title: String(localized: "applications.landlord.unavailableTitle"),
+            description: application.error.map { apiErrorOf($0).message } ??
+              String(localized: "applications.landlord.unavailableDescription"),
+            retryLabel: String(localized: "common.goBack"),
+            retry: { dismiss() },
+          ),
+        ) {
+          if let shown = application.value {
+            ApplicationDetail(
+              application: shown,
+              withdrawing: withdrawing,
+              onWithdraw: { withdraw(shown) },
+            )
+          }
+        }
+      }
+      .padding(.all, .lg)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(String(localized: "applications.detail.title")))
+  }
+
+  func withdraw(_ shown: TenantApplication) {
+    let who = owner()
+    Task {
+      let sure = await confirm(
+        title: String(localized: "applications.detail.withdrawTitle"),
+        message: String(localized: "applications.detail.withdrawMessage"),
+        confirmLabel: String(localized: "applications.detail.withdrawConfirm"),
+        destructive: true,
+      )
+      if !sure || !stillOwner(who) { return }
+      withdrawing = true
+      do {
+        let answer = try await updateApplicationStatus(shown.id, .withdrawn, owner: who)
+        applicationChanged(answer, account: who)
+        toast.success(String(localized: "applications.toast.withdrawn"))
+      } catch {
+        if !isAccountChange(error) {
+          toast
+          .error(
+            apiErrorOf(error).status == none ? String(
+              localized: "applications.toast.withdrawFailed",
+            ) : apiErrorOf(error).message,
+          )
+        }
+      }
+      if stillOwner(who) { withdrawing = false }
+    }
+  }
+}
+
+/// The application's face once read.
+private struct ApplicationDetail: View {
+  let application: TenantApplication
+  let withdrawing: Bool
+  let onWithdraw: () -> Void
+  @Query private var property: PropertyGlance? = propertyQuery(application.propertyId)
+
+  var body: some View {
+    let role = applicationRole(application, viewer: Session.shared.accountId)
+    let listing = property.value.flatMap { $0 }
+    VStack(alignment: .leading, spacing: .lg) {
+      PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) })
+      .aspectRatio(16.0 / 9.0)
+      .frame(width: .full)
+      .corner(.xxl)
+      .clipped()
+      Card {
+        HStack(spacing: .md) {
+          Text(
+            listing.map { propertyTitle($0) } ??
+              String(localized: "applications.card.propertyFallback"),
+          )
+          .font(.xxl)
+          .weight(.bold)
+          .grow()
+          .role(.header)
+          ApplicationStatusBadge(status: application.status)
+        }
+        .align(.center)
+        if let place = listing.map({ propertyCityCountry($0) }), !place.isEmpty {
+          Text(place).font(.sm).foregroundStyle(.muted)
+        }
+      }
+      .style(.outline)
+      .radius(.lg)
+      .spacing(.xs)
+      .padding(.all, .xl)
+      ApplicationTermsGroup(application: application)
+      ApplicationFinancesGroup(application: application)
+      ApplicationReferencesGroup(application: application)
+      ApplicationDocumentsGroup(application: application)
+      if let notes = application.notes, !notes.isEmpty {
+        Card {
+          Text(String(localized: "applications.landlord.sectionNotes"))
+          .font(.caption2)
+          .weight(.bold)
+          .textCase(.uppercase)
+          .foregroundStyle(.muted)
+          Text(notes).font(.body)
+        }
+        .style(.outline)
+        .radius(.lg)
+        .spacing(.sm)
+        .padding(.all, .xl)
+      }
+      if canCreateLease(application, role: role) || canWithdraw(application, role: role) {
+        HStack(spacing: .sm) {
+          if canCreateLease(application, role: role) {
+            Button(Icon(.edit), Text(String(localized: "applications.landlord.createLease")))
+            .style(.solid)
+            .tint(.accent)
+            .grow()
+            .onPress { push(href: "/contracts/new?application=\(application.id)") }
+          }
+          if canWithdraw(application, role: role) {
+            Button(Icon(.close), Text(String(localized: "applications.detail.withdraw")))
+            .style(.subtle)
+            .tint(.accent)
+            .disabled(withdrawing)
+            .grow()
+            .onPress { onWithdraw() }
+          }
+        }
+        .wrap()
+      }
+    }
+    .frame(width: .full)
+  }
+}
+
+/// The detail's shape while it is read: the photo, the title card and two blocks.
+private struct ApplicationDetailSkeleton: View {
+  var body: some View {
+    SkeletonGroup {
+      VStack(alignment: .leading, spacing: .lg) {
+        Skeleton("box").aspectRatio(16.0 / 9.0).frame(width: .full).corner(.xxl)
+        Skeleton("box").frame(width: .full, height: SIZE_84).corner(.lg)
+        Skeleton("box").frame(width: .full, height: SIZE_160).corner(.lg)
+        Skeleton("box").frame(width: .full, height: SIZE_120).corner(.lg)
+      }
+      .frame(width: .full)
+    }
+  }
+}

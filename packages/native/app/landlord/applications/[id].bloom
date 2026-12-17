@@ -1,0 +1,304 @@
+import AccountGuard
+import ApplicationViews
+import Applications
+import HomiioApi
+import People
+import PropertyGlance
+import QueryContent
+import Session
+import States
+
+/// 14 points.
+private let SIZE_14 = 14.0
+/// 18 points.
+private let SIZE_18 = 18.0
+/// 180 points.
+private let SIZE_180 = 180.0
+/// 20 points.
+private let SIZE_20 = 20.0
+/// 220 points.
+private let SIZE_220 = 220.0
+/// 56 points.
+private let SIZE_56 = 56.0
+/// 72 points.
+private let SIZE_72 = 72.0
+/// 96 points.
+private let SIZE_96 = 96.0
+
+/// An application as its landlord reviews it (`/landlord/applications/<id>`, `app/(pages)/landlord/applications/[id].tsx`): the
+/// applicant as Oxy names them, their work and income, the listing, the terms, references and documents (Verify and Reject here), the
+/// notes; Mark as reviewing, Approve and Reject through a dialog with an optional note, or once approved, Create lease.
+struct LandlordApplicationScreen: View {
+  let id: String
+  @Query private var application: TenantApplication = applicationQuery(Session.shared.accountId, id)
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        QueryContent(
+          loading: application.isLoading,
+          failed: application.isFailed,
+          retry: { try? await application.refetch() },
+          skeleton: LandlordDetailSkeleton(),
+          failure: FailedState(
+            title: String(localized: "applications.landlord.unavailableTitle"),
+            description: application.error.map { apiErrorOf($0).message } ??
+              String(localized: "applications.landlord.unavailableDescription"),
+            icon: .alert,
+            retry: { Task { try? await application.refetch() } },
+          ),
+        ) {
+          if let shown = application.value {
+            if applicationRole(shown, viewer: Session.shared.accountId) != .landlord {
+              FailedState(
+                title: String(localized: "applications.landlord.notAuthorisedTitle"),
+                description: String(localized: "applications.landlord.notAuthorisedDescription"),
+                icon: .lock,
+                retryLabel: String(localized: "common.goBack"),
+                retry: { dismiss() },
+              )
+            } else {
+              LandlordApplicationDetail(application: shown)
+            }
+          }
+        }
+      }
+      .padding(.all, .lg)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(String(localized: "applications.card.applicantFallback")))
+  }
+}
+
+/// A review decision (`ReviewAction`) and the status it moves the application to.
+private enum ReviewAction: String, Equatable {
+  case reviewing
+  case approve
+  case reject
+
+  var status: ApplicationStatus {
+    switch self {
+    case .reviewing:
+      return .reviewing
+    case .approve:
+      return .approved
+    case .reject:
+      return .rejected
+    }
+  }
+
+  /// A word of its dialog (`title`, `message`, `confirm`, `successToast`).
+  func text(_ part: String) -> String {
+    String.localized("applications.landlord.review.\(self.rawValue).\(part)")
+  }
+}
+
+/// The application once read, for its landlord.
+private struct LandlordApplicationDetail: View {
+  let application: TenantApplication
+  @Query private var property: PropertyGlance? = propertyQuery(application.propertyId)
+  @Query private var people: [String: Person] = peopleQuery([application.applicantOxyUserId])
+  @State private var pending: ReviewAction? = none
+  @State private var notes = ""
+  @State private var saving = false
+
+  var body: some View {
+    let listing = property.value.flatMap { $0 }
+    let applicant = (people.value ?? [:])[application.applicantOxyUserId]
+    let name = applicant?.name ?? String(localized: "applications.card.applicantFallback")
+    let decidable = isActiveApplication(application.status)
+    VStack(alignment: .leading, spacing: .lg) {
+      HStack(spacing: .md) {
+        Avatar(applicant?.avatarURL, { name: name }).frame(width: SIZE_56, height: SIZE_56)
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(name).font(.title1).weight(.bold).role(.header)
+          Text(
+            "\(String.localized("profile.edit.options.employmentStatus.\(application.employmentStatus)")) · " +
+              "\(incomeText(application.monthlyIncome)) \(String(localized: "applications.card.perMonth"))",
+          )
+          .font(.sm)
+          .foregroundStyle(.muted)
+        }
+        .grow()
+        ApplicationStatusBadge(status: application.status)
+      }
+      .align(.center)
+      PropertyThumbnail(url: listing.flatMap { propertyCoverURL($0) })
+      .frame(width: .full, height: SIZE_180)
+      .corner(.xxl)
+      .clipped()
+      Card {
+        Text(String(localized: "applications.card.propertyFallback"))
+        .font(.caption2)
+        .weight(.semibold)
+        .textCase(.uppercase)
+        .foregroundStyle(.muted)
+        Text(
+          listing.map { propertyTitle($0) } ??
+            String(localized: "applications.card.propertyFallback"),
+        )
+        .font(.xl)
+        .weight(.bold)
+        if let place = listing.map({ propertyCityCountry($0) }), !place.isEmpty {
+          Text(place).font(.sm).foregroundStyle(.muted)
+        }
+      }
+      .style(.outline)
+      .radius(.lg)
+      .spacing(.xs)
+      .padding(.all, .xl)
+      ApplicationTermsGroup(application: application)
+      ApplicationReferencesGroup(application: application)
+      // The landlord's own screen: this is where Verify and Reject live.
+      ApplicationDocumentsGroup(
+        application: application,
+        viewerIsLandlord: true,
+        onDecided: { answer in applicationChanged(answer, account: Session.shared.accountId) },
+      )
+      if let written = application.notes, !written.isEmpty {
+        Card {
+          Text(String(localized: "applications.landlord.sectionNotes"))
+          .font(.caption2)
+          .weight(.semibold)
+          .textCase(.uppercase)
+          .foregroundStyle(.muted)
+          Text(written).font(.body)
+        }
+        .style(.outline)
+        .radius(.lg)
+        .spacing(.sm)
+        .padding(.all, .xl)
+      }
+      if application.status == .approved {
+        HStack(spacing: .sm) {
+          Button(Icon(.edit), Text(String(localized: "applications.landlord.createLease")))
+          .style(.solid)
+          .tint(.accent)
+          .grow()
+          .onPress { push(href: "/contracts/new?application=\(application.id)") }
+        }
+      } else if decidable {
+        HStack(spacing: .sm) {
+          Button(Icon(.eye), Text(ReviewAction.reviewing.text("confirm")))
+          .style(.outline)
+          .tint(.neutral)
+          .disabled(application.status != .submitted || saving)
+          .grow()
+          .onPress { open(.reviewing) }
+          Button(Icon(.check), Text(ReviewAction.approve.text("confirm")))
+          .style(.solid)
+          .tint(.accent)
+          .disabled(saving)
+          .grow()
+          .onPress { open(.approve) }
+          Button(Icon(.close), Text(ReviewAction.reject.text("confirm")))
+          .style(.subtle)
+          .tint(.accent)
+          .disabled(saving)
+          .grow()
+          .onPress { open(.reject) }
+        }
+        .wrap()
+      }
+    }
+    .frame(width: .full)
+    .dialog(
+      Binding(get: pending != none, set: { shown in if !shown && !saving { close() } }),
+      Dialog {
+        Field(String(localized: "applications.landlord.notesLabel")) {
+          TextEditor($notes)
+          .placeholder(String(localized: "applications.landlord.notesPlaceholder"))
+          .rows(4)
+          .disabled(saving)
+        }
+      }
+        .title(pending?.text("title") ?? "")
+        .message(pending?.text("message") ?? "")
+        .dismissOnBackdrop(!saving)
+        .buttons(
+          [
+            {
+              label: pending?.text("confirm") ?? "",
+              color: pending == .reject ? "destructive" : "default",
+              disabled: saving,
+              loading: saving,
+              shouldCloseOnPress: false,
+              onPress: { decide() },
+            },
+            {
+              label: String(localized: "common.cancel"),
+              color: "cancel",
+              disabled: saving,
+              shouldCloseOnPress: false,
+              onPress: { close() },
+            },
+          ],
+        ),
+    )
+  }
+
+  func open(_ action: ReviewAction) {
+    notes = ""
+    pending = action
+  }
+
+  func close() {
+    if saving { return }
+    pending = none
+    notes = ""
+  }
+
+  func decide() {
+    guard let action = pending else { return }
+    let who = owner()
+    let note = notes.trimmed()
+    saving = true
+    Task {
+      do {
+        let answer = try await updateApplicationReview(
+          application.id,
+          action.status,
+          notes: note.isEmpty ? none : note,
+          owner: who,
+        )
+        applicationChanged(answer, account: who)
+        toast.success(action.text("successToast"))
+        saving = false
+        pending = none
+        notes = ""
+      } catch {
+        if isAccountChange(error) { return }
+        toast
+        .error(
+          apiErrorOf(error).status == none ? String(
+            localized: "applications.landlord.toastUpdateFailed",
+          ) : apiErrorOf(error).message,
+        )
+        saving = false
+      }
+    }
+  }
+}
+
+/// The detail's shape while it is read (`DetailSkeleton`): the applicant's disc and lines, the photo, the listing's card.
+private struct LandlordDetailSkeleton: View {
+  var body: some View {
+    SkeletonGroup {
+      VStack(alignment: .leading, spacing: .lg) {
+        HStack(spacing: .md) {
+          Skeleton("circle").frame(width: SIZE_56, height: SIZE_56)
+          VStack(alignment: .leading, spacing: .sm) {
+            Skeleton("box").frame(width: SIZE_180, height: SIZE_18).corner(.xsPlus)
+            Skeleton("box").frame(width: SIZE_220, height: SIZE_14).corner(.xsPlus)
+          }
+          .grow()
+          Skeleton("box").frame(width: SIZE_72, height: SIZE_20).corner(.full)
+        }
+        .align(.center)
+        Skeleton("box").frame(width: .full, height: SIZE_180).corner(.xxl)
+        Skeleton("box").frame(width: .full, height: SIZE_96).corner(.lg)
+      }
+      .frame(width: .full)
+    }
+  }
+}
