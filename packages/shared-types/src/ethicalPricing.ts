@@ -162,41 +162,72 @@ const BATHROOM_ADJUSTMENTS: Record<number, number> = {
   5: 1.45,
 };
 
-const SIZE_EFFICIENCY_ADJUSTMENTS: Record<number, number> = {
-  200: 1.2,
-  400: 1.1,
-  600: 1.05,
-  800: 1.0,
-  1000: 0.98,
-  1200: 0.95,
-  1500: 0.92,
-  2000: 0.9,
-};
+/**
+ * The three RANGE tables below are ordered arrays, read first match wins, and
+ * the order is written here rather than taken from an object.
+ *
+ * They used to be `Record<number, number>` walked with `Object.entries`, and an
+ * object's integer keys always enumerate in ASCENDING order, whatever order the
+ * literal declares them in. That is harmless for an upper-bound table read
+ * smallest first (size, floor), and wrong for the build-year table, which has
+ * to be read NEWEST first: the walk met 1980 before anything else, so every
+ * home built from 1980 on — 2024 included — got the oldest band's 0.75.
+ */
 
-const QUALITY_ADJUSTMENTS: Record<number, number> = {
-  2020: 1.15,
-  2015: 1.1,
-  2010: 1.05,
-  2005: 1.0,
-  2000: 0.95,
-  1995: 0.9,
-  1990: 0.85,
-  1985: 0.8,
-  1980: 0.75,
-};
+/** Interior area in sqft: the first band whose `upTo` the home fits in applies. */
+const SIZE_EFFICIENCY_ADJUSTMENTS: readonly {
+  readonly upTo: number;
+  readonly adjustment: number;
+}[] = [
+  { upTo: 200, adjustment: 1.2 },
+  { upTo: 400, adjustment: 1.1 },
+  { upTo: 600, adjustment: 1.05 },
+  { upTo: 800, adjustment: 1.0 },
+  { upTo: 1000, adjustment: 0.98 },
+  { upTo: 1200, adjustment: 0.95 },
+  { upTo: 1500, adjustment: 0.92 },
+  { upTo: 2000, adjustment: 0.9 },
+];
 
-const FLOOR_ADJUSTMENTS: Record<number, number> = {
-  1: 0.95,
-  2: 1.0,
-  3: 1.02,
-  4: 1.05,
-  5: 1.08,
-  6: 1.1,
-  7: 1.12,
-  8: 1.15,
-  9: 1.18,
-  10: 1.2,
-};
+/**
+ * Build year, NEWEST first: the first band whose `builtFrom` the home reaches
+ * applies. A home built before the oldest band carries no adjustment (1.0), as
+ * it always has; `calculateEthicalRent` warns about it instead.
+ */
+export const BUILD_YEAR_ADJUSTMENTS: readonly {
+  readonly builtFrom: number;
+  readonly adjustment: number;
+}[] = [
+  { builtFrom: 2020, adjustment: 1.15 },
+  { builtFrom: 2015, adjustment: 1.1 },
+  { builtFrom: 2010, adjustment: 1.05 },
+  { builtFrom: 2005, adjustment: 1.0 },
+  { builtFrom: 2000, adjustment: 0.95 },
+  { builtFrom: 1995, adjustment: 0.9 },
+  { builtFrom: 1990, adjustment: 0.85 },
+  { builtFrom: 1985, adjustment: 0.8 },
+  { builtFrom: 1980, adjustment: 0.75 },
+];
+
+/** The build-year multiplier for a home, 1.0 when the year is unknown or pre-1980. */
+export function buildYearAdjustment(yearBuilt: number | undefined): number {
+  if (!yearBuilt) return 1.0;
+  return BUILD_YEAR_ADJUSTMENTS.find((band) => yearBuilt >= band.builtFrom)?.adjustment ?? 1.0;
+}
+
+/** Floor number: the first band whose `upTo` the floor is at or below applies. */
+const FLOOR_ADJUSTMENTS: readonly { readonly upTo: number; readonly adjustment: number }[] = [
+  { upTo: 1, adjustment: 0.95 },
+  { upTo: 2, adjustment: 1.0 },
+  { upTo: 3, adjustment: 1.02 },
+  { upTo: 4, adjustment: 1.05 },
+  { upTo: 5, adjustment: 1.08 },
+  { upTo: 6, adjustment: 1.1 },
+  { upTo: 7, adjustment: 1.12 },
+  { upTo: 8, adjustment: 1.15 },
+  { upTo: 9, adjustment: 1.18 },
+  { upTo: 10, adjustment: 1.2 },
+];
 
 /** Currency and locale the explanation strings quote their figures in. */
 export interface PricingDisplay {
@@ -249,27 +280,15 @@ export function calculateEthicalRent(
   const bathroomAdjustedPrice = bedroomAdjustedPrice * bathroomAdjustment;
   reasoning.push(`Bathroom adjustment (${bathroomAdjustment}x): ${money(bathroomAdjustedPrice)}`);
 
-  let sizeEfficiencyAdjustment = 1.0;
-  for (const [size, adjustment] of Object.entries(SIZE_EFFICIENCY_ADJUSTMENTS)) {
-    if (property.squareFootage <= Number(size)) {
-      sizeEfficiencyAdjustment = adjustment;
-      break;
-    }
-  }
+  const sizeEfficiencyAdjustment =
+    SIZE_EFFICIENCY_ADJUSTMENTS.find((band) => property.squareFootage <= band.upTo)?.adjustment ??
+    1.0;
   const sizeAdjustedPrice = bathroomAdjustedPrice * sizeEfficiencyAdjustment;
   reasoning.push(
     `Size efficiency adjustment (${sizeEfficiencyAdjustment}x): ${money(sizeAdjustedPrice)}`,
   );
 
-  let qualityAdjustment = 1.0;
-  if (property.yearBuilt) {
-    for (const [year, adjustment] of Object.entries(QUALITY_ADJUSTMENTS)) {
-      if (property.yearBuilt >= Number(year)) {
-        qualityAdjustment = adjustment;
-        break;
-      }
-    }
-  }
+  const qualityAdjustment = buildYearAdjustment(property.yearBuilt);
   const qualityAdjustedPrice = sizeAdjustedPrice * qualityAdjustment;
   if (property.yearBuilt) {
     reasoning.push(
@@ -277,15 +296,11 @@ export function calculateEthicalRent(
     );
   }
 
-  let floorAdjustment = 1.0;
-  if (property.floor && property.floor > 0) {
-    for (const [floor, adjustment] of Object.entries(FLOOR_ADJUSTMENTS)) {
-      if (property.floor <= Number(floor)) {
-        floorAdjustment = adjustment;
-        break;
-      }
-    }
-  }
+  const floor = property.floor;
+  const floorAdjustment =
+    floor && floor > 0
+      ? (FLOOR_ADJUSTMENTS.find((band) => floor <= band.upTo)?.adjustment ?? 1.0)
+      : 1.0;
   const floorAdjustedPrice = qualityAdjustedPrice * floorAdjustment;
   if (property.floor && property.floor > 0) {
     reasoning.push(
