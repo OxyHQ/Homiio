@@ -4,6 +4,7 @@ import 'dotenv/config';
 import express from 'express';
 import type { Request, Response } from 'express';
 import { publicCaseCors } from './middlewares/publicCaseCors';
+import { appOrigins } from './config/appOrigins';
 import bodyParser from 'body-parser';
 import { version } from './package.json';
 
@@ -70,27 +71,6 @@ const oxyAuthOptions = {
 } as const;
 
 /**
- * Browser origins beside the Oxy apex family `createOxyCors` always admits.
- * `CORS_ALLOWED_ORIGINS` (comma-separated) adds a deployment's extra web origin,
- * such as a preview; an entry that is not an origin is dropped and logged by
- * the SDK. A native app sends no `Origin` and is not a CORS request.
- */
-const appOrigins = [
-  'https://homiio.com',
-  'https://allo.you',
-  'http://localhost:4130',
-  'http://localhost:8130',
-  'http://localhost:19006',
-  'http://127.0.0.1:4130',
-  'http://127.0.0.1:8130',
-  'http://127.0.0.1:19006',
-  ...(process.env.CORS_ALLOWED_ORIGINS ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean),
-];
-
-/**
  * Open the store before serving traffic.
  *
  * Postgres is the only one, and it is not optional: every request path reads
@@ -145,7 +125,7 @@ app.use(createOxySecurityHeaders());
 
 // Anonymous case cards have their own narrow browser integration policy.
 app.use('/api/v1/cases', publicCaseCors);
-app.use(createOxyCors({ appOrigins, exposedHeaders: ['Content-Length'] }));
+app.use(createOxyCors({ appOrigins: appOrigins(), exposedHeaders: ['Content-Length'] }));
 
 // No request over the shared per-request budget, on any route: refused from
 // its declared length, after CORS so a browser can read the answer and before
