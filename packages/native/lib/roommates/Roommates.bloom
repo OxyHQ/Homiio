@@ -62,6 +62,12 @@ func nonEmpty(_ s: String?) -> String? {
   return v
 }
 
+/// "City, State" when both are known.
+func roommatePlace(_ city: String?, _ state: String?) -> String? {
+  guard let c = city, let s = state else { return none }
+  return "\(c), \(s)"
+}
+
 /// A profile from the API's JSON; none without an id.
 public func roommateProfileOf(_ v: JSONValue?) -> RoommateProfile? {
   guard let p = v, let id = p["id"]?.string ?? p["_id"]?.string else { return none }
@@ -77,7 +83,7 @@ public func roommateProfileOf(_ v: JSONValue?) -> RoommateProfile? {
     matchScore: (p["matchPercentage"]?.number ?? p["matchScore"]?.number).map { Int($0.rounded()) },
     bio: nonEmpty(p["userData"]?["bio"]?.string) ?? nonEmpty(personal?["personalInfo"]?["bio"]?.string),
     occupation: nonEmpty(personal?["personalInfo"]?["occupation"]?.string),
-    location: nonEmpty(p["userData"]?["location"]?.string) ?? (city != none && state != none ? "\(city ?? ""), \(state ?? "")" : none),
+    location: nonEmpty(p["userData"]?["location"]?.string) ?? roommatePlace(city, state),
     prefs: roommatePrefsOf(personal?["settings"]?["roommate"]?["preferences"]),
     verified: verification?["identity"]?.bool ?? false,
     hasReferences: (personal?["references"]?.array?.count ?? 0) > 0 || (verification?["references"]?.bool ?? false),
