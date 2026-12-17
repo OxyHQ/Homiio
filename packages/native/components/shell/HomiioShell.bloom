@@ -9,12 +9,11 @@ import Sidebar
 
 public struct HomiioShell: View {
   let stack: View
-  private let menu = MenuState.shared
   private let sidebarState = homiioSidebarState
   private let session = Session.shared
 
   public var body: some View {
-    let open = menu.open
+    let open = sidebarState.open
     let collapsed = sidebarState.collapsed
     AppShell(
       style: .docked,
@@ -24,9 +23,11 @@ public struct HomiioShell: View {
       main: stack,
       bar: HomiioBottomBar(),
       mobileSidebar: HomiioSidebar(form: .drawer),
+      // Between 768 and `lg` the docked panel folded to its glyphs, as Bloom's shells draw it; the drawer below 768.
+      rail: HomiioSidebar(form: .rail),
       drawer: .reveal,
       compactGutter: 8.0,
-      drawerOpen: Binding(get: open, set: { on in if on { menu.show() } else { menu.hide() } }),
+      drawerOpen: Binding(get: open, set: { on in if on { sidebarState.show() } else { sidebarState.hide() } }),
       navWidth: sidebarWidth(.md, collapsed: collapsed && !open, hasAction: true),
       expandedNavWidth: sidebarWidth(.md, collapsed: false, hasAction: true),
       contextWidth: 350.0,

@@ -108,7 +108,6 @@ func browseModeRows() -> [SidebarMode] {
 /// The menu, in the form the shell asks for: docked (beside the page from `lg`, folding to its rail) or the reveal drawer's.
 public struct HomiioSidebar: View {
   public let form: SidebarForm
-  private let menu = MenuState.shared
   private let session = Session.shared
   private let rental = RentalModeStore.shared
   private let sidebarState = homiioSidebarState
@@ -117,7 +116,7 @@ public struct HomiioSidebar: View {
 
   /// The drawer closes and the address opens, unless it is the one in front.
   func go(_ href: String) {
-    menu.hide()
+    sidebarState.hide()
     if pathname != href { push(href: href) }
   }
 
@@ -177,7 +176,7 @@ public struct HomiioSidebar: View {
       mode: rental.browseMode.rawValue,
       onModeChange: { id in if let next = BrowseMode(rawValue: id) { rental.setBrowseMode(next) } },
       primaryAction: SidebarAction(icon: { GemieAvatarIcon() }, label: String(localized: "sidebar.navigation.askAlia"), onPress: { askAlia() }),
-      onClose: { menu.hide() },
+      onClose: { sidebarState.hide() },
       messages: SidebarMessages(sidebar: "Homiio", close: String.common(.close)),
       form: form,
     )

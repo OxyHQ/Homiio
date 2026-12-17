@@ -10,6 +10,7 @@ import OxyHost
 import Session
 import SettingsDialog
 import ShellKit
+import Sidebar
 
 import lazy { AskAliaSheet } from "AskAlia"
 
@@ -46,6 +47,6 @@ public struct HomiioAliaHost: View {
 /// Opens Alia's sheet (`ask('alia')`); signed out, the sign-in.
 @MainActor
 public func askAlia() {
-  MenuState.shared.hide()
+  homiioSidebarState.hide()
   AskAlia.shared.ask()
 }
