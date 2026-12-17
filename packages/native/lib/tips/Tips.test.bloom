@@ -1,0 +1,60 @@
+import Tips
+
+test("the Newsroom's locale is the base of Homiio's language, English when there is none") {
+  #expect(newsroomLocale("es-ES") == "es")
+  #expect(newsroomLocale("ca-ES") == "ca")
+  #expect(newsroomLocale("it") == "it")
+  #expect(newsroomLocale("") == "en")
+  #expect(newsroomLocale(none) == "en")
+}
+
+test("a tip reads in minutes at 200 words a minute, at least one") {
+  #expect(readMinutes("") == 1)
+  #expect(readMinutes("a few words") == 1)
+  let long = Array(repeating: "word", count: 700).joined(separator: " \n ")
+  #expect(readMinutes(long) == 4)
+}
+
+test("a Newsroom post becomes a tip: its resume, else its description; its first category, else Tips") {
+  let post = try JSON.parse(
+    "{\"slug\":\"deposit\",\"title\":\"Deposits\",\"resume\":\"  \",\"description\":\" What to ask \",\"content\":\"x\",\"coverImage\":{\"url\":\"https://img/1.jpg\"},\"tags\":[\"money\"],\"createdAt\":\"2026-01-02T00:00:00Z\"}",
+  )
+  let tip = tipOf(post)
+  #expect(tip?.description == "What to ask")
+  #expect(tip?.category == "Tips")
+  #expect(tip?.coverImageUrl == "https://img/1.jpg")
+  #expect(tip?.author == none)
+  #expect(tip?.featured == false)
+  #expect(tip?.publishedAt == "2026-01-02T00:00:00Z")
+  #expect(tipOf(try JSON.parse("{\"title\":\"No slug\"}")) == none)
+}
+
+func tip(_ slug: String, _ tags: [String], featured: Bool = false) -> TipArticle {
+  TipArticle(
+    slug: slug,
+    title: slug,
+    description: "",
+    content: "",
+    coverImageUrl: none,
+    author: none,
+    tags: tags,
+    category: "Tips",
+    featured: featured,
+    publishedAt: "",
+    readMinutes: 1,
+  )
+}
+
+test("the index leads with the first featured tip, its chips are every tag once, sorted") {
+  let tips = [tip("a", ["rent", "law"]), tip("b", ["law"], featured: true), tip("c", [])]
+  #expect(featuredTip(tips)?.slug == "b")
+  #expect(featuredTip([tip("x", [])])?.slug == "x")
+  #expect(tipTags(tips) == ["law", "rent"])
+  #expect(tipsTagged(tips, "law").map { $0.slug } == ["a", "b"])
+  #expect(tipsTagged(tips, none).count == 3)
+}
+
+test("related tips are the three others that share the most tags, in their order on a tie") {
+  let tips = [tip("me", ["a", "b"]), tip("one", ["a"]), tip("two", ["a", "b"]), tip("three", []), tip("four", ["b"])]
+  #expect(relatedTips(tips, slug: "me", tags: ["a", "b"]).map { $0.slug } == ["two", "one", "four"])
+}

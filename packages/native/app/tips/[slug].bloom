@@ -1,0 +1,8 @@
+import TipsViews
+
+/// One rental tip (`/tips/<slug>`).
+struct TipsSlugScreen: View {
+  let slug: String
+
+  var body: some View { TipArticleView(slug: slug) }
+}

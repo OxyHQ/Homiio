@@ -1,0 +1,6 @@
+import TipsViews
+
+test("the reading time is the catalog's, with its count") {
+  #expect(String(localized: "tips.readTime", count: 4) == "4 min read")
+  #expect(String(localized: "tips.defaultAuthor") == "Homiio")
+}

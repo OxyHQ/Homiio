@@ -440,7 +440,10 @@
     "unavailable": "Article unavailable",
     "missingSlug": "This tip could not be loaded.",
     "loadFailed": "This tip could not be loaded.",
-    "related": "Related tips"
+    "related": "Related tips",
+    "readTime_one": "阅读 {{count}} 分钟",
+    "readTime_other": "阅读 {{count}} 分钟",
+    "defaultAuthor": "Homiio"
   },
   "search": {
     "error": {

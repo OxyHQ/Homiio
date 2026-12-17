@@ -440,7 +440,10 @@
     "unavailable": "Article unavailable",
     "missingSlug": "This tip could not be loaded.",
     "loadFailed": "This tip could not be loaded.",
-    "related": "Related tips"
+    "related": "Related tips",
+    "readTime_one": "{{count}} মিনিট পড়া",
+    "readTime_other": "{{count}} মিনিট পড়া",
+    "defaultAuthor": "Homiio"
   },
   "search": {
     "error": {

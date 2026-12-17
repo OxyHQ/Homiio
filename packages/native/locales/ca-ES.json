@@ -2327,7 +2327,10 @@
     "unavailable": "Article unavailable",
     "missingSlug": "This tip could not be loaded.",
     "loadFailed": "This tip could not be loaded.",
-    "related": "Related tips"
+    "related": "Related tips",
+    "readTime_one": "{{count}} min de lectura",
+    "readTime_other": "{{count}} min de lectura",
+    "defaultAuthor": "Homiio"
   },
   "donations": {
     "page": {

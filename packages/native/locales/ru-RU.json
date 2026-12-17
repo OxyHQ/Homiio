@@ -440,7 +440,12 @@
     "unavailable": "Article unavailable",
     "missingSlug": "This tip could not be loaded.",
     "loadFailed": "This tip could not be loaded.",
-    "related": "Related tips"
+    "related": "Related tips",
+    "readTime_one": "{{count}} мин чтения",
+    "readTime_few": "{{count}} мин чтения",
+    "readTime_many": "{{count}} мин чтения",
+    "readTime_other": "{{count}} мин чтения",
+    "defaultAuthor": "Homiio"
   },
   "search": {
     "error": {
