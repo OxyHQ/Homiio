@@ -276,3 +276,21 @@ test("a stay is cancelled, past or upcoming, and the groups follow the filter") 
   #expect(stayGroups(items, filter: "past", now: NOW).map { $0.items.map { $0.id } } == [["p"]])
   #expect(stayGroups([], filter: "all", now: NOW).isEmpty)
 }
+
+test("a guest cancels a pending request always, a confirmed stay only within its policy's notice") {
+  func booked(_ policy: String, inDays: Double, status: String = "confirmed") -> Reservation {
+    var stayed = stay("r", status: status, checkIn: iso(inDays), checkOut: iso(inDays + 3.0))
+    stayed.cancellationPolicy = policy
+    return stayed
+  }
+  #expect(canGuestCancel(booked("strict", inDays: -1.0, status: "pending"), now: NOW))
+  #expect(canGuestCancel(booked("flexible", inDays: 0.5), now: NOW))
+  #expect(!canGuestCancel(booked("flexible", inDays: -0.5), now: NOW))
+  #expect(canGuestCancel(booked("moderate", inDays: 6.0), now: NOW))
+  #expect(!canGuestCancel(booked("moderate", inDays: 4.0), now: NOW))
+  #expect(canGuestCancel(booked("strict", inDays: 8.0), now: NOW))
+  #expect(!canGuestCancel(booked("strict", inDays: 6.0), now: NOW))
+  #expect(canGuestCancel(booked("super_strict", inDays: 31.0), now: NOW))
+  #expect(!canGuestCancel(booked("super_strict", inDays: 29.0), now: NOW))
+  #expect(!canGuestCancel(booked("flexible", inDays: 5.0, status: "declined"), now: NOW))
+}

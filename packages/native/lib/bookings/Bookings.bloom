@@ -528,3 +528,21 @@ public struct StayGroup: Equatable {
   public let bucket: String
   public let items: [Reservation]
 }
+
+// MARK: A reservation's actions (/reservations/:id)
+
+/// Whether the guest may cancel now, as a preview of the server's rule (`canGuestCancelPreview`): a pending request always; a
+/// confirmed stay while its policy's notice holds (flexible: before check-in; moderate: 5 days; strict: 7 days; super strict: 30
+/// days). The server decides; this only keeps a button the server would refuse off the screen.
+public func canGuestCancel(_ reservation: Reservation, now: Date) -> Bool {
+  if reservation.status == "pending" { return true }
+  if reservation.status != "confirmed" { return false }
+  guard let checkIn = Date.parse(iso8601: reservation.checkIn) else { return false }
+  let hours = checkIn.timeIntervalSince(now) / 3600.0
+  switch reservation.cancellationPolicy {
+  case "moderate": return hours >= 24.0 * 5.0
+  case "strict": return hours >= 24.0 * 7.0
+  case "super_strict": return hours >= 24.0 * 30.0
+  default: return hours > 0.0
+  }
+}
