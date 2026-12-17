@@ -1,6 +1,6 @@
 name: The Bloom app's sources and compiler
 description: >-
-  Lays out what packages/native/bloom.json reads by path beside the Homiio checkout at `Homiio` (Bloom, oxy and Gemies at the
+  Lays out what packages/native/bloom.json reads by path beside the Homiio checkout at `Homiio` (Bloom, oxy, Gemies and GoWay at the
   commits packages/native/pins/ names), sets up the bun Homiio pins, and puts on PATH the Bloom compiler built from that Bloom
   commit (cached by the commit; a hit skips cargo). One place for every workflow that checks, tests, builds or deploys the app.
 
@@ -34,6 +34,12 @@ runs:
         ref: ${{ steps.pin.outputs.Gemies }}
         path: Gemies
         persist-credentials: false
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        repository: OxyHQ/GoWay
+        ref: ${{ steps.pin.outputs.GoWay }}
+        path: GoWay
+        persist-credentials: false
     - name: Record what is built
       shell: bash
       run: |
@@ -46,6 +52,7 @@ runs:
           echo "| OxyHQ/Bloom | packages/native/pins/Bloom.pin | \`$(git -C Bloom rev-parse HEAD)\` |"
           echo "| OxyHQ/oxy | packages/native/pins/oxy.pin | \`$(git -C oxy rev-parse HEAD)\` |"
           echo "| OxyHQ/Gemies | packages/native/pins/Gemies.pin | \`$(git -C Gemies rev-parse HEAD)\` |"
+          echo "| OxyHQ/GoWay | packages/native/pins/GoWay.pin | \`$(git -C GoWay rev-parse HEAD)\` |"
         } >>"$GITHUB_STEP_SUMMARY"
     # The DOM build bundles with bun, and `bloom test` runs on it: the bun Homiio pins (`packageManager`), read from the workspace
     # root, where setup-bun looks.
