@@ -392,7 +392,7 @@ struct PartnerDashboard: View {
           content: VStack(alignment: .leading, spacing: .none) {
             for commission in recentEarnings {
               ListItem(wholeMoney(commission.amount, commission.currency))
-                .subtitle(
+                .supporting(
                   "\(String.localized("agent.calculator.offerings.\(commission.basis.offering)")) · \(Date.parse(iso8601: commission.createdAt)?.formatted(date: .abbreviated, time: .omitted) ?? "")",
                 )
                 .trailing(Chip(Text(String.localized("agent.dashboard.status.\(commission.status)"))).style(.subtle).tint(statusTone(commission.status)))

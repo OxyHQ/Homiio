@@ -104,3 +104,13 @@ test("an address's reviews are the building's then the units'") {
   #expect(read.reviews.map { $0.id } == ["b", "u"])
   #expect(read.totalReviews == 2)
 }
+
+test("an agency's shares publish only with enough records and enough authors counted by the server") {
+  let few = AgencyStats(averageRating: 4, totalReviews: 4, recommendationPercentage: 80, distinctAuthors: 4)
+  #expect(agencyReviewStats(few).recommendRate == none)
+  let unknownAuthors = AgencyStats(averageRating: 4, totalReviews: 9, recommendationPercentage: 80)
+  #expect(agencyReviewStats(unknownAuthors).recommendRate == none)
+  let enough = AgencyStats(averageRating: 4, totalReviews: 9, recommendationPercentage: 80, depositFullPct: 50, distinctAuthors: 5)
+  #expect(agencyReviewStats(enough).recommendRate == 0.8)
+  #expect(agencyReviewStats(enough).depositReturnedRate == 0.5)
+}

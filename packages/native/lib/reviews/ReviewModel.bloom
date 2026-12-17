@@ -75,6 +75,13 @@ public struct Review: Codable, Equatable {
   public var createdAt: String = ""
   public var helpfulCount: Int = 0
   public var viewerHasVotedHelpful: Bool = false
+  /// The address's street when the list carries it (an agency's reviews).
+  public var populatedAddress: ReviewPopulatedAddress? = none
+}
+
+/// The published address a review list may carry (`populatedAddress`).
+public struct ReviewPopulatedAddress: Codable, Equatable {
+  public var street: String = ""
 }
 
 /// How many characters of the pseudonym become the visible reference.
