@@ -1,0 +1,126 @@
+// Homiio's own empty, signed-out and failed states (the Expo app's `components/ui/EmptyState` and `ErrorState`): Bloom's `EmptyState`
+// with Homiio's housing art (lib/illustrations) and the screen's words. A list's placeholder is the skeleton of its own rows (each card
+// beside its skeleton, BloomUI's `ListSkeleton` for plain rows), so the loaded list lands where they stood.
+// Each screen passes its own locale keys' text; nothing here invents a sentence beyond the common "Retry" and "Sign in".
+
+import Illustrations
+import Session
+
+/// The housing art an empty state shows (the Expo app's `HousingIllustrationName`).
+public enum HousingArt: Equatable {
+  case search
+  case saved
+  case collections
+  case calendar
+  case people
+  case inbox
+  case notFound
+}
+
+/// The art at `size` points square (`HousingIllustration`).
+public struct HousingIllustration: View {
+  let art: HousingArt
+  var size: Double = 120.0
+
+  public var body: some View {
+    switch art {
+    case .search:
+      SearchIllustration(size: size)
+    case .saved:
+      SavedHomesIllustration(size: size)
+    case .collections:
+      CollectionsIllustration(size: size)
+    case .calendar:
+      CalendarIllustration(size: size)
+    case .people:
+      PeopleIllustration(size: size)
+    case .inbox:
+      InboxIllustration(size: size)
+    case .notFound:
+      NotFoundIllustration(size: size)
+    }
+  }
+}
+
+/// The art's size: 120 in the comfortable layout, 76 in the compact one (inside a section).
+public func housingArtSize(compact: Bool) -> Double { compact ? 76.0 : 120.0 }
+
+/// The least height of a comfortable empty state, so a page with nothing in it does not collapse to its words (`minHeight={240}`).
+let EMPTY_STATE_MIN_HEIGHT = 240.0
+
+/// Nothing to show (`EmptyState`): the art, the title, the sentence and, when the screen gives one, its action.
+public struct HomiioEmptyState: View {
+  let title: String
+  var description: String? = none
+  var art: HousingArt = .search
+  var compact: Bool = false
+  /// The action's words and press; both, or no button.
+  var actionLabel: String? = none
+  var actionIcon: Glyph? = none
+  var onAction: (() -> Void)? = none
+
+  public var body: some View {
+    let state = EmptyState(title)
+      .illustration(HousingIllustration(art: art, size: housingArtSize(compact: compact)))
+      .description(description)
+      .style(compact ? .compact : .comfortable)
+    if let label = actionLabel, let press = onAction, let glyph = actionIcon {
+      state
+        .action(Button(Icon(glyph), Text(label)).onPress { press() })
+        .frame(width: .full, minHeight: compact ? 0.0 : EMPTY_STATE_MIN_HEIGHT)
+    } else if let label = actionLabel, let press = onAction {
+      state
+        .action(Button(label).onPress { press() })
+        .frame(width: .full, minHeight: compact ? 0.0 : EMPTY_STATE_MIN_HEIGHT)
+    } else {
+      state.frame(width: .full, minHeight: compact ? 0.0 : EMPTY_STATE_MIN_HEIGHT)
+    }
+  }
+}
+
+/// The screen needs a session (each signed-out screen of the Expo app): its art and words, and Sign in, which opens Oxy's sign-in
+/// dialog.
+public struct SignedOutState: View {
+  let title: String
+  var description: String? = none
+  var art: HousingArt = .people
+  /// The button's words: the screen's own key when it has one, else the common "Sign in".
+  var actionLabel: String? = none
+
+  public var body: some View {
+    HomiioEmptyState(
+      title: title,
+      description: description,
+      art: art,
+      actionLabel: actionLabel ?? String(localized: "common.signIn"),
+      actionIcon: .loginBox,
+      onAction: { Session.shared.signIn() },
+    )
+  }
+}
+
+/// A read that failed with nothing to show (`ErrorState`): the same layout as an empty state, a glyph in place of the art when the
+/// screen gives one, and Retry (the screen's own words for it, else the common "Retry").
+public struct FailedState: View {
+  let title: String
+  var description: String? = none
+  var icon: Glyph? = none
+  var retryLabel: String? = none
+  let retry: () -> Void
+
+  public var body: some View {
+    let label = retryLabel ?? String(localized: "common.retry")
+    if let glyph = icon {
+      EmptyState(title)
+        .illustration(Icon(glyph).size(.xxl).foregroundStyle(.muted))
+        .description(description)
+        .action(Button(label).onPress { retry() })
+        .frame(width: .full, minHeight: EMPTY_STATE_MIN_HEIGHT)
+    } else {
+      EmptyState(title)
+        .description(description)
+        .action(Button(label).onPress { retry() })
+        .frame(width: .full, minHeight: EMPTY_STATE_MIN_HEIGHT)
+    }
+  }
+}
