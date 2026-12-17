@@ -4,6 +4,7 @@
 
 import Donations
 import HomiioApi
+import Property
 import Session
 
 /// A tier's words (`donations.page.tiers.<words>.<part>`).
@@ -12,7 +13,7 @@ func tierText(_ tier: DonationTier, _ part: String) -> String {
 }
 
 /// "€10", in the reader's way.
-func tierPrice(_ tier: DonationTier) -> String { tier.amount.formatted(currency: DONATION_CURRENCY) }
+func tierPrice(_ tier: DonationTier) -> String { formatMoney(tier.amount, DONATION_CURRENCY, maximumFractionDigits: 0) }
 
 /// "Monthly supporter · €10/mo".
 func tierTitle(_ tier: DonationTier) -> String {

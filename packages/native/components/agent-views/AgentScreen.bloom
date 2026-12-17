@@ -11,13 +11,14 @@ import ChartCards
 import CtaBanner
 import HomiioApi
 import Partner
+import Property
 import Session
 import States
 import SettingsDialog
 import StatCards
 
 /// An amount of the ledger in its own currency, whole ("€36"): never converted.
-func wholeMoney(_ amount: Double, _ currency: String) -> String { amount.formatted(fractionDigits: 0...0, currency: currency) }
+func wholeMoney(_ amount: Double, _ currency: String) -> String { formatMoney(amount, currency, maximumFractionDigits: 0) }
 
 /// "120 pts".
 func pointsText(_ points: Double) -> String { String(localized: "agent.dashboard.pointsValue", count: points) }
