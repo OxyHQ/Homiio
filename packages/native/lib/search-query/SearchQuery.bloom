@@ -1,0 +1,273 @@
+// What a search asks for and how it lives in the address bar (`components/search/types.ts`, `utils/searchUrl.ts`, the defaults of
+// `store/searchQueryStore.ts`; ADR 0002). `/explore?loc=<token>&q=…&offering=…` IS the search: a link, a reload and the back button
+// reopen the same one. The area travels only as its `loc` token: a selection the grammar cannot express (a polygon) gives no link at
+// all rather than one that silently drops the area; a malformed `loc` is reported as such, never read as "no area" (which would be a
+// worldwide feed).
+
+import LocationScope
+import Property
+import ShellKit
+
+/// A filter price's currency when the area has none of its own (`SEARCH_PRICE_CURRENCY`).
+public let SEARCH_PRICE_CURRENCY = "EUR"
+
+/// The currencies a listing may be priced in (`LISTING_CURRENCIES`).
+public let LISTING_CURRENCIES: [String] = ["USD", "EUR", "GBP", "CAD", "PLN", "MXN", "ARS", "RON", "COP", "CLP", "PEN", "BRL", "AUD", "AED", "FAIR"]
+
+/// A listing currency read from text, none for any other (`parseListingCurrency`).
+public func parseListingCurrency(_ value: String?) -> String? {
+  guard let raw = value else { return none }
+  let code = raw.trimmed().uppercased()
+  return LISTING_CURRENCIES.contains(code) ? code : none
+}
+
+/// The housing features a search can ask for (`HOUSING_FEATURES`).
+public let HOUSING_FEATURES: [String] = ["elevator", "parking", "terrace", "garden", "pool", "furnished", "pets", "airConditioning", "heating", "accessible", "storage"]
+
+/// How an exchange is offered (`ExchangeMode`).
+public let EXCHANGE_MODES: [String] = ["swap", "host", "both"]
+
+/// A stay's dates (`SearchDateRange`), ISO calendar days.
+public struct SearchDateRange: Equatable {
+  public let start: String
+  public let end: String
+}
+
+/// How results are ordered (`SearchSortBy`).
+public enum SearchSortBy: String, Equatable, CaseIterable {
+  case relevance
+  case price
+  case createdAt
+  case fairness
+}
+
+/// The order (`SearchSortOrder`).
+public enum SearchSortOrder: String, Equatable {
+  case asc
+  case desc
+}
+
+/// The composer's steps (`SearchStep`).
+public enum SearchStep: String, Equatable {
+  case where_ = "where"
+  case type_ = "type"
+  case dates
+  case guests
+  case price
+}
+
+/// One search (`SearchQuery`).
+public struct SearchQuery: Equatable {
+  public var offering: Offering = .longTermRent
+  public var location: LocationSelection? = none
+  public var queryText: String? = none
+  public var propertyTypes: [PropertyType] = []
+  public var priceMin: Double? = none
+  public var priceMax: Double? = none
+  public var priceCurrency: String? = none
+  public var bedrooms: Double? = none
+  public var bathrooms: Double? = none
+  public var sizeMin: Double? = none
+  public var sizeMax: Double? = none
+  public var availableNow: Bool? = none
+  public var availableBy: String? = none
+  public var groundFloor: Bool? = none
+  public var hasElevator: Bool? = none
+  public var features: [String]? = none
+  public var amenities: [String] = []
+  public var dates: SearchDateRange? = none
+  public var guests: Double? = none
+  public var sortBy: SearchSortBy = .relevance
+  public var sortOrder: SearchSortOrder = .desc
+  public var fairPrice: Bool? = none
+  public var instantBook: Bool? = none
+  public var petFriendly: Bool? = none
+  public var exchangeMode: String? = none
+}
+
+/// The default search (`DEFAULT_SEARCH_QUERY`).
+public let DEFAULT_SEARCH_QUERY = SearchQuery()
+
+/// What the `loc` parameter held (`ParsedLocation`).
+public enum ParsedLocation: Equatable {
+  case none_
+  case ref(LocationRef, token: String)
+  /// An old `?city=` link: resolved by name, then rewritten.
+  case legacyCity(String)
+  /// A `loc` that does not parse: reported, never read as "no area".
+  case invalid(token: String, reason: TokenFailure)
+}
+
+/// A parsed `/explore` address (`ParsedSearchUrl`).
+public struct ParsedSearchUrl: Equatable {
+  public let location: ParsedLocation
+  public let query: SearchQuery
+  /// An old parameter (`city`, `query`) was read: the address is rewritten to its canonical form.
+  public let needsNormalising: Bool
+}
+
+func readParam(_ params: [String: String], _ name: String) -> String? {
+  guard let v = params[name], !v.isEmpty else { return none }
+  return v
+}
+
+/// A number as JavaScript's `Number(text)` reads a URL parameter; none when it is not one.
+func parseNumber(_ value: String?) -> Double? {
+  guard let text = value?.trimmed(), !text.isEmpty, let n = Double(text), n.isFinite else { return none }
+  return n
+}
+
+func splitCsv(_ value: String?) -> [String] {
+  guard let v = value else { return [] }
+  return v.components(separatedBy: ",").map { $0.trimmed() }.filter { !$0.isEmpty }
+}
+
+/// A search from the address's parameters (`parseSearchParams`). Unknown values are dropped, never guessed.
+public func parseSearchParams(_ params: [String: String]) -> ParsedSearchUrl {
+  let loc = readParam(params, "loc")
+  let legacyCity = readParam(params, "city")
+  let legacyQuery = readParam(params, "query")
+  let q = readParam(params, "q") ?? legacyQuery
+  var location = ParsedLocation.none_
+  if let token = loc {
+    switch parseLocationToken(token) {
+    case let .success(ref): location = .ref(ref, token: token)
+    case let .failure(reason): location = .invalid(token: token, reason: reason)
+    }
+  } else if let city = legacyCity {
+    location = .legacyCity(city)
+  }
+  var query = SearchQuery()
+  if let raw = readParam(params, "offering"), let offering = Offering(rawValue: raw) { query.offering = offering }
+  query.queryText = q
+  query.propertyTypes = splitCsv(readParam(params, "propertyType")).compactMap { PropertyType(rawValue: $0) }
+  query.priceMin = parseNumber(readParam(params, "priceMin"))
+  query.priceMax = parseNumber(readParam(params, "priceMax"))
+  query.priceCurrency = parseListingCurrency(readParam(params, "priceCurrency"))
+  query.bedrooms = parseNumber(readParam(params, "bedrooms"))
+  query.bathrooms = parseNumber(readParam(params, "bathrooms"))
+  query.sizeMin = parseNumber(readParam(params, "sizeMin"))
+  query.sizeMax = parseNumber(readParam(params, "sizeMax"))
+  query.features = splitCsv(readParam(params, "features")).filter { HOUSING_FEATURES.contains($0) }
+  query.groundFloor = readParam(params, "groundFloor") == "true" ? true : none
+  query.hasElevator = readParam(params, "hasElevator") == "true" ? true : none
+  query.availableNow = readParam(params, "availableNow") == "true" ? true : none
+  query.availableBy = readParam(params, "availableBy")
+  query.amenities = splitCsv(readParam(params, "amenities"))
+  if let checkIn = readParam(params, "checkIn"), let checkOut = readParam(params, "checkOut") {
+    query.dates = SearchDateRange(start: checkIn, end: checkOut)
+  }
+  query.guests = parseNumber(readParam(params, "guests"))
+  if let raw = readParam(params, "sortBy"), let sort = SearchSortBy(rawValue: raw) { query.sortBy = sort }
+  query.sortOrder = readParam(params, "sortOrder") == "asc" ? .asc : .desc
+  query.fairPrice = readParam(params, "fairPrice") == "true" ? true : none
+  query.instantBook = readParam(params, "instantBook") == "true" ? true : none
+  query.petFriendly = readParam(params, "petFriendly") == "true" ? true : none
+  if let raw = readParam(params, "exchangeMode"), EXCHANGE_MODES.contains(raw) { query.exchangeMode = raw }
+  return ParsedSearchUrl(location: location, query: query, needsNormalising: legacyCity != none || legacyQuery != none)
+}
+
+/// A search's parameters, in a fixed order, and the area's failure when it has no token (`buildSearchParamsForUrl`).
+public struct SerializedSearchUrl: Equatable {
+  public let params: [(String, String)]
+  public let droppedLocation: TokenFailure?
+
+  public static func == (a: SerializedSearchUrl, b: SerializedSearchUrl) -> Bool {
+    a.droppedLocation == b.droppedLocation && a.params.map { "\($0.0)=\($0.1)" } == b.params.map { "\($0.0)=\($0.1)" }
+  }
+
+  /// The parameters as a dictionary.
+  public var dictionary: [String: String] {
+    var out: [String: String] = [:]
+    for (key, value) in params { out[key] = value }
+    return out
+  }
+}
+
+/// A search's parameters (`buildSearchParamsForUrl`): only what differs from the default is written.
+public func buildSearchParamsForUrl(_ query: SearchQuery) -> SerializedSearchUrl {
+  var params: [(String, String)] = []
+  var dropped: TokenFailure? = none
+  if let location = query.location {
+    switch serializeLocationToken(location) {
+    case let .success(token): params.append(("loc", token))
+    case let .failure(reason): dropped = reason
+    }
+  }
+  if let q = query.queryText, !q.isEmpty { params.append(("q", q)) }
+  if query.offering != DEFAULT_SEARCH_QUERY.offering { params.append(("offering", query.offering.rawValue)) }
+  if !query.propertyTypes.isEmpty { params.append(("propertyType", query.propertyTypes.map { $0.rawValue }.joined(separator: ","))) }
+  if !query.amenities.isEmpty { params.append(("amenities", query.amenities.joined(separator: ","))) }
+  if let v = query.priceMin { params.append(("priceMin", plainNumber(v))) }
+  if let v = query.priceMax { params.append(("priceMax", plainNumber(v))) }
+  if let currency = query.priceCurrency, query.priceMin != none || query.priceMax != none { params.append(("priceCurrency", currency)) }
+  if let v = query.bedrooms { params.append(("bedrooms", plainNumber(v))) }
+  if let v = query.bathrooms { params.append(("bathrooms", plainNumber(v))) }
+  if let v = query.sizeMin { params.append(("sizeMin", plainNumber(v))) }
+  if let v = query.sizeMax { params.append(("sizeMax", plainNumber(v))) }
+  if let f = query.features, !f.isEmpty { params.append(("features", f.joined(separator: ","))) }
+  if query.groundFloor == true { params.append(("groundFloor", "true")) }
+  if query.hasElevator == true { params.append(("hasElevator", "true")) }
+  if query.availableNow == true { params.append(("availableNow", "true")) }
+  if let by = query.availableBy, !by.isEmpty, query.availableNow != true { params.append(("availableBy", by)) }
+  if let v = query.guests { params.append(("guests", plainNumber(v))) }
+  if let d = query.dates {
+    params.append(("checkIn", d.start))
+    params.append(("checkOut", d.end))
+  }
+  if query.fairPrice == true { params.append(("fairPrice", "true")) }
+  if query.instantBook == true { params.append(("instantBook", "true")) }
+  if query.petFriendly == true { params.append(("petFriendly", "true")) }
+  if let mode = query.exchangeMode { params.append(("exchangeMode", mode)) }
+  if query.sortBy != DEFAULT_SEARCH_QUERY.sortBy { params.append(("sortBy", query.sortBy.rawValue)) }
+  if query.sortOrder != DEFAULT_SEARCH_QUERY.sortOrder { params.append(("sortOrder", query.sortOrder.rawValue)) }
+  return SerializedSearchUrl(params: params, droppedLocation: dropped)
+}
+
+/// A query string as `URLSearchParams` writes it (`+` for a space, every reserved character escaped).
+public func formEncoded(_ params: [(String, String)]) -> String {
+  params.map { "\(formComponent($0.0))=\(formComponent($0.1))" }.joined(separator: "&")
+}
+
+func formComponent(_ text: String) -> String {
+  percentEncoded(text).replacingOccurrences(of: "%20", with: "+")
+}
+
+/// The `/explore` address of a search (`exploreHref`); none when its area has no token (never a link that drops the area).
+public func exploreHref(_ query: SearchQuery) -> String? {
+  let serialized = buildSearchParamsForUrl(query)
+  if serialized.droppedLocation != none { return none }
+  let search = formEncoded(serialized.params)
+  return search.isEmpty ? "/explore" : "/explore?\(search)"
+}
+
+/// Whether moving from one search to the next changes the area (a navigation worth a history entry) rather than a filter
+/// (`isNavigationChange`).
+public func isNavigationChange(_ previous: SearchQuery, _ next: SearchQuery) -> Bool {
+  func token(_ s: LocationSelection?) -> String? {
+    guard let selection = s, case let .success(t) = serializeLocationToken(selection) else { return none }
+    return t
+  }
+  return token(previous.location) != token(next.location)
+}
+
+/// The words a selection shows in the search bar (`locationDisplayLabel`): "Anywhere", "Near you", a generated label's key, or the
+/// place's name.
+public func locationDisplayLabel(_ selection: LocationSelection?) -> String {
+  guard let s = selection else { return String(localized: "search.summary.anywhere") }
+  if s.kind == .currentLocation { return String(localized: "search.summary.nearYou") }
+  if s.json["label"]?["kind"]?.string == "generated" { return String.localized(s.label) }
+  return s.label
+}
+
+/// A saved search's default name from its area (`savedSearchName`): none for the device's position or a generated label.
+public func savedSearchName(_ selection: LocationSelection?) -> String? {
+  guard let s = selection, s.kind != .currentLocation, s.json["label"]?["kind"]?.string != "generated", !s.label.isEmpty else { return none }
+  if let second = s.secondaryLabel, !second.isEmpty { return "\(s.label) · \(second)" }
+  return s.label
+}
+
+/// The map's confirmed viewport as a selection (`mapBoundsSelection`), its label the generated "Map area".
+public func mapBoundsSelection(_ bounds: Bounds) -> LocationSelection {
+  LocationSelection.mapBounds(bounds, label: "search.summary.mapArea")
+}

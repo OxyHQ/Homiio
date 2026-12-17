@@ -1,0 +1,112 @@
+// The search's URL contract, ported from the Expo app's `__tests__/searchUrlRoundTrip.test.ts` and `buildSearchParams.test.ts`:
+// every area with a token round-trips to the same string, the device's coordinates never reach the address, a polygon yields no
+// link rather than its box, and an unreadable `loc` is a failure, never an absence.
+
+import LocationScope
+import Property
+import SearchQuery
+import ShellKit
+
+func sel(_ json: String) -> LocationSelection { LocationSelection.read(try! JSON.parse(json)) ?? fatal("no selection") }
+
+let CITY = sel("{\"kind\":\"place\",\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"01H8XQ7C2R9V6WQ2N4M0KJ3ZTA\"},\"placeType\":\"city\",\"label\":{\"primary\":\"Barcelona\",\"secondary\":\"Catalonia, Spain\",\"kind\":\"place\"},\"admin\":{\"countryCode\":\"ES\"},\"center\":{\"longitude\":2.1734,\"latitude\":41.3851},\"precision\":\"centroid\"}")
+let MADRID_BOX = mapBoundsSelection(Bounds(west: -3.75, south: 40.38, east: -3.65, north: 40.45))
+let DEVICE = LocationSelection.currentLocation(Coordinate(longitude: 2.1734, latitude: 41.3851), radiusMeters: 25000)
+let POLYGON = sel("{\"kind\":\"polygon\",\"polygon\":{\"type\":\"Polygon\",\"coordinates\":[]},\"bounds\":{\"west\":2,\"south\":41,\"east\":2.2,\"north\":41.5},\"label\":{\"primary\":\"Drawn\",\"kind\":\"generated\"},\"precision\":\"area\"}")
+
+
+test("every kind with a token round-trips, and the device never puts coordinates in the address") {
+  let pairs: [(LocationSelection, String)] = [(CITY, "city.homiio.01H8XQ7C2R9V6WQ2N4M0KJ3ZTA"), (MADRID_BOX, "bbox.-3.75,40.38,-3.65,40.45"), (DEVICE, "here.25000")]
+  for (selection, token) in pairs {
+    let params = buildSearchParamsForUrl(SearchQuery(location: selection)).dictionary
+    #expect(params["loc"] == token)
+    let reparsed = parseSearchParams(params)
+    if case let .ref(_, back) = reparsed.location { #expect(back == token) } else { #expect(false) }
+  }
+  let href = exploreHref(SearchQuery(location: DEVICE)) ?? ""
+  #expect(!href.contains("41.3851"))
+  #expect(!href.contains("2.1734"))
+}
+
+test("the whole query, filters included, round-trips to the same address") {
+  let full = SearchQuery(offering: .shortTermRent, location: CITY, queryText: "loft with terrace", propertyTypes: [.apartment, .studio], priceMin: 500, priceMax: 1200, priceCurrency: "EUR", bedrooms: 2, features: ["terrace", "pets"], dates: SearchDateRange(start: "2027-01-02", end: "2027-01-09"), guests: 3, sortBy: .price, sortOrder: .asc, fairPrice: true)
+  let first = exploreHref(full) ?? "none"
+  #expect(first.hasPrefix("/explore?loc=city.homiio."))
+  #expect(first.contains("q=loft+with+terrace"))
+  let reparsed = parseSearchParams(buildSearchParamsForUrl(full).dictionary)
+  var back = reparsed.query
+  back.location = full.location
+  #expect(exploreHref(back) == first)
+  #expect(back.propertyTypes == full.propertyTypes && back.dates == full.dates && back.guests == full.guests && back.features == full.features && back.sortBy == full.sortBy)
+}
+
+test("a multi-area keeps its order in the address and one key for both orders") {
+  let forward = sel("{\"kind\":\"multi_area\",\"areas\":[\(JSON.stringify(CITY.json)),\(JSON.stringify(MADRID_BOX.json))],\"label\":{\"primary\":\"search.summary.multiArea\",\"kind\":\"generated\"}}")
+  let backward = sel("{\"kind\":\"multi_area\",\"areas\":[\(JSON.stringify(MADRID_BOX.json)),\(JSON.stringify(CITY.json))],\"label\":{\"primary\":\"search.summary.multiArea\",\"kind\":\"generated\"}}")
+  #expect(buildSearchParamsForUrl(SearchQuery(location: forward)).dictionary["loc"] == "multi.city.homiio.01H8XQ7C2R9V6WQ2N4M0KJ3ZTA+bbox.-3.75,40.38,-3.65,40.45")
+  #expect(buildSearchParamsForUrl(SearchQuery(location: backward)).dictionary["loc"] == "multi.bbox.-3.75,40.38,-3.65,40.45+city.homiio.01H8XQ7C2R9V6WQ2N4M0KJ3ZTA")
+  #expect(locationKey(forward) == locationKey(backward))
+  if case .invalid = parseSearchParams(["loc": "multi.city.homiio.a+multi.here.5+here.5"]).location {} else { #expect(false) }
+}
+
+test("a polygon has no token: no `loc`, the failure reported, and no link at all") {
+  let serialized = buildSearchParamsForUrl(SearchQuery(location: POLYGON, queryText: "loft"))
+  #expect(serialized.dictionary["loc"] == none)
+  #expect(serialized.dictionary["q"] == "loft")
+  #expect(serialized.droppedLocation == TokenFailure.unsupportedKind)
+  #expect(exploreHref(SearchQuery(location: POLYGON)) == none)
+}
+
+test("typed text is `q`, the place is `loc`, and `q` is never read as a place") {
+  let params = buildSearchParamsForUrl(SearchQuery(location: CITY, queryText: "loft with terrace")).dictionary
+  #expect(params["q"] == "loft with terrace")
+  #expect(params["loc"] == "city.homiio.01H8XQ7C2R9V6WQ2N4M0KJ3ZTA")
+  #expect(buildSearchParamsForUrl(SearchQuery(location: CITY)).dictionary["q"] == none)
+  let parsed = parseSearchParams(["q": "apartamento luminoso"])
+  #expect(parsed.query.queryText == "apartamento luminoso")
+  #expect(parsed.location == ParsedLocation.none_)
+}
+
+test("old links: `city` is resolved, `query` becomes `q`, and both ask to be rewritten") {
+  let city = parseSearchParams(["city": "barcelona"])
+  #expect(city.location == ParsedLocation.legacyCity("barcelona"))
+  #expect(city.needsNormalising)
+  #expect(city.query.location == none)
+  let text = parseSearchParams(["query": "Barcelona"])
+  #expect(text.query.queryText == "Barcelona")
+  #expect(text.location == ParsedLocation.none_)
+  #expect(text.needsNormalising)
+  if case .ref = parseSearchParams(["loc": "city.homiio.x", "city": "barcelona"]).location {} else { #expect(false) }
+  #expect(!parseSearchParams(["loc": "city.homiio.x"]).needsNormalising)
+}
+
+test("an unreadable `loc` is a failure, a missing one is none, and a box across the antimeridian reads") {
+  #expect(parseSearchParams(["loc": "city.homiio."]).location == ParsedLocation.invalid(token: "city.homiio.", reason: .malformed))
+  #expect(parseSearchParams(["loc": "polygon.whatever"]).location == ParsedLocation.invalid(token: "polygon.whatever", reason: .unknownKind))
+  #expect(parseSearchParams([:]).location == ParsedLocation.none_)
+  #expect(parseSearchParams(["loc": "bbox.170,-20,-170,-16"]).location == ParsedLocation.ref(.bounds(Bounds(west: 170, south: -20, east: -170, north: -16)), token: "bbox.170,-20,-170,-16"))
+}
+
+test("an area change is a navigation; a filter change is a refinement") {
+  #expect(isNavigationChange(SearchQuery(location: CITY), SearchQuery(location: MADRID_BOX)))
+  #expect(!isNavigationChange(SearchQuery(location: CITY), SearchQuery(location: CITY, priceMax: 900)))
+  #expect(isNavigationChange(SearchQuery(), SearchQuery(location: CITY)))
+}
+
+test("floor area, availability and unknown values: written when set, dropped when unknown") {
+  let params = buildSearchParamsForUrl(SearchQuery(sizeMin: 45, sizeMax: 120, availableNow: true, availableBy: "2027-03-01")).dictionary
+  #expect(params["sizeMin"] == "45")
+  #expect(params["sizeMax"] == "120")
+  #expect(params["availableNow"] == "true")
+  #expect(params["availableBy"] == none)
+  let parsed = parseSearchParams(["sizeMin": "80", "offering": "bogus", "propertyType": "room,castle", "features": "pool,moat", "sortBy": "magic", "priceCurrency": "eur", "exchangeMode": "steal"])
+  #expect(parsed.query.sizeMin == 80.0)
+  #expect(parsed.query.sizeMax == none)
+  #expect(parsed.query.offering == Offering.longTermRent)
+  #expect(parsed.query.propertyTypes == [PropertyType.room])
+  #expect(parsed.query.features == ["pool"])
+  #expect(parsed.query.sortBy == SearchSortBy.relevance)
+  #expect(parsed.query.priceCurrency == "EUR")
+  #expect(parsed.query.exchangeMode == none)
+  #expect(exploreHref(SearchQuery()) == "/explore")
+}

@@ -1,0 +1,131 @@
+// The search in progress, one for the whole app (the Expo app's `store/searchQueryStore.ts`): Home's composer, Explore, the filters
+// dialog and the sort menu read and change it; Explore writes it to the address (`exploreHref`). Its offering follows the browse
+// mode (the Expo `setBrowseMode` set it too): switching mode drops the price range, which was in the old offering's unit, and the
+// stay's dates and guests unless the new mode is short-term.
+
+import LocationScope
+import Property
+import SearchQuery
+import ShellKit
+
+/// The query with a new offering (`setOffering`): the price range goes (another unit), dates and guests go unless short-term.
+public func withOffering(_ query: SearchQuery, _ offering: Offering) -> SearchQuery {
+  var next = query
+  next.offering = offering
+  next.priceMin = none
+  next.priceMax = none
+  next.priceCurrency = none
+  if offering != .shortTermRent {
+    next.dates = none
+    next.guests = none
+  }
+  return next
+}
+
+/// The query with a new area (`commitLocation`): the price currency was the old area's, so it goes.
+public func withLocation(_ query: SearchQuery, _ selection: LocationSelection?) -> SearchQuery {
+  var next = query
+  next.location = selection
+  next.priceCurrency = none
+  return next
+}
+
+/// The query with a property type added, or removed when it was there (`togglePropertyType`).
+public func togglingType(_ query: SearchQuery, _ type: PropertyType) -> SearchQuery {
+  var next = query
+  next.propertyTypes = query.propertyTypes.contains(type) ? query.propertyTypes.filter { $0 != type } : query.propertyTypes + [type]
+  return next
+}
+
+@Observable
+@MainActor
+public final class SearchQueryStore {
+  /// The app's one search; the root keeps its offering on the browse mode's (`app/_layout.bloom`).
+  public static let shared = SearchQueryStore()
+
+  /// Starts on the browse mode's offering.
+  public private(set) var query: SearchQuery = SearchQuery(offering: RentalModeStore.shared.offering)
+  /// The map's viewport the person has moved to but not searched yet ("Search this area").
+  public private(set) var pendingViewport: Bounds? = none
+
+  public init() {}
+
+  /// Replaces the whole search (`replaceSearch`): a submitted composer, an address read.
+  public func replaceSearch(_ next: SearchQuery) {
+    query = next
+    pendingViewport = none
+  }
+
+  public func commitLocation(_ selection: LocationSelection) {
+    query = withLocation(query, selection)
+    pendingViewport = none
+  }
+
+  public func clearLocation() {
+    query = withLocation(query, none)
+    pendingViewport = none
+  }
+
+  /// Typed text (`setQueryText`): blank is none.
+  public func setQueryText(_ text: String?) {
+    var next = query
+    next.queryText = (text ?? "").trimmed().isEmpty ? none : text
+    query = next
+  }
+
+  public func setPendingViewport(_ bounds: Bounds?) { pendingViewport = bounds }
+
+  /// "Search this area" (`commitPendingViewport`): the viewport becomes the area.
+  public func commitPendingViewport() {
+    guard let bounds = pendingViewport else { return }
+    query = withLocation(query, mapBoundsSelection(bounds))
+    pendingViewport = none
+  }
+
+  public func setOffering(_ offering: Offering) {
+    if offering == query.offering { return }
+    query = withOffering(query, offering)
+  }
+
+  public func togglePropertyType(_ type: PropertyType) { query = togglingType(query, type) }
+
+  public func setPriceRange(_ low: Double?, _ high: Double?, currency: String?) {
+    var next = query
+    next.priceMin = low
+    next.priceMax = high
+    next.priceCurrency = currency
+    query = next
+  }
+
+  public func setDates(_ dates: SearchDateRange?) {
+    var next = query
+    next.dates = dates
+    query = next
+  }
+
+  public func setGuests(_ guests: Double?) {
+    var next = query
+    next.guests = guests
+    query = next
+  }
+
+  public func setSort(_ sortBy: SearchSortBy, _ order: SearchSortOrder) {
+    var next = query
+    next.sortBy = sortBy
+    next.sortOrder = order
+    query = next
+  }
+
+  /// Applies a filters dialog's draft (`patchFilters`): the query as the dialog left it, the area kept.
+  public func applyFilters(_ draft: SearchQuery) {
+    var next = draft
+    next.location = query.location
+    query = next
+  }
+
+  /// Back to the default search, keeping the offering (`reset`).
+  public func reset() {
+    query = SearchQuery(offering: query.offering)
+    pendingViewport = none
+  }
+}

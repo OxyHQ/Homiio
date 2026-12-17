@@ -572,7 +572,8 @@
       "anyWeek": "Any week",
       "addGuests": "Add guests",
       "guestCount_one": "{{count}} guest",
-      "guestCount_other": "{{count}} guests"
+      "guestCount_other": "{{count}} guests",
+      "nearYou": "Near you"
     },
     "step": {
       "dates": {

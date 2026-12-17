@@ -557,7 +557,8 @@
       "anyWeek": "Cualquier semana",
       "addGuests": "Añadir huéspedes",
       "guestCount_one": "{{count}} huésped",
-      "guestCount_other": "{{count}} huéspedes"
+      "guestCount_other": "{{count}} huéspedes",
+      "nearYou": "Cerca de ti"
     },
     "step": {
       "dates": {
