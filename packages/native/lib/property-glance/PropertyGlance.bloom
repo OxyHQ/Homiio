@@ -18,6 +18,11 @@ public struct PropertyGlance: Equatable {
   /// The photos' URLs, in the listing's order.
   public var photos: [String] = []
   public var coverImageIndex: Int? = none
+  /// The server's display location (`"Barcelona, Catalonia"`), when it composed one.
+  public var location: String? = none
+  /// An advertisement from another site: no in-app booking, its own page instead.
+  public var isExternal: Bool = false
+  public var sourceUrl: String? = none
 
   /// The listing as the API serializes it, or none when it is not one.
   public static func read(_ value: JSONValue?) -> PropertyGlance? {
@@ -40,6 +45,9 @@ public struct PropertyGlance: Equatable {
       countryName: address?["countryName"]?.string,
       photos: photos,
       coverImageIndex: object["coverImageIndex"]?.int,
+      location: address?["location"]?.string,
+      isExternal: object["isExternal"]?.bool ?? false,
+      sourceUrl: object["sourceUrl"]?.string,
     )
   }
 }
@@ -127,4 +135,10 @@ public func propertyCityCountry(_ property: PropertyGlance) -> String {
   .compactMap { $0 }
   .filter { !$0.isEmpty }
   .joined(separator: ", ")
+}
+
+/// A short place line (`getPropertyLocationLabel`): the server's own location, else the city and region, else nothing.
+public func propertyLocationLabel(_ property: PropertyGlance) -> String {
+  if let location = property.location, !location.isEmpty { return location }
+  return [property.cityName, property.regionName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
 }
