@@ -891,7 +891,8 @@
         "treehouse": "Treehouse",
         "yurt": "Yurt",
         "other": "Other"
-      }
+      },
+      "shortTitle": "{{type}} in {{location}}"
     },
     "actions": {
       "create": "Add property",

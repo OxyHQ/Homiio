@@ -1,0 +1,154 @@
+// A listing's title (`utils/propertyTitleGenerator.ts` over shared-types' `utils/propertyTitle.ts`): listings carry no title of their
+// own, so one is composed from the kind and the published place. "Room in Sant Andreu" (short, the default) or "Apartment for rent in
+// Carrer D'alí Bei, Barcelona, Barcelona" (large). The short title never shows a building number: `removePropertyNumber` keeps it
+// out, reproducing the regex it replaced exactly (a privacy function takes no approximation).
+//
+// The original glued the localized kind to a hard-coded English " in"; here the whole phrase is a localized key
+// (`properties.titles.shortTitle`), so "Habitación en Gràcia" reads right in every catalog.
+
+/// The longest a short title may be.
+public let SHORT_TITLE_MAX_LENGTH = 100
+/// The longest a large title may be.
+public let LARGE_TITLE_MAX_LENGTH = 200
+
+/// Which title (`TitleFormat`): `short` is also the default.
+public enum TitleFormat: Equatable {
+  case short
+  case large
+}
+
+/// The line terminators a regex's `.` does not match.
+func isLineTerminator(_ c: String) -> Bool {
+  c == "\n" || c == "\u{000D}" || c == "\u{2028}" || c == "\u{2029}"
+}
+
+func isAsciiDigit(_ c: String) -> Bool {
+  c.count == 1 && "0123456789".contains(c)
+}
+
+/// The street without its building number and anything after it ("Calle de Vicente Blasco Ibáñez, 6" is "Calle de Vicente Blasco
+/// Ibáñez"), as `street.replace(/,?\s*\d+.*$/, '').trim()` gives it: the digits count only on the LAST line (`.` stops at a line
+/// terminator and `$` has no `m` flag), and the cut walks back over their whitespace and one optional comma.
+public func removePropertyNumber(_ street: String) -> String {
+  if street.isEmpty { return "" }
+  let chars = street.characters
+  var lastBreak = -1
+  var i = chars.count - 1
+  while i >= 0 {
+    if isLineTerminator(chars[i]) {
+      lastBreak = i
+      break
+    }
+    i -= 1
+  }
+  var firstDigit = -1
+  var j = lastBreak + 1
+  while j < chars.count {
+    if isAsciiDigit(chars[j]) {
+      firstDigit = j
+      break
+    }
+    j += 1
+  }
+  if firstDigit == -1 { return street.trimmed() }
+  var start = firstDigit
+  while start > 0 && chars[start - 1].isWhitespace { start -= 1 }
+  if start > 0 && chars[start - 1] == "," { start -= 1 }
+  return chars[..<start].joined(separator: "").trimmed()
+}
+
+/// The street patterns a neighbourhood-like word is read from ("Carrer de Gràcia" is "Gràcia").
+let NEIGHBORHOOD_PATTERNS: [String] = [
+  "carrer\\s+(?:de\\s+)?([^,\\s]+)",
+  "calle\\s+(?:de\\s+)?([^,\\s]+)",
+  "street\\s+(?:of\\s+)?([^,\\s]+)",
+  "avenue\\s+(?:of\\s+)?([^,\\s]+)",
+  "plaza\\s+(?:de\\s+)?([^,\\s]+)",
+  "passeig\\s+(?:de\\s+)?([^,\\s]+)",
+  "rambla\\s+(?:de\\s+)?([^,\\s]+)",
+]
+
+let STREET_PREFIXES = ["carrer", "calle", "street", "avenue", "plaza", "passeig", "rambla"]
+
+/// A neighbourhood-like label from a street with its number removed: a known street pattern first, then the first meaningful
+/// comma-separated part; "" when nothing usable is found.
+public func extractNeighborhoodFromStreet(_ streetWithoutNumber: String) -> String {
+  if streetWithoutNumber.isEmpty { return "" }
+  for pattern in NEIGHBORHOOD_PATTERNS {
+    if let regex = try? Regex.compile(pattern, flags: "i"), let m = regex.firstMatch(in: streetWithoutNumber), let word = m.group(1) {
+      if !word.isEmpty { return word }
+    }
+  }
+  let parts = streetWithoutNumber.components(separatedBy: ",").map { $0.trimmed() }
+  guard let first = parts.first else { return "" }
+  let lower = first.lowercased()
+  if !STREET_PREFIXES.contains(where: { lower.hasPrefix($0) }) { return first }
+  if parts.count > 1 { return parts[1] }
+  return streetWithoutNumber
+}
+
+/// The place a short title names: the neighbourhood, else one read from the street, else the city, else the region, else
+/// `fallback`.
+public func resolveShortTitleLocation(neighborhood: String?, streetWithoutNumber: String, city: String?, state: String?, fallback: String) -> String {
+  if let n = neighborhood, !n.isEmpty { return n }
+  let fromStreet = extractNeighborhoodFromStreet(streetWithoutNumber)
+  if !fromStreet.isEmpty { return fromStreet }
+  if let c = city, !c.isEmpty { return c }
+  if let s = state, !s.isEmpty { return s }
+  return fallback
+}
+
+/// The place a large title names: "street, city[, state]", else "city[, state]", else the state, else `fallback`.
+public func buildLargeTitleLocation(street: String?, city: String?, state: String?, fallback: String) -> String {
+  let s = (street ?? "").trimmed()
+  let hasCity = !(city ?? "").isEmpty
+  let hasState = !(state ?? "").isEmpty
+  if !s.isEmpty && hasCity {
+    return hasState ? "\(s), \(city ?? ""), \(state ?? "")" : "\(s), \(city ?? "")"
+  }
+  if hasCity { return hasState ? "\(city ?? ""), \(state ?? "")" : city ?? "" }
+  return hasState ? state ?? "" : fallback
+}
+
+/// `phrase` of `location` (a localized phrase with `{location}`), the location cut so the whole title stays within `maxLength`.
+public func composeTitle(_ phrase: (String) -> String, _ location: String, maxLength: Int) -> String {
+  let title = phrase(location)
+  if title.count <= maxLength { return title }
+  let overhead = phrase("").count
+  let room = max(maxLength - overhead, 0)
+  return phrase(location.prefix(room).trimmed())
+}
+
+/// A kind's word (`properties.titles.types.<type>`).
+public func propertyTypeLabel(_ type: PropertyType) -> String {
+  String(localized: "properties.titles.types.\(type.rawValue)")
+}
+
+/// A listing's title in `format` (`getPropertyTitle`).
+public func propertyTitle(_ property: Property, format: TitleFormat = .short) -> String {
+  let kind = propertyTypeLabel(property.type)
+  let fallback = String(localized: "properties.titles.locationNotSpecified")
+  let address = property.address
+  switch format {
+  case .short:
+    let location = resolveShortTitleLocation(
+      neighborhood: address.neighborhoodName,
+      streetWithoutNumber: removePropertyNumber(address.street ?? ""),
+      city: address.cityName,
+      state: address.regionName,
+      fallback: fallback,
+    )
+    return composeTitle({ place in String(localized: "properties.titles.shortTitle", args: ["type": kind, "location": place]) }, location, maxLength: SHORT_TITLE_MAX_LENGTH)
+  case .large:
+    let location = buildLargeTitleLocation(street: address.street, city: address.cityName, state: address.regionName, fallback: fallback)
+    return composeTitle({ place in "\(kind) \(String(localized: "properties.titles.forRent")) \(place)" }, location, maxLength: LARGE_TITLE_MAX_LENGTH)
+  }
+}
+
+/// The published place of a listing ("Barcelona, Catalonia"): the server's composed location, else the resolved city and region;
+/// "" when no geo name resolved, so the caller picks its own placeholder (`getPropertyLocationLabel`).
+public func propertyLocationLabel(_ property: Property?) -> String {
+  guard let address = property?.address else { return "" }
+  if let location = address.location { return location }
+  return [address.cityName, address.regionName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+}

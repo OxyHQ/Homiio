@@ -995,7 +995,8 @@
         "treehouse": "Casa sull'albero",
         "yurt": "Yurta",
         "other": "Altro"
-      }
+      },
+      "shortTitle": "{{type}} a {{location}}"
     },
     "type": {
       "title": "{{type}}",
