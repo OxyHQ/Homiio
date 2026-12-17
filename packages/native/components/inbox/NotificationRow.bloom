@@ -1,0 +1,69 @@
+// One Inbox row (`components/NotificationItem.tsx`): the kind's glyph on its disc, the title (bold while unread) over a one-line
+// preview, then the time, the unread dot and the delete button. The row opens the notification; delete is its own button, so it is
+// reachable on the web where a long press is not.
+
+import Mailbox
+
+public struct NotificationRow: View {
+  let notification: InboxNotification
+  let onOpen: () -> Void
+  let onDelete: () -> Void
+
+  func when() -> String {
+    Date.parse(iso8601: notification.createdAt).map { $0.formatted(.relative) } ?? ""
+  }
+
+  public var body: some View {
+    let n = notification
+    ListItem(Text(n.title).weight(n.read ? .medium : .bold).lines(1))
+      .supporting(n.message)
+      .supportingLines(1)
+      .prefix(notificationDisc(n.type))
+      .trailing(
+        HStack(spacing: .xs) {
+          VStack(alignment: .trailing, spacing: .xs) {
+            Text(when()).font(.xs).foreground(.textTertiary).lines(1)
+            if !n.read { Badge().dot().tint(.accent) }
+          }
+          Button(Icon(.deleteBin))
+            .size(.sm)
+            .style(.subtle)
+            .tint(.accent)
+            .iconOnly()
+            .stopPropagation()
+            .label(String(localized: "notification.delete.title"))
+            .onPress { onDelete() }
+        }
+        .align(.center),
+      )
+      .label(n.title)
+      .onPress { onOpen() }
+  }
+}
+
+/// A kind's glyph on its disc, in the kind's tone (`TYPE_VISUALS`).
+public func notificationDisc(_ type: String) -> View {
+  let glyph = notificationGlyph(type)
+  switch notificationTone(type) {
+  case .primary: return GroupedSectionIcon(glyph).tint(.primary)
+  case .info: return GroupedSectionIcon(glyph).tint(.info)
+  case .success: return GroupedSectionIcon(glyph).tint(.success)
+  case .warning: return GroupedSectionIcon(glyph).tint(.warning)
+  case .negative: return GroupedSectionIcon(glyph).tint(.error)
+  case .neutral: return GroupedSectionIcon(glyph).tint(.default)
+  }
+}
+
+/// A kind's glyph (`TYPE_VISUALS`).
+public func notificationGlyph(_ type: String) -> Glyph {
+  switch type {
+  case "message", "eviction_comment": return .chat3Fill
+  case "property": return .home5Fill
+  case "contract": return .fileText
+  case "payment": return .bankCard
+  case "eviction_update": return .megaphone
+  case "eviction_rsvp": return .groupFill
+  case "eviction_outcome_reminder": return .question
+  default: return .notification3Fill
+  }
+}

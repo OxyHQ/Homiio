@@ -1,0 +1,17 @@
+// Where the system keeps the rest of the notification settings (the original's Android and iOS sections). The web has none
+// (`SystemSettings.web.bloom`); iOS's words are `SystemSettings.ios.bloom`'s.
+
+/// The section's title, its note and its row.
+struct SystemSettingsWords {
+  let title: String
+  let description: String
+  let open: String
+}
+
+func systemSettingsWords() -> SystemSettingsWords? {
+  SystemSettingsWords(
+    title: String(localized: "notification.settings.android.title"),
+    description: String(localized: "notification.settings.android.description"),
+    open: String(localized: "notification.settings.android.openSettings"),
+  )
+}

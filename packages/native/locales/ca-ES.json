@@ -673,7 +673,10 @@
       "stays": "Stays",
       "applications": "Applications",
       "saved": "Saved",
-      "applicationsApproved": "{{count}} aprovades"
+      "applicationsApproved": "{{count}} aprovades",
+      "viewSaved": "Veure desats",
+      "viewApplications": "Veure sol·licituds",
+      "viewStays": "Veure estades"
     },
     "actions": {
       "editProfile": "Editar Perfil"
@@ -808,6 +811,15 @@
         "remove": "Eliminar",
         "referenceLabel": "Referència {{index}}",
         "rentalLabel": "Lloguer {{index}}"
+      },
+      "title": "Edita el perfil",
+      "updateFailed": "No s'ha pogut actualitzar el perfil.",
+      "tabs": {
+        "personal": "Personal",
+        "preferences": "Preferències",
+        "references": "Referències",
+        "history": "Historial",
+        "settings": "Configuració"
       }
     },
     "subscriptionsDescription": "Manage Homiio Plus or buy one-time file analysis.",
@@ -815,7 +827,14 @@
     "stays": "Stays",
     "applications": "My applications",
     "loadFailedHint": "Please try again later.",
-    "loadFailed": "Failed to load profile"
+    "loadFailed": "Failed to load profile",
+    "yourProfile": "El teu perfil",
+    "verified": {
+      "identity": "Identitat verificada",
+      "income": "Ingressos verificats",
+      "references": "Referències verificades",
+      "background": "Antecedents verificats"
+    }
   },
   "properties": {
     "title": "Propietats",
@@ -1756,6 +1775,11 @@
       "system": "Sistema",
       "light": "Clar",
       "dark": "Fosc"
+    },
+    "haptics": {
+      "title": "Resposta hàptica",
+      "description": "Vibració en interactuar",
+      "unavailable": "Disponible a l'app mòbil."
     }
   },
   "common": {
@@ -2986,6 +3010,24 @@
       "cancelImmediateBody": "This will immediately cancel your subscription and you will lose access to Homiio+ features. Are you sure?",
       "no": "No",
       "yesCancelNow": "Yes, Cancel Now"
+    },
+    "statusUnavailable": "L'estat de la subscripció no està disponible",
+    "alreadyPlus": "Ja tens una subscripció a Homiio+",
+    "fileIncluded": "Les revisions de contractes estan incloses a la teva subscripció a Homiio+",
+    "noSubscription": "No s'ha trobat cap subscripció per gestionar",
+    "debug": {
+      "title": "Debug Info",
+      "actions": "Actions",
+      "plusActive": "Plus Active",
+      "subscriptionId": "Subscription ID",
+      "fileCredits": "File Credits",
+      "lastPayment": "Last Payment",
+      "plusSince": "Plus Since",
+      "plusCanceled": "Plus Canceled",
+      "cancelAtPeriodEnd": "Cancel at Period End",
+      "cancelImmediately": "Cancel Immediately",
+      "sync": "Sync from Stripe",
+      "debug": "Debug Subscription"
     }
   },
   "recentlyViewed": {
@@ -3385,7 +3427,9 @@
       "manage": "Manage Notifications",
       "clearAll": "Clear All Notifications",
       "updated": "Settings updated",
-      "error": "Failed to update settings"
+      "error": "Failed to update settings",
+      "signInRequired": "Inicia la sessió per triar les teves notificacions",
+      "signInDescription": "Les teves preferències de notificació es desen al teu perfil de Homiio."
     },
     "test": {
       "success": "Notificació de prova enviada",
@@ -3393,7 +3437,15 @@
       "message": "Test Message",
       "reminder": "Test Reminder",
       "repeating": "Test Repeating",
-      "error": "Failed to send test notification"
+      "error": "Failed to send test notification",
+      "propertyTitle": "New property available",
+      "propertyBody": "A new property matching your search criteria is now available.",
+      "messageTitle": "John Doe",
+      "messageBody": "Hi! I am interested in your property.",
+      "reminderTitle": "Property viewing reminder",
+      "reminderBody": "You have a property viewing scheduled for tomorrow at 10:00 AM.",
+      "repeatingTitle": "Daily property update",
+      "repeatingBody": "Check out the latest properties in your area."
     },
     "empty": {
       "filteredTitle": "Sense coincidències",

@@ -1,0 +1,6 @@
+import PersonSettings
+
+/// Settings → Language (`app/(pages)/settings/language.tsx`).
+struct LanguageSettingsRoute: View {
+  var body: some View { LanguageSettingsScreen() }
+}

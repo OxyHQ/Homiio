@@ -688,7 +688,10 @@
       "stays": "Stays",
       "applications": "Applications",
       "applicationsApproved": "{{count}} approved",
-      "saved": "Saved"
+      "saved": "Saved",
+      "viewSaved": "查看收藏",
+      "viewApplications": "查看申请",
+      "viewStays": "查看住宿"
     },
     "actions": {
       "editProfile": "Edit Profile"
@@ -823,6 +826,15 @@
         "remove": "Remove",
         "referenceLabel": "Reference {{index}}",
         "rentalLabel": "Rental {{index}}"
+      },
+      "title": "编辑个人资料",
+      "updateFailed": "无法更新个人资料。",
+      "tabs": {
+        "personal": "个人",
+        "preferences": "偏好",
+        "references": "推荐人",
+        "history": "历史",
+        "settings": "设置"
       }
     },
     "subscriptionsDescription": "Manage Homiio Plus or buy one-time file analysis.",
@@ -830,7 +842,14 @@
     "stays": "Stays",
     "applications": "My applications",
     "loadFailedHint": "Please try again later.",
-    "loadFailed": "Failed to load profile"
+    "loadFailed": "Failed to load profile",
+    "yourProfile": "你的个人资料",
+    "verified": {
+      "identity": "身份已验证",
+      "income": "收入已验证",
+      "references": "推荐人已验证",
+      "background": "背景已验证"
+    }
   },
   "properties": {
     "type": {
@@ -1381,6 +1400,11 @@
       "system": "跟随系统",
       "light": "浅色",
       "dark": "深色"
+    },
+    "haptics": {
+      "title": "触感反馈",
+      "description": "交互时振动反馈",
+      "unavailable": "在移动应用中可用。"
     }
   },
   "common": {
@@ -2980,6 +3004,24 @@
       "cancelImmediateBody": "This will immediately cancel your subscription and you will lose access to Homiio+ features. Are you sure?",
       "no": "No",
       "yesCancelNow": "Yes, Cancel Now"
+    },
+    "statusUnavailable": "订阅状态不可用",
+    "alreadyPlus": "你已订阅 Homiio+",
+    "fileIncluded": "合同审查已包含在你的 Homiio+ 订阅中",
+    "noSubscription": "未找到可管理的订阅",
+    "debug": {
+      "title": "Debug Info",
+      "actions": "Actions",
+      "plusActive": "Plus Active",
+      "subscriptionId": "Subscription ID",
+      "fileCredits": "File Credits",
+      "lastPayment": "Last Payment",
+      "plusSince": "Plus Since",
+      "plusCanceled": "Plus Canceled",
+      "cancelAtPeriodEnd": "Cancel at Period End",
+      "cancelImmediately": "Cancel Immediately",
+      "sync": "Sync from Stripe",
+      "debug": "Debug Subscription"
     }
   },
   "recentlyViewed": {
@@ -3379,7 +3421,9 @@
       "manage": "Manage Notifications",
       "clearAll": "Clear All Notifications",
       "updated": "Settings updated",
-      "error": "Failed to update settings"
+      "error": "Failed to update settings",
+      "signInRequired": "登录以选择你的通知",
+      "signInDescription": "你的通知偏好保存在你的 Homiio 个人资料中。"
     },
     "test": {
       "success": "Test notification sent",
@@ -3387,7 +3431,15 @@
       "message": "Test Message",
       "reminder": "Test Reminder",
       "repeating": "Test Repeating",
-      "error": "Failed to send test notification"
+      "error": "Failed to send test notification",
+      "propertyTitle": "New property available",
+      "propertyBody": "A new property matching your search criteria is now available.",
+      "messageTitle": "John Doe",
+      "messageBody": "Hi! I am interested in your property.",
+      "reminderTitle": "Property viewing reminder",
+      "reminderBody": "You have a property viewing scheduled for tomorrow at 10:00 AM.",
+      "repeatingTitle": "Daily property update",
+      "repeatingBody": "Check out the latest properties in your area."
     },
     "empty": {
       "filteredTitle": "No matches",

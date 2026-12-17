@@ -1,0 +1,79 @@
+import Mailbox
+
+func row(_ id: String, type: String = "system", title: String = "T", message: String = "M", read: Bool = false, data: String = "{}") -> String {
+  "{\"id\":\"\(id)\",\"type\":\"\(type)\",\"title\":\"\(title)\",\"message\":\"\(message)\",\"priority\":\"medium\",\"read\":\(read),\"createdAt\":\"2026-12-01T10:00:00Z\",\"data\":\(data)}"
+}
+
+func mailbox(_ rows: [String], unread: Int) throws -> Mailbox {
+  mailboxOf(try JSON.parse("{\"success\":true,\"notifications\":[\(rows.joined(separator: ","))],\"unreadCount\":\(unread),\"total\":\(rows.count)}"))
+}
+
+test("the mailbox is read from the flat body the API answers") {
+  let box = try mailbox([row("a"), row("b", read: true), "{\"title\":\"no id\"}"], unread: 1)
+  #expect(box.notifications.count == 2)
+  #expect(box.unreadCount == 1)
+  #expect(box.notifications[1].read)
+  #expect(mailboxOf(none) == Mailbox.empty)
+}
+
+test("the search reads the title, the message and the kind, case aside; the unread filter drops the read ones") {
+  let box = try mailbox([
+    row("a", type: "property", title: "New flat", message: "In Gràcia"),
+    row("b", type: "payment", title: "Rent paid", message: "Thanks", read: true),
+    row("c", type: "contract", title: "Sign", message: "Your lease"),
+  ], unread: 2)
+  #expect(filteredNotifications(box.notifications, filter: .all, search: "").count == 3)
+  #expect(filteredNotifications(box.notifications, filter: .unread, search: "").map { $0.id } == ["a", "c"])
+  #expect(filteredNotifications(box.notifications, filter: .all, search: "  LEASE ").map { $0.id } == ["c"])
+  #expect(filteredNotifications(box.notifications, filter: .all, search: "payment").map { $0.id } == ["b"])
+  #expect(filteredNotifications(box.notifications, filter: .unread, search: "rent").isEmpty)
+  #expect(!inboxIsFiltered(filter: .all, search: "  "))
+  #expect(inboxIsFiltered(filter: .unread, search: ""))
+  #expect(inboxIsFiltered(filter: .all, search: "x"))
+}
+
+test("a notification opens its producer's screen, else the legacy routes that exist, else nothing") {
+  let box = try mailbox([
+    row("a", type: "property", data: "{\"screen\":\"/saved/alerts/7\",\"propertyId\":\"p1\"}"),
+    row("b", type: "property", data: "{\"propertyId\":\"p1\"}"),
+    row("c", type: "eviction_update", data: "{\"evictionId\":\"e9\"}"),
+    row("d", type: "contract"),
+    row("e", type: "roommate"),
+    row("f", type: "system"),
+    row("g", type: "message", data: "{\"propertyId\":\"p2\"}"),
+  ], unread: 0)
+  let targets = box.notifications.map { notificationTarget($0) }
+  #expect(targets[0] == "/saved/alerts/7")
+  #expect(targets[1] == "/properties/p1")
+  #expect(targets[2] == "/evictions/e9")
+  #expect(targets[3] == "/contracts")
+  #expect(targets[4] == "/roommates")
+  #expect(targets[5] == none)
+  #expect(targets[6] == none)
+}
+
+test("marking read, all read and deleting keep the unread count honest") {
+  let box = try mailbox([row("a"), row("b", read: true), row("c")], unread: 2)
+  let one = markingRead(box, "a")
+  #expect(one.unreadCount == 1)
+  #expect(one.notifications[0].read)
+  #expect(markingRead(one, "a").unreadCount == 1)
+  #expect(markingRead(box, "b").unreadCount == 2)
+  #expect(markingAllRead(box).unreadCount == 0)
+  #expect(markingAllRead(box).notifications.allSatisfy { $0.read })
+  #expect(removing(box, "c").unreadCount == 1)
+  #expect(removing(box, "b").unreadCount == 2)
+  #expect(removing(box, "b").notifications.count == 2)
+}
+
+test("each kind keeps its tone") {
+  #expect(notificationTone("property") == NotificationTone.info)
+  #expect(notificationTone("eviction_update") == NotificationTone.negative)
+  #expect(notificationTone("payment") == NotificationTone.success)
+  #expect(notificationTone("unknown") == NotificationTone.neutral)
+}
+
+test("a mailbox is kept under its account") {
+  #expect(mailboxKey("a") != mailboxKey("b"))
+  #expect(mailboxKey("a") == mailboxKey("a"))
+}

@@ -1,0 +1,58 @@
+import Billing
+
+let FREE = "{\"plusActive\":false,\"fileCredits\":0,\"founderSupporter\":false,\"processedSessions\":[],\"plusSince\":null}"
+
+test("the zeroed free entitlement the backend returns is accepted") {
+  let held = try entitlementsOf(try JSON.parse(FREE))
+  #expect(!held.plusActive)
+  #expect(held.fileCredits == 0.0)
+  #expect(held.plusSince == none)
+}
+
+test("a credit count past JavaScript's safe integers is still a whole count") {
+  let held = try entitlementsOf(try JSON.parse("{\"plusActive\":true,\"fileCredits\":9007199254740993,\"founderSupporter\":false,\"processedSessions\":[\"cs_1\"]}"))
+  #expect(held.plusActive)
+}
+
+test("entitlements of the wrong shape are refused") {
+  for bad in [
+    "{\"plusActive\":\"yes\",\"fileCredits\":0,\"founderSupporter\":false,\"processedSessions\":[]}",
+    "{\"plusActive\":false,\"fileCredits\":-1,\"founderSupporter\":false,\"processedSessions\":[]}",
+    "{\"plusActive\":false,\"fileCredits\":1.5,\"founderSupporter\":false,\"processedSessions\":[]}",
+    "{\"plusActive\":false,\"fileCredits\":0,\"founderSupporter\":false,\"processedSessions\":[1]}",
+    "{\"plusActive\":false,\"fileCredits\":0,\"founderSupporter\":false,\"processedSessions\":[],\"plusSince\":3}",
+    "[]",
+  ] {
+    var refused = false
+    do { _ = try entitlementsOf(try JSON.parse(bad)) } catch { refused = true }
+    #expect(refused)
+  }
+}
+
+test("an answer that is not a success is refused") {
+  var refused = false
+  do { _ = try entitlementsAnswer(try JSON.parse("{\"success\":false}")) } catch { refused = true }
+  #expect(refused)
+  #expect(try entitlementsAnswer(try JSON.parse("{\"success\":true,\"entitlements\":\(FREE)}")).fileCredits == 0.0)
+}
+
+test("nothing is bought before the entitlements are known; Homiio+ never twice; a file review is part of it") {
+  let free = try entitlementsOf(try JSON.parse(FREE))
+  let plus = try entitlementsOf(try JSON.parse("{\"plusActive\":true,\"fileCredits\":0,\"founderSupporter\":false,\"processedSessions\":[]}"))
+  #expect(checkoutRefusal(.plus, none) == "subscriptions.statusUnavailable")
+  #expect(checkoutRefusal(.plus, free) == none)
+  #expect(checkoutRefusal(.plus, plus) == "subscriptions.alreadyPlus")
+  #expect(checkoutRefusal(.file, plus) == "subscriptions.fileIncluded")
+  #expect(checkoutRefusal(.founder, plus) == none)
+}
+
+test("entitlements are kept under their account") {
+  #expect(entitlementsKey("A") != entitlementsKey("B"))
+}
+
+test("a checkout answer gives its URL, or is refused") {
+  #expect(try urlAnswer(try JSON.parse("{\"success\":true,\"url\":\"https://checkout.stripe.com/c/1\"}")).absoluteString == "https://checkout.stripe.com/c/1")
+  var refused = false
+  do { _ = try urlAnswer(try JSON.parse("{\"success\":false,\"url\":\"https://x\"}")) } catch { refused = true }
+  #expect(refused)
+}

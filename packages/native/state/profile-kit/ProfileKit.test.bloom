@@ -1,0 +1,24 @@
+import Profile
+import ProfileKit
+
+func profileOf(_ id: String, bio: String) -> OwnProfile {
+  OwnProfile(id: id, oxyUserId: "A", personal: jsonObject(["personalInfo": jsonObject(["bio": String.encode(bio)])]))
+}
+
+test("nothing is taken before the draft is seeded") {
+  let draft = ProfileDraft()
+  draft.change { draft.form.personalInfo.bio = "early" }
+  #expect(draft.form.personalInfo.bio == "")
+  #expect(!draft.dirty)
+}
+
+test("a draft seeded from a profile keeps its edits when the same profile is read again") {
+  let draft = ProfileDraft()
+  draft.seed(profileOf("pa", bio: "first"))
+  draft.change { draft.form.personalInfo.bio = "mine" }
+  #expect(draft.dirty)
+  draft.seed(profileOf("pa", bio: "server"))
+  #expect(draft.form.personalInfo.bio == "mine")
+  draft.saved()
+  #expect(!draft.dirty)
+}

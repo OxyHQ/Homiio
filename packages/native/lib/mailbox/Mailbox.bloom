@@ -1,0 +1,200 @@
+// The person's notifications (the Expo app's `services/notificationService.ts` and the mailbox half of `context/NotificationContext.tsx`):
+// the mailbox Homiio's API keeps for the signed-in account (`GET /api/notifications`, its first page of 20, as the Expo app read it),
+// what the Inbox's search and unread filter keep, where a notification opens, and the writes (mark read, mark all read, delete, clear
+// all). Every write is the session's: the API takes the owner from the bearer, never from the client.
+//
+// The mailbox is read under the account's key (`mailboxKey`), so an answer read for one account is never drawn for another; the
+// root drops every read when the account changes (`app/_layout.bloom`).
+
+import HomiioApi
+
+/// The mailbox's address on Homiio's API.
+let NOTIFICATIONS_PATH = "/api/notifications"
+
+/// A notification of the person's mailbox (`toNotificationDTO`).
+public struct InboxNotification: Equatable, Identifiable {
+  public let id: String
+  /// The producer's kind: `property`, `message`, `contract`, `payment`, `system`, `eviction_update`…
+  public let type: String
+  public let title: String
+  public let message: String
+  public let priority: String
+  public var read: Bool
+  /// When it was written, ISO 8601.
+  public let createdAt: String
+  /// The screen it opens (`data.screen`, a path of the app), when the producer named one.
+  public let screen: String?
+  /// `data.propertyId` and `data.evictionId`, for the notifications written before producers named a screen.
+  public let propertyId: String?
+  public let evictionId: String?
+}
+
+/// The first page of the mailbox and its unread count (`NotificationListResponse`).
+public struct Mailbox: Equatable {
+  public var notifications: [InboxNotification]
+  public var unreadCount: Int
+
+  public static let empty = Mailbox(notifications: [], unreadCount: 0)
+}
+
+/// A notification from its wire shape; none without an id.
+public func inboxNotificationOf(_ value: JSONValue) -> InboxNotification? {
+  guard let object = value.object, let id = object["id"]?.string, !id.isEmpty else { return none }
+  let data = object["data"]?.object
+  return InboxNotification(
+    id: id,
+    type: object["type"]?.string ?? "",
+    title: object["title"]?.string ?? "",
+    message: object["message"]?.string ?? "",
+    priority: object["priority"]?.string ?? "medium",
+    read: object["read"]?.bool ?? false,
+    createdAt: object["createdAt"]?.string ?? "",
+    screen: data?["screen"]?.string,
+    propertyId: idOf(data?["propertyId"]),
+    evictionId: idOf(data?["evictionId"]),
+  )
+}
+
+/// An id as the producers wrote it: a string, or a number some older producers sent.
+func idOf(_ value: JSONValue?) -> String? {
+  if let text = value?.string { return text.isEmpty ? none : text }
+  if let number = value?.int { return "\(number)" }
+  return none
+}
+
+/// The mailbox from the body `GET /api/notifications` answers (`{ success, notifications, unreadCount, … }`, flat).
+public func mailboxOf(_ body: JSONValue?) -> Mailbox {
+  let object = body?.object
+  let rows = object?["notifications"]?.array ?? []
+  var notifications: [InboxNotification] = []
+  for row in rows {
+    if let n = inboxNotificationOf(row) { notifications.append(n) }
+  }
+  let unread = object?["unreadCount"]?.int ?? notifications.filter { !$0.read }.count
+  return Mailbox(notifications: notifications, unreadCount: max(0, unread))
+}
+
+/// The mailbox's cache key, under the account it was read for.
+public func mailboxKey(_ accountId: String?) -> QueryKey {
+  ["notifications", "mailbox", accountId.map { String.encode($0) } ?? JSONValue.null]
+}
+
+/// Every mailbox read, of any account: what a write marks stale.
+public let MAILBOX_PREFIX: QueryKey = ["notifications"]
+
+/// The mailbox of whoever is signed in (`notificationService.getNotifications()`); a signed-out caller is refused before it is sent.
+@MainActor
+public func loadMailbox(cancellation: TaskSignal? = none) async throws -> Mailbox {
+  mailboxOf(try await HomiioApi.shared.get(NOTIFICATIONS_PATH, requireAuth: true, cancellation: cancellation))
+}
+
+/// Marks one notification read (`PATCH /api/notifications/:id/read`).
+@MainActor
+public func markNotificationRead(_ id: String) async throws {
+  _ = try await HomiioApi.shared.patch("\(NOTIFICATIONS_PATH)/\(percentEncoded(id))/read", requireAuth: true)
+}
+
+/// Marks every notification read (`PATCH /api/notifications/read-all`).
+@MainActor
+public func markAllNotificationsRead() async throws {
+  _ = try await HomiioApi.shared.patch("\(NOTIFICATIONS_PATH)/read-all", requireAuth: true)
+}
+
+/// Deletes one notification (`DELETE /api/notifications/:id`).
+@MainActor
+public func deleteNotification(_ id: String) async throws {
+  _ = try await HomiioApi.shared.delete("\(NOTIFICATIONS_PATH)/\(percentEncoded(id))", requireAuth: true)
+}
+
+/// Deletes every notification (`DELETE /api/notifications/clear-all`).
+@MainActor
+public func clearAllNotifications() async throws {
+  _ = try await HomiioApi.shared.delete("\(NOTIFICATIONS_PATH)/clear-all", requireAuth: true)
+}
+
+/// The mailbox with one notification read, its count one lower when it was unread.
+public func markingRead(_ mailbox: Mailbox, _ id: String) -> Mailbox {
+  var wasUnread = false
+  let rows = mailbox.notifications.map { n in
+    if n.id != id || n.read { return n }
+    wasUnread = true
+    var next = n
+    next.read = true
+    return next
+  }
+  return Mailbox(notifications: rows, unreadCount: wasUnread ? max(0, mailbox.unreadCount - 1) : mailbox.unreadCount)
+}
+
+/// The mailbox with every notification read.
+public func markingAllRead(_ mailbox: Mailbox) -> Mailbox {
+  let rows = mailbox.notifications.map { n in
+    var next = n
+    next.read = true
+    return next
+  }
+  return Mailbox(notifications: rows, unreadCount: 0)
+}
+
+/// The mailbox without one notification, its count one lower when it was unread.
+public func removing(_ mailbox: Mailbox, _ id: String) -> Mailbox {
+  let gone = mailbox.notifications.first { $0.id == id }
+  let unread = gone.map { !$0.read } ?? false
+  return Mailbox(
+    notifications: mailbox.notifications.filter { $0.id != id },
+    unreadCount: unread ? max(0, mailbox.unreadCount - 1) : mailbox.unreadCount,
+  )
+}
+
+/// The Inbox's filter: every notification, or the unread ones.
+public enum InboxFilter: String, CaseIterable {
+  case all
+  case unread
+}
+
+/// What the Inbox lists: the filter's notifications whose title, message or kind holds the search, case aside.
+public func filteredNotifications(_ notifications: [InboxNotification], filter: InboxFilter, search: String) -> [InboxNotification] {
+  let query = search.trimmed().lowercased()
+  return notifications.filter { n in
+    if filter == .unread && n.read { return false }
+    if query.isEmpty { return true }
+    return n.title.lowercased().contains(query) || n.message.lowercased().contains(query) || n.type.lowercased().contains(query)
+  }
+}
+
+/// Whether the Inbox narrows what it lists (an empty list then says "No matches").
+public func inboxIsFiltered(filter: InboxFilter, search: String) -> Bool {
+  filter != .all || !search.trimmed().isEmpty
+}
+
+/// Where a notification opens (`handleNotificationPress`): the screen its producer named, else, for the notifications written before
+/// producers named one, the property, the eviction case, the contracts or the roommates; none when it opens nothing.
+public func notificationTarget(_ n: InboxNotification) -> String? {
+  if let screen = n.screen, !screen.isEmpty { return screen.hasPrefix("/") ? screen : "/\(screen)" }
+  if n.type == "property", let id = n.propertyId { return "/properties/\(id)" }
+  if let id = n.evictionId { return "/evictions/\(id)" }
+  if n.type == "contract" { return "/contracts" }
+  if n.type == "roommate" { return "/roommates" }
+  return none
+}
+
+/// The tone of a notification's disc (`TYPE_VISUALS` in `NotificationItem.tsx`).
+public enum NotificationTone: Equatable {
+  case primary
+  case info
+  case success
+  case warning
+  case negative
+  case neutral
+}
+
+/// A notification kind's tone: each kind the producers write, and the neutral one for the rest.
+public func notificationTone(_ type: String) -> NotificationTone {
+  switch type {
+  case "message", "eviction_comment": return .primary
+  case "property": return .info
+  case "contract", "eviction_outcome_reminder": return .warning
+  case "payment", "eviction_rsvp": return .success
+  case "eviction_update": return .negative
+  default: return .neutral
+  }
+}

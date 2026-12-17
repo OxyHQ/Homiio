@@ -1,0 +1,186 @@
+// Inbox (`app/(pages)/(tabs)/inbox/index.tsx`): the person's notifications, from Homiio's mailbox. The search and the All/Unread
+// filter under the toolbar; the enable notice while this device may not show notifications and the reminders scheduled on it; then the
+// rows, each opening where it points and marking itself read, each deletable after a confirm. The toolbar marks every notification
+// read while one is unread, and opens the notification settings.
+//
+// Signed out there is no mailbox to read: the screen says there are no notifications, as the original's disabled query left it.
+
+import Mailbox
+import Person
+import QueryContent
+import SettingsDialog
+import Session
+import States
+
+public struct InboxScreen: View {
+  private let session = Session.shared
+  private let device = DeviceNotifications.shared
+  @State private var search: String = ""
+  @State private var filter: InboxFilter = .all
+
+  @Query(key: mailboxKey(session.accountId), enabled: session.signedIn, refetchOnScreenFocus: true)
+  private var mailbox: Mailbox = { signal in try await loadMailbox(cancellation: signal) }
+
+  public init() {}
+
+  /// The mailbox as it is now: empty signed out or before the first answer.
+  func box() -> Mailbox { session.signedIn ? (mailbox.value ?? Mailbox.empty) : Mailbox.empty }
+
+  /// The cache entry of the account in front.
+  func key() -> QueryKey { mailboxKey(session.accountId) }
+
+  /// A row pressed (`handleNotificationPress`): read at once if it was unread, then opened where it points.
+  func open(_ n: InboxNotification) {
+    if !n.read {
+      let key = key()
+      QueryCache.shared.update(key) { (old: Mailbox?) in old.map { markingRead($0, n.id) } }
+      Task {
+        do {
+          try await markNotificationRead(n.id)
+        } catch {
+          if isCancelled(error) { return }
+          // The server kept it unread: read the mailbox again rather than show it read.
+          QueryCache.shared.invalidate(exactly: key)
+        }
+      }
+    }
+    if let target = notificationTarget(n) { push(href: target) }
+  }
+
+  /// Delete, after the confirm (`handleDeleteNotification`).
+  func remove(_ n: InboxNotification) {
+    let key = key()
+    Task {
+      let ok = await confirm(
+        title: String(localized: "notification.delete.title"),
+        message: String(localized: "notification.delete.message"),
+        confirmLabel: String(localized: "common.delete"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !ok { return }
+      do {
+        try await deleteNotification(n.id)
+        QueryCache.shared.update(key) { (old: Mailbox?) in old.map { removing($0, n.id) } }
+        QueryCache.shared.invalidate(MAILBOX_PREFIX)
+        toast.success(String(localized: "notification.delete.success"))
+      } catch {
+        if isCancelled(error) { return }
+        toast.error(String(localized: "notification.delete.error"))
+      }
+    }
+  }
+
+  /// Mark all as read (`handleMarkAllAsRead`).
+  func markAll() {
+    let key = key()
+    Task {
+      do {
+        try await markAllNotificationsRead()
+        QueryCache.shared.update(key) { (old: Mailbox?) in old.map { markingAllRead($0) } }
+        QueryCache.shared.invalidate(MAILBOX_PREFIX)
+        toast.success(String(localized: "notification.markAllRead.success"))
+      } catch {
+        if isCancelled(error) { return }
+        toast.error(String(localized: "notification.markAllRead.error"))
+      }
+    }
+  }
+
+  func toolbar() -> View {
+    TopToolbar(String(localized: "inbox.title")).toolbar {
+      if box().unreadCount > 0 {
+        Button(Icon(.checkboxCircle))
+          .style(.subtle)
+          .tint(.accent)
+          .iconOnly()
+          .label(String(localized: "notification.markAllRead.action"))
+          .onPress { markAll() }
+      }
+      Button(Icon(.settings3))
+        .style(.subtle)
+        .tint(.accent)
+        .iconOnly()
+        .label(String(localized: "notification.settings.title"))
+        .onPress { push(href: "/settings/notifications") }
+    }
+  }
+
+  func controls() -> View {
+    let unread = box().unreadCount
+    return VStack(spacing: .md) {
+      Search($search)
+        .label(String(localized: "notification.search.placeholder"))
+        .placeholder(String(localized: "notification.search.placeholder"))
+        .onClearText { search = "" }
+      Segmented($filter) {
+        Option(InboxFilter.all, String(localized: "notification.filter.all"))
+        Option(
+          InboxFilter.unread,
+          unread > 0 ? "\(String(localized: "notification.filter.unread")) · \(unread)" : String(localized: "notification.filter.unread"),
+        )
+      }
+      .label(String(localized: "notification.filter.label"))
+    }
+    .padding(.horizontal, .lg)
+    .padding(.top, .sm)
+    .padding(.bottom, .md)
+  }
+
+  func list() -> View {
+    let rows = filteredNotifications(box().notifications, filter: filter, search: search)
+    return VStack(spacing: .xs) {
+      VStack(spacing: .lg) {
+        if device.showsEnableNotice { EnableNotificationsNotice() }
+        ScheduledRemindersSection()
+      }
+      if !rows.isEmpty {
+        for n in rows {
+          NotificationRow(notification: n, onOpen: { open(n) }, onDelete: { remove(n) }).id(n.id)
+        }
+      } else if inboxIsFiltered(filter: filter, search: search) {
+        HomiioEmptyState(
+          title: String(localized: "notification.empty.filteredTitle"),
+          description: String(localized: "notification.empty.filtered"),
+          art: .inbox,
+        )
+        .padding(.vertical, "4xl")
+      } else {
+        HomiioEmptyState(
+          title: String(localized: "notification.empty.title"),
+          description: String(localized: "notification.empty.message"),
+          art: .inbox,
+        )
+      }
+    }
+    .padding(.horizontal, .lg)
+    .padding(.bottom, "4xl")
+  }
+
+  public var body: some View {
+    ScrollView {
+      VStack(spacing: .none) {
+        controls()
+        QueryContent(
+          loading: !session.resolved || (session.signedIn && mailbox.isLoading),
+          failed: session.signedIn && mailbox.isFailed,
+          retry: { try? await mailbox.refetch() },
+          skeleton: ListSkeleton(count: 6).padding(.all, .lg),
+          failure: FailedState(
+            title: String(localized: "error.loadNotifications"),
+            description: String(localized: "common.tryAgain"),
+            retry: { Task { try? await mailbox.refetch() } },
+          )
+          .padding(.all, .lg),
+        ) {
+          list()
+        }
+      }
+      .frame(width: .full, maxWidth: "720")
+      .alignSelf(.center)
+    }
+    .refreshable({ refreshing: mailbox.isRefetching, onRefresh: { Task { try? await mailbox.refetch() } } })
+    .topToolbar(toolbar())
+    .task { await device.refresh() }
+  }
+}

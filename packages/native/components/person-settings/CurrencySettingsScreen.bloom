@@ -1,0 +1,72 @@
+// Settings → Currency (`app/(pages)/settings/currency.tsx`): a row per currency of the catalogue, its flag, name, code and today's
+// rate from the chosen one, the chosen one checked. Choosing one keeps it and goes back.
+
+import Currency
+import CurrencyKit
+
+public struct CurrencySettingsScreen: View {
+  private let preference = CurrencyPreference.shared
+
+  @Query(key: EXCHANGE_RATES_KEY, staleTime: RATES_STALE_TIME, gcTime: RATES_STALE_TIME)
+  private var live: ExchangeRateTable = { signal in try await loadLiveRates(cancellation: signal) }
+
+  public init() {}
+
+  /// The rates: the live ones, else the fallback while they load or when the API cannot be reached.
+  func rates() -> ExchangeRateTable { live.value ?? FALLBACK_RATES }
+
+  func select(_ code: String) {
+    preference.choose(code)
+    toast.success(String(localized: "settings.currency.currencyChanged"))
+    if canDismiss() { dismiss() }
+  }
+
+  func row(_ currency: Currency, current: String, rates: ExchangeRateTable) -> View {
+    let active = currency.code == current
+    let rate = active ? "" : exchangeRateDisplay(current, currency.code, locale: Locale.current.identifier, rates: rates)
+    let description = rate.isEmpty ? currency.code : "\(currency.code) · \(rate)"
+    if active {
+      return GroupedSectionItem(currencyDisplayName(currency))
+        .leadingView(Text(currency.flag ?? "").font(.lg))
+        .description(description)
+        .value(currency.symbol)
+        .trailing(Icon(.check).foreground(.primary))
+        .chevron(false)
+        .onPress { select(currency.code) }
+    }
+    return GroupedSectionItem(currencyDisplayName(currency))
+      .leadingView(Text(currency.flag ?? "").font(.lg))
+      .description(description)
+      .value(currency.symbol)
+      .onPress { select(currency.code) }
+  }
+
+  public var body: some View {
+    let current = preference.code
+    let table = rates()
+    ScrollView {
+      VStack(spacing: .lg) {
+        SettingsSection(String(localized: "settings.currency.selectCurrency")) {
+          GroupedSection {
+            for currency in CURRENCIES {
+              row(currency, current: current, rates: table).id(currency.code)
+            }
+          }
+          .caption(String(localized: "settings.currency.description"))
+        }
+      }
+      .padding(.horizontal, .lg)
+      .padding(.top, .lg)
+      .padding(.bottom, "4xl")
+      .frame(width: .full, maxWidth: "720")
+      .alignSelf(.center)
+    }
+    .topToolbar(TopToolbar(String(localized: "settings.currency.title")).backLabel(String(localized: "common.goBack")))
+  }
+}
+
+/// A currency's name in the reader's language. Bloom cannot name a currency yet (`Locale.localizedString(forCurrencyCode:)`,
+/// pending): until it can, the catalogue's own name, else the code.
+public func currencyDisplayName(_ currency: Currency) -> String {
+  currency.name ?? currency.code
+}

@@ -1,0 +1,6 @@
+import Inbox
+
+/// Inbox (`app/(pages)/(tabs)/inbox/index.tsx`): the person's notifications.
+struct InboxRoute: View {
+  var body: some View { InboxScreen() }
+}

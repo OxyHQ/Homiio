@@ -1,0 +1,158 @@
+// The device's side of notifications (the device half of the Expo app's `context/NotificationContext.tsx`): whether this device
+// may show them, the enable notice that asks, and the reminders scheduled on it (Inbox's "Scheduled" section).
+//
+// The permission is the platform's (`Permissions`, Bloom's): Android 13's POST_NOTIFICATIONS, the browser's prompt.
+//
+// The scheduled reminders are local notifications the app schedules on the device (`expo-notifications`'
+// `getAllScheduledNotificationsAsync`, `cancelScheduledNotificationAsync`), Bloom's `Notifications.scheduled()`, `cancel` and
+// `cancelAll`. The web schedules nothing, so its list is empty and Inbox draws no Scheduled section there, as the original did.
+
+import Mailbox
+
+/// A reminder scheduled on this device (an `expo-notifications` `NotificationRequest`).
+public struct ScheduledReminder: Equatable, Identifiable {
+  public let id: String
+  public let title: String?
+  public let body: String?
+  /// When it fires; none for a trigger that is not a date (a repeating one).
+  public let fireDate: Date?
+}
+
+@Observable
+@MainActor
+public final class DeviceNotifications {
+  /// The app's one.
+  public static let shared = DeviceNotifications()
+
+  /// Whether this device may show the app's notifications; none until asked the platform.
+  public private(set) var permission: PermissionStatus? = none
+  /// The reminders scheduled on this device, soonest first.
+  public private(set) var scheduled: [ScheduledReminder] = []
+
+  public init() {}
+
+  /// Notifications may be shown (`hasPermission`).
+  public var allowed: Bool { permission == PermissionStatus.granted }
+
+  /// Whether the enable notice shows: the platform answered and the app may not show notifications yet.
+  public var showsEnableNotice: Bool {
+    guard let status = permission else { return false }
+    return status != PermissionStatus.granted
+  }
+
+  /// Reads where the permission stands, without asking, and the reminders scheduled.
+  public func refresh() async {
+    permission = await Permissions.status(.notifications)
+    await refreshScheduled()
+  }
+
+  /// Asks the platform (`requestPermissions`); true when the app may now show notifications. A permission the person blocked for
+  /// good opens the app's page in the system's settings, the one place it can be allowed.
+  public func request() async -> Bool {
+    let answer = await Permissions.request(.notifications)
+    permission = answer
+    if answer == PermissionStatus.blocked { await Permissions.openSettings() }
+    return answer == PermissionStatus.granted
+  }
+
+  /// The reminders scheduled on this device, soonest first.
+  public func refreshScheduled() async {
+    scheduled = (await Notifications.scheduled()).map { n in
+      ScheduledReminder(id: n.id, title: n.title.isEmpty ? none : n.title, body: n.body.isEmpty ? none : n.body, fireDate: n.date)
+    }
+  }
+
+  /// Cancels one reminder (`cancelLocalNotification`).
+  public func cancel(_ id: String) async {
+    await Notifications.cancel(id)
+    await refreshScheduled()
+  }
+
+  /// Cancels every reminder (`cancelAllLocalNotifications`).
+  public func cancelAll() async {
+    await Notifications.cancelAll()
+    scheduled = []
+  }
+
+  /// Schedules a reminder on this device and lists it (`scheduleLocalNotification`); its id, none when nothing was scheduled.
+  public func schedule(title: String, body: String, data: [String: String] = [:], trigger: NotificationTrigger) async -> String? {
+    let id = await Notifications.schedule(title: title, body: body, data: data, trigger: trigger)
+    await refreshScheduled()
+    return id
+  }
+}
+
+/// Asks for the permission from a press, and says how it went (`handleRequestPermissions`).
+@MainActor
+public func requestNotificationPermission() {
+  Task {
+    let granted = await DeviceNotifications.shared.request()
+    if granted {
+      toast.success(String(localized: "notification.permissions.granted"))
+    } else {
+      toast.error(String(localized: "notification.permissions.denied"))
+    }
+  }
+}
+
+/// Inbox's enable notice (`AdmonitionRoot type="info"`): what notifications are for, and the button that asks.
+public struct EnableNotificationsNotice: View {
+  public var body: some View {
+    Admonition {
+      Text(String(localized: "notification.permissions.title")).weight(.bold)
+      Text(String(localized: "notification.permissions.message"))
+      Button(String(localized: "notification.permissions.enable")).onPress { requestNotificationPermission() }
+    }
+    .style(.info)
+  }
+}
+
+/// Inbox's Scheduled section: each reminder with its time and its cancel button, then Clear All. Nothing when none is scheduled.
+public struct ScheduledRemindersSection: View {
+  private let device = DeviceNotifications.shared
+
+  public var body: some View {
+    if !device.scheduled.isEmpty {
+      SettingsSection(String(localized: "notification.scheduled.title")) {
+        GroupedSection {
+        for reminder in device.scheduled {
+          GroupedSectionItem(reminder.title ?? String(localized: "notification.scheduled.label"))
+            .leadingView(Icon(.time).foreground(.muted))
+            .description(scheduledDescription(reminder))
+            .trailing(
+              Button(Icon(.close))
+                .style(.outline)
+                .tint(.neutral)
+                .iconOnly()
+                .label(String(localized: "common.cancel"))
+                .onPress { Task { await device.cancel(reminder.id) } },
+            )
+            .id(reminder.id)
+        }
+        GroupedSectionItem(String(localized: "notification.scheduled.clearAll"))
+          .destructive()
+          .chevron(false)
+          .onPress { Task { await device.cancelAll() } }
+        }
+      }
+    }
+  }
+}
+
+/// A reminder's line: its body and when it fires (`body · when`), or only when.
+public func scheduledDescription(_ reminder: ScheduledReminder) -> String {
+  let when = reminder.fireDate.map { $0.formatted(.relative) } ?? String(localized: "notification.scheduled.label")
+  if let body = reminder.body, !body.isEmpty { return "\(body) · \(when)" }
+  return when
+}
+
+/// A tapped notification (the original's `addNotificationResponseReceivedListener`): the screen its data names opens, and the
+/// mailbox notification it carries is marked read. The root hands every tap here (`Notifications.onOpen`).
+@MainActor
+public func openTappedNotification(_ data: [String: String]) {
+  if let screen = data["screen"] ?? data["path"], !screen.isEmpty { push(href: screen.hasPrefix("/") ? screen : "/\(screen)") }
+  if let id = data["id"], !id.isEmpty {
+    Task { try? await markNotificationRead(id) }
+    QueryCache.shared.invalidate(MAILBOX_PREFIX)
+  }
+}

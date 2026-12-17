@@ -688,7 +688,10 @@
       "stays": "Stays",
       "applications": "Applications",
       "applicationsApproved": "{{count}} approved",
-      "saved": "Saved"
+      "saved": "Saved",
+      "viewSaved": "सहेजे गए देखें",
+      "viewApplications": "आवेदन देखें",
+      "viewStays": "ठहराव देखें"
     },
     "actions": {
       "editProfile": "Edit Profile"
@@ -823,6 +826,15 @@
         "remove": "Remove",
         "referenceLabel": "Reference {{index}}",
         "rentalLabel": "Rental {{index}}"
+      },
+      "title": "प्रोफ़ाइल संपादित करें",
+      "updateFailed": "प्रोफ़ाइल अपडेट नहीं हो सकी।",
+      "tabs": {
+        "personal": "व्यक्तिगत",
+        "preferences": "प्राथमिकताएँ",
+        "references": "संदर्भ",
+        "history": "इतिहास",
+        "settings": "सेटिंग्स"
       }
     },
     "subscriptionsDescription": "Manage Homiio Plus or buy one-time file analysis.",
@@ -830,7 +842,14 @@
     "stays": "Stays",
     "applications": "My applications",
     "loadFailedHint": "Please try again later.",
-    "loadFailed": "Failed to load profile"
+    "loadFailed": "Failed to load profile",
+    "yourProfile": "आपकी प्रोफ़ाइल",
+    "verified": {
+      "identity": "पहचान सत्यापित",
+      "income": "आय सत्यापित",
+      "references": "संदर्भ सत्यापित",
+      "background": "पृष्ठभूमि सत्यापित"
+    }
   },
   "properties": {
     "type": {
@@ -1387,6 +1406,11 @@
       "system": "सिस्टम",
       "light": "लाइट",
       "dark": "डार्क"
+    },
+    "haptics": {
+      "title": "हैप्टिक फ़ीडबैक",
+      "description": "इंटरैक्शन पर कंपन",
+      "unavailable": "मोबाइल ऐप में उपलब्ध।"
     }
   },
   "common": {
@@ -2986,6 +3010,24 @@
       "cancelImmediateBody": "This will immediately cancel your subscription and you will lose access to Homiio+ features. Are you sure?",
       "no": "No",
       "yesCancelNow": "Yes, Cancel Now"
+    },
+    "statusUnavailable": "सदस्यता की स्थिति उपलब्ध नहीं है",
+    "alreadyPlus": "आपके पास पहले से Homiio+ सदस्यता है",
+    "fileIncluded": "अनुबंध समीक्षा आपकी Homiio+ सदस्यता में शामिल है",
+    "noSubscription": "प्रबंधित करने के लिए कोई सदस्यता नहीं मिली",
+    "debug": {
+      "title": "Debug Info",
+      "actions": "Actions",
+      "plusActive": "Plus Active",
+      "subscriptionId": "Subscription ID",
+      "fileCredits": "File Credits",
+      "lastPayment": "Last Payment",
+      "plusSince": "Plus Since",
+      "plusCanceled": "Plus Canceled",
+      "cancelAtPeriodEnd": "Cancel at Period End",
+      "cancelImmediately": "Cancel Immediately",
+      "sync": "Sync from Stripe",
+      "debug": "Debug Subscription"
     }
   },
   "recentlyViewed": {
@@ -3385,7 +3427,9 @@
       "manage": "Manage Notifications",
       "clearAll": "Clear All Notifications",
       "updated": "Settings updated",
-      "error": "Failed to update settings"
+      "error": "Failed to update settings",
+      "signInRequired": "अपनी सूचनाएँ चुनने के लिए साइन इन करें",
+      "signInDescription": "आपकी सूचना प्राथमिकताएँ आपकी Homiio प्रोफ़ाइल में रखी जाती हैं।"
     },
     "test": {
       "success": "Test notification sent",
@@ -3393,7 +3437,15 @@
       "message": "Test Message",
       "reminder": "Test Reminder",
       "repeating": "Test Repeating",
-      "error": "Failed to send test notification"
+      "error": "Failed to send test notification",
+      "propertyTitle": "New property available",
+      "propertyBody": "A new property matching your search criteria is now available.",
+      "messageTitle": "John Doe",
+      "messageBody": "Hi! I am interested in your property.",
+      "reminderTitle": "Property viewing reminder",
+      "reminderBody": "You have a property viewing scheduled for tomorrow at 10:00 AM.",
+      "repeatingTitle": "Daily property update",
+      "repeatingBody": "Check out the latest properties in your area."
     },
     "empty": {
       "filteredTitle": "No matches",

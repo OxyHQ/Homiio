@@ -1,0 +1,54 @@
+// What the Profile screen counts (`app/(pages)/(tabs)/profile/index.tsx`): the person's applications (and how many were approved)
+// and their stays. The lists themselves are the tenancy screens'; Profile reads only their first page to count it, as the original
+// did (`useMyApplications`, 50; `useReservationsQuery({ limit: 200 })`).
+
+import HomiioApi
+
+/// The applications the person sent, counted: all of them, and the approved ones.
+public struct ApplicationCounts: Equatable {
+  public let total: Int
+  public let approved: Int
+}
+
+/// The counts in `GET /api/applications`'s answer (`{ data: [...] }`).
+public func applicationCountsOf(_ body: JSONValue?) -> ApplicationCounts {
+  let rows = body?.object?["data"]?.array ?? []
+  let approved = rows.filter { $0.object?["status"]?.string == "approved" }.count
+  return ApplicationCounts(total: rows.count, approved: approved)
+}
+
+/// The stays in `GET /api/reservations`'s answer (`{ data: [...] }`).
+public func stayCountOf(_ body: JSONValue?) -> Int {
+  body?.object?["data"]?.array?.count ?? 0
+}
+
+public func applicationCountsKey(_ accountId: String?) -> QueryKey {
+  ["profile", "stats", "applications", accountId.map { String.encode($0) } ?? JSONValue.null]
+}
+
+public func stayCountKey(_ accountId: String?) -> QueryKey {
+  ["profile", "stats", "stays", accountId.map { String.encode($0) } ?? JSONValue.null]
+}
+
+/// The person's applications as an applicant, first page of 50, counted.
+@MainActor
+public func loadApplicationCounts(cancellation: TaskSignal? = none) async throws -> ApplicationCounts {
+  applicationCountsOf(try await HomiioApi.shared.get("/api/applications", query: ["limit": "50"], requireAuth: true, cancellation: cancellation))
+}
+
+/// The person's stays as a guest, first page of 200, counted.
+@MainActor
+public func loadStayCount(cancellation: TaskSignal? = none) async throws -> Int {
+  stayCountOf(try await HomiioApi.shared.get("/api/reservations", query: ["limit": "200"], requireAuth: true, cancellation: cancellation))
+}
+
+/// The verifications a profile shows as badges, in order (`verification.identity`, `income`, `references`, `background`): the
+/// locale keys of the ones that are true.
+public func verifiedBadgeKeys(_ personal: JSONValue?) -> [String] {
+  var keys: [String] = []
+  if boolAt(personal, ["verification", "identity"]) == true { keys.append("profile.verified.identity") }
+  if boolAt(personal, ["verification", "income"]) == true { keys.append("profile.verified.income") }
+  if boolAt(personal, ["verification", "references"]) == true { keys.append("profile.verified.references") }
+  if boolAt(personal, ["verification", "background"]) == true { keys.append("profile.verified.background") }
+  return keys
+}

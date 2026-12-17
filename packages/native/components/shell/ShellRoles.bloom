@@ -4,6 +4,7 @@
 // account in front and dropped when it leaves.
 
 import HomiioApi
+import Profile
 import Session
 
 @Observable
@@ -25,18 +26,18 @@ public final class ShellRoles {
       host = false
       return
     }
-    let me = try? await HomiioApi.shared.get("/api/profiles/me", requireAuth: true)
+    // The profile is the app's one read of it (lib/profile's `profileQuery`), shared with Profile and its editor.
+    let me = try? await QueryCache.shared.fetch(profileQuery(account))
     let mine = try? await HomiioApi.shared.get("/api/properties/me/list", query: ["page": "1", "limit": "1"], requireAuth: true)
     if Session.shared.accountId != account { return }
-    roommates = roommateMatchingOn(me ?? none)
+    roommates = roommateEnabled(me?.personal)
     host = listedCount(mine ?? none) > 0
   }
 }
 
-/// `profile.personalProfile.settings.roommate.enabled`, from `GET /api/profiles/me`'s envelope.
+/// `profile.personalProfile.settings.roommate.enabled`, from `GET /api/profiles/me`'s envelope (lib/profile's `roommateEnabled`).
 public func roommateMatchingOn(_ body: JSONValue?) -> Bool {
-  let profile = dataOf(body)?.object
-  return profile?["personalProfile"]?.object?["settings"]?.object?["roommate"]?.object?["enabled"]?.bool ?? false
+  roommateEnabled(dataOf(body)?.object?["personalProfile"])
 }
 
 /// How many properties `GET /api/properties/me/list` says the person lists (`total`, at the top or in `data`/`pagination`).

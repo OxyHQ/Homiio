@@ -1,0 +1,15 @@
+import Currency
+import CurrencyKit
+
+test("the display currency is the dollar until chosen, and the choice is kept") {
+  let store = KeyValueStore(name: "homiio.currency.test")
+  store.clear()
+  let first = CurrencyPreference(store: store)
+  #expect(first.code == "USD")
+  first.choose("EUR")
+  #expect(first.current.symbol == "€")
+  #expect(CurrencyPreference(store: store).code == "EUR")
+  first.choose("XYZ")
+  #expect(first.current.symbol == "XYZ")
+  store.clear()
+}

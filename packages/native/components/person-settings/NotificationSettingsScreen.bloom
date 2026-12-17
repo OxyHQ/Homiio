@@ -1,0 +1,258 @@
+// Settings → Notifications (`app/(pages)/settings/notifications.tsx`): whether this device may show notifications (and the
+// button that asks), the categories and the push preference the person keeps on their Homiio profile, clearing the mailbox, and
+// where the system's own settings are.
+//
+// The original kept every preference only on the device. They are now the profile's (`settings.notifications`, the same ones the
+// profile editor's Settings tab shows): property alerts, lease updates (contracts), viewing reminders and push. Message, payment,
+// system and marketing notifications, sound and the badge have no setting on Homiio's backend, so they are not carried over
+// (docs/bloom-parity.md, the oddities). The development build (`#if DEBUG`) sends test notifications while they are allowed.
+
+import Mailbox
+import Person
+import Profile
+import QueryContent
+import SettingsDialog
+import Session
+import States
+
+public struct NotificationSettingsScreen: View {
+  private let session = Session.shared
+  private let device = DeviceNotifications.shared
+  @State private var saving: Bool = false
+
+  @Query(key: profileKey(session.accountId), enabled: session.signedIn)
+  private var profile: OwnProfile = { signal in try await loadSessionProfile(cancellation: signal) }
+
+  public init() {}
+
+  /// One preference changed (`handlePreferenceChange`): drawn at once, written to the profile, put back with a toast when refused.
+  func change(_ edit: (NotificationPreferences) -> NotificationPreferences) {
+    guard let account = session.accountId, let current = profile.value else { return }
+    let prefs = edit(notificationPreferencesOf(current.personal))
+    let key = profileKey(account)
+    saving = true
+    Task {
+      do {
+        let saved = try await updateMyProfile(notificationPreferencesUpdate(prefs, current: current.personal), account: account)
+        QueryCache.shared.set(key, saved)
+        toast.success(String(localized: "notification.settings.updated"))
+      } catch {
+        if isCancelled(error) { return }
+        toast.error(String(localized: "notification.settings.error"))
+      }
+      saving = false
+    }
+  }
+
+  func preferenceRow(_ title: String, _ description: String, _ glyph: Glyph, _ on: Bool, _ edit: (NotificationPreferences, Bool) -> NotificationPreferences) -> View {
+    GroupedSectionItem(title)
+      .leadingView(rowIcon(glyph))
+      .description(description)
+      .wrapControl()
+      .trailing(
+        Toggle(Binding(get: on, set: { value in change { prefs in edit(prefs, value) } }))
+          .label(title)
+          .disabled(saving),
+      )
+  }
+
+  func permission() -> View {
+    VStack(spacing: .none) {
+      if device.allowed {
+        GroupedSection {
+          GroupedSectionItem(String(localized: "notification.permissions.enabled.title"))
+            .leadingView(Icon(.checkboxCircleFill).foreground(.success))
+            .description(String(localized: "notification.permissions.enabled.description"))
+        }
+      } else if device.permission != none {
+        Admonition {
+          Text(String(localized: "notification.permissions.disabled.title")).weight(.bold)
+          Text(String(localized: "notification.permissions.disabled.description"))
+          Button(String(localized: "notification.permissions.enable")).onPress { requestNotificationPermission() }
+        }
+        .style(.warning)
+      }
+    }
+  }
+
+  func preferences(_ prefs: NotificationPreferences) -> View {
+    VStack(spacing: .lg) {
+      SettingsSection(String(localized: "notification.settings.categories")) {
+        GroupedSection {
+          preferenceRow(
+            String(localized: "notification.settings.property.title"),
+            String(localized: "notification.settings.property.description"),
+            .home,
+            prefs.propertyAlerts,
+            { p, v in
+              var next = p
+              next.propertyAlerts = v
+              return next
+            },
+          )
+          preferenceRow(
+            String(localized: "notification.settings.contract.title"),
+            String(localized: "notification.settings.contract.description"),
+            .fileText,
+            prefs.leaseUpdates,
+            { p, v in
+              var next = p
+              next.leaseUpdates = v
+              return next
+            },
+          )
+          preferenceRow(
+            String(localized: "notification.settings.reminder.title"),
+            String(localized: "notification.settings.reminder.description"),
+            .time,
+            prefs.viewingReminders,
+            { p, v in
+              var next = p
+              next.viewingReminders = v
+              return next
+            },
+          )
+        }
+      }
+      SettingsSection(String(localized: "notification.settings.behavior")) {
+        GroupedSection {
+          preferenceRow(
+            String(localized: "notification.settings.push.title"),
+            String(localized: "notification.settings.push.description"),
+            .smartphone,
+            prefs.push,
+            { p, v in
+              var next = p
+              next.push = v
+              return next
+            },
+          )
+        }
+      }
+    }
+  }
+
+  /// One test notification sent (`runTest`), and how it went.
+  func runTest(_ title: String, _ body: String, _ trigger: NotificationTrigger) {
+    Task {
+      let id = await device.schedule(title: title, body: body, data: ["test": "true"], trigger: trigger)
+      if id != none {
+        toast.success(String(localized: "notification.test.success"))
+      } else {
+        toast.error(String(localized: "notification.test.error"))
+      }
+    }
+  }
+
+  /// The development build's test notifications (`__DEV__ && hasPermission`): a property, a message, tomorrow's reminder at 10:00,
+  /// and a daily repeat.
+  func testSection() -> View {
+    let tomorrow = Calendar.current.startOfDay(Date() + 86400.0) + 36000.0
+    return SettingsSection(String(localized: "notification.settings.test.title")) {
+      GroupedSection {
+        GroupedSectionItem(String(localized: "notification.test.property"))
+          .leadingView(rowIcon(.home))
+          .onPress { runTest(String(localized: "notification.test.propertyTitle"), String(localized: "notification.test.propertyBody"), .now) }
+        GroupedSectionItem(String(localized: "notification.test.message"))
+          .leadingView(rowIcon(.chat3))
+          .onPress { runTest(String(localized: "notification.test.messageTitle"), String(localized: "notification.test.messageBody"), .now) }
+        GroupedSectionItem(String(localized: "notification.test.reminder"))
+          .leadingView(rowIcon(.time))
+          .onPress { runTest(String(localized: "notification.test.reminderTitle"), String(localized: "notification.test.reminderBody"), .at(tomorrow)) }
+        GroupedSectionItem(String(localized: "notification.test.repeating"))
+          .leadingView(rowIcon(.repeat))
+          .onPress { runTest(String(localized: "notification.test.repeatingTitle"), String(localized: "notification.test.repeatingBody"), .every(Duration.days(1))) }
+      }
+      .caption(String(localized: "notification.settings.test.description"))
+    }
+  }
+
+  /// Clear all (`handleClearAll`): the confirm, then the mailbox emptied.
+  func clearMailbox() {
+    Task {
+      let ok = await confirm(
+        title: String(localized: "notification.clearAll.title"),
+        message: String(localized: "notification.clearAll.message"),
+        confirmLabel: String(localized: "common.clear"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !ok { return }
+      do {
+        try await clearAllNotifications()
+        QueryCache.shared.invalidate(MAILBOX_PREFIX)
+        toast.success(String(localized: "notification.clearAll.success"))
+      } catch {
+        if isCancelled(error) { return }
+        toast.error(String(localized: "notification.clearAll.error"))
+      }
+    }
+  }
+
+  func signedInSections() -> View {
+    VStack(spacing: .lg) {
+      QueryContent(
+        loading: profile.isLoading,
+        failed: profile.isFailed,
+        retry: { try? await profile.refetch() },
+        skeleton: ListSkeleton(count: 4),
+        failure: FailedState(
+          title: String(localized: "profile.loadFailed"),
+          description: String(localized: "profile.loadFailedHint"),
+          retry: { Task { try? await profile.refetch() } },
+        ),
+      ) {
+        preferences(notificationPreferencesOf(profile.value?.personal))
+      }
+      #if DEBUG
+      if device.allowed { testSection() }
+      #endif
+      SettingsSection(String(localized: "notification.settings.manage")) {
+        GroupedSection {
+          GroupedSectionItem(String(localized: "notification.settings.clearAll"))
+            .leadingView(rowIcon(.deleteBin, destructive: true))
+            .destructive()
+            .onPress { clearMailbox() }
+        }
+      }
+    }
+  }
+
+  func systemSection(_ title: String, _ description: String, _ open: String) -> View {
+    SettingsSection(title) {
+      GroupedSection {
+        GroupedSectionItem(open)
+          .leadingView(rowIcon(.information))
+          .onPress { Task { await Permissions.openSettings() } }
+      }
+      .caption(description)
+    }
+  }
+
+  public var body: some View {
+    ScrollView {
+      VStack(spacing: .lg) {
+        permission()
+        if !session.resolved {
+          ListSkeleton(count: 4)
+        } else if session.signedIn {
+          signedInSections()
+        } else {
+          SignedOutState(
+            title: String(localized: "notification.settings.signInRequired"),
+            description: String(localized: "notification.settings.signInDescription"),
+            art: .inbox,
+          )
+        }
+        if let words = systemSettingsWords() { systemSection(words.title, words.description, words.open) }
+      }
+      .padding(.horizontal, .lg)
+      .padding(.top, .lg)
+      .padding(.bottom, "4xl")
+      .frame(width: .full, maxWidth: "720")
+      .alignSelf(.center)
+    }
+    .topToolbar(TopToolbar(String(localized: "notification.settings.title")).backLabel(String(localized: "common.goBack")))
+    .task { await device.refresh() }
+  }
+}

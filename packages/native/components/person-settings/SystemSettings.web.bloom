@@ -1,0 +1,9 @@
+// The web has no system notification settings an app can open.
+
+struct SystemSettingsWords {
+  let title: String
+  let description: String
+  let open: String
+}
+
+func systemSettingsWords() -> SystemSettingsWords? { none }

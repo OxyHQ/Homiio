@@ -1,0 +1,36 @@
+// The profile editor's draft (`useProfileEditForm`'s state): the form, whether it has unsaved changes, and the profile it was
+// seeded from. It belongs to the editor's screen, which is drawn for one account (`PerAccount`): another account in front makes the
+// screen and its draft again, so one account's edits never reach another's profile.
+
+import Profile
+
+@Observable
+public final class ProfileDraft {
+  public var form: ProfileForm = ProfileForm()
+  public private(set) var dirty: Bool = false
+  /// The profile the draft was seeded from (`appliedProfileId`); none until seeded.
+  public private(set) var profileId: String? = none
+
+  public init() {}
+
+  /// Whether the draft has been seeded.
+  public var isSeeded: Bool { profileId != none }
+
+  /// Seeds the draft from `profile` once; a draft already seeded from it keeps its edits when it is read again.
+  public func seed(_ profile: OwnProfile) {
+    if profileId == profile.id { return }
+    form = profileFormOf(profile.personal)
+    profileId = profile.id
+    dirty = false
+  }
+
+  /// A change to the form, taken once the draft is seeded.
+  public func change(_ apply: () -> Void) {
+    if !isSeeded { return }
+    apply()
+    dirty = true
+  }
+
+  /// The save went through.
+  public func saved() { dirty = false }
+}

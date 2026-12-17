@@ -1,0 +1,36 @@
+// The person's display currency (the Expo app's `store/currencyStore.ts` and `hooks/useCurrency.ts`): the code they chose in
+// settings, kept on the device, US dollars until they choose. Only a preference: no price is converted with it (issue #357).
+
+import Currency
+
+/// Where the choice is kept between launches.
+let currencyStore = KeyValueStore(name: "homiio.currency")
+let CURRENCY_KEY = "currency"
+
+/// The code a fresh install shows.
+public let DEFAULT_CURRENCY = "USD"
+
+@Observable
+public final class CurrencyPreference {
+  /// The app's one.
+  public static let shared = CurrencyPreference(store: currencyStore)
+
+  private let store: KeyValueStore
+
+  /// The chosen code, read once as the app starts (every store is synchronous: the first frame is already right).
+  public private(set) var code: String = DEFAULT_CURRENCY
+
+  public init(store: KeyValueStore) {
+    self.store = store
+    if let saved = store.string(CURRENCY_KEY), !saved.isEmpty { code = saved }
+  }
+
+  /// The chosen currency's row (`getCurrentCurrency`): the catalogue's, else the code standing for its own symbol.
+  public var current: Currency { currencyByCode(code) ?? Currency(code: code, symbol: code) }
+
+  /// Chooses `next` and keeps it (`changeCurrency`).
+  public func choose(_ next: String) {
+    code = next
+    store.set(next, for: CURRENCY_KEY)
+  }
+}

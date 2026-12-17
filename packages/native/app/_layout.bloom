@@ -5,6 +5,7 @@
 
 import AskAlia
 import OxyAccountSheet
+import Person
 import Routes
 import SearchKit
 import Session
@@ -31,6 +32,13 @@ struct RootLayout: View {
     }
     // The cold boot of the Oxy session: the app's own credential, else the device's. It never signs in by itself.
     .task { await session.start() }
+    // A tapped notification opens its screen and marks itself read (`addNotificationResponseReceivedListener`), for as long as the
+    // app runs.
+    .task {
+      let stop = Notifications.onOpen { data in openTappedNotification(data) }
+      defer { stop() }
+      await Task.cancellation
+    }
     // Every read of the previous account is dropped when the account in front changes (`useFollowSignedInAccount`): none is ever
     // drawn for another; the first sign-in reads nothing again.
     .onChange(of: session.accountId) {

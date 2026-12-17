@@ -688,7 +688,10 @@
       "stays": "Stays",
       "applications": "Applications",
       "applicationsApproved": "{{count}} approved",
-      "saved": "Saved"
+      "saved": "Saved",
+      "viewSaved": "Lihat tersimpan",
+      "viewApplications": "Lihat lamaran",
+      "viewStays": "Lihat menginap"
     },
     "actions": {
       "editProfile": "Edit Profile"
@@ -823,6 +826,15 @@
         "remove": "Remove",
         "referenceLabel": "Reference {{index}}",
         "rentalLabel": "Rental {{index}}"
+      },
+      "title": "Edit profil",
+      "updateFailed": "Gagal memperbarui profil.",
+      "tabs": {
+        "personal": "Pribadi",
+        "preferences": "Preferensi",
+        "references": "Referensi",
+        "history": "Riwayat",
+        "settings": "Pengaturan"
       }
     },
     "subscriptionsDescription": "Manage Homiio Plus or buy one-time file analysis.",
@@ -830,7 +842,14 @@
     "stays": "Stays",
     "applications": "My applications",
     "loadFailedHint": "Please try again later.",
-    "loadFailed": "Failed to load profile"
+    "loadFailed": "Failed to load profile",
+    "yourProfile": "Profil Anda",
+    "verified": {
+      "identity": "Identitas terverifikasi",
+      "income": "Penghasilan terverifikasi",
+      "references": "Referensi terverifikasi",
+      "background": "Latar belakang terverifikasi"
+    }
   },
   "properties": {
     "type": {
@@ -1381,6 +1400,11 @@
       "system": "Sistem",
       "light": "Terang",
       "dark": "Gelap"
+    },
+    "haptics": {
+      "title": "Umpan balik haptik",
+      "description": "Getaran saat berinteraksi",
+      "unavailable": "Tersedia di aplikasi seluler."
     }
   },
   "common": {
@@ -2980,6 +3004,24 @@
       "cancelImmediateBody": "This will immediately cancel your subscription and you will lose access to Homiio+ features. Are you sure?",
       "no": "No",
       "yesCancelNow": "Yes, Cancel Now"
+    },
+    "statusUnavailable": "Status langganan tidak tersedia",
+    "alreadyPlus": "Anda sudah berlangganan Homiio+",
+    "fileIncluded": "Tinjauan kontrak sudah termasuk dalam langganan Homiio+ Anda",
+    "noSubscription": "Tidak ada langganan untuk dikelola",
+    "debug": {
+      "title": "Debug Info",
+      "actions": "Actions",
+      "plusActive": "Plus Active",
+      "subscriptionId": "Subscription ID",
+      "fileCredits": "File Credits",
+      "lastPayment": "Last Payment",
+      "plusSince": "Plus Since",
+      "plusCanceled": "Plus Canceled",
+      "cancelAtPeriodEnd": "Cancel at Period End",
+      "cancelImmediately": "Cancel Immediately",
+      "sync": "Sync from Stripe",
+      "debug": "Debug Subscription"
     }
   },
   "recentlyViewed": {
@@ -3379,7 +3421,9 @@
       "manage": "Manage Notifications",
       "clearAll": "Clear All Notifications",
       "updated": "Settings updated",
-      "error": "Failed to update settings"
+      "error": "Failed to update settings",
+      "signInRequired": "Masuk untuk memilih notifikasi Anda",
+      "signInDescription": "Preferensi notifikasi Anda disimpan di profil Homiio Anda."
     },
     "test": {
       "success": "Test notification sent",
@@ -3387,7 +3431,15 @@
       "message": "Test Message",
       "reminder": "Test Reminder",
       "repeating": "Test Repeating",
-      "error": "Failed to send test notification"
+      "error": "Failed to send test notification",
+      "propertyTitle": "New property available",
+      "propertyBody": "A new property matching your search criteria is now available.",
+      "messageTitle": "John Doe",
+      "messageBody": "Hi! I am interested in your property.",
+      "reminderTitle": "Property viewing reminder",
+      "reminderBody": "You have a property viewing scheduled for tomorrow at 10:00 AM.",
+      "repeatingTitle": "Daily property update",
+      "repeatingBody": "Check out the latest properties in your area."
     },
     "empty": {
       "filteredTitle": "No matches",

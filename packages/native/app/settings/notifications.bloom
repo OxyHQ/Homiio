@@ -1,0 +1,6 @@
+import PersonSettings
+
+/// Settings → Notifications (`app/(pages)/settings/notifications.tsx`).
+struct NotificationsSettingsRoute: View {
+  var body: some View { NotificationSettingsScreen() }
+}

@@ -84,6 +84,16 @@ describe("the app's pages (main: webSeo.test.ts)", () => {
   // Each ported route joins this list (docs/bloom-parity.md).
   for (const path of [
     '/',
+    '/inbox',
+    '/notifications',
+    '/profile',
+    '/profile/edit',
+    '/profile/subscriptions',
+    '/settings',
+    '/settings/currency',
+    '/settings/language',
+    '/settings/notifications',
+    '/sindi/shared/abc123',
     '/applications',
     '/applications/a1',
     '/landlord/applications',

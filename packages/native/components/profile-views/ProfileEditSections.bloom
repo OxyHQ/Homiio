@@ -1,0 +1,352 @@
+// The profile editor's five sections (`components/profile/edit/PersonalProfileSections.tsx` and `fields.tsx`): text fields in
+// Bloom `Field`s, `Picker`s for single choices, `Checkbox`es for multi-choice lists, `DatePicker`s for dates, a card per reference
+// and per past rental, and grouped toggles for the settings. Two controls stand side by side where they fit and stack where they
+// do not.
+
+import PhoneNumber
+import Profile
+import ProfileKit
+
+/// A change to the draft.
+func changeDraft(_ draft: ProfileDraft, _ apply: () -> Void) { draft.change(apply) }
+
+/// Two controls side by side on a wide screen, stacked when they cannot fit (each at least 240 wide).
+func pair(_ first: View, _ second: View) -> View {
+  HStack(alignment: .top, spacing: .lg) {
+    first.frame(minWidth: "240").grow()
+    second.frame(minWidth: "240").grow()
+  }
+  .wrap()
+}
+
+/// A section's title, with its action at the end when it has one.
+func sectionHeader(_ title: String, action: View? = none) -> View {
+  HStack(alignment: .center, spacing: .md) {
+    Text(title).font(.headline).weight(.semibold).role(.header).shrink(.normal).grow()
+    if let a = action { a }
+  }
+}
+
+/// A text field in its `Field`.
+func textField(_ label: String, _ value: String, placeholder: String? = none, keyboard: Keyboard? = none, _ set: (String) -> Void) -> View {
+  let text = Binding(get: value, set: { v in set(v) })
+  if let kind = keyboard {
+    return Field(label) { TextField(text, label).placeholder(placeholder ?? "").keyboard(kind) }
+  }
+  return Field(label) { TextField(text, label).placeholder(placeholder ?? "") }
+}
+
+/// A single choice over fixed options, each named by `labelPrefix.option` (`OptionSelect`).
+func optionPicker(_ label: String, _ value: String, _ options: [String], _ labelPrefix: String, _ set: (String) -> Void) -> View {
+  Field(label) {
+    Picker(Binding(get: value, set: { v in set(v) })) {
+      for option in options {
+        Option(option, String(localized: "\(labelPrefix).\(option)")).id(option)
+      }
+    }
+    .placeholder(label)
+    .label(label)
+  }
+}
+
+/// A day over the form's `YYYY-MM-DD` (`DateField`).
+func dateField(_ label: String, _ value: String, _ set: (String) -> Void) -> View {
+  Field(label) {
+    DatePicker(Binding(get: parseDateInput(value), set: { d in set(formatDateInput(d)) }))
+      .locale(Locale.current.identifier)
+      .label(label)
+  }
+}
+
+/// A phone number as the form keeps it (`+<dial> <number>`, `PhoneField`): Bloom's `PhoneNumberField`, which splits the stored string
+/// into PhoneInput's country and number and joins them back, Spain the country of a number stored without one. Its title is the
+/// field's visible label, so it takes no `Field` of its own.
+func phoneField(_ label: String, _ value: String, placeholder: String? = none, _ set: (String) -> Void) -> View {
+  PhoneNumberField(stored: Binding(get: value, set: { v in set(v) }), title: label, fallbackCountry: "ES", placeholder: placeholder)
+}
+
+/// Checkboxes in a grid (`checkboxGrid`), each at least 160 wide.
+struct CheckItem {
+  let label: String
+  let on: Bool
+  let set: (Bool) -> Void
+}
+
+func checkboxGrid(_ items: [CheckItem]) -> View {
+  HStack(alignment: .top, spacing: .lg) {
+    for item in items {
+      Checkbox(Binding(get: item.on, set: { v in item.set(v) }), item.label).frame(minWidth: "160").grow().id(item.label)
+    }
+  }
+  .wrap()
+}
+
+struct PersonalSection: View {
+    let draft: ProfileDraft
+
+  var body: some View {
+    let info = draft.form.personalInfo
+    VStack(alignment: .leading, spacing: .xl) {
+      sectionHeader(String(localized: "profile.edit.sections.personalInformation"))
+      TextEditor(Binding(get: info.bio, set: { v in changeDraft(draft) { draft.form.personalInfo.bio = v } }), String(localized: "profile.edit.labels.bio"))
+        .placeholder(String(localized: "profile.edit.placeholders.bio"))
+        .rows(4)
+        .autoResize()
+      pair(
+        textField(String(localized: "profile.edit.labels.occupation"), info.occupation, placeholder: String(localized: "profile.edit.placeholders.occupation")) { v in
+          changeDraft(draft) { draft.form.personalInfo.occupation = v }
+        },
+        textField(String(localized: "profile.edit.labels.employer"), info.employer, placeholder: String(localized: "profile.edit.placeholders.employer")) { v in
+          changeDraft(draft) { draft.form.personalInfo.employer = v }
+        },
+      )
+      pair(
+        textField(
+          String(localized: "profile.edit.labels.annualIncome"),
+          info.annualIncome,
+          placeholder: String(localized: "profile.edit.placeholders.annualIncome"),
+          keyboard: "number-pad",
+        ) { v in changeDraft(draft) { draft.form.personalInfo.annualIncome = v } },
+        optionPicker(
+          String(localized: "profile.edit.labels.employmentStatus"),
+          info.employmentStatus,
+          EMPLOYMENT_STATUSES,
+          "profile.edit.options.employmentStatus",
+        ) { v in changeDraft(draft) { draft.form.personalInfo.employmentStatus = v } },
+      )
+      pair(
+        dateField(String(localized: "profile.edit.labels.moveInDate"), info.moveInDate) { v in changeDraft(draft) { draft.form.personalInfo.moveInDate = v } },
+        optionPicker(
+          String(localized: "profile.edit.labels.leaseDuration"),
+          info.leaseDuration,
+          LEASE_DURATIONS,
+          "profile.edit.options.leaseDuration",
+        ) { v in changeDraft(draft) { draft.form.personalInfo.leaseDuration = v } },
+      )
+    }
+    .padding(.all, .lg)
+  }
+}
+
+struct PreferencesSection: View {
+    let draft: ProfileDraft
+
+  var body: some View {
+    let prefs = draft.form.preferences
+    VStack(alignment: .leading, spacing: .xl) {
+      sectionHeader(String(localized: "profile.edit.sections.propertyPreferences"))
+      pair(
+        textField(String(localized: "profile.edit.labels.maxRent"), prefs.maxRent, placeholder: String(localized: "profile.edit.placeholders.maxRent"), keyboard: "number-pad") { v in
+          changeDraft(draft) { draft.form.preferences.maxRent = v }
+        },
+        optionPicker(String(localized: "profile.edit.labels.rentPeriod"), prefs.priceUnit, PRICE_UNITS, "profile.edit.options.priceUnit") { v in
+          changeDraft(draft) { draft.form.preferences.priceUnit = v }
+        },
+      )
+      pair(
+        textField(String(localized: "profile.edit.labels.minBedrooms"), prefs.minBedrooms, placeholder: "0", keyboard: "number-pad") { v in
+          changeDraft(draft) { draft.form.preferences.minBedrooms = v }
+        },
+        textField(String(localized: "profile.edit.labels.minBathrooms"), prefs.minBathrooms, placeholder: "0", keyboard: "number-pad") { v in
+          changeDraft(draft) { draft.form.preferences.minBathrooms = v }
+        },
+      )
+      Field(String(localized: "profile.edit.labels.propertyTypes")) {
+        checkboxGrid(PROPERTY_TYPES.map { type in
+          CheckItem(label: String(localized: "profile.edit.options.propertyType.\(type)"), on: prefs.propertyTypes.contains(type), set: { _ in changeDraft(draft) { draft.form.togglePropertyType(type) } })
+        })
+      }
+      .multiple()
+      Field(String(localized: "profile.edit.labels.preferredAmenities")) {
+        checkboxGrid(AMENITIES.map { amenity in
+          CheckItem(label: String(localized: "profile.edit.options.amenity.\(amenity)"), on: prefs.preferredAmenities.contains(amenity), set: { _ in changeDraft(draft) { draft.form.toggleAmenity(amenity) } })
+        })
+      }
+      .multiple()
+      Field(String(localized: "profile.edit.labels.additionalPreferences")) {
+        checkboxGrid([
+          CheckItem(label: String(localized: "profile.edit.toggles.petFriendly"), on: prefs.petFriendly, set: { v in changeDraft(draft) { draft.form.preferences.petFriendly = v } }),
+          CheckItem(label: String(localized: "profile.edit.toggles.smokingAllowed"), on: prefs.smokingAllowed, set: { v in changeDraft(draft) { draft.form.preferences.smokingAllowed = v } }),
+          CheckItem(label: String(localized: "profile.edit.toggles.furnished"), on: prefs.furnished, set: { v in changeDraft(draft) { draft.form.preferences.furnished = v } }),
+          CheckItem(label: String(localized: "profile.edit.toggles.parkingRequired"), on: prefs.parkingRequired, set: { v in changeDraft(draft) { draft.form.preferences.parkingRequired = v } }),
+          CheckItem(label: String(localized: "profile.edit.toggles.accessibilityFeatures"), on: prefs.accessibility, set: { v in changeDraft(draft) { draft.form.preferences.accessibility = v } }),
+        ])
+      }
+      .multiple()
+    }
+    .padding(.all, .lg)
+  }
+}
+
+/// A reference's or a past rental's card header: its title and Remove.
+func entryHeader(_ title: String, _ remove: () -> Void) -> View {
+  let label = String(localized: "profile.edit.actions.remove")
+  return sectionHeader(
+    title,
+    action: Button {
+      Icon(.deleteBin)
+      Text(label)
+    }
+    .size(.sm)
+    .style(.subtle)
+    .tint(.accent)
+    .label("\(label) \(title)")
+    .onPress { remove() },
+  )
+}
+
+struct ReferencesSection: View {
+    let draft: ProfileDraft
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .xl) {
+      sectionHeader(
+        String(localized: "profile.edit.sections.references"),
+        action: Button {
+          Icon(.add)
+          Text(String(localized: "profile.edit.actions.addReference"))
+        }
+        .size(.sm)
+        .style(.outline)
+        .tint(.neutral)
+        .onPress { changeDraft(draft) { draft.form.references.append(ReferenceForm()) } },
+      )
+      for (index, reference) in draft.form.references.enumerated() {
+        let title = String(localized: "profile.edit.actions.referenceLabel", args: ["index": "\(index + 1)"])
+        Card {
+          VStack(alignment: .leading, spacing: .lg) {
+            entryHeader(title) { changeDraft(draft) { draft.form.references.remove(at: index) } }
+            pair(
+              textField(String(localized: "profile.edit.labels.name"), reference.name, placeholder: String(localized: "profile.edit.placeholders.fullName")) { v in
+                changeDraft(draft) { draft.form.references[index].name = v }
+              },
+              optionPicker(
+                String(localized: "profile.edit.labels.relationship"),
+                reference.relationship,
+                REFERENCE_RELATIONSHIPS,
+                "profile.edit.options.referenceRelationship",
+              ) { v in changeDraft(draft) { draft.form.references[index].relationship = v } },
+            )
+            pair(
+              phoneField(String(localized: "profile.edit.labels.phone"), reference.phone, placeholder: String(localized: "profile.edit.placeholders.phoneNumber")) { v in
+                changeDraft(draft) { draft.form.references[index].phone = v }
+              },
+              textField(String(localized: "profile.edit.labels.email"), reference.email, placeholder: String(localized: "profile.edit.placeholders.emailAddress"), keyboard: "email-address") { v in
+                changeDraft(draft) { draft.form.references[index].email = v }
+              },
+            )
+          }
+          .padding(.all, .lg)
+        }
+        .style(.outline)
+        .radius(.lg)
+        .id(index)
+      }
+    }
+    .padding(.all, .lg)
+  }
+}
+
+struct RentalHistorySection: View {
+    let draft: ProfileDraft
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .xl) {
+      sectionHeader(
+        String(localized: "profile.edit.sections.rentalHistory"),
+        action: Button {
+          Icon(.add)
+          Text(String(localized: "profile.edit.actions.addHistory"))
+        }
+        .size(.sm)
+        .style(.outline)
+        .tint(.neutral)
+        .onPress { changeDraft(draft) { draft.form.rentalHistory.append(RentalHistoryForm()) } },
+      )
+      for (index, rental) in draft.form.rentalHistory.enumerated() {
+        let title = String(localized: "profile.edit.actions.rentalLabel", args: ["index": "\(index + 1)"])
+        Card {
+          VStack(alignment: .leading, spacing: .lg) {
+            entryHeader(title) { changeDraft(draft) { draft.form.rentalHistory.remove(at: index) } }
+            textField(String(localized: "profile.edit.labels.address"), rental.address, placeholder: String(localized: "profile.edit.placeholders.fullAddress")) { v in
+              changeDraft(draft) { draft.form.rentalHistory[index].address = v }
+            }
+            pair(
+              dateField(String(localized: "profile.edit.labels.startDate"), rental.startDate) { v in changeDraft(draft) { draft.form.rentalHistory[index].startDate = v } },
+              dateField(String(localized: "profile.edit.labels.endDate"), rental.endDate) { v in changeDraft(draft) { draft.form.rentalHistory[index].endDate = v } },
+            )
+            pair(
+              textField(
+                String(localized: "profile.edit.labels.monthlyRent"),
+                rental.monthlyRent,
+                placeholder: String(localized: "profile.edit.placeholders.monthlyRent"),
+                keyboard: "number-pad",
+              ) { v in changeDraft(draft) { draft.form.rentalHistory[index].monthlyRent = v } },
+              optionPicker(
+                String(localized: "profile.edit.labels.reasonForLeaving"),
+                rental.reasonForLeaving,
+                REASONS_FOR_LEAVING,
+                "profile.edit.options.reasonForLeaving",
+              ) { v in changeDraft(draft) { draft.form.rentalHistory[index].reasonForLeaving = v } },
+            )
+            Field(String(localized: "profile.edit.labels.landlordContact")) {
+              VStack(alignment: .leading, spacing: .md) {
+                pair(
+                  TextField(
+                    Binding(get: rental.landlordContact.name, set: { v in changeDraft(draft) { draft.form.rentalHistory[index].landlordContact.name = v } }),
+                    String(localized: "profile.edit.placeholders.landlordName"),
+                  ),
+                  TextField(
+                    Binding(get: rental.landlordContact.email, set: { v in changeDraft(draft) { draft.form.rentalHistory[index].landlordContact.email = v } }),
+                    String(localized: "profile.edit.placeholders.email"),
+                  )
+                  .keyboard("email-address"),
+                )
+                phoneField(String(localized: "profile.edit.placeholders.phone"), rental.landlordContact.phone) { v in
+                  changeDraft(draft) { draft.form.rentalHistory[index].landlordContact.phone = v }
+                }
+              }
+            }
+            .multiple()
+          }
+          .padding(.all, .lg)
+        }
+        .style(.outline)
+        .radius(.lg)
+        .id(index)
+      }
+    }
+    .padding(.all, .lg)
+  }
+}
+
+struct SettingsTabSection: View {
+    let draft: ProfileDraft
+
+  func toggleRow(_ label: String, _ on: Bool, _ set: (Bool) -> Void) -> View {
+    GroupedSectionItem(label).trailing(Toggle(Binding(get: on, set: { v in set(v) })).label(label))
+  }
+
+  var body: some View {
+    let notifications = draft.form.settings.notifications
+    let privacy = draft.form.settings.privacy
+    VStack(alignment: .leading, spacing: .xl) {
+      sectionHeader(String(localized: "profile.edit.sections.settings"))
+      SettingsSection(String(localized: "profile.edit.labels.notifications")) {
+        GroupedSection {
+          toggleRow(String(localized: "profile.edit.toggles.emailNotifications"), notifications.email) { v in changeDraft(draft) { draft.form.settings.notifications.email = v } }
+          toggleRow(String(localized: "profile.edit.toggles.pushNotifications"), notifications.push) { v in changeDraft(draft) { draft.form.settings.notifications.push = v } }
+        }
+      }
+      SettingsSection(String(localized: "profile.edit.labels.privacy")) {
+        GroupedSection {
+          toggleRow(String(localized: "profile.edit.toggles.showContactInfo"), privacy.showContactInfo) { v in changeDraft(draft) { draft.form.settings.privacy.showContactInfo = v } }
+          toggleRow(String(localized: "profile.edit.toggles.showIncome"), privacy.showIncome) { v in changeDraft(draft) { draft.form.settings.privacy.showIncome = v } }
+          toggleRow(String(localized: "profile.edit.toggles.showRentalHistory"), privacy.showRentalHistory) { v in changeDraft(draft) { draft.form.settings.privacy.showRentalHistory = v } }
+          toggleRow(String(localized: "profile.edit.toggles.showReferences"), privacy.showReferences) { v in changeDraft(draft) { draft.form.settings.privacy.showReferences = v } }
+        }
+      }
+    }
+    .padding(.all, .lg)
+  }
+}

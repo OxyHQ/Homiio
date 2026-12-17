@@ -1,0 +1,32 @@
+// What the person's settings rows lead with (the Expo app's `SettingsRowIcon`).
+
+import Session
+
+/// A settings row's leading icon (`SettingsRowIcon`): the glyph on its disc, the destructive rows' in the error tone.
+public func rowIcon(_ glyph: Glyph, destructive: Bool = false) -> View {
+  if destructive { return GroupedSectionIcon(glyph).tint(.error) }
+  return GroupedSectionIcon(glyph).tint(.primary)
+}
+
+/// Sign out, from Profile or Settings (`handleSignOut`): the confirm, then Oxy's sign-out, then Home in this screen's place, and
+/// how it went.
+@MainActor
+public func signOutAfterConfirm() {
+  Task {
+    let ok = await confirm(
+      title: String(localized: "settings.signOut"),
+      message: String(localized: "settings.signOutMessage"),
+      confirmLabel: String(localized: "settings.signOut"),
+      cancelLabel: String(localized: "common.cancel"),
+      destructive: true,
+    )
+    if !ok { return }
+    await Session.shared.signOut()
+    if Session.shared.signedIn {
+      toast.error(String(localized: "settings.signOutFailed"))
+      return
+    }
+    replace(href: "/")
+    toast.success(String(localized: "settings.signOutSuccess"))
+  }
+}

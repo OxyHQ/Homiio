@@ -1,0 +1,6 @@
+import ProfileViews
+
+/// Profile (`app/(pages)/(tabs)/profile/index.tsx`).
+struct ProfileRoute: View {
+  var body: some View { ProfileScreen() }
+}

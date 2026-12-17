@@ -1,0 +1,40 @@
+// Settings → Language (`app/(pages)/settings/language.tsx`). The app's language is the Oxy account's, not Homiio's: Oxy resolves it
+// (the account's languages when signed in, the device's otherwise) and ships the picker that reads and writes it, opened here as
+// every other Oxy screen is.
+
+import OxyCore
+import Session
+
+public struct LanguageSettingsScreen: View {
+  private let session = Session.shared
+
+  public init() {}
+
+  /// The languages chosen: the account's, else the one the device resolved; each in its own language.
+  func chosen() -> String {
+    let codes = session.user?.languages ?? []
+    let shown = codes.isEmpty ? [Locale.current.identifier] : codes
+    return shown.map { nativeLanguageName($0) }.joined(separator: ", ")
+  }
+
+  public var body: some View {
+    ScrollView {
+      VStack(spacing: .lg) {
+        SettingsSection(String(localized: "settings.language.choose")) {
+          GroupedSection {
+            GroupedSectionItem(String(localized: "settings.language.title"))
+              .leadingView(GroupedSectionIcon(.global).tint(.primary))
+              .description(chosen())
+              .onPress { session.showAccountScreen("LanguageSelector") }
+          }
+        }
+      }
+      .padding(.horizontal, .lg)
+      .padding(.top, .lg)
+      .padding(.bottom, "4xl")
+      .frame(width: .full, maxWidth: "720")
+      .alignSelf(.center)
+    }
+    .topToolbar(TopToolbar(String(localized: "settings.language.title")).backLabel(String(localized: "common.goBack")))
+  }
+}

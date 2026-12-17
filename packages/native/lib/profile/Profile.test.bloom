@@ -1,0 +1,111 @@
+import Profile
+
+let SAMPLE = "{\"data\":{\"id\":\"p1\",\"oxyUserId\":\"A\",\"personalProfile\":{\"personalInfo\":{\"bio\":\"Hi\",\"annualIncome\":42000,\"employmentStatus\":\"student\",\"moveInDate\":\"2026-03-04T00:00:00.000Z\",\"leaseDuration\":\"weird\"},\"preferences\":{\"propertyTypes\":[\"house\"],\"maxRent\":1200,\"priceUnit\":\"week\",\"preferredAmenities\":[\"gym\"],\"petFriendly\":true},\"references\":[{\"name\":\"Ana\",\"relationship\":\"landlord\",\"phone\":\"+34 600 111 222\"}],\"rentalHistory\":[{\"address\":\"Carrer 1\",\"startDate\":\"2024-01-01T00:00:00.000Z\",\"reasonForLeaving\":\"upgrade\",\"landlordContact\":{\"phone\":\"600\"}}],\"settings\":{\"notifications\":{\"push\":false,\"leaseUpdates\":null},\"privacy\":{\"showIncome\":true},\"language\":\"es\",\"timezone\":null,\"currency\":\"EUR\"}}}}"
+
+test("a profile is taken only when it is the account's own") {
+  let body = try JSON.parse(SAMPLE)
+  #expect(try ownProfileOf(body, account: "A")?.id == "p1")
+  var refused = false
+  do {
+    _ = try ownProfileOf(body, account: "B")
+  } catch {
+    refused = true
+  }
+  #expect(refused)
+  #expect(try ownProfileOf(try JSON.parse("{\"data\":null}"), account: "A") == none)
+}
+
+test("a profile is kept under its account") {
+  #expect(profileKey("A") != profileKey("B"))
+}
+
+test("the form is seeded from the stored profile, with the editor's defaults") {
+  let profile = try ownProfileOf(try JSON.parse(SAMPLE), account: "A")
+  let form = profileFormOf(profile?.personal)
+  #expect(form.personalInfo.bio == "Hi")
+  #expect(form.personalInfo.annualIncome == "42000")
+  #expect(form.personalInfo.employmentStatus == "student")
+  #expect(form.personalInfo.moveInDate == "2026-03-04")
+  #expect(form.personalInfo.leaseDuration == "yearly")
+  #expect(form.preferences.maxRent == "1200")
+  #expect(form.preferences.priceUnit == "week")
+  #expect(form.preferences.petFriendly)
+  #expect(form.references[0].relationship == "landlord")
+  #expect(form.rentalHistory[0].startDate == "2024-01-01")
+  #expect(form.rentalHistory[0].reasonForLeaving == "upgrade")
+  #expect(form.settings.notifications.push == false)
+  #expect(form.settings.notifications.leaseUpdates)
+  #expect(form.settings.notifications.email)
+  #expect(form.settings.privacy.showIncome)
+  #expect(form.settings.privacy.showContactInfo)
+  #expect(form.settings.language == "es")
+  #expect(form.settings.timezone == "UTC")
+}
+
+test("the save sends every block, numbers as numbers, and drops blank references and rentals") {
+  var form = profileFormOf(none)
+  form.personalInfo.annualIncome = "1200 €"
+  form.preferences.maxRent = ""
+  form.toggleAmenity("gym")
+  form.toggleAmenity("pool")
+  form.toggleAmenity("gym")
+  form.references = [ReferenceForm(name: "Ana"), ReferenceForm(name: "  ")]
+  form.rentalHistory = [RentalHistoryForm(address: ""), RentalHistoryForm(address: "Carrer 1", monthlyRent: "800")]
+  let body = profileUpdate(form)
+  let personal = body.object?["personalProfile"]
+  #expect(personal?.object?["personalInfo"]?.object?["annualIncome"]?.int == 1200)
+  #expect(personal?.object?["personalInfo"]?.object?["bio"] == none)
+  #expect(personal?.object?["preferences"]?.object?["maxRent"] == none)
+  #expect(personal?.object?["preferences"]?.object?["preferredAmenities"]?.array?.count == 1)
+  #expect(personal?.object?["references"]?.array?.count == 1)
+  #expect(personal?.object?["rentalHistory"]?.array?.first?.object?["monthlyRent"]?.int == 800)
+  #expect(personal?.object?["settings"]?.object?["notifications"]?.object?.count == 6)
+  #expect(personal?.object?["settings"]?.object?["currency"]?.string == "USD")
+}
+
+test("a typed number is read as parseInt reads it") {
+  #expect(leadingInt("1200") == 1200)
+  #expect(leadingInt(" 12abc") == 12)
+  #expect(leadingInt("") == none)
+  #expect(leadingInt("abc") == none)
+}
+
+test("changing the notification preferences sends the whole block and keeps the stored settings") {
+  let profile = try ownProfileOf(try JSON.parse(SAMPLE), account: "A")
+  var prefs = notificationPreferencesOf(profile?.personal)
+  prefs.propertyAlerts = false
+  let settings = notificationPreferencesUpdate(prefs, current: profile?.personal).object?["personalProfile"]?.object?["settings"]?.object
+  #expect(settings?["notifications"]?.object?.count == 6)
+  #expect(settings?["notifications"]?.object?["propertyAlerts"]?.bool == false)
+  #expect(settings?["language"]?.string == "es")
+  #expect(settings?["currency"]?.string == "EUR")
+  #expect(settings?["timezone"] == none)
+  #expect(settings?["privacy"] == none)
+}
+
+test("the editor reopens on the tab it was left on, while it is still a tab") {
+  #expect(restoredTab("references") == "references")
+  #expect(restoredTab("gone") == "personal")
+  #expect(restoredTab(none) == "personal")
+}
+
+test("Profile counts the applications, the approved ones and the stays") {
+  let apps = applicationCountsOf(try JSON.parse("{\"data\":[{\"status\":\"approved\"},{\"status\":\"submitted\"},{\"status\":\"approved\"}]}"))
+  #expect(apps.total == 3)
+  #expect(apps.approved == 2)
+  #expect(applicationCountsOf(none).total == 0)
+  #expect(stayCountOf(try JSON.parse("{\"data\":[{},{}]}")) == 2)
+}
+
+test("only the true verifications become badges, in order") {
+  let personal = try JSON.parse("{\"verification\":{\"identity\":true,\"income\":false,\"references\":true,\"background\":null}}")
+  #expect(verifiedBadgeKeys(personal) == ["profile.verified.identity", "profile.verified.references"])
+  #expect(verifiedBadgeKeys(none).isEmpty)
+}
+
+test("a form date round-trips through the picker's local day") {
+  #expect(formatDateInput(parseDateInput("2026-03-04")) == "2026-03-04")
+  #expect(parseDateInput("2026-3-4") == none)
+  #expect(parseDateInput("") == none)
+  #expect(formatDateInput(none) == "")
+}

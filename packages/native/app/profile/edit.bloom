@@ -1,0 +1,6 @@
+import ProfileViews
+
+/// Profile → Edit (`app/(pages)/(tabs)/profile/edit.tsx`).
+struct ProfileEditRoute: View {
+  var body: some View { ProfileEditScreen() }
+}

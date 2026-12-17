@@ -1,0 +1,36 @@
+import Currency
+
+test("the fallback table is USD-based") {
+  #expect(FALLBACK_RATES["USD"] == 1.0)
+  #expect(FALLBACK_RATES["EUR"] == 0.85)
+  #expect(FALLBACK_RATES["FAIR"] == 1.0)
+}
+
+test("the catalogue lists every code once") {
+  let codes = CURRENCIES.map { $0.code }
+  #expect(Set(codes).count == codes.count)
+}
+
+test("a catalogued currency is found; an unknown code is not") {
+  #expect(currencyByCode("EUR")?.symbol == "€")
+  #expect(currencyByCode("ZZZ") == none)
+}
+
+test("the rate line says 1:1 for the same currency, converts through USD, and shows nothing it cannot convert") {
+  #expect(exchangeRateDisplay("EUR", "EUR", locale: "en-US", rates: FALLBACK_RATES) == "1:1")
+  #expect(exchangeRateDisplay("USD", "EUR", locale: "en-US", rates: FALLBACK_RATES) == "1 USD = €0.85")
+  #expect(exchangeRateDisplay("ZZZ", "USD", locale: "en-US", rates: FALLBACK_RATES) == "")
+}
+
+test("an overflowing rate is never presented as zero") {
+  #expect(exchangeRateDisplay("EUR", "USD", locale: "en-US", rates: ["USD": 1.0, "EUR": 4.9e-324]) == "")
+}
+
+test("a live answer lays over the fallback, with the fixed rates and the dollar kept") {
+  let table = liveRateTable(try JSON.parse("{\"rates\":{\"EUR\":0.9,\"FAIR\":3,\"USD\":7}}"))
+  #expect(table?["EUR"] == 0.9)
+  #expect(table?["FAIR"] == 1.0)
+  #expect(table?["USD"] == 1.0)
+  #expect(table?["GBP"] == 0.73)
+  #expect(liveRateTable(try JSON.parse("{\"error\":\"x\"}")) == none)
+}

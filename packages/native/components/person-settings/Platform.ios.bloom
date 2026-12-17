@@ -1,0 +1,4 @@
+// The platform the app runs on, as Settings' About names it: iOS.
+
+/// The platform's name.
+func platformName() -> String { "iOS" }

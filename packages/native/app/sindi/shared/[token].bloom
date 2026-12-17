@@ -1,0 +1,23 @@
+import Api
+
+/// An old Sindi share link (`app/(pages)/(tabs)/sindi/shared/[token].tsx`), sent on to the conversation's one public page on
+/// gemies.ai. Homiio minted links to this address before that page existed; they live on in chats and e-mails, so the address stays
+/// and answers with the move. Home takes this screen's place first, so Back returns to Home and never to this address again (the
+/// original's `location.replace`); then the page opens: this tab on the web, a Custom Tab on Android.
+struct SharedConversationRedirect: View {
+  let token: String
+
+  var body: some View {
+    VStack {}
+      .task {
+        let target = URL.parse(sharedConversationAddress(token))
+        replace(href: "/")
+        if let url = target { _ = Browser.open(url, target: .sameTab) }
+      }
+  }
+}
+
+/// The conversation's public page on gemies.ai (`gemiesSharedConversationUrl` of `@gemies/sdk`).
+func sharedConversationAddress(_ token: String) -> String {
+  "\(GEMIES_WEB_URL)/shared/\(percentEncoded(token))"
+}

@@ -692,7 +692,10 @@
       "stays": "Stays",
       "applications": "Applications",
       "applicationsApproved": "{{count}} approved",
-      "saved": "Saved"
+      "saved": "Saved",
+      "viewSaved": "عرض المحفوظات",
+      "viewApplications": "عرض الطلبات",
+      "viewStays": "عرض الإقامات"
     },
     "actions": {
       "editProfile": "Edit Profile"
@@ -827,6 +830,15 @@
         "remove": "Remove",
         "referenceLabel": "Reference {{index}}",
         "rentalLabel": "Rental {{index}}"
+      },
+      "title": "تعديل الملف الشخصي",
+      "updateFailed": "تعذّر تحديث الملف الشخصي.",
+      "tabs": {
+        "personal": "شخصي",
+        "preferences": "التفضيلات",
+        "references": "المراجع",
+        "history": "السجل",
+        "settings": "الإعدادات"
       }
     },
     "subscriptionsDescription": "Manage Homiio Plus or buy one-time file analysis.",
@@ -834,7 +846,14 @@
     "stays": "Stays",
     "applications": "My applications",
     "loadFailedHint": "Please try again later.",
-    "loadFailed": "Failed to load profile"
+    "loadFailed": "Failed to load profile",
+    "yourProfile": "ملفك الشخصي",
+    "verified": {
+      "identity": "الهوية موثقة",
+      "income": "الدخل موثق",
+      "references": "المراجع موثقة",
+      "background": "الخلفية موثقة"
+    }
   },
   "properties": {
     "type": {
@@ -1419,6 +1438,11 @@
       "system": "النظام",
       "light": "فاتح",
       "dark": "داكن"
+    },
+    "haptics": {
+      "title": "الاستجابة اللمسية",
+      "description": "اهتزاز عند التفاعل",
+      "unavailable": "متاح في تطبيق الجوال."
     }
   },
   "common": {
@@ -3038,6 +3062,24 @@
       "cancelImmediateBody": "This will immediately cancel your subscription and you will lose access to Homiio+ features. Are you sure?",
       "no": "No",
       "yesCancelNow": "Yes, Cancel Now"
+    },
+    "statusUnavailable": "حالة الاشتراك غير متاحة",
+    "alreadyPlus": "لديك اشتراك Homiio+ بالفعل",
+    "fileIncluded": "مراجعات العقود مشمولة في اشتراك Homiio+ الخاص بك",
+    "noSubscription": "لم يُعثر على اشتراك لإدارته",
+    "debug": {
+      "title": "Debug Info",
+      "actions": "Actions",
+      "plusActive": "Plus Active",
+      "subscriptionId": "Subscription ID",
+      "fileCredits": "File Credits",
+      "lastPayment": "Last Payment",
+      "plusSince": "Plus Since",
+      "plusCanceled": "Plus Canceled",
+      "cancelAtPeriodEnd": "Cancel at Period End",
+      "cancelImmediately": "Cancel Immediately",
+      "sync": "Sync from Stripe",
+      "debug": "Debug Subscription"
     }
   },
   "recentlyViewed": {
@@ -3449,7 +3491,9 @@
       "manage": "Manage Notifications",
       "clearAll": "Clear All Notifications",
       "updated": "Settings updated",
-      "error": "Failed to update settings"
+      "error": "Failed to update settings",
+      "signInRequired": "سجّل الدخول لاختيار إشعاراتك",
+      "signInDescription": "تُحفظ تفضيلات الإشعارات في ملفك الشخصي على Homiio."
     },
     "test": {
       "success": "Test notification sent",
@@ -3457,7 +3501,15 @@
       "message": "Test Message",
       "reminder": "Test Reminder",
       "repeating": "Test Repeating",
-      "error": "Failed to send test notification"
+      "error": "Failed to send test notification",
+      "propertyTitle": "New property available",
+      "propertyBody": "A new property matching your search criteria is now available.",
+      "messageTitle": "John Doe",
+      "messageBody": "Hi! I am interested in your property.",
+      "reminderTitle": "Property viewing reminder",
+      "reminderBody": "You have a property viewing scheduled for tomorrow at 10:00 AM.",
+      "repeatingTitle": "Daily property update",
+      "repeatingBody": "Check out the latest properties in your area."
     },
     "empty": {
       "filteredTitle": "No matches",
