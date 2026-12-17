@@ -81,7 +81,9 @@ public final class HomiioApi {
   public init(base: String) { self.base = base }
 
   /// The linked client: the account's bearer when there is one, and the reader's language.
-  func client() -> HTTPClient {
+  /// `account`: the account a press was made as (a confirm answered after a switch still belongs to who pressed); none for whoever is
+  /// in front now.
+  func client(as account: String? = none) -> HTTPClient {
     let session = Session.shared
     var plain = HTTPClient(baseURL: URL.parse(base) ?? fatal("no Homiio API base URL")).timeout(REQUEST_TIMEOUT)
     if !session.language.isEmpty { plain = plain.adding(header: "Accept-Language", value: session.language) }
@@ -89,7 +91,7 @@ public final class HomiioApi {
     // send throws `AccountLeft` (a cancellation) and an answer already sent lands with the account that asked. The Expo client's
     // `RequestOwner` guard, as Bloom owns it.
     let linked = session.account.client(plain)
-    return session.signedIn ? linked.scoped() : linked
+    return session.signedIn ? linked.scoped(to: account) : linked
   }
 
   /// One request, its answer's body as JSON (none for an empty one).
@@ -100,11 +102,12 @@ public final class HomiioApi {
     json body: JSONValue? = none,
     requireAuth: Bool = false,
     cancellation: TaskSignal? = none,
+    as account: String? = none,
   ) async throws -> JSONValue? {
     if requireAuth && !Session.shared.signedIn { throw ApiError.signedOut }
     var response: HTTPResponse? = none
     do {
-      response = try await client().send(method, path, query: query, json: body, cancellation: cancellation)
+      response = try await client(as: account).send(method, path, query: query, json: body, cancellation: cancellation)
     } catch {
       // A cancellation (the task left, or `AccountLeft`: the account is no longer in front) stays a cancellation: it was never a
       // failure of the request, so no screen says it failed and nobody retries it.
@@ -118,20 +121,20 @@ public final class HomiioApi {
     try await request(.get, path, query: query, requireAuth: requireAuth, cancellation: cancellation)
   }
 
-  public func post(_ path: String, json body: JSONValue? = none, requireAuth: Bool = false) async throws -> JSONValue? {
-    try await request(.post, path, json: body, requireAuth: requireAuth)
+  public func post(_ path: String, json body: JSONValue? = none, requireAuth: Bool = false, as account: String? = none) async throws -> JSONValue? {
+    try await request(.post, path, json: body, requireAuth: requireAuth, as: account)
   }
 
-  public func put(_ path: String, json body: JSONValue? = none, requireAuth: Bool = false) async throws -> JSONValue? {
-    try await request(.put, path, json: body, requireAuth: requireAuth)
+  public func put(_ path: String, json body: JSONValue? = none, requireAuth: Bool = false, as account: String? = none) async throws -> JSONValue? {
+    try await request(.put, path, json: body, requireAuth: requireAuth, as: account)
   }
 
-  public func patch(_ path: String, json body: JSONValue? = none, requireAuth: Bool = false) async throws -> JSONValue? {
-    try await request(.patch, path, json: body, requireAuth: requireAuth)
+  public func patch(_ path: String, json body: JSONValue? = none, requireAuth: Bool = false, as account: String? = none) async throws -> JSONValue? {
+    try await request(.patch, path, json: body, requireAuth: requireAuth, as: account)
   }
 
-  public func delete(_ path: String, requireAuth: Bool = false) async throws -> JSONValue? {
-    try await request(.delete, path, requireAuth: requireAuth)
+  public func delete(_ path: String, requireAuth: Bool = false, as account: String? = none) async throws -> JSONValue? {
+    try await request(.delete, path, requireAuth: requireAuth, as: account)
   }
 
   /// A file sent as one multipart part with its form fields (`FormData` of the Expo client).
@@ -143,11 +146,12 @@ public final class HomiioApi {
     mimeType: String? = none,
     fields: [String: String] = [:],
     method: HTTPMethod = .post,
+    as account: String? = none,
   ) async throws -> JSONValue? {
     if !Session.shared.signedIn { throw ApiError.signedOut }
     var response: HTTPResponse? = none
     do {
-      response = try await client().upload(method, path, file: file, name: name, field: field, mimeType: mimeType, fields: fields)
+      response = try await client(as: account).upload(method, path, file: file, name: name, field: field, mimeType: mimeType, fields: fields)
     } catch {
       // A cancellation (the task left, or `AccountLeft`: the account is no longer in front) stays a cancellation: it was never a
       // failure of the request, so no screen says it failed and nobody retries it.
