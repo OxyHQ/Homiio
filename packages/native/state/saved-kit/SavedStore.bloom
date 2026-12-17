@@ -1,0 +1,347 @@
+// The person's saved homes and folders, one store for the whole app (the Expo app's `context/SavedPropertiesContext.tsx`): every
+// heart, the save-to-folder sheet, Home's Saved band and the sidebar's folders read it.
+//
+// It belongs to ONE account at a time. Everything it holds is kept with the account it was read for (`owner`), and every answer that
+// comes back is applied only if that account is still the one in front: a late answer for another account is dropped, never drawn
+// for the next one (`currentOwner` / `assertAccountOwner` of the original). A change is optimistic (the heart fills at once) and is
+// rolled back with a toast when the server refuses it; of two changes to the same home only the latest one's answer counts
+// (`SavedPropertyChangeSupersededError`). Signed out it holds nothing and is settled, and saving opens Oxy's sign-in instead of doing
+// nothing (the original's heart was silently dead signed out).
+
+import HomiioApi
+import Property
+import Saved
+import Session
+
+/// What a store call ended as, for a caller that waits on it.
+public enum SaveOutcome: Equatable {
+  /// The server has it.
+  case done
+  /// Nobody is signed in: the sign-in was opened.
+  case signedOut
+  /// The account changed, or a later change to the same home took over: nothing to say.
+  case superseded
+  /// The server refused it; the change was rolled back and the person told.
+  case failed
+}
+
+/// How the store reaches the server: Homiio's API (`live`), or a test's.
+public struct SavedTransport {
+  public let folders: () async throws -> [SavedFolder]
+  public let list: () async throws -> [SavedProperty]
+  public let save: (String, String?) async throws -> Void
+  public let unsave: (String) async throws -> Void
+  public let notes: (String, String) async throws -> Void
+  public let createFolder: (FolderDraft) async throws -> SavedFolder?
+  public let updateFolder: (String, FolderDraft) async throws -> SavedFolder?
+  public let deleteFolder: (String) async throws -> Void
+
+  /// Homiio's API as the person signed in.
+  public static let live = SavedTransport(
+    folders: { try await fetchSavedFolders() },
+    list: { try await fetchSavedProperties() },
+    save: { id, folder in try await sendSave(id, folderId: folder) },
+    unsave: { id in try await sendUnsave(id) },
+    notes: { id, text in try await sendNotes(id, text) },
+    createFolder: { draft in try await sendCreateFolder(draft) },
+    updateFolder: { id, draft in try await sendUpdateFolder(id, draft) },
+    deleteFolder: { id in try await sendDeleteFolder(id) },
+  )
+}
+
+@Observable
+@MainActor
+public final class SavedStore {
+  /// The app's one store, on the app's session.
+  public static let shared = SavedStore(transport: SavedTransport.live)
+
+  /// A test's account and sign-in, in place of the app's session.
+  let account: (() -> String?)?
+  let signInOverride: (() -> Void)?
+  let transport: SavedTransport
+
+  /// The account the lists below were read for; none signed out or before the first read.
+  public private(set) var owner: String? = none
+  public private(set) var folders: [SavedFolder] = []
+  public private(set) var saved: [SavedProperty] = []
+  /// The homes whose change is on its way.
+  public private(set) var saving: Set<String> = []
+  /// Both lists have been read once for `owner`.
+  public private(set) var loaded: Bool = false
+  /// A read is on its way.
+  public private(set) var loading: Bool = false
+  /// The last read's failure, kept for the account it happened to.
+  public private(set) var error: String? = none
+
+  /// The latest change per home, and how many changes are in flight: an answer counts only for the latest.
+  private var latest: [String: Int] = [:]
+  private var nextChange: Int = 0
+  private var inFlight: Int = 0
+  /// The read on its way, so two readers never read twice.
+  private var readingFor: String? = none
+
+  public init(transport: SavedTransport, account: (() -> String?)? = none, signIn: (() -> Void)? = none) {
+    self.transport = transport
+    self.account = account
+    self.signInOverride = signIn
+  }
+
+  /// The account in front now.
+  var current: String? {
+    if let a = account { return a() }
+    return Session.shared.accountId
+  }
+
+  /// Opens Oxy's sign-in.
+  func openSignIn() {
+    if let open = signInOverride { open() } else { Session.shared.signIn() }
+  }
+
+  /// Whether `account` is still the one in front.
+  func isCurrent(_ account: String?) -> Bool { account != none && account == current }
+
+  /// The lists, as far as they are the account in front's: another account's are never shown.
+  public var currentSaved: [SavedProperty] { isCurrent(owner) ? saved : [] }
+  public var currentFolders: [SavedFolder] { isCurrent(owner) ? folders : [] }
+
+  /// The saved homes' ids.
+  public var savedIds: Set<String> { Set(currentSaved.map { $0.id }) }
+
+  /// How many homes are saved.
+  public var count: Int { currentSaved.count }
+
+  /// Signed out the store is settled (empty); signed in, once both lists were read for the account in front (`isInitialized`).
+  public var initialized: Bool { current == none || (loaded && isCurrent(owner)) }
+
+  /// Whether a home is saved; before the lists are read, the server's hint on the listing (`isSaved`).
+  public func isSaved(_ propertyId: String, hint: Bool? = none) -> Bool {
+    if !initialized { return hint ?? false }
+    return savedIds.contains(propertyId)
+  }
+
+  public func isSaving(_ propertyId: String) -> Bool { isCurrent(owner) && saving.contains(propertyId) }
+
+  /// The default folder (`getDefaultFolder`).
+  public var defaultFolder: SavedFolder? { currentFolders.first(where: { $0.isDefault }) }
+
+  public func folder(_ id: String) -> SavedFolder? { currentFolders.first(where: { $0.id == id }) }
+
+  /// Reads both lists for the account in front when they are not its yet (a view's `.task(id: accountId)` calls this); `force` reads
+  /// again anyway (`loadFolders`, `loadSavedProperties`, a pull to refresh). Signed out, it drops what it held and reads nothing.
+  public func sync(force: Bool = false) async {
+    let account = current
+    guard let me = account else {
+      reset(none)
+      return
+    }
+    if !force && owner == me && loaded { return }
+    if readingFor == me { return }
+    if owner != me { reset(me) }
+    readingFor = me
+    loading = true
+    let readFolders = await readFolderList()
+    let readList = await readSavedList()
+    if readingFor == me { readingFor = none }
+    // A late answer for another account is dropped.
+    guard isCurrent(me) else { return }
+    loading = false
+    if let f = readFolders { folders = f }
+    switch readList {
+    case .success(let list):
+      // A change made while the read was on its way wins over the read's snapshot of that home.
+      if inFlight == 0 { saved = list }
+      error = none
+    case .failure(let message):
+      error = message
+    }
+    if readFolders == none { toast.error(String(localized: "saved.toast.loadFoldersFailed")) }
+    loaded = true
+  }
+
+  func readFolderList() async -> [SavedFolder]? {
+    do {
+      return try await transport.folders()
+    } catch {
+      return none
+    }
+  }
+
+  func readSavedList() async -> Result<[SavedProperty], String> {
+    do {
+      return .success(try await transport.list())
+    } catch {
+      return .failure(apiErrorOf(error).message)
+    }
+  }
+
+  /// Drops what the store held and starts over for `account`.
+  func reset(_ account: String?) {
+    owner = account
+    folders = []
+    saved = []
+    saving = []
+    loaded = false
+    loading = false
+    error = none
+    latest = [:]
+    readingFor = none
+  }
+
+  /// Saves a home into `folderId` (none: unfiled), the listing drawn at once (`savePropertyToFolder`).
+  public func save(_ propertyId: String, folderId: String? = none, property: Property? = none) async -> SaveOutcome {
+    await change(propertyId, saving: true, folderId: folderId, property: property)
+  }
+
+  /// Forgets a saved home (`unsaveProperty`).
+  public func unsave(_ propertyId: String) async -> SaveOutcome {
+    await change(propertyId, saving: false, folderId: none, property: none)
+  }
+
+  /// The heart: saved when it was not, forgotten when it was; signed out, Oxy's sign-in.
+  public func toggle(_ propertyId: String, property: Property? = none) async -> SaveOutcome {
+    if isSaved(propertyId, hint: property?.isSaved) { return await unsave(propertyId) }
+    return await save(propertyId, property: property)
+  }
+
+  func change(_ propertyId: String, saving add: Bool, folderId: String?, property: Property?) async -> SaveOutcome {
+    guard let me = current else {
+      openSignIn()
+      return .signedOut
+    }
+    if owner != me { reset(me) }
+    nextChange += 1
+    let changeId = nextChange
+    latest[propertyId] = changeId
+    inFlight += 1
+    let previous = saved.first(where: { $0.id == propertyId })
+    saved = applySaved(saved, propertyId, saving: add, folderId: folderId, property: property, now: Date.now)
+    saving.insert(propertyId)
+    var outcome = SaveOutcome.done
+    do {
+      if add { try await transport.save(propertyId, folderId) } else { try await transport.unsave(propertyId) }
+      if !isCurrent(me) || latest[propertyId] != changeId {
+        outcome = .superseded
+      } else {
+        toast.success(String(localized: add ? "saved.toast.propertySaved" : "saved.toast.propertyRemoved"))
+        if !add { folders = decrementFolder(folders, previous?.folderId) }
+      }
+    } catch {
+      if !isCurrent(me) || latest[propertyId] != changeId {
+        outcome = .superseded
+      } else if !add && unsaveAlreadyGone(error) {
+        outcome = .done
+      } else {
+        saved = restoreSaved(saved, propertyId, previous: previous)
+        self.error = apiErrorOf(error).message
+        toast.error(String(localized: add ? "saved.toast.propertySaveFailed" : "saved.toast.propertyUnsaveFailed"))
+        outcome = .failed
+      }
+    }
+    if isCurrent(me) {
+      if latest[propertyId] == changeId {
+        latest.removeValue(forKey: propertyId)
+        saving.remove(propertyId)
+      }
+      inFlight = max(0, inFlight - 1)
+      // The last change settled: the folders' counts and the list are read again, as the original invalidated them.
+      if inFlight == 0 && outcome != .superseded { await refreshAfterChange(me) }
+    }
+    return outcome
+  }
+
+  /// Reads the folders and the list again once no change is in flight, for the same account only.
+  func refreshAfterChange(_ me: String) async {
+    let f = await readFolderList()
+    let list = try? await transport.list()
+    guard isCurrent(me), inFlight == 0 else { return }
+    if let fs = f { folders = fs }
+    if let l = list { saved = l }
+  }
+
+  /// Writes a saved home's note, shown at once and put back when the server refuses it (`updateNotes`).
+  public func updateNotes(_ propertyId: String, _ notes: String) async -> SaveOutcome {
+    guard let me = current else {
+      openSignIn()
+      return .signedOut
+    }
+    nextChange += 1
+    let changeId = nextChange
+    latest[propertyId] = changeId
+    let before = saved.first(where: { $0.id == propertyId })?.notes
+    saved = saved.map { item in
+      if item.id != propertyId { return item }
+      var next = item
+      next.notes = notes
+      return next
+    }
+    do {
+      try await transport.notes(propertyId, notes)
+      if latest[propertyId] == changeId { latest.removeValue(forKey: propertyId) }
+      return isCurrent(me) ? .done : .superseded
+    } catch {
+      guard isCurrent(me), latest[propertyId] == changeId else { return .superseded }
+      latest.removeValue(forKey: propertyId)
+      saved = saved.map { item in
+        if item.id != propertyId { return item }
+        var next = item
+        next.notes = before
+        return next
+      }
+      return .failed
+    }
+  }
+
+  /// Makes a folder (`createFolder`): added to the list once the server has it.
+  public func createFolder(_ draft: FolderDraft) async -> SavedFolder? {
+    guard let me = current else {
+      openSignIn()
+      return none
+    }
+    do {
+      let made = try await transport.createFolder(draft)
+      guard isCurrent(me), let folder = made else { return none }
+      folders = folders + [folder]
+      toast.success(String(localized: "saved.toast.folderCreated"))
+      return folder
+    } catch {
+      if isCurrent(me) { toast.error(String(localized: "saved.toast.folderCreateFailed")) }
+      return none
+    }
+  }
+
+  /// Changes a folder (`updateFolder`).
+  public func updateFolder(_ id: String, _ draft: FolderDraft) async -> SavedFolder? {
+    guard let me = current else {
+      openSignIn()
+      return none
+    }
+    do {
+      let changed = try await transport.updateFolder(id, draft)
+      guard isCurrent(me), let folder = changed else { return none }
+      folders = folders.map { $0.id == id ? folder : $0 }
+      toast.success(String(localized: "saved.toast.folderUpdated"))
+      return folder
+    } catch {
+      if isCurrent(me) { toast.error(String(localized: "saved.toast.folderUpdateFailed")) }
+      return none
+    }
+  }
+
+  /// Deletes a folder (`deleteFolder`).
+  public func deleteFolder(_ id: String) async -> Bool {
+    guard let me = current else {
+      openSignIn()
+      return false
+    }
+    do {
+      try await transport.deleteFolder(id)
+      guard isCurrent(me) else { return false }
+      folders = folders.filter { $0.id != id }
+      toast.success(String(localized: "saved.toast.folderDeleted"))
+      return true
+    } catch {
+      if isCurrent(me) { toast.error(String(localized: "saved.toast.folderDeleteFailed")) }
+      return false
+    }
+  }
+}

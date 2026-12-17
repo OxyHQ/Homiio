@@ -1,0 +1,178 @@
+// The person's saved homes and their folders on Homiio's API (`services/savedPropertyService.ts`,
+// `services/savedPropertyFolderService.ts`), and the pure rules the saved store applies to them (`context/SavedPropertiesContext.tsx`).
+// Every route here is the signed-in person's own (`/api/profiles/me/…`): the server takes the owner from the session, so nothing here
+// ever sends an owner id; signed out, each call is refused before it leaves (`requireAuth`).
+
+import HomiioApi
+import Property
+
+/// A folder of saved homes (`SavedPropertyFolder`).
+public struct SavedFolder: Equatable {
+  public let id: String
+  public var name: String
+  public var description: String = ""
+  /// The folder's swatch, a colour the API stores as `#rrggbb`.
+  public var color: String = ""
+  public var icon: String = ""
+  public var isDefault: Bool = false
+  public var propertyCount: Int = 0
+}
+
+/// A saved home (`SavedProperty`): the listing, the person's note, when it was saved and the folder it is filed in (none: unfiled).
+public struct SavedProperty: Equatable {
+  public let property: Property
+  public var notes: String? = none
+  public var savedAt: Date? = none
+  public var folderId: String? = none
+
+  public var id: String { property.id }
+}
+
+/// What a folder is made or changed with (`folderData`): only the fields given are sent.
+public struct FolderDraft: Equatable {
+  public var name: String? = none
+  public var description: String? = none
+  public var color: String? = none
+  public var icon: String? = none
+
+  public var json: JSONValue {
+    var entries: [String: JSONValue] = [:]
+    if let v = name { entries["name"] = String.encode(v) }
+    if let v = description { entries["description"] = String.encode(v) }
+    if let v = color { entries["color"] = String.encode(v) }
+    if let v = icon { entries["icon"] = String.encode(v) }
+    return jsonObject(entries)
+  }
+}
+
+extension SavedFolder {
+  /// The folder a JSON object is; none without an id.
+  public static func read(_ value: JSONValue?) -> SavedFolder? {
+    guard let json = value, json.object != none else { return none }
+    guard let id = json["id"]?.string ?? json["_id"]?.string, !id.isEmpty else { return none }
+    return SavedFolder(
+      id: id,
+      name: json["name"]?.string ?? "",
+      description: json["description"]?.string ?? "",
+      color: json["color"]?.string ?? "",
+      icon: json["icon"]?.string ?? "",
+      isDefault: json["isDefault"]?.bool ?? false,
+      propertyCount: json["propertyCount"]?.int ?? 0,
+    )
+  }
+}
+
+extension SavedProperty {
+  /// The saved home a JSON object is (a listing with `notes`, `savedAt` and `folderId` beside its fields).
+  public static func read(_ value: JSONValue?) -> SavedProperty? {
+    guard let property = Property.read(value) else { return none }
+    let json = value
+    let folder = json?["folderId"]?.string
+    return SavedProperty(
+      property: property,
+      notes: json?["notes"]?.string,
+      savedAt: (json?["savedAt"]?.string).flatMap { Date.parse(iso8601: $0) },
+      folderId: (folder ?? "").isEmpty ? none : folder,
+    )
+  }
+}
+
+/// The person's saved homes (`GET /api/profiles/me/saved-properties`, the list under `data`).
+public func fetchSavedProperties(cancellation: TaskSignal? = none) async throws -> [SavedProperty] {
+  let body = try await HomiioApi.shared.get("/api/profiles/me/saved-properties", requireAuth: true, cancellation: cancellation)
+  var out: [SavedProperty] = []
+  for entry in dataOf(body)?.array ?? [] {
+    if let saved = SavedProperty.read(entry) { out.append(saved) }
+  }
+  return out
+}
+
+/// The person's folders (`GET /api/profiles/me/saved-property-folders`, `data.folders`).
+public func fetchSavedFolders(cancellation: TaskSignal? = none) async throws -> [SavedFolder] {
+  let body = try await HomiioApi.shared.get("/api/profiles/me/saved-property-folders", requireAuth: true, cancellation: cancellation)
+  var out: [SavedFolder] = []
+  for entry in dataOf(body)?["folders"]?.array ?? [] {
+    if let folder = SavedFolder.read(entry) { out.append(folder) }
+  }
+  return out
+}
+
+/// Saves a home, into `folderId` or unfiled (`POST /api/profiles/me/save-property`).
+public func sendSave(_ propertyId: String, folderId: String?) async throws {
+  var entries: [String: JSONValue] = ["propertyId": String.encode(propertyId)]
+  if let folder = folderId { entries["folderId"] = String.encode(folder) }
+  _ = try await HomiioApi.shared.post("/api/profiles/me/save-property", json: jsonObject(entries), requireAuth: true)
+}
+
+/// Forgets a saved home (`DELETE /api/profiles/me/saved-properties/:id`).
+public func sendUnsave(_ propertyId: String) async throws {
+  _ = try await HomiioApi.shared.delete("/api/profiles/me/saved-properties/\(percentEncoded(propertyId))", requireAuth: true)
+}
+
+/// Writes a saved home's note (`PATCH …/saved-properties/:id/notes`).
+public func sendNotes(_ propertyId: String, _ notes: String) async throws {
+  _ = try await HomiioApi.shared.patch("/api/profiles/me/saved-properties/\(percentEncoded(propertyId))/notes", json: jsonObject(["notes": String.encode(notes)]), requireAuth: true)
+}
+
+/// Makes a folder (`POST …/saved-property-folders`), the folder the server made.
+public func sendCreateFolder(_ draft: FolderDraft) async throws -> SavedFolder? {
+  SavedFolder.read(dataOf(try await HomiioApi.shared.post("/api/profiles/me/saved-property-folders", json: draft.json, requireAuth: true)))
+}
+
+/// Changes a folder (`PUT …/saved-property-folders/:id`), the folder as the server keeps it.
+public func sendUpdateFolder(_ id: String, _ draft: FolderDraft) async throws -> SavedFolder? {
+  SavedFolder.read(dataOf(try await HomiioApi.shared.put("/api/profiles/me/saved-property-folders/\(percentEncoded(id))", json: draft.json, requireAuth: true)))
+}
+
+/// Deletes a folder (`DELETE …/saved-property-folders/:id`).
+public func sendDeleteFolder(_ id: String) async throws {
+  _ = try await HomiioApi.shared.delete("/api/profiles/me/saved-property-folders/\(percentEncoded(id))", requireAuth: true)
+}
+
+// MARK: the rules
+
+/// The list with the home saved (into `folderId`, the listing when known) or forgotten (`changeSavedProperty`'s optimistic edit): a
+/// home saved again keeps its place and takes the new folder; a new one goes last.
+public func applySaved(_ list: [SavedProperty], _ propertyId: String, saving: Bool, folderId: String?, property: Property?, now: Date) -> [SavedProperty] {
+  if !saving { return list.filter { $0.id != propertyId } }
+  let listing = property ?? list.first(where: { $0.id == propertyId })?.property ?? Property(id: propertyId)
+  if let index = list.firstIndex(where: { $0.id == propertyId }) {
+    var next = list
+    next[index] = SavedProperty(property: listing, notes: list[index].notes, savedAt: now, folderId: folderId)
+    return next
+  }
+  return list + [SavedProperty(property: listing, savedAt: now, folderId: folderId)]
+}
+
+/// The list after a failed change: the home as it was before (`previous`), or gone when it was not saved.
+public func restoreSaved(_ list: [SavedProperty], _ propertyId: String, previous: SavedProperty?) -> [SavedProperty] {
+  let without = list.filter { $0.id != propertyId }
+  guard let before = previous else { return without }
+  return without + [before]
+}
+
+/// The folders with one home fewer in `folderId` (an unsave from a folder), never below zero.
+public func decrementFolder(_ folders: [SavedFolder], _ folderId: String?) -> [SavedFolder] {
+  guard let id = folderId else { return folders }
+  return folders.map { folder in
+    if folder.id != id { return folder }
+    var next = folder
+    next.propertyCount = max(0, folder.propertyCount - 1)
+    return next
+  }
+}
+
+/// Whether a failed unsave means the home was already gone (a 404, or the server's "not found"): nothing to undo or say.
+public func unsaveAlreadyGone(_ error: Error) -> Bool {
+  let api = apiErrorOf(error)
+  return api.status == 404 || api.message.lowercased().contains("not found")
+}
+
+// bloom:colour-data a folder's colour is the person's choice, stored on the folder, not a theme colour.
+
+/// The swatches a folder may wear (SaveToFolder's `FOLDER_COLORS`): the person's choice, stored as the folder's data, not a theme
+/// colour. Blue, red, green, yellow, purple, orange, cyan, pink.
+public let FOLDER_COLORS: [String] = ["#3B82F6", "#EF4444", "#10B981", "#F59E0B", "#8B5CF6", "#F97316", "#06B6D4", "#EC4899"]
+
+/// The marks a folder may wear (`FOLDER_EMOJIS`).
+public let FOLDER_EMOJIS: [String] = ["📁", "🏠", "❤️", "⭐", "🔖", "📍", "🏢", "🎓"]
