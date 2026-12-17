@@ -1,9 +1,9 @@
 // Stays, swaps and viewings (the Expo app's `services/reservationService.ts`, `exchangeService.ts`, `guestPointsService.ts`,
 // `viewingService.ts` and their hooks): the guest's and the host's reservations, a decision on one, a listing's stay calendar; exchange
 // requests, their status and reviews; the guest-points ledger; the person's viewing requests and the owner's answers. Every private read
-// is keyed by the account in front and every write goes through `AccountGuard`: a host's decline confirmed as A is never sent as B.
+// is keyed by the account in front and every write is sent as the account that pressed (`as: owner`): a host's decline confirmed as A
+// is never sent as B.
 
-import AccountGuard
 import HomiioApi
 
 // MARK: Reservations
@@ -94,21 +94,20 @@ public func updateReservationStatus(
   _ status: String,
   owner: String?,
 ) async throws -> Reservation {
-  try await asOwner(owner) {
-    let body = try await HomiioApi.shared.patch(
-      "/api/reservations/\(id)",
-      json: jsonObject(["status": String.encode(status)]),
-      requireAuth: true,
+  let body = try await HomiioApi.shared.patch(
+    "/api/reservations/\(id)",
+    json: jsonObject(["status": String.encode(status)]),
+    requireAuth: true,
+    as: owner,
+  )
+  guard let reservation = decodeAs(Reservation.self, dataOf(body)) else {
+    throw ApiError(
+      message: body?["message"]?.string ?? "Reservation update failed",
+      status: 500,
+      body: body,
     )
-    guard let reservation = decodeAs(Reservation.self, dataOf(body)) else {
-      throw ApiError(
-        message: body?["message"]?.string ?? "Reservation update failed",
-        status: 500,
-        body: body,
-      )
-    }
-    return reservation
   }
+  return reservation
 }
 
 /// A listing's stay calendar. A failure throws, never an empty calendar: "free every night" is not what a failed read means. Booked
@@ -269,21 +268,20 @@ public func updateExchangeStatus(
   _ status: String,
   owner: String?,
 ) async throws -> ExchangeRequest {
-  try await asOwner(owner) {
-    let body = try await HomiioApi.shared.patch(
-      "/api/exchanges/\(id)",
-      json: jsonObject(["status": String.encode(status)]),
-      requireAuth: true,
+  let body = try await HomiioApi.shared.patch(
+    "/api/exchanges/\(id)",
+    json: jsonObject(["status": String.encode(status)]),
+    requireAuth: true,
+    as: owner,
+  )
+  guard let request = decodeAs(ExchangeRequest.self, dataOf(body)) else {
+    throw ApiError(
+      message: body?["message"]?.string ?? "Exchange request update failed",
+      status: 500,
+      body: body,
     )
-    guard let request = decodeAs(ExchangeRequest.self, dataOf(body)) else {
-      throw ApiError(
-        message: body?["message"]?.string ?? "Exchange request update failed",
-        status: 500,
-        body: body,
-      )
-    }
-    return request
   }
+  return request
 }
 
 /// Reviews the other party of a completed exchange (one review each), as `owner`.
@@ -294,28 +292,27 @@ public func reviewExchange(
   categories: ExchangeReviewCategories?,
   owner: String?,
 ) async throws -> ExchangeReview {
-  try await asOwner(owner) {
-    var fields: [String: JSONValue] = ["rating": Int.encode(rating)]
-    if let text = comment, !text.isEmpty { fields["comment"] = String.encode(text) }
-    if let marks = categories, let encoded = try? JSON.parse(
-      JSON.encode(ExchangeReviewCategories.self, marks),
-    ) {
-      fields["categories"] = encoded
-    }
-    let body = try await HomiioApi.shared.post(
-      "/api/exchanges/\(id)/reviews",
-      json: jsonObject(fields),
-      requireAuth: true,
-    )
-    guard let review = decodeAs(ExchangeReview.self, dataOf(body)) else {
-      throw ApiError(
-        message: body?["message"]?.string ?? "Exchange review failed",
-        status: 500,
-        body: body,
-      )
-    }
-    return review
+  var fields: [String: JSONValue] = ["rating": Int.encode(rating)]
+  if let text = comment, !text.isEmpty { fields["comment"] = String.encode(text) }
+  if let marks = categories, let encoded = try? JSON.parse(
+    JSON.encode(ExchangeReviewCategories.self, marks),
+  ) {
+    fields["categories"] = encoded
   }
+  let body = try await HomiioApi.shared.post(
+    "/api/exchanges/\(id)/reviews",
+    json: jsonObject(fields),
+    requireAuth: true,
+    as: owner,
+  )
+  guard let review = decodeAs(ExchangeReview.self, dataOf(body)) else {
+    throw ApiError(
+      message: body?["message"]?.string ?? "Exchange review failed",
+      status: 500,
+      body: body,
+    )
+  }
+  return review
 }
 
 /// Both reviews of one exchange.
@@ -479,16 +476,15 @@ public func answerViewing(
   response: String?,
   owner: String?,
 ) async throws -> ViewingRequest? {
-  try await asOwner(owner) {
-    var fields: [String: JSONValue] = [:]
-    if let words = response, !words.isEmpty { fields["response"] = String.encode(words) }
-    let body = try await HomiioApi.shared.post(
-      "/api/viewings/\(id)/\(action)",
-      json: jsonObject(fields),
-      requireAuth: true,
-    )
-    return decodeAs(ViewingRequest.self, dataOf(body))
-  }
+  var fields: [String: JSONValue] = [:]
+  if let words = response, !words.isEmpty { fields["response"] = String.encode(words) }
+  let body = try await HomiioApi.shared.post(
+    "/api/viewings/\(id)/\(action)",
+    json: jsonObject(fields),
+    requireAuth: true,
+    as: owner,
+  )
+  return decodeAs(ViewingRequest.self, dataOf(body))
 }
 
 public let VIEWINGS_KEY = "viewings"

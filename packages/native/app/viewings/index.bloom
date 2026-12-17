@@ -1,4 +1,3 @@
-import AccountGuard
 import Bookings
 import HomiioApi
 import Session
@@ -120,7 +119,7 @@ struct ViewingsScreen: View {
   }
 
   func cancel(_ viewing: ViewingRequest) {
-    let who = owner()
+    let who = Session.shared.accountId
     Task {
       let sure = await confirm(
         title: String(localized: "viewings.actions.cancel"),
@@ -129,14 +128,14 @@ struct ViewingsScreen: View {
         cancelLabel: String(localized: "common.cancel"),
         destructive: true,
       )
-      if !sure || !stillOwner(who) { return }
+      if !sure { return }
       cancelling = viewing.id
       do {
         _ = try await answerViewing(viewing.id, "cancel", response: none, owner: who)
         toast.success(String(localized: "viewings.success.cancelled"))
         QueryCache.shared.invalidate([VIEWINGS_KEY])
       } catch { if !isCancelled(error) { toast.error(viewingErrorText(error)) } }
-      if stillOwner(who) { cancelling = none }
+      cancelling = none
     }
   }
 }

@@ -3,7 +3,6 @@
 // one action each party has: the tenant declares they paid; the landlord confirms or rejects a declaration; a confirmed payment has a
 // receipt. A failed read says so: "we could not load this" is not "nothing is owed".
 
-import AccountGuard
 import Dates
 import HomiioApi
 import Leases
@@ -101,17 +100,17 @@ public struct LeaseLedgerSection: View {
   }
 
   func declare(_ obligationId: String) {
-    let who = owner()
+    let who = Session.shared.accountId
     run(obligationId, "ledger.errors.declareFailed") { _ = try await declarePayment(lease.id, obligationId: obligationId, owner: who) }
   }
 
   func confirmClaim(_ movement: LeasePaymentMovement) {
-    let who = owner()
+    let who = Session.shared.accountId
     run(movement.id, "ledger.errors.confirmFailed") { _ = try await confirmPayment(lease.id, movementId: movement.id, owner: who) }
   }
 
   func rejectClaim(_ movement: LeasePaymentMovement) {
-    let who = owner()
+    let who = Session.shared.accountId
     run(movement.id, "ledger.errors.rejectFailed") {
       _ = try await rejectPayment(lease.id, movementId: movement.id, reason: String(localized: "ledger.action.rejectReason"), owner: who)
     }

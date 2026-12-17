@@ -2,12 +2,12 @@
 // `ApplicationStatusBadge.tsx` and `applications/ApplicationDetailGroups.tsx`): the card (the applicant's or the landlord's look), its
 // skeleton, the status chip, and the detail's read-only blocks: terms, finances, references and the document checklist.
 
-import AccountGuard
 import Applications
 import Dates
 import People
 import PrivateDocument
 import PropertyGlance
+import Session
 import States
 
 /// The status as a small Chip in its hue (`ApplicationStatusBadge`): submitted cyan, reviewing yellow, approved lime, rejected rose,
@@ -384,7 +384,7 @@ public struct ApplicationDocumentsGroup: View {
   }
 
   func decide(_ documentId: String, _ verification: DocumentVerification) {
-    let who = owner()
+    let who = Session.shared.accountId
     busyId = documentId
     Task {
       do {
@@ -403,7 +403,7 @@ public struct ApplicationDocumentsGroup: View {
           toast.error(String(localized: "applications.checklist.decisionFailed"))
         }
       }
-      if stillOwner(who) { busyId = none }
+      busyId = none
     }
   }
 }

@@ -1,9 +1,8 @@
 // Leases (the Expo app's `services/leaseService.ts`, `hooks/useLeaseQueries.ts` and shared-types' `lease.ts`): the person's leases as
 // landlord, tenant or co-tenant, one lease, signing it, ending it, deleting a draft, attaching a document, and the one way a lease is
 // made (`/contracts/new?application=<id>`, from an approved application). Every read is keyed by the account in front and every write
-// goes through `AccountGuard`, so a signature started as A is never sent as B (the Expo `useOwnedLeaseMutation`).
+// is sent as the account that pressed (`as: owner`), so a signature started as A is never sent as B (the Expo `useOwnedLeaseMutation`).
 
-import AccountGuard
 import HomiioApi
 import PropertyGlance
 
@@ -236,28 +235,26 @@ public func createLeaseFromApplication(
   _ applicationId: String,
   owner: String?,
 ) async throws -> Lease {
-  try await asOwner(owner) {
-    let body = try await HomiioApi.shared.post(
-      "/api/applications/\(applicationId)/create-lease",
-      requireAuth: true,
-    )
-    return try leaseAnswer(body, "Could not create lease from application")
-  }
+  let body = try await HomiioApi.shared.post(
+    "/api/applications/\(applicationId)/create-lease",
+    requireAuth: true,
+    as: owner,
+  )
+  return try leaseAnswer(body, "Could not create lease from application")
 }
 
 /// Signs the lease (#518 §7.4) as `owner`. `termsSha256` is the digest of the terms this screen showed: the server refuses with 409
 /// `LEASE_TERMS_CHANGED` when the landlord amended them since, so the signature binds the version shown.
 public func signLease(_ id: String, termsSha256: String?, owner: String?) async throws -> Lease {
-  try await asOwner(owner) {
-    var fields: [String: JSONValue] = ["acceptTerms": Bool.encode(true)]
-    if let digest = termsSha256, !digest.isEmpty { fields["termsSha256"] = String.encode(digest) }
-    let body = try await HomiioApi.shared.post(
-      "\(LEASES)/\(id)/sign",
-      json: jsonObject(fields),
-      requireAuth: true,
-    )
-    return try leaseAnswer(body, "Lease signing failed")
-  }
+  var fields: [String: JSONValue] = ["acceptTerms": Bool.encode(true)]
+  if let digest = termsSha256, !digest.isEmpty { fields["termsSha256"] = String.encode(digest) }
+  let body = try await HomiioApi.shared.post(
+    "\(LEASES)/\(id)/sign",
+    json: jsonObject(fields),
+    requireAuth: true,
+    as: owner,
+  )
+  return try leaseAnswer(body, "Lease signing failed")
 }
 
 /// Whether a signing was refused because the terms changed since the screen read them.
@@ -273,24 +270,21 @@ public func terminateLease(
   effectiveDate: String?,
   owner: String?,
 ) async throws -> Lease {
-  try await asOwner(owner) {
-    var fields: [String: JSONValue] = [:]
-    if let why = reason, !why.isEmpty { fields["reason"] = String.encode(why) }
-    if let date = effectiveDate, !date.isEmpty { fields["effectiveDate"] = String.encode(date) }
-    let body = try await HomiioApi.shared.post(
-      "\(LEASES)/\(id)/terminate",
-      json: jsonObject(fields),
-      requireAuth: true,
-    )
-    return try leaseAnswer(body, "Lease termination failed")
-  }
+  var fields: [String: JSONValue] = [:]
+  if let why = reason, !why.isEmpty { fields["reason"] = String.encode(why) }
+  if let date = effectiveDate, !date.isEmpty { fields["effectiveDate"] = String.encode(date) }
+  let body = try await HomiioApi.shared.post(
+    "\(LEASES)/\(id)/terminate",
+    json: jsonObject(fields),
+    requireAuth: true,
+    as: owner,
+  )
+  return try leaseAnswer(body, "Lease termination failed")
 }
 
 /// Deletes the lease (a draft), as `owner`.
 public func deleteLease(_ id: String, owner: String?) async throws {
-  _ = try await asOwner(owner) {
-    try await HomiioApi.shared.delete("\(LEASES)/\(id)", requireAuth: true)
-  }
+  _ = try await HomiioApi.shared.delete("\(LEASES)/\(id)", requireAuth: true, as: owner)
 }
 
 /// Attaches one document to the lease (`POST /api/leases/:id/documents`, the file as the `document` part, with its label and type):
@@ -304,24 +298,23 @@ public func uploadLeaseDocument(
   mimeType: String?,
   owner: String?,
 ) async throws -> LeaseDocument {
-  try await asOwner(owner) {
-    let body = try await HomiioApi.shared.upload(
-      "\(LEASES)/\(leaseId)/documents",
-      file: file,
-      field: "document",
-      name: filename,
-      mimeType: mimeType,
-      fields: ["name": label, "type": type],
+  let body = try await HomiioApi.shared.upload(
+    "\(LEASES)/\(leaseId)/documents",
+    file: file,
+    field: "document",
+    name: filename,
+    mimeType: mimeType,
+    fields: ["name": label, "type": type],
+    as: owner,
+  )
+  guard let document = decodeAs(LeaseDocument.self, dataOf(body)) else {
+    throw ApiError(
+      message: body?["message"]?.string ?? "Document upload failed",
+      status: 500,
+      body: body,
     )
-    guard let document = decodeAs(LeaseDocument.self, dataOf(body)) else {
-      throw ApiError(
-        message: body?["message"]?.string ?? "Document upload failed",
-        status: 500,
-        body: body,
-      )
-    }
-    return document
   }
+  return document
 }
 
 // MARK: Reads, by key

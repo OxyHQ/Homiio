@@ -7,7 +7,6 @@
 // and never from the clock: a double tap, a retry after a timeout and a resend after a reload send the same key and get the same
 // movement. No write is optimistic: a refetch of the ledger and the lease is one round trip and always right.
 
-import AccountGuard
 import HomiioApi
 
 /// A movement of money against an obligation (`LeasePaymentMovement`).
@@ -111,16 +110,15 @@ public func declarePayment(
   obligationId: String,
   owner: String?,
 ) async throws -> LeasePaymentMovement {
-  try await asOwner(owner) {
-    let body = try await HomiioApi.shared.post(
-      "/api/leases/\(leaseId)/obligations/\(obligationId)/declarations",
-      json: jsonObject(
-        ["idempotencyKey": String.encode(idempotencyKey("declare", obligationId, none))],
-      ),
-      requireAuth: true,
-    )
-    return try movementAnswer(body, "The declaration response carried no movement.")
-  }
+  let body = try await HomiioApi.shared.post(
+    "/api/leases/\(leaseId)/obligations/\(obligationId)/declarations",
+    json: jsonObject(
+      ["idempotencyKey": String.encode(idempotencyKey("declare", obligationId, none))],
+    ),
+    requireAuth: true,
+    as: owner,
+  )
+  return try movementAnswer(body, "The declaration response carried no movement.")
 }
 
 /// The landlord agrees the money arrived: the one write that moves a balance, as `owner`.
@@ -129,14 +127,13 @@ public func confirmPayment(
   movementId: String,
   owner: String?,
 ) async throws -> LeasePaymentMovement {
-  try await asOwner(owner) {
-    let body = try await HomiioApi.shared.post(
-      "/api/leases/\(leaseId)/movements/\(movementId)/confirm",
-      json: jsonObject([:]),
-      requireAuth: true,
-    )
-    return try movementAnswer(body, "The confirmation response carried no movement.")
-  }
+  let body = try await HomiioApi.shared.post(
+    "/api/leases/\(leaseId)/movements/\(movementId)/confirm",
+    json: jsonObject([:]),
+    requireAuth: true,
+    as: owner,
+  )
+  return try movementAnswer(body, "The confirmation response carried no movement.")
 }
 
 /// The landlord says it did not arrive, with the reason the tenant reads, as `owner`.
@@ -146,14 +143,13 @@ public func rejectPayment(
   reason: String,
   owner: String?,
 ) async throws -> LeasePaymentMovement {
-  try await asOwner(owner) {
-    let body = try await HomiioApi.shared.post(
-      "/api/leases/\(leaseId)/movements/\(movementId)/reject",
-      json: jsonObject(["reason": String.encode(reason)]),
-      requireAuth: true,
-    )
-    return try movementAnswer(body, "The rejection response carried no movement.")
-  }
+  let body = try await HomiioApi.shared.post(
+    "/api/leases/\(leaseId)/movements/\(movementId)/reject",
+    json: jsonObject(["reason": String.encode(reason)]),
+    requireAuth: true,
+    as: owner,
+  )
+  return try movementAnswer(body, "The rejection response carried no movement.")
 }
 
 /// Where to ask for a confirmed payment's receipt: a path the private-document opener reads with the session, never a link.

@@ -2,10 +2,10 @@
 // shared-types' `application.ts` and `applicationChecklist.ts`): the applicant's own list, the landlord's inbox, one application, a
 // withdrawal and the landlord's judgement of a document. Submitting one with its documents is the apply flow's (F2), not here.
 //
-// Every read is keyed by the account in front, so an account never draws another's applications, and every write goes through
-// `AccountGuard`. A verification is never optimistic (#518 §7.4): pressing a button does not verify a document, the server's answer does.
+// Every read is keyed by the account in front, so an account never draws another's applications, and every write is sent as the
+// account that pressed (`as: owner`). A verification is never optimistic (#518 §7.4): pressing a button does not verify a document,
+// the server's answer does.
 
-import AccountGuard
 import Dates
 import HomiioApi
 
@@ -323,17 +323,16 @@ public func updateApplicationStatus(
   _ status: ApplicationStatus,
   owner: String?,
 ) async throws -> TenantApplication {
-  try await asOwner(owner) {
-    let body = try await HomiioApi.shared.patch(
-      "\(APPLICATIONS)/\(id)",
-      json: jsonObject(["status": String.encode(status.rawValue)]),
-      requireAuth: true,
-    )
-    guard let application = decodeAs(TenantApplication.self, dataOf(body)) else {
-      throw ApiError(message: "Empty application response", status: 500, body: body)
-    }
-    return application
+  let body = try await HomiioApi.shared.patch(
+    "\(APPLICATIONS)/\(id)",
+    json: jsonObject(["status": String.encode(status.rawValue)]),
+    requireAuth: true,
+    as: owner,
+  )
+  guard let application = decodeAs(TenantApplication.self, dataOf(body)) else {
+    throw ApiError(message: "Empty application response", status: 500, body: body)
   }
+  return application
 }
 
 /// The landlord's review decision (reviewing, approved, rejected) with an optional note to the applicant, as `owner`.
@@ -343,19 +342,18 @@ public func updateApplicationReview(
   notes: String?,
   owner: String?,
 ) async throws -> TenantApplication {
-  try await asOwner(owner) {
-    var fields: [String: JSONValue] = ["status": String.encode(status.rawValue)]
-    if let note = notes, !note.isEmpty { fields["notes"] = String.encode(note) }
-    let body = try await HomiioApi.shared.patch(
-      "\(APPLICATIONS)/\(id)",
-      json: jsonObject(fields),
-      requireAuth: true,
-    )
-    guard let application = decodeAs(TenantApplication.self, dataOf(body)) else {
-      throw ApiError(message: "Empty application response", status: 500, body: body)
-    }
-    return application
+  var fields: [String: JSONValue] = ["status": String.encode(status.rawValue)]
+  if let note = notes, !note.isEmpty { fields["notes"] = String.encode(note) }
+  let body = try await HomiioApi.shared.patch(
+    "\(APPLICATIONS)/\(id)",
+    json: jsonObject(fields),
+    requireAuth: true,
+    as: owner,
+  )
+  guard let application = decodeAs(TenantApplication.self, dataOf(body)) else {
+    throw ApiError(message: "Empty application response", status: 500, body: body)
   }
+  return application
 }
 
 /// The landlord's judgement of one document, as `owner`: the only way a document becomes verified. A rejection carries its reason.
@@ -366,23 +364,22 @@ public func verifyApplicationDocument(
   reason: String?,
   owner: String?,
 ) async throws -> TenantApplication {
-  try await asOwner(owner) {
-    var fields: [String: JSONValue] = ["status": String.encode(verification.rawValue)]
-    if let why = reason, !why.isEmpty { fields["reason"] = String.encode(why) }
-    let body = try await HomiioApi.shared.post(
-      "\(APPLICATIONS)/\(applicationId)/documents/\(documentId)/verification",
-      json: jsonObject(fields),
-      requireAuth: true,
+  var fields: [String: JSONValue] = ["status": String.encode(verification.rawValue)]
+  if let why = reason, !why.isEmpty { fields["reason"] = String.encode(why) }
+  let body = try await HomiioApi.shared.post(
+    "\(APPLICATIONS)/\(applicationId)/documents/\(documentId)/verification",
+    json: jsonObject(fields),
+    requireAuth: true,
+    as: owner,
+  )
+  guard let application = decodeAs(TenantApplication.self, dataOf(body)) else {
+    throw ApiError(
+      message: "The verification response carried no application",
+      status: 500,
+      body: body,
     )
-    guard let application = decodeAs(TenantApplication.self, dataOf(body)) else {
-      throw ApiError(
-        message: "The verification response carried no application",
-        status: 500,
-        body: body,
-      )
-    }
-    return application
   }
+  return application
 }
 
 // MARK: Reads, by key

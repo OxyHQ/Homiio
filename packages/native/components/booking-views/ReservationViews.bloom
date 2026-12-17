@@ -2,12 +2,12 @@
 // `hooks/useReservationDecision.ts`): the card (the guest's or the host's look), its status chip, and the host's decision on a pending
 // request: declining is confirmed first, the outcome is told by toast, and a decision confirmed as one account is never sent as another.
 
-import AccountGuard
 import ApplicationViews
 import Bookings
 import Dates
 import HomiioApi
 import PropertyGlance
+import Session
 
 /// The status chip: pending yellow, confirmed lime, declined rose, cancelled neutral, completed cyan.
 public struct ReservationStatusBadge: View {
@@ -94,7 +94,7 @@ public struct ReservationCard: View {
 /// when it was made. `onBusy` follows the request in flight.
 @MainActor
 public func decideReservation(_ reservation: Reservation, _ target: String, onBusy: (String?) -> Void) async -> Bool {
-  let who = owner()
+  let who = Session.shared.accountId
   if target == "declined" {
     let sure = await confirm(
       title: String(localized: "reservations.detail.confirmDeclineTitle"),
@@ -103,7 +103,7 @@ public func decideReservation(_ reservation: Reservation, _ target: String, onBu
       cancelLabel: String(localized: "common.cancel"),
       destructive: true,
     )
-    if !sure || !stillOwner(who) { return false }
+    if !sure || false { return false }
   }
   onBusy(target)
   var made = false
@@ -117,6 +117,6 @@ public func decideReservation(_ reservation: Reservation, _ target: String, onBu
       toast.error(apiErrorOf(error).status == none ? String(localized: "host.reservations.toastUpdateFailed") : apiErrorOf(error).message)
     }
   }
-  if stillOwner(who) { onBusy(none) }
+  onBusy(none)
   return made
 }
