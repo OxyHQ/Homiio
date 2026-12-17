@@ -100,7 +100,7 @@ Rules for the port:
 | `/viewings` | `viewings/index.tsx` | — | F5 | todo |
 | `/evictions` (scope, filters, list, clustered map) | `evictions/index.tsx` | — | F6 | todo: needs the map |
 | `/evictions/:id` (case, help, contacts, map, resources, timeline, collaborators, owner controls, comments, RSVP and Follow) | `evictions/[id].tsx`, `evictions/*` | — | F6 | todo |
-| Case team chat: everyone opens Allo's team address `allo.you/team/homiio/<caseId>`; adding and removing goes through the operations endpoint | Homiio #891 | — | F6 | todo: carry #891's behaviour as merged |
+| Case team chat: everyone opens Allo's team address `allo.you/team/homiio/<caseId>`; adding and removing goes through the operations endpoint | Homiio #891 (merged) | — | F6 | todo: carry #891's behaviour as merged. The end-to-end path with a real owner's session is unverified: the owner tests it on the Pixel |
 | `/evictions/new` (`?edit=`) | `evictions/new.tsx` | — | F6 | todo: needs the map picker |
 | `/reviews`, `/reviews/city/:cityId`, `/reviews/neighborhood/:neighborhoodId` | `reviews/*` | — | F6 | todo |
 | `/reviews/write` (8-step wizard) | `reviews/write.tsx`, `reviews/write/*` | — | F6 | todo: needs the map picker |
@@ -120,9 +120,12 @@ The coordinator ruled: do not port bugs, fix them at the root.
 | Oddity | How it is handled |
 | --- | --- |
 | Hard-coded English in `/viewings` and `/applications/:id` | Localized strings, with new keys in every catalog. |
-| `/host/calendar` asks for a block reason and never sends it | Send it. The API's `availabilityWindows` has no reason field (`AvailabilityWindow`: start, end, status), so this needs an additive backend change with a DB column. Asking the coordinator first. |
+| `/host/calendar` asks for a block reason and never sends it; blocking dates also returns 400, because the screen sends only `{availabilityWindows}` to `PUT /api/properties/:id`, which requires the whole listing | Homiio #893 (merged): an owner-only nullable `reason` column, never in public responses (tested). An owner-only `PUT /api/properties/:id/availability-windows` (approved, in progress) fixes the 400. The Expo app on `main` moves to the new route too, so blocking dates works before the cutover. |
 | `/settings`: Notifications, Auto-sync and Offline mode switches with no effect; Export data, Clear cache and the three Support rows only show toasts | Wired where the backend has the setting; otherwise listed for the coordinator, not ported as dead controls (pending). |
-| `/settings/notifications` preferences kept only on the device | Same rule as the switches above (pending). |
-| `/maintenance/:id` "Schedule" always picks now + 7 days | To decide with the port (F5). |
+| `/settings/notifications` preferences kept only on the device | Wired to the profile's `settings.notifications` (property alerts, lease updates, viewing reminders, push). The categories with no backend field (message, payment, system, marketing, sound, badge) are not ported, and are listed for the coordinator. |
+| `/maintenance/:id` "Schedule" always picks now + 7 days | A date dialog: from today onwards, preset to today + 7, sent at local noon. The backend already takes any `scheduledFor`. |
 | `/saved/:folderId` signed out shows a skeleton forever | The signed-out state, as `/saved` has it. |
 | PropertyCard's heart signed out does nothing | Opens the sign-in, as the other signed-in actions do. |
+| The short title's " in" was hard-coded English | A localized key, `properties.titles.shortTitle`. |
+| `search.summary.nearYou` was used but missing from every catalog | Added to every catalog. |
+| Home showed the destinations board while the scope was still resolving | A skeleton until the scope is known. |
