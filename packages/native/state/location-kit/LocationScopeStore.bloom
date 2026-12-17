@@ -132,6 +132,14 @@ public final class LocationScopeStore {
   var approximateReading: Bool = false
   var budgetElapsed: Bool = false
   var started: Bool = false
+  /// The device's position the store has read, once known: only ever read with the permission already granted, never asked for
+  /// (none until then, and none when it was not granted).
+  public var deviceCoordinate: Coordinate? {
+    guard let read = fix else { return none }
+    if case let .granted(at) = read { return at }
+    return none
+  }
+
   /// The place around the device's fix, when the scope came from it.
   public private(set) var nearbyPlace: String? = none
 
