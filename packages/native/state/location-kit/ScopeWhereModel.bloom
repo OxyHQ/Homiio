@@ -1,0 +1,35 @@
+// What a "where?" control shows for the scope in force (`components/location/useScopeWhere.ts`): the area's statement, the
+// "Use my current location" row and its line, the last area chosen (when it is not the one in force already), and the device's
+// radius in the reader's units. One helper for every place that offers the area: Home's search bar, Explore, the evictions board.
+
+import LocationScope
+import Property
+import SearchQuery
+
+/// The "where?" control's model (`ScopeWhere`).
+public struct ScopeWhere: Equatable {
+  public let statement: ScopeStatement
+  public let device: DeviceOption
+  public let deviceDescription: String?
+  public let lastArea: LocationSelection?
+  public let geolocationSupported: Bool
+  public let radius: String
+}
+
+/// The model for the scope of `store`, `current` the area the control shows now (`useScopeWhere`).
+@MainActor
+public func scopeWhere(_ store: LocationScopeStore, current: LocationSelection?, geolocationSupported: Bool = true, locale: String = formatLocale()) -> ScopeWhere {
+  let scope = store.scope
+  let radius = formatDistance(DEVICE_SCOPE_RADIUS_METERS, locale: locale)
+  let state = deviceOptionState(scope, geolocationSupported: geolocationSupported)
+  var last: LocationSelection? = none
+  if let kept = store.lastChosenArea, current.map({ locationKey($0) != locationKey(kept) }) ?? true { last = kept }
+  return ScopeWhere(
+    statement: scopeStatement(scope, nearbyPlace: store.nearbyPlace, savedAreaUnavailable: store.savedAreaUnavailable, locale: locale),
+    device: state,
+    deviceDescription: deviceOptionDescription(state, radius: radius),
+    lastArea: last,
+    geolocationSupported: geolocationSupported,
+    radius: radius,
+  )
+}

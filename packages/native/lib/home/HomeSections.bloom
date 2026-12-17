@@ -1,0 +1,166 @@
+// Home's finite, explainable bands (`hooks/useHomeSections.ts`, `services/homeSectionsService.ts`, `store/homeSectionsCacheStore.ts`):
+// one request (`GET /api/home/sections`) computes every band under ONE scope; each band names its rule (`reason`, an i18n key).
+// The last answer is kept on the device (four items a band) and drawn, said to be cached, while the next one loads or when it fails:
+// only for the same scope and offering, never another area's homes under this one's heading. A failure is "failed", never "empty".
+
+import HomiioApi
+import LocationScope
+import Property
+
+/// How long a kept answer is fresh (`STALE_AFTER_MS`), in seconds.
+public let STALE_AFTER_SECONDS = 30.0 * 60.0
+/// How many items a band keeps on the device (`SNAPSHOT_ITEMS_PER_SECTION`).
+let SNAPSHOT_ITEMS_PER_SECTION = 4
+
+/// One band: its id (`home.sections.<id>.title`), the rule that chose its items, the items.
+public struct HomeSection: Equatable {
+  public let id: String
+  public let reason: String
+  public let items: [Property]
+  /// The band as the API sent it, for the snapshot.
+  public let raw: JSONValue
+}
+
+/// One answer: the bands and when the server made them.
+public struct HomeSections: Equatable {
+  public let generatedAt: Date?
+  public let sections: [HomeSection]
+}
+
+/// The bands an answer holds (`HomeSectionsResponse`).
+public func homeSectionsOf(_ value: JSONValue?) -> HomeSections {
+  var sections: [HomeSection] = []
+  for raw in value?["sections"]?.array ?? [] {
+    guard let id = raw["id"]?.string else { continue }
+    let items = Property.readAll(raw["items"])
+    if items.isEmpty { continue }
+    sections.append(HomeSection(id: id, reason: raw["reason"]?.string ?? "", items: items, raw: raw))
+  }
+  let generated = value?["generatedAt"]?.string.flatMap { Date.parse(iso8601: $0) }
+  return HomeSections(generatedAt: generated, sections: sections)
+}
+
+/// The request's parameters (`buildHomeSectionsParams`): the scope's token; for the device, its position in the REQUEST only (the
+/// token beside it carries none, so nothing cached, keyed or logged holds one). A scope with no token cannot be asked for.
+public func homeSectionsParams(_ selection: LocationSelection?, offering: String) -> Result<[String: String], TokenFailure> {
+  guard let s = selection else { return .success(["offering": offering]) }
+  switch serializeLocationToken(s) {
+  case let .failure(reason):
+    return .failure(reason)
+  case let .success(token):
+    if s.kind == .currentLocation, let c = s.center {
+      return .success(["loc": token, "lat": plainNumber(c.latitude), "lng": plainNumber(c.longitude), "offering": offering])
+    }
+    return .success(["loc": token, "offering": offering])
+  }
+}
+
+/// `GET /api/home/sections` for a scope and an offering.
+public func fetchHomeSections(_ selection: LocationSelection?, offering: String, cancellation: TaskSignal? = none) async throws -> HomeSections {
+  var query: [String: String] = [:]
+  switch homeSectionsParams(selection, offering: offering) {
+  case let .failure(reason):
+    throw ApiError(message: "This area cannot be requested: \(reason.rawValue)", status: none, body: none)
+  case let .success(params):
+    query = params
+  }
+  let body = try await HomiioApi.shared.get("/api/home/sections", query: query, cancellation: cancellation)
+  guard let data = dataOf(body), data.object != none else {
+    throw ApiError(message: "The home sections response carried no data.", status: none, body: none)
+  }
+  let answer = homeSectionsOf(data)
+  saveHomeSnapshot(locationKey(selection), offering, data)
+  return answer
+}
+
+/// Whether another attempt may help (`isRetryableHomeSectionsError`): a 4xx will answer the same.
+public func isRetryableHomeSectionsError(_ error: Error) -> Bool {
+  guard let status = apiErrorOf(error).status else { return true }
+  return !(status >= 400 && status < 500)
+}
+
+// MARK: the snapshot
+
+let homeCache = KeyValueStore(name: "homiio.home-sections")
+let SNAPSHOT_KEY = "snapshot"
+
+/// The last answer, kept with the scope's key and the offering it was for (`HomeSnapshot`).
+public struct HomeSnapshot: Equatable {
+  public let locationKey: String
+  public let offering: String
+  public let sections: HomeSections
+}
+
+/// An answer trimmed to what the device keeps: four items a band.
+public func trimmedSnapshot(_ data: JSONValue) -> JSONValue {
+  var bands: [JSONValue] = []
+  for raw in data["sections"]?.array ?? [] {
+    var entries = raw.object ?? [:]
+    if let items = raw["items"]?.array { entries["items"] = arrayValue(Array(items.prefix(SNAPSHOT_ITEMS_PER_SECTION))) }
+    bands.append(jsonObject(entries))
+  }
+  var top = data.object ?? [:]
+  top["sections"] = arrayValue(bands)
+  return jsonObject(top)
+}
+
+/// A JSON array of values.
+func arrayValue(_ items: [JSONValue]) -> JSONValue {
+  (try? JSON.parse("[\(items.map { JSON.stringify($0) }.joined(separator: ","))]")) ?? JSONValue.null
+}
+
+func saveHomeSnapshot(_ key: String, _ offering: String, _ data: JSONValue) {
+  let kept = jsonObject(["locationKey": String.encode(key), "offering": String.encode(offering), "data": trimmedSnapshot(data)])
+  homeCache.set(JSON.stringify(kept), for: SNAPSHOT_KEY)
+}
+
+/// The kept answer for this scope and offering, none for any other (`readHomeSnapshot`).
+public func readHomeSnapshot(_ key: String, _ offering: String) -> HomeSnapshot? {
+  guard let text = homeCache.string(SNAPSHOT_KEY), let kept = try? JSON.parse(text) else { return none }
+  return snapshotFor(kept, key, offering)
+}
+
+/// A kept value's snapshot when it is this scope's and offering's.
+public func snapshotFor(_ kept: JSONValue, _ key: String, _ offering: String) -> HomeSnapshot? {
+  guard kept["locationKey"]?.string == key, kept["offering"]?.string == offering else { return none }
+  return HomeSnapshot(locationKey: key, offering: offering, sections: homeSectionsOf(kept["data"]))
+}
+
+// MARK: what Home draws
+
+/// How fresh what Home shows is (`HomeDataFreshness`).
+public enum HomeFreshness: Equatable {
+  case live
+  case cached
+  case stale
+}
+
+/// `resolveFreshness`: served from the snapshot, cached; a live answer that failed to refresh or is old, stale.
+public func resolveFreshness(hasLiveData: Bool, servedFromSnapshot: Bool, failed: Bool, ageSeconds: Double?) -> HomeFreshness {
+  if servedFromSnapshot { return .cached }
+  if !hasLiveData { return .live }
+  if failed { return .stale }
+  if let age = ageSeconds, age > STALE_AFTER_SECONDS { return .stale }
+  return .live
+}
+
+/// What Home's bands area draws, one answer only (`HomeSurfaceState`), so "could not load" is never drawn as "nothing here".
+public enum HomeSurface: Equatable {
+  case discovery
+  case loading
+  case failed
+  case empty
+  case sections
+}
+
+/// `homeSurfaceState`. One change from the original: a scope still resolving (no area yet, not discovery) is `loading`, the
+/// skeleton, not the destinations board, which would flash for the moment the answer takes and then be replaced (the ladder's own
+/// rule).
+public func homeSurfaceState(discovery: Bool, canQuery: Bool, isLoading: Bool, hasError: Bool, sectionCount: Int) -> HomeSurface {
+  if discovery { return .discovery }
+  if !canQuery { return .loading }
+  if sectionCount > 0 { return .sections }
+  if isLoading { return .loading }
+  if hasError { return .failed }
+  return .empty
+}

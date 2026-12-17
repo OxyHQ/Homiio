@@ -1,0 +1,149 @@
+// Which right rail a route shows (`components/widgets/routeRail.ts`): one decision per route the app serves, the rail for Home, the
+// property lists, a property's pages, the profile and listing creation, and none for every other route, written down rather than
+// left to a fallback, so a new screen cannot inherit a rail by accident (the totality test holds the table to the routes). A
+// pathname matches the pattern with the same number of segments and the most static ones; the property id or the city comes from
+// the pattern's own parameter.
+
+/// The rail layouts (`SCREEN_IDS`).
+public enum RailScreen: String, Equatable, CaseIterable {
+  case home
+  case properties
+  case propertyDetails = "property-details"
+  case profile
+  case createProperty = "create-property"
+}
+
+/// One route's decision (`RailAssignment`).
+public struct RailAssignment: Equatable {
+  public let rail: RailScreen?
+  public var propertyIdParam: String? = none
+  public var cityParam: String? = none
+}
+
+let NO_RAIL = RailAssignment(rail: none)
+
+func detail() -> RailAssignment { RailAssignment(rail: .propertyDetails, propertyIdParam: "id") }
+
+/// Every route's decision (`ROUTE_RAIL`), in the Expo router's addresses.
+public let ROUTE_RAIL: [(String, RailAssignment)] = [
+  ("/", RailAssignment(rail: .home)),
+  ("/properties", RailAssignment(rail: .properties)),
+  ("/properties/type/[type]", RailAssignment(rail: .properties)),
+  ("/properties/city/[id]", RailAssignment(rail: .properties, cityParam: "id")),
+  ("/properties/[id]", detail()),
+  ("/properties/[id]/apply", detail()),
+  ("/properties/[id]/book-viewing", detail()),
+  ("/properties/[id]/report", detail()),
+  ("/properties/[id]/viewing-availability", detail()),
+  ("/properties/create", RailAssignment(rail: .createProperty)),
+  ("/properties/my", NO_RAIL),
+  ("/properties/drafts", NO_RAIL),
+  ("/properties/recently-viewed", NO_RAIL),
+  ("/explore", NO_RAIL),
+  ("/explore/[query]", NO_RAIL),
+  ("/search", NO_RAIL),
+  ("/search/[query]", NO_RAIL),
+  ("/profile", RailAssignment(rail: .profile)),
+  ("/profile/edit", RailAssignment(rail: .profile)),
+  ("/profile/subscriptions", RailAssignment(rail: .profile)),
+  ("/contracts", NO_RAIL),
+  ("/contracts/[id]", NO_RAIL),
+  ("/contracts/new", NO_RAIL),
+  ("/my-home", NO_RAIL),
+  ("/maintenance/new", NO_RAIL),
+  ("/maintenance/[id]", NO_RAIL),
+  ("/applications", NO_RAIL),
+  ("/applications/[id]", NO_RAIL),
+  ("/landlord/applications", NO_RAIL),
+  ("/landlord/applications/[id]", NO_RAIL),
+  ("/viewings", NO_RAIL),
+  ("/reservations/[id]", NO_RAIL),
+  ("/stays", NO_RAIL),
+  ("/exchange/[id]", NO_RAIL),
+  ("/exchange/requests", NO_RAIL),
+  ("/host/calendar", NO_RAIL),
+  ("/host/reservations", NO_RAIL),
+  ("/agent", NO_RAIL),
+  ("/agency/[slug]", NO_RAIL),
+  ("/reviews", NO_RAIL),
+  ("/reviews/write", NO_RAIL),
+  ("/reviews/city/[cityId]", NO_RAIL),
+  ("/reviews/neighborhood/[neighborhoodId]", NO_RAIL),
+  ("/evictions", NO_RAIL),
+  ("/evictions/new", NO_RAIL),
+  ("/evictions/[id]", NO_RAIL),
+  ("/insights", NO_RAIL),
+  ("/addresses/[id]", NO_RAIL),
+  ("/roommates", NO_RAIL),
+  ("/roommates/[id]", NO_RAIL),
+  ("/roommates/preferences", NO_RAIL),
+  ("/saved", NO_RAIL),
+  ("/saved/notes", NO_RAIL),
+  ("/saved/[folderId]", NO_RAIL),
+  ("/saved/[folderId]/edit", NO_RAIL),
+  ("/saved/alerts", NO_RAIL),
+  ("/saved/alerts/[alertId]", NO_RAIL),
+  ("/saved/watches/[watchId]", NO_RAIL),
+  ("/sindi/shared/[token]", NO_RAIL),
+  ("/inbox", NO_RAIL),
+  ("/notifications", NO_RAIL),
+  ("/settings", NO_RAIL),
+  ("/settings/currency", NO_RAIL),
+  ("/settings/language", NO_RAIL),
+  ("/settings/notifications", NO_RAIL),
+  ("/tips", NO_RAIL),
+  ("/tips/[slug]", NO_RAIL),
+  ("/donate", NO_RAIL),
+]
+
+/// What a pathname's rail is (`ResolvedRail`).
+public struct ResolvedRail: Equatable {
+  public let screen: RailScreen?
+  public let pattern: String?
+  public var propertyId: String? = none
+  public var city: String? = none
+}
+
+func segmentsOf(_ path: String) -> [String] { path.components(separatedBy: "/").filter { !$0.isEmpty } }
+
+func isDynamic(_ segment: String) -> Bool { segment.hasPrefix("[") && segment.hasSuffix("]") }
+
+/// The rail of a pathname (`railForPathname`); a query, a fragment and a trailing slash are ignored.
+public func railForPathname(_ pathname: String) -> ResolvedRail {
+  var path = pathname
+  if let q = path.firstIndex(of: "?") { path = path[..<q] }
+  if let h = path.firstIndex(of: "#") { path = path[..<h] }
+  let segments = segmentsOf(path)
+  var best: (String, RailAssignment, [String: String])? = none
+  var bestStatics = -1
+  for (pattern, assignment) in ROUTE_RAIL {
+    let expected = segmentsOf(pattern)
+    if expected.count != segments.count { continue }
+    var statics = 0
+    var params: [String: String] = [:]
+    var matched = true
+    for (i, part) in expected.enumerated() {
+      if isDynamic(part) {
+        params[part.dropFirst().dropLast()] = segments[i]
+      } else if part == segments[i] {
+        statics += 1
+      } else {
+        matched = false
+        break
+      }
+    }
+    if matched && statics > bestStatics {
+      best = (pattern, assignment, params)
+      bestStatics = statics
+    }
+  }
+  guard let found = best else { return ResolvedRail(screen: none, pattern: none) }
+  let assignment = found.1
+  let params = found.2
+  return ResolvedRail(
+    screen: assignment.rail,
+    pattern: found.0,
+    propertyId: assignment.propertyIdParam.flatMap { params[$0] },
+    city: assignment.cityParam.flatMap { params[$0] },
+  )
+}

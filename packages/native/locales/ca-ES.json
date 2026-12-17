@@ -557,7 +557,8 @@
       "anyWeek": "Qualsevol setmana",
       "addGuests": "Afegeix hostes",
       "guestCount_one": "{{count}} hoste",
-      "guestCount_other": "{{count}} hostes"
+      "guestCount_other": "{{count}} hostes",
+      "nearYou": "A prop teu"
     },
     "step": {
       "dates": {
@@ -868,7 +869,8 @@
         "treehouse": "Casa de l'arbre",
         "yurt": "Iurta",
         "other": "Altre"
-      }
+      },
+      "shortTitle": "{{type}} a {{location}}"
     },
     "type": {
       "title": "{{type}}",

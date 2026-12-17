@@ -6,8 +6,10 @@
 import AskAlia
 import OxyAccountSheet
 import Routes
+import SearchKit
 import Session
 import Shell
+import ShellKit
 
 struct RootLayout: View {
   private let session = Session.shared
@@ -35,6 +37,9 @@ struct RootLayout: View {
       before, now in
       if before != none && before != now { QueryCache.shared.invalidate([]) }
     }
+    // The search in progress follows the browse mode (the Expo `setBrowseMode` set its offering too); `setOffering` drops what was
+    // the old offering's: the price range, and the dates and guests outside short-term rent.
+    .onChange(of: RentalModeStore.shared.offering) { _, now in SearchQueryStore.shared.setOffering(now) }
     // The account's own colour (`useAccountColor`), else Homiio's yellow: set once here, inherited by everything.
     .colorPreset(session.colorPreset)
     .colorScope(appearance.scheme)

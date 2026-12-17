@@ -1,0 +1,183 @@
+// The initial-scope ladder, as a PURE function (`hooks/locationScopeLadder.ts`, ADR 0002): which area a feed looks in, from what is
+// known now. Its hardest rules are about ORDER, so they are plain inputs to a function and plain assertions in its tests:
+//
+//  - a failure at any rung never falls through to a worldwide feed: `global` is reachable from exactly one input, the person
+//    pressing "Explore everywhere";
+//  - a late answer never displaces a newer choice, and a SECOND automatic answer never moves someone from the area the first one
+//    gave (it is offered as an upgrade instead);
+//  - nothing knows where the person is: that is `discovery`, a supported state (destinations and a search bar), never a mandatory
+//    picker.
+//
+// Order: explicit session choice, saved area, last chosen area, an inferred scope already committed, the device (already
+// permitted; never prompted), the network (inferred on the server), discovery.
+
+/// Which rung supplied the scope (`LocationScopeSource`).
+public enum ScopeSource: String, Equatable {
+  case session
+  case savedArea = "saved_area"
+  case lastChosen = "last_chosen"
+  case device
+  case ip
+  case global
+}
+
+/// Why the device or the geocoder could not answer (`LocationFailureReason`).
+public enum LocationFailure: String, Equatable {
+  case network
+  case rateLimited = "rate_limited"
+  case ambiguous
+  case noResults = "no_results"
+  case permissionDenied = "permission_denied"
+  case positionUnavailable = "position_unavailable"
+  case unsupported
+}
+
+/// Where a resolution is (`LocationResolution`).
+public enum LocationResolution: Equatable {
+  case idle
+  case resolving
+  case resolved(LocationSelection)
+  case failed(LocationFailure)
+}
+
+/// What the device rung knows (`DevicePositionState`). `idle` is NOT `denied`: never asked, and not asked unprompted.
+public enum DevicePosition: Equatable {
+  case idle
+  case resolving
+  case resolved(LocationSelection)
+  case failed(LocationFailure)
+}
+
+/// How coarse a network inference is (`ApproximateLocationGranularity`).
+public enum Granularity: String, Equatable {
+  case city
+  case region
+  case country
+}
+
+/// What the network rung knows (`ApproximatePositionState`). `unavailable` carries no reason: to the ladder every reason means
+/// the same thing, no area.
+public enum ApproximatePosition: Equatable {
+  case idle
+  case resolving
+  case resolved(LocationSelection, Granularity)
+  case unavailable
+}
+
+/// An inferred scope already in force this session (`CommittedAutoScope`): a second automatic answer cannot replace it.
+public struct CommittedAutoScope: Equatable {
+  /// `device` or `ip`.
+  public let source: ScopeSource
+  public let selection: LocationSelection
+}
+
+/// The ladder's inputs (`LocationScopeInputs`).
+public struct ScopeInputs: Equatable {
+  /// "Explore everywhere": the ONLY route to an unscoped query.
+  public var explicitGlobal: Bool = false
+  public var sessionSelection: LocationSelection? = none
+  public var savedAreaSelection: LocationSelection? = none
+  public var lastChosenSelection: LocationSelection? = none
+  public var device: DevicePosition = .idle
+  public var approximate: ApproximatePosition = .idle
+  public var committedAuto: CommittedAutoScope? = none
+  /// "Use my current location" pressed and nothing chosen since: it outranks the saved and last areas.
+  public var deviceRequested: Bool = false
+}
+
+/// The resolved scope (`LocationScopeState`): what to query (`selection`) and what to say (`resolution`), both, since a failed update
+/// beside a still-valid area needs both at once.
+public struct ScopeState: Equatable {
+  public let selection: LocationSelection?
+  public let resolution: LocationResolution
+  public let source: ScopeSource?
+  /// The device failed, whether or not another rung supplied the scope.
+  public let deviceIssue: LocationFailure?
+  /// No area is in force: show destinations. NOT a gate.
+  public let discovery: Bool
+  public let isGlobal: Bool
+  /// The scope was inferred (network or device), not chosen: every surface says "approximate area".
+  public let isApproximate: Bool
+  public let granularity: Granularity?
+  /// A more precise automatic answer, offered rather than applied (always the device's).
+  public let upgrade: LocationSelection?
+  /// A query may run: false in discovery because there is no area, not because the surface should hide.
+  public let canQuery: Bool
+}
+
+func scoped(_ selection: LocationSelection, _ source: ScopeSource, deviceIssue: LocationFailure?, upgrade: LocationSelection?, granularity: Granularity? = none) -> ScopeState {
+  ScopeState(
+    selection: selection,
+    resolution: .resolved(selection),
+    source: source,
+    deviceIssue: deviceIssue,
+    discovery: false,
+    isGlobal: false,
+    isApproximate: source == .device || source == .ip,
+    granularity: granularity,
+    upgrade: upgrade,
+    canQuery: true,
+  )
+}
+
+func resolvingScope(deviceIssue: LocationFailure?) -> ScopeState {
+  // NOT discovery: the destinations board would flash for the half-second an answer takes.
+  ScopeState(selection: none, resolution: .resolving, source: none, deviceIssue: deviceIssue, discovery: false, isGlobal: false, isApproximate: false, granularity: none, upgrade: none, canQuery: false)
+}
+
+func discoveryScope(deviceIssue: LocationFailure?, resolution: LocationResolution) -> ScopeState {
+  ScopeState(selection: none, resolution: resolution, source: none, deviceIssue: deviceIssue, discovery: true, isGlobal: false, isApproximate: false, granularity: none, upgrade: none, canQuery: false)
+}
+
+/// The scope the ladder's inputs give (`resolveLocationScope`).
+public func resolveLocationScope(_ inputs: ScopeInputs) -> ScopeState {
+  var deviceIssue: LocationFailure? = none
+  if case let .failed(reason) = inputs.device { deviceIssue = reason }
+
+  // The upgrade on offer: only the device's, and only over a NETWORK guess; never over an area someone chose.
+  var upgrade: LocationSelection? = none
+  if let auto = inputs.committedAuto, auto.source == .ip, case let .resolved(fix) = inputs.device { upgrade = fix }
+
+  // 0. The explicit escape hatch, before the ladder, so a stale lower rung cannot override it.
+  if inputs.explicitGlobal {
+    return ScopeState(selection: none, resolution: .idle, source: .global, deviceIssue: deviceIssue, discovery: false, isGlobal: true, isApproximate: false, granularity: none, upgrade: none, canQuery: true)
+  }
+
+  // 0b. "Use my current location": a resolved fix takes over, a resolving one states progress; a failure falls to the areas below.
+  if inputs.deviceRequested && inputs.sessionSelection == none {
+    if case let .resolved(fix) = inputs.device { return scoped(fix, .device, deviceIssue: deviceIssue, upgrade: none) }
+    if inputs.device == .resolving { return resolvingScope(deviceIssue: deviceIssue) }
+  }
+
+  // 1–3. The rungs already resolved when present: read first, so no late inferred answer displaces them.
+  if let s = inputs.sessionSelection { return scoped(s, .session, deviceIssue: deviceIssue, upgrade: none) }
+  if let s = inputs.savedAreaSelection { return scoped(s, .savedArea, deviceIssue: deviceIssue, upgrade: none) }
+  if let s = inputs.lastChosenSelection { return scoped(s, .lastChosen, deviceIssue: deviceIssue, upgrade: none) }
+
+  // 4. An inferred scope already in force: the second answer becomes `upgrade`.
+  if let auto = inputs.committedAuto { return scoped(auto.selection, auto.source, deviceIssue: deviceIssue, upgrade: upgrade) }
+
+  // 5. The device, once it has answered: a real fix beats a routing guess, as the FIRST automatic answer.
+  if case let .resolved(fix) = inputs.device { return scoped(fix, .device, deviceIssue: deviceIssue, upgrade: none) }
+
+  // 6. The network: no prompt, no permission, no precision claimed.
+  if case let .resolved(area, granularity) = inputs.approximate {
+    return scoped(area, .ip, deviceIssue: deviceIssue, upgrade: none, granularity: granularity)
+  }
+
+  // 7. Still waiting on something that can answer: a skeleton, not a board.
+  if inputs.device == .resolving || inputs.approximate == .resolving { return resolvingScope(deviceIssue: deviceIssue) }
+
+  // 8. Nothing knows where this person is, and that is supported: the device's failure is worth saying, never having asked is not.
+  if let reason = deviceIssue { return discoveryScope(deviceIssue: deviceIssue, resolution: .failed(reason)) }
+  return discoveryScope(deviceIssue: deviceIssue, resolution: .idle)
+}
+
+/// The network rung's state from its read (`approximateStateOf`): idle when not wanted; the answer once there; resolving while
+/// pending and inside the budget; unavailable after it.
+public func approximateStateOf(enabled: Bool, pending: Bool, budgetElapsed: Bool, answer: ApproximatePosition?) -> ApproximatePosition {
+  if !enabled { return .idle }
+  if let a = answer { return a }
+  if pending && !budgetElapsed { return .resolving }
+  return .unavailable
+}

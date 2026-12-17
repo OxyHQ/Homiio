@@ -1,0 +1,42 @@
+// The search store's rules and the device's recent searches (`store/searchQueryStore.ts`, `store/recentSearchesStore.ts`).
+
+import LocationScope
+import Property
+import SearchKit
+import SearchQuery
+import ShellKit
+
+let ROME = LocationSelection.read(try! JSON.parse("{\"kind\":\"place\",\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"rome\"},\"placeType\":\"city\",\"label\":{\"primary\":\"Rome\",\"kind\":\"place\"}}")) ?? fatal("no rome")
+
+test("switching the offering drops the price range, and the stay's dates and guests outside short-term rent") {
+  let q = SearchQuery(offering: .shortTermRent, priceMin: 50, priceMax: 90, priceCurrency: "EUR", dates: SearchDateRange(start: "2027-01-02", end: "2027-01-03"), guests: 2)
+  let rent = withOffering(q, .longTermRent)
+  #expect(rent.priceMin == none && rent.priceMax == none && rent.priceCurrency == none)
+  #expect(rent.dates == none && rent.guests == none)
+  let stay = withOffering(SearchQuery(dates: SearchDateRange(start: "2027-01-02", end: "2027-01-03"), guests: 2), .shortTermRent)
+  #expect(stay.dates != none && stay.guests == 2.0)
+}
+
+test("a new area drops the old area's price currency; a type toggles in and out") {
+  let moved = withLocation(SearchQuery(priceMax: 900, priceCurrency: "PLN"), ROME)
+  #expect(moved.priceCurrency == none)
+  #expect(moved.priceMax == 900.0)
+  #expect(togglingType(SearchQuery(), .room).propertyTypes == [PropertyType.room])
+  #expect(togglingType(SearchQuery(propertyTypes: [.room]), .room).propertyTypes == [])
+}
+
+test("recent searches: newest first, one per area, at most eight, an empty label adds nothing") {
+  var list: [RecentSearch] = []
+  list = addingRecent(list, SearchQuery(location: ROME, bedrooms: 2), label: "Rome", now: 1)
+  list = addingRecent(list, SearchQuery(location: ROME), label: "Rome again", now: 2)
+  #expect(list.count == 1)
+  #expect(list[0].label == "Rome again")
+  #expect(addingRecent(list, SearchQuery(), label: "  ", now: 3) == list)
+  for i in 0..<10 {
+    let area = LocationSelection.mapBounds(Bounds(west: Double(i), south: 0, east: Double(i) + 0.5, north: 1), label: "x")
+    list = addingRecent(list, SearchQuery(location: area), label: "Area \(i)", now: Double(10 + i))
+  }
+  #expect(list.count == 8)
+  #expect(list[0].label == "Area 9")
+  #expect(list[0].filters["loc"] == none)
+}

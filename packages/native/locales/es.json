@@ -557,7 +557,8 @@
       "anyWeek": "Cualquier semana",
       "addGuests": "Añadir huéspedes",
       "guestCount_one": "{{count}} huésped",
-      "guestCount_other": "{{count}} huéspedes"
+      "guestCount_other": "{{count}} huéspedes",
+      "nearYou": "Cerca de ti"
     },
     "step": {
       "dates": {
@@ -868,7 +869,8 @@
         "treehouse": "Casa del árbol",
         "yurt": "Yurta",
         "other": "Otro"
-      }
+      },
+      "shortTitle": "{{type}} en {{location}}"
     },
     "type": {
       "title": "{{type}}",

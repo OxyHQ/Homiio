@@ -1,0 +1,124 @@
+// A search's stable identity (shared-types' `observability/queryIdentity.ts`): the canonical form of what a search asks for, and
+// its 16-hex digest (two FNV-1a 32-bit hashes over the UTF-16 units, low byte then high byte). The same query gives the same id on
+// the client and the server; the API echoes it, and an answer carrying another id is a stale answer for an older query. Written in
+// plain arithmetic, so the web and Android compute the same bits.
+
+import LocationScope
+
+/// Coordinates in an id are kept to 3 decimals (`QUERY_ID_COORD_DECIMALS`).
+let QUERY_ID_COORD_DECIMALS = 3
+/// The canonical form's version (`QUERY_CANONICAL_VERSION`).
+let QUERY_CANONICAL_VERSION = "q1"
+
+/// What a search is about (`QueryDescriptor`).
+public struct QueryDescriptor: Equatable {
+  public var locationKind: String = "none"
+  public var countryCode: String? = none
+  public var placeKey: String? = none
+  /// Latitude, longitude.
+  public var center: (Double, Double)? = none
+  public var radiusKm: Double? = none
+  public var bounds: Bounds? = none
+  public var freeText: String? = none
+  /// The identifying filters, by name, each a value's text (a list's entries joined by commas, sorted).
+  public var filters: [String: String]? = none
+  public var sort: String? = none
+
+  public static func == (a: QueryDescriptor, b: QueryDescriptor) -> Bool { canonicalQueryDescriptor(a) == canonicalQueryDescriptor(b) }
+}
+
+let TWO_32 = 4294967296.0
+let FNV_PRIME = 16777619
+let FNV_OFFSET_A = 2166136261
+let FNV_OFFSET_B = 2646966556
+
+/// `a ^ b` for two bytes, by their bits.
+func xorByte(_ a: Int, _ b: Int) -> Int {
+  var x = a
+  var y = b
+  var out = 0
+  var bit = 1
+  while x > 0 || y > 0 {
+    if (x % 2) != (y % 2) { out += bit }
+    x /= 2
+    y /= 2
+    bit *= 2
+  }
+  return out
+}
+
+/// `Math.imul(a, FNV_PRIME) >>> 0` for an unsigned 32-bit `a`.
+func mulPrime(_ a: Int) -> Int {
+  let high = a / 65536
+  let low = a % 65536
+  let highPart = (high * FNV_PRIME) % 65536
+  let sum = Double(highPart) * 65536.0 + Double(low * FNV_PRIME)
+  return Int(sum.truncatingRemainder(dividingBy: TWO_32))
+}
+
+/// FNV-1a over UTF-16 units, low byte then high byte (`fnv1a32`).
+func fnv1a32(_ input: String, _ basis: Int) -> Int {
+  var hash = basis
+  for code in input.utf16.codeUnits {
+    hash = mulPrime(hash - hash % 256 + xorByte(hash % 256, code % 256))
+    hash = mulPrime(hash - hash % 256 + xorByte(hash % 256, (code / 256) % 256))
+  }
+  return hash
+}
+
+let HEX_DIGITS: [String] = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"]
+
+/// Eight hex digits.
+func hex8(_ value: Int) -> String {
+  var v = value
+  var out = ""
+  for _ in 0..<8 {
+    out = HEX_DIGITS[v % 16] + out
+    v /= 16
+  }
+  return out
+}
+
+/// The 16-hex digest of a string (`digest16`).
+public func digest16(_ input: String) -> String {
+  hex8(fnv1a32(input, FNV_OFFSET_A)) + hex8(fnv1a32(input, FNV_OFFSET_B))
+}
+
+/// A number written with exactly `digits` decimals, half up as JavaScript's `Math.round` then `toFixed`.
+func fixed(_ value: Double, _ digits: Int) -> String {
+  let rounded = roundTo(value, digits)
+  return rounded.formatted(digits: digits, locale: "en-US").replacingOccurrences(of: ",", with: "")
+}
+
+func idCoordinate(_ v: Double) -> String { v.isFinite ? fixed(v, QUERY_ID_COORD_DECIMALS) : "na" }
+
+/// The canonical form (`canonicalQueryDescriptor`).
+public func canonicalQueryDescriptor(_ d: QueryDescriptor) -> String {
+  var parts: [String] = [QUERY_CANONICAL_VERSION, "kind=\(d.locationKind)", "country=\((d.countryCode ?? "").uppercased())", "place=\(d.placeKey ?? "")"]
+  parts.append("center=\(d.center.map { "\(idCoordinate($0.0)),\(idCoordinate($0.1))" } ?? "")")
+  parts.append("radius=\(d.radiusKm.map { $0.isFinite ? fixed($0, 1) : "na" } ?? "")")
+  parts.append("bounds=\(d.bounds.map { b in [b.west, b.south, b.east, b.north].map { idCoordinate($0) }.joined(separator: ",") } ?? "")")
+  let spaces = try? Regex.compile("\\s+")
+  let lowered = (d.freeText ?? "").trimmed().lowercased()
+  let text = spaces.map { $0.replacing(in: lowered, with: " ") } ?? lowered
+  parts.append("text=\(d.freeText == none ? "" : text)")
+  parts.append("sort=\(d.sort ?? "")")
+  if let filters = d.filters {
+    parts.append("filters=\(filters.keys.sorted().map { "\($0):\(filters[$0] ?? "")" }.joined(separator: ";"))")
+  } else {
+    parts.append("filters=")
+  }
+  return parts.joined(separator: "|")
+}
+
+/// A search's id (`deriveQueryId`).
+public func deriveQueryId(_ d: QueryDescriptor) -> String { digest16(canonicalQueryDescriptor(d)) }
+
+/// An opaque reference in a namespace (`deriveOpaqueRef`).
+public func deriveOpaqueRef(_ namespace: String, _ value: String) -> String { digest16("\(namespace)\u{0000}\(value)") }
+
+/// Whether a value is an opaque id: 16 lowercase hex digits (`isOpaqueId`).
+public func isOpaqueId(_ value: String) -> Bool {
+  guard let re = try? Regex.compile("^[0-9a-f]{16}$") else { return false }
+  return re.isMatch(value)
+}

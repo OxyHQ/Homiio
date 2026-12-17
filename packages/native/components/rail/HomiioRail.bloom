@@ -1,0 +1,85 @@
+// The right rail (the Expo app's `components/RightBar.tsx` and `widgets/WidgetManager.tsx`): from `lg`, beside the screens whose
+// route has a rail (`ROUTE_RAIL`), the widgets of that rail, in the original's order. The shell gives the column (`AppShell`'s
+// `context`, 350 wide) only to those routes (`hasRightRail`); this view draws what goes in it.
+//
+// Not carried over: the Neighborhood rating widget, which the Expo app kept off behind `EXPO_PUBLIC_NEIGHBORHOOD_WIDGET_ENABLED`
+// (off in every build) until neighbourhood data coverage allows it.
+
+import RouteRail
+
+/// Whether a pathname's route has a rail (`useHasRightBar`): what the shell reads to give the column.
+public func hasRightRail(_ pathname: String) -> Bool { railForPathname(pathname).screen != none }
+
+/// The rail of the route in front.
+public struct HomiioRail: View {
+  @Environment(\.pathname) private var pathname
+
+  public init() {}
+
+  public var body: some View {
+    let rail = railForPathname(pathname)
+    VStack(spacing: .md) {
+      if let screen = rail.screen {
+        RailWidgets(screen: screen, propertyId: rail.propertyId, city: rail.city)
+      }
+    }
+    .padding(.horizontal, .sm)
+    .padding(.top, .sm)
+    .padding(.bottom, .md)
+  }
+}
+
+/// A rail's widgets, in order (`WidgetManager`'s table). The widgets that read listings, saved searches or eviction cases join as
+/// their Bloom parts land (the Listing card, the saved-search card, the eviction card).
+struct RailWidgets: View {
+  let screen: RailScreen
+  let propertyId: String?
+  let city: String?
+
+  var body: some View {
+    VStack(spacing: .md) {
+      switch screen {
+      case .home:
+        MissionWidget()
+      case .properties:
+        EmptyView()
+      case .propertyDetails:
+        EmptyView()
+      case .profile:
+        MissionWidget()
+      case .createProperty:
+        EmptyView()
+      }
+    }
+  }
+}
+
+/// A widget's frame (`BaseWidget`): its title, an optional glyph at the end, then its content.
+struct RailWidget: View {
+  let title: String
+  var glyph: Glyph? = none
+  let content: View
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      HStack(spacing: .md) {
+        Text(title).font(.xl).weight(.bold).lineLimit(2)
+        Spacer()
+        if let g = glyph {
+          Icon(g).size("22").foregroundStyle(.primary)
+        }
+      }
+      content
+    }
+  }
+}
+
+/// Homiio's mission and the way to support it (`MissionWidget`).
+struct MissionWidget: View {
+  var body: some View {
+    RailWidget(title: String(localized: "home.mission.title"), content: VStack(alignment: .leading, spacing: .sm) {
+      Text(String(localized: "home.mission.body")).font(.body2).foreground(.muted)
+      Button(String(localized: "home.mission.support")).style(.outline).tint(.neutral).onPress { push(href: "/donate") }
+    })
+  }
+}

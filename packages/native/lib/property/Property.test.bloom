@@ -1,0 +1,260 @@
+// The listing's model, title, photos, money and price decision: ported from the Expo app's `__tests__/format/*.test.ts`, the
+// backend's `propertyTitleGenerator.test.ts` and `fieldParserRedos.test.ts` (the title core is shared), and the rules
+// `utils/propertyUtils.ts` states.
+
+import Property
+import ShellKit
+
+func listing(_ json: String) -> Property {
+  Property.read(try! JSON.parse(json)) ?? fatal("no listing")
+}
+
+// MARK: the model
+
+test("a listing reads its offerings, priced blocks, photos and address names, leniently") {
+  let p = listing("{\"id\":\"p1\",\"type\":\"room\",\"bedrooms\":\"2\",\"bathrooms\":1.5,\"squareFootage\":85,\"offerings\":[\"long_term_rent\",\"bogus\",\"sale\"],\"longTermRent\":{\"monthlyAmount\":\"1700\",\"currency\":\"EUR\"},\"sale\":{\"price\":350000,\"currency\":\"EUR\"},\"images\":[\"https://a/1.jpg\",{\"url\":\"https://a/2.jpg\",\"urls\":{\"small\":\"https://a/2s.jpg\"},\"caption\":\" Kitchen \"}],\"address\":{\"street\":\"Carrer de Mallorca 15\",\"cityName\":\"Barcelona\",\"regionName\":\"Catalonia\"},\"location\":{\"type\":\"Point\",\"coordinates\":[2.17,41.38]},\"createdAt\":\"2026-12-01T00:00:00Z\"}")
+  #expect(p.id == "p1")
+  #expect(p.type == PropertyType.room)
+  #expect(p.bedrooms == 2.0)
+  #expect(p.bathrooms == 1.5)
+  #expect(p.offerings == [Offering.longTermRent, Offering.sale])
+  #expect(p.longTermRent?.monthlyAmount == 1700.0)
+  #expect(p.sale?.price == 350000.0)
+  #expect(p.images.count == 2)
+  #expect(p.images[1].urls["small"] == "https://a/2s.jpg")
+  #expect(p.address.cityName == "Barcelona")
+  #expect(p.location == GeoPoint(latitude: 41.38, longitude: 2.17))
+  #expect(p.createdAt != none)
+}
+
+test("a value with no id, or not an object, is no listing; a list keeps the readable ones") {
+  #expect(Property.read(try! JSON.parse("{\"type\":\"room\"}")) == none)
+  #expect(Property.read(try! JSON.parse("[]")) == none)
+  #expect(Property.readAll(try! JSON.parse("[{\"id\":\"a\"},3,{\"id\":\"b\"}]")).map { $0.id } == ["a", "b"])
+  #expect(listing("{\"id\":\"x\",\"type\":\"castle\"}").type == PropertyType.other)
+}
+
+// MARK: the title
+
+test("removePropertyNumber still strips the number on the addresses it exists for") {
+  #expect(removePropertyNumber("Calle de Vicente Blasco Ibáñez, 6") == "Calle de Vicente Blasco Ibáñez")
+  #expect(removePropertyNumber("Carrer de Mallorca 401") == "Carrer de Mallorca")
+  #expect(removePropertyNumber("C/ Aragó 12-14") == "C/ Aragó")
+  #expect(removePropertyNumber("Gran Via") == "Gran Via")
+  #expect(removePropertyNumber("") == "")
+  #expect(removePropertyNumber("   ") == "")
+}
+
+test("removePropertyNumber agrees with the regex it replaced, including where that regex does NOT match") {
+  let oracle = try! Regex.compile(",?\\s*\\d+.*$")
+  for street in ["0\n", "Calle 6\n", "12345\u{000D}", "Gran Via 3\u{2028}", "Rambla\u{2029}7", "Calle\n 6", "a1b2", "1\n2", "Calle, 6", "Passeig de Gràcia,  128 bis", "Baker Street 221B"] {
+    #expect(removePropertyNumber(street) == oracle.replacing(in: street, with: "").trimmed())
+  }
+}
+
+test("removePropertyNumber finishes on a street that is mostly whitespace") {
+  let street = "Carrer de Mallorca" + String.repeating(" ", count: 64000) + "401"
+  #expect(removePropertyNumber(street) == "Carrer de Mallorca")
+}
+
+test("the short title names the neighbourhood, else one read from the street, else the city, region or a placeholder") {
+  #expect(propertyTitle(listing("{\"id\":\"1\",\"type\":\"room\",\"address\":{\"street\":\"Carrer de Mallorca 15\",\"cityName\":\"Barcelona\",\"neighborhoodName\":\"Sant Andreu\"}}")) == "Room in Sant Andreu")
+  #expect(propertyTitle(listing("{\"id\":\"1\",\"type\":\"apartment\",\"address\":{\"street\":\"Carrer de Mallorca 15\",\"cityName\":\"Barcelona\"}}")) == "Apartment in Mallorca")
+  #expect(propertyTitle(listing("{\"id\":\"1\",\"type\":\"house\",\"address\":{\"cityName\":\"Girona\"}}")) == "House in Girona")
+  #expect(propertyTitle(listing("{\"id\":\"1\",\"type\":\"house\",\"address\":{\"regionName\":\"Catalonia\"}}")) == "House in Catalonia")
+  #expect(propertyTitle(listing("{\"id\":\"1\",\"type\":\"house\"}")) == "House in Location not specified")
+}
+
+test("the short title never shows a building number and is capped at 100 characters") {
+  let numbered = propertyTitle(listing("{\"id\":\"1\",\"type\":\"room\",\"address\":{\"street\":\"Gran Via 42\"}}"))
+  #expect(!numbered.contains("42"))
+  let long = propertyTitle(listing("{\"id\":\"1\",\"type\":\"studio\",\"address\":{\"neighborhoodName\":\"\(String.repeating("N", count: 150))\"}}"))
+  #expect(long.count <= SHORT_TITLE_MAX_LENGTH)
+  #expect(long.hasPrefix("Studio in N"))
+}
+
+test("the large title names the street, the city and the region, or what there is") {
+  #expect(propertyTitle(listing("{\"id\":\"1\",\"type\":\"apartment\",\"address\":{\"street\":\"Carrer D'alí Bei 27\",\"cityName\":\"Barcelona\",\"regionName\":\"Catalonia\"}}"), format: .large) == "Apartment for rent in Carrer D'alí Bei 27, Barcelona, Catalonia")
+  #expect(propertyTitle(listing("{\"id\":\"1\",\"type\":\"penthouse\",\"address\":{\"cityName\":\"Valencia\",\"regionName\":\"Valencian Community\"}}"), format: .large) == "Penthouse for rent in Valencia, Valencian Community")
+}
+
+test("the location label is the server's, else the city and region, else empty") {
+  #expect(propertyLocationLabel(listing("{\"id\":\"1\",\"address\":{\"location\":\"Gràcia, Barcelona\",\"cityName\":\"Barcelona\"}}")) == "Gràcia, Barcelona")
+  #expect(propertyLocationLabel(listing("{\"id\":\"1\",\"address\":{\"cityName\":\"Barcelona\",\"regionName\":\"Catalonia\"}}")) == "Barcelona, Catalonia")
+  #expect(propertyLocationLabel(listing("{\"id\":\"1\"}")) == "")
+  #expect(propertyLocationLabel(none) == "")
+}
+
+// MARK: the photos
+
+test("development hosts and the retired bucket are re-homed on the API; every other URL stays") {
+  let api = "https://api.homiio.com/"
+  #expect(resolveBackendImageUrl("http://10.0.2.2:4005/api/images/file/property/a-medium.webp", api: api) == "https://api.homiio.com/api/images/file/property/a-medium.webp")
+  #expect(resolveBackendImageUrl("http://localhost:4130/other/x.png", api: api) == "http://localhost:4130/other/x.png")
+  #expect(resolveBackendImageUrl("https://oxy-prod-media-eu.s3.eu-west-1.amazonaws.com/property/x.webp", api: api) == "https://api.homiio.com/api/images/file/property/x.webp")
+  #expect(resolveBackendImageUrl("https://cdn.example.com/x.jpg", api: api) == "https://cdn.example.com/x.jpg")
+  #expect(resolveBackendImageUrl("/api/images/file/x.jpg", api: api) == "/api/images/file/x.jpg")
+}
+
+test("the host's cover leads; an absent, zero or out-of-range index leaves the order") {
+  #expect(moveCoverToFront(["a", "b", "c"], 2) == ["c", "a", "b"])
+  #expect(moveCoverToFront(["a", "b", "c"], 0) == ["a", "b", "c"])
+  #expect(moveCoverToFront(["a", "b", "c"], 7) == ["a", "b", "c"])
+  #expect(moveCoverToFront(["a", "b", "c"], -1) == ["a", "b", "c"])
+  #expect(moveCoverToFront(["a", "b", "c"], none) == ["a", "b", "c"])
+}
+
+test("photos come cover first at the asked rendition, falling back across renditions, empty ones dropped") {
+  let p = listing("{\"id\":\"1\",\"coverImageIndex\":1,\"images\":[{\"url\":\"https://a/1m.jpg\"},{\"url\":\"https://a/2m.jpg\",\"urls\":{\"large\":\"https://a/2l.jpg\"},\"caption\":\" Terrace \"},\"\"]}")
+  #expect(propertyPhotoURLs(p, variant: .small) == ["https://a/2l.jpg", "https://a/1m.jpg"])
+  #expect(propertyPhotos(p)[0] == PropertyPhoto(source: "https://a/2m.jpg", alt: "Terrace"))
+  #expect(propertyCoverURL(p) == "https://a/2l.jpg")
+  #expect(propertyCoverURL(listing("{\"id\":\"1\"}")) == none)
+}
+
+// MARK: money
+
+test("the locale decides the shape, the entity decides the currency, and nothing is converted") {
+  let es = formatMoney(1234.56, "EUR", locale: "es-ES", minimumFractionDigits: 2)
+  #expect(es.trimmed().hasSuffix("€"))
+  #expect(es.contains("1234,56"))
+  #expect(formatMoney(1234567.89, "USD", locale: "en-US", minimumFractionDigits: 2) == "$1,234,567.89")
+  #expect(!formatMoney(1700, "PLN", locale: "es-ES").contains("€"))
+  #expect(formatMoney(1700, "EUR", locale: "en-US").contains("€"))
+  #expect(formatMoney(1000, "PLN", locale: "en-US").contains("1,000"))
+}
+
+test("whole amounts print no decimals, real ones keep theirs, and a non-finite amount is zero") {
+  #expect(formatMoney(1700, "EUR", locale: "en-US") == "€1,700")
+  #expect(formatMoney(1700.5, "EUR", locale: "en-US") == "€1,700.5")
+  #expect(formatMoney(Double.nan, "EUR", locale: "en-US") == "€0")
+  #expect(formatMoney(Double.infinity, "EUR", locale: "en-US") == "€0")
+  #expect(formatMoney(0, "EUR", locale: "es-ES").contains("0"))
+  #expect(formatMoney(1700, " eur ", locale: "en-US") == "€1,700")
+}
+
+test("an unknown code is the grouped amount and the code; FairCoin is Bloom's sign") {
+  #expect(isSupportedCurrencyCode("EUR"))
+  #expect(isSupportedCurrencyCode("eur"))
+  #expect(isSupportedCurrencyCode("FAIR"))
+  #expect(!isSupportedCurrencyCode(""))
+  #expect(!isSupportedCurrencyCode("E"))
+  #expect(formatMoney(1234567, "XY1", locale: "en-US") == "1,234,567 XY1")
+  #expect(formatMoney(1234567, "XY1", locale: "es-ES").contains("1.234.567"))
+  #expect(formatMoney(12, "FAIR", locale: "en-US").contains("⊜"))
+}
+
+test("a price carries its block's unit: per month, per night, none for a sale or a total") {
+  #expect(formatPrice(PriceDescriptor(amount: 1700, currency: "EUR", unit: .month), locale: "en-US") == "€1,700 / month")
+  #expect(formatPrice(PriceDescriptor(amount: 110, currency: "EUR", unit: .night), locale: "en-US") == "€110 / night")
+  #expect(formatPrice(PriceDescriptor(amount: 350000, currency: "EUR", unit: .sale), locale: "en-US") == "€350,000")
+  #expect(formatPrice(PriceDescriptor(amount: 640, currency: "EUR", unit: .total, includesMandatoryFees: true), locale: "en-US") == "€640")
+  #expect(formatPriceLabel(PriceDescriptor(amount: 1700, currency: "EUR", unit: .month), locale: "en-US") == "€1,700 per month")
+  #expect(!formatPriceLabel(PriceDescriptor(amount: 1, currency: "EUR", unit: .sale), locale: "en-US").contains("per"))
+}
+
+test("a range joins both ends in one currency, or gives the one there is") {
+  #expect(formatMoneyRange(500, 1200, "EUR", locale: "en-US") == "€500–€1,200")
+  #expect(formatMoneyRange(none, 1200, "EUR", locale: "en-US") == "€1,200")
+  #expect(formatMoneyRange(500, none, "EUR", locale: "en-US") == "€500")
+  #expect(formatMoneyRange(none, none, "EUR", locale: "en-US") == "")
+  #expect(formatMoneyRange(Double.nan, none, "EUR", locale: "en-US") == "")
+  #expect(formatDeposit(1500.4, "EUR", locale: "en-US") == "€1,500")
+}
+
+// MARK: units and percentages
+
+test("an area follows the locale's region: square metres, or converted square feet") {
+  #expect(formatArea(85, .sqm, locale: "es-ES") == "85 m²")
+  #expect(formatArea(85, .sqm, locale: "en-US") == "915 ft²")
+  #expect(formatArea(915, .sqft, locale: "es-ES") == "85 m²")
+  #expect(formatArea(85, .sqm, locale: "en-GB").contains("m²"))
+  #expect(formatArea(85, .sqm, locale: "sr-Latn-RS").contains("m²"))
+  #expect(formatArea(85, .sqm, locale: "es").contains("m²"))
+  #expect(formatArea(12345, .sqm, locale: "es-ES").contains("12.345"))
+  #expect(formatArea(Double.nan, .sqm, locale: "es-ES") == "0 m²")
+  #expect(formatAreaLabel(85, .sqm, locale: "en-GB") == "85 square metres")
+  #expect(formatAreaLabel(85, .sqm, locale: "en-US").contains("square feet"))
+}
+
+test("a distance is metres, then kilometres; feet, then miles") {
+  #expect(formatDistance(600, locale: "es-ES") == "600 m")
+  #expect(formatDistance(2400, locale: "es-ES") == "2,4 km")
+  #expect(formatDistance(600, locale: "en-US") == "1,969 ft")
+  #expect(formatDistance(2414, locale: "en-US") == "1.5 mi")
+  #expect(formatDistance(-500, locale: "es-ES") == "0 m")
+}
+
+test("a percentage reads a fraction unless told it is already percent") {
+  #expect(formatPercentage(0.2, locale: "en-US") == "20%")
+  #expect(formatPercentage(87, fromPercent: true, locale: "en-US") == "87%")
+  #expect(formatPercentage(87, locale: "en-US").contains("8,700"))
+  #expect(formatPercentage(0.20549, locale: "en-US") == "20.5%")
+  #expect(formatPercentage(0.20549, maximumFractionDigits: 3, locale: "en-US") == "20.549%")
+  #expect(formatPercentage(0.2, minimumFractionDigits: 2, locale: "en-US") == "20.00%")
+  #expect(formatPercentage(Double.nan, locale: "en-US") == "0%")
+  #expect(formatPercentage(0.205, locale: "es-ES").contains("20,5"))
+}
+
+// MARK: the price decision
+
+let MULTI = "{\"id\":\"m\",\"offerings\":[\"long_term_rent\",\"short_term_rent\",\"sale\",\"exchange\"],\"longTermRent\":{\"monthlyAmount\":1700,\"currency\":\"EUR\"},\"shortTermRent\":{\"nightlyRate\":110,\"currency\":\"EUR\",\"instantBook\":true},\"sale\":{\"price\":350000,\"currency\":\"EUR\"}}"
+
+test("the active mode's block is shown, with its own unit, never another's") {
+  let p = listing(MULTI)
+  #expect(resolvePrimaryOffering(p, .longTerm) == PrimaryOffering(amount: 1700, currency: "EUR", unit: .month, label: "", kind: .longTerm))
+  #expect(resolvePrimaryOffering(p, .vacation).unit == PriceFrequency.night)
+  #expect(resolvePrimaryOffering(p, .buy).kind == OfferingKind.sale)
+  #expect(resolvePrimaryOffering(p, .exchange, freeLabel: "Free").label == "Free")
+}
+
+test("a carried offering with no price shows no price, rather than borrowing another block's") {
+  let p = listing("{\"id\":\"x\",\"offerings\":[\"long_term_rent\",\"short_term_rent\"],\"shortTermRent\":{\"nightlyRate\":90,\"currency\":\"EUR\"}}")
+  #expect(resolvePrimaryOffering(p, .longTerm).amount == 0.0)
+  #expect(toPriceDescriptor(resolvePrimaryOffering(p, .longTerm)) == none)
+}
+
+test("a listing without the active offering falls back to its first priced block") {
+  let rent = listing("{\"id\":\"r\",\"offerings\":[\"long_term_rent\"],\"longTermRent\":{\"monthlyAmount\":900,\"currency\":\"PLN\"}}")
+  #expect(resolvePrimaryOffering(rent, .buy).kind == OfferingKind.longTerm)
+  #expect(resolvePrimaryOffering(rent, .buy).currency == "PLN")
+  let swap = listing("{\"id\":\"s\",\"offerings\":[\"exchange\"]}")
+  #expect(resolvePrimaryOffering(swap, .longTerm, freeLabel: "Free").kind == OfferingKind.exchange)
+  #expect(resolvePrimaryOffering(listing("{\"id\":\"n\"}"), .vacation) == PrimaryOffering(amount: 0, currency: "", unit: none, label: "", kind: .longTerm))
+}
+
+test("the descriptor carries the block's frequency; an exchange has none") {
+  let p = listing(MULTI)
+  #expect(toPriceDescriptor(resolvePrimaryOffering(p, .longTerm)) == PriceDescriptor(amount: 1700, currency: "EUR", unit: .month))
+  #expect(toPriceDescriptor(resolvePrimaryOffering(p, .buy)) == PriceDescriptor(amount: 350000, currency: "EUR", unit: .sale))
+  #expect(toPriceDescriptor(resolvePrimaryOffering(p, .exchange)) == none)
+}
+
+test("the also-available line lists the other offerings in order") {
+  let p = listing(MULTI)
+  #expect(resolveOfferingSummaries(p, .vacation) == [Offering.longTermRent, Offering.sale, Offering.exchange])
+  #expect(resolveOfferingSummaries(listing("{\"id\":\"1\",\"offerings\":[\"long_term_rent\"]}"), .longTerm) == [])
+}
+
+test("the headline price is the active block's, spoken in full, over the city and country") {
+  let p = listing("{\"id\":\"h\",\"offerings\":[\"long_term_rent\"],\"longTermRent\":{\"monthlyAmount\":1700,\"currency\":\"EUR\"},\"address\":{\"cityName\":\"Madrid\",\"countryName\":\"Spain\"}}")
+  let headline = resolveHeadlinePrice(p, .longTerm, locale: "en-US")
+  #expect(headline.priceLabel == "€1,700 / month")
+  #expect(headline.priceAccessibilityLabel == "€1,700 per month")
+  #expect(headline.priceSubtitle == "Madrid, Spain")
+}
+
+test("a card says the mode's price, the place, the facts and one badge") {
+  let now = Date.parse(iso8601: "2026-12-17T00:00:00Z") ?? Date.now
+  let p = listing("{\"id\":\"c\",\"type\":\"apartment\",\"bedrooms\":2,\"bathrooms\":1,\"squareFootage\":85,\"offerings\":[\"long_term_rent\",\"short_term_rent\"],\"longTermRent\":{\"monthlyAmount\":1700,\"currency\":\"EUR\"},\"shortTermRent\":{\"nightlyRate\":110,\"currency\":\"EUR\",\"instantBook\":true},\"isVerified\":true,\"createdAt\":\"2026-01-01T00:00:00Z\",\"address\":{\"cityName\":\"Madrid\",\"regionName\":\"Madrid\"}}")
+  let card = propertyCardContent(p, mode: .longTerm, now: now, locale: "es-ES")
+  #expect(card.title == "Apartment in Madrid")
+  #expect(card.subtitle == "Madrid, Madrid")
+  #expect(card.facts == "2 beds · 1 bath · 85 m²")
+  #expect(card.priceUnit == "month")
+  #expect(card.badge == "Verified")
+  #expect(propertyCardContent(p, mode: .vacation, now: now).badge == "Instant book")
+  #expect(propertyCardContent(p, mode: .longTerm, showVerifiedBadge: false, now: now).badge == none)
+  let fresh = propertyCardContent(p, mode: .longTerm, now: Date.parse(iso8601: "2026-01-03T00:00:00Z") ?? now)
+  #expect(fresh.badge == "New")
+}

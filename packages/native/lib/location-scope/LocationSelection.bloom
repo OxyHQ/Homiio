@@ -1,0 +1,139 @@
+// Where a search looks (shared-types' `location.ts`, ADR 0002): a `LocationSelection` is a place picked from the geocoder, an
+// address candidate, the device's position with a radius, a map's bounds, a drawn polygon or several areas. The API and the address
+// bar carry it as JSON, so the value IS its JSON (`json`): nothing is lost between the server, the URL and the store, and the typed
+// reads below give the screens what they show (the label, the centre, the bounds). Two selections are equal when their JSON is.
+// ADR 0003: a selection never widens a listing's published precision; the device's position is kept to a radius, never shown.
+
+/// A point (`GeoPoint`).
+public struct Coordinate: Equatable {
+  public let longitude: Double
+  public let latitude: Double
+}
+
+/// A box (`GeoBounds`).
+public struct Bounds: Equatable {
+  public let west: Double
+  public let south: Double
+  public let east: Double
+  public let north: Double
+}
+
+/// What a selection is (`LocationSelection['kind']`).
+public enum SelectionKind: String, Equatable {
+  case currentLocation = "current_location"
+  case place
+  case addressCandidate = "address_candidate"
+  case mapBounds = "map_bounds"
+  case polygon
+  case multiArea = "multi_area"
+}
+
+/// A search's area.
+public struct LocationSelection: Equatable {
+  /// The selection as the API and the URL carry it.
+  public let json: JSONValue
+
+  public init(json: JSONValue) { self.json = json }
+
+  public static func == (a: LocationSelection, b: LocationSelection) -> Bool {
+    JSON.stringify(a.json) == JSON.stringify(b.json)
+  }
+}
+
+public func coordinateOf(_ value: JSONValue?) -> Coordinate? {
+  guard let lng = value?["longitude"]?.number, let lat = value?["latitude"]?.number else { return none }
+  return Coordinate(longitude: lng, latitude: lat)
+}
+
+func boundsOf(_ value: JSONValue?) -> Bounds? {
+  guard let w = value?["west"]?.number, let s = value?["south"]?.number, let e = value?["east"]?.number, let n = value?["north"]?.number else { return none }
+  return Bounds(west: w, south: s, east: e, north: n)
+}
+
+func coordinateJSON(_ c: Coordinate) -> JSONValue {
+  jsonObject(["longitude": Double.encode(c.longitude), "latitude": Double.encode(c.latitude)])
+}
+
+func boundsJSON(_ b: Bounds) -> JSONValue {
+  jsonObject(["west": Double.encode(b.west), "south": Double.encode(b.south), "east": Double.encode(b.east), "north": Double.encode(b.north)])
+}
+
+extension LocationSelection {
+  /// The selection a JSON value is, when it names a kind the app knows.
+  public static func read(_ value: JSONValue?) -> LocationSelection? {
+    guard let json = value, let kind = json["kind"]?.string, SelectionKind(rawValue: kind) != none else { return none }
+    return LocationSelection(json: json)
+  }
+
+  /// The device's position with a radius (`current_location`).
+  public static func currentLocation(_ center: Coordinate, radiusMeters: Double, precision: String = "exact") -> LocationSelection {
+    LocationSelection(json: jsonObject([
+      "kind": String.encode("current_location"),
+      "center": coordinateJSON(center),
+      "radiusMeters": Double.encode(radiusMeters),
+      "precision": String.encode(precision),
+    ]))
+  }
+
+  /// A map's visible box (`map_bounds`), labelled with the generated words the screen gives it.
+  public static func mapBounds(_ bounds: Bounds, label: String, countryCodes: [String] = []) -> LocationSelection {
+    var entries: [String: JSONValue] = [
+      "kind": String.encode("map_bounds"),
+      "bounds": boundsJSON(bounds),
+      "center": coordinateJSON(boundsCenter(bounds)),
+      "label": jsonObject(["primary": String.encode(label), "kind": String.encode("generated")]),
+      "precision": String.encode("area"),
+    ]
+    if !countryCodes.isEmpty, let codes = try? JSON.parse("[\(countryCodes.map { JSON.stringify(String.encode($0)) }.joined(separator: ","))]") {
+      entries["countryCodes"] = codes
+    }
+    return LocationSelection(json: jsonObject(entries))
+  }
+
+  public var kind: SelectionKind { SelectionKind(rawValue: json["kind"]?.string ?? "") ?? .place }
+
+  /// The words a screen shows for it (`label.primary`), "" for the device's position (the screen says "Current location").
+  public var label: String { json["label"]?["primary"]?.string ?? "" }
+
+  /// The second line of the label (`label.secondary`).
+  public var secondaryLabel: String? { json["label"]?["secondary"]?.string }
+
+  /// Where it is centred: its own centre, else its bounds' centre.
+  public var center: Coordinate? {
+    if let c = coordinateOf(json["center"]) { return c }
+    return bounds.map { boundsCenter($0) }
+  }
+
+  public var bounds: Bounds? { boundsOf(json["bounds"]) }
+
+  /// The device's radius, for `current_location`.
+  public var radiusMeters: Double? { json["radiusMeters"]?.number }
+
+  /// `exact`, `approximate`, `centroid` or `area`.
+  public var precision: String? { json["precision"]?.string }
+
+  /// The admin hierarchy's country, city and region (`admin`).
+  public var countryCode: String? { json["admin"]?["countryCode"]?.string }
+  public var cityName: String? { json["admin"]?["cityName"]?.string }
+  public var regionName: String? { json["admin"]?["regionName"]?.string }
+
+  /// The Homiio entity behind a place (`source.kind == "homiio"`): its kind (`city`…) and id.
+  public var homiioEntity: (entity: String, id: String)? {
+    guard json["source"]?["kind"]?.string == "homiio", let entity = json["source"]?["entity"]?.string, let id = json["source"]?["id"]?.string else { return none }
+    return (entity: entity, id: id)
+  }
+
+  /// The areas of a `multi_area`.
+  public var areas: [LocationSelection] {
+    (json["areas"]?.array ?? []).compactMap { LocationSelection.read($0) }
+  }
+
+  /// Whether the device's position is kept on the device only: it is never stored as "the last area chosen".
+  public var isPersistableArea: Bool { kind != .currentLocation }
+}
+
+/// A box's centre (`boundsCenter`): halfway along its eastward span, across the antimeridian when it wraps (`west > east`).
+public func boundsCenter(_ b: Bounds) -> Coordinate {
+  let span = b.west > b.east ? 360.0 - b.west + b.east : b.east - b.west
+  return Coordinate(longitude: normalizeLongitude(b.west + span / 2.0), latitude: (b.south + b.north) / 2.0)
+}

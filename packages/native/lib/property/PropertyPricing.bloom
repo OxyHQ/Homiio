@@ -1,0 +1,198 @@
+// Which price a card or a headline shows (`resolvePrimaryOffering`, `toPriceDescriptor`, `resolveOfferingSummaries`,
+// `resolveHeadlinePrice` of `utils/propertyUtils.ts` and `utils/propertyPricing.ts`). The unit belongs to the priced block and is never
+// reinterpreted by the browse mode: long-term is per month, short-term per night, a sale has no suffix, an exchange is "Free".
+//
+//  - The active mode's block is read first; when the listing carries that offering but its block has no price, the card shows NO
+//    price rather than another offering's number.
+//  - Only when the listing does not carry the active offering at all is the first priced block shown, long-term, short-term, sale,
+//    exchange, so a real listing never draws a blank card.
+
+import ShellKit
+
+/// Which offering a card shows (`OfferingKind`).
+public enum OfferingKind: Equatable {
+  case longTerm
+  case shortTerm
+  case sale
+  case exchange
+}
+
+/// The one price decision for a listing (`PrimaryOffering`): `amount` and `currency` for the formatter, `unit` set for the rents,
+/// `label` the ready words when there is no number (an exchange's "Free").
+public struct PrimaryOffering: Equatable {
+  public let amount: Double
+  public let currency: String
+  public let unit: PriceFrequency?
+  public let label: String
+  public let kind: OfferingKind
+}
+
+func emptyOffering(_ kind: OfferingKind) -> PrimaryOffering {
+  PrimaryOffering(amount: 0, currency: "", unit: none, label: "", kind: kind)
+}
+
+/// Whether the listing carries `offering`.
+public func hasOffering(_ property: Property, _ offering: Offering) -> Bool {
+  property.offerings.contains(offering)
+}
+
+/// A listing is bookable by the night iff it carries the short-term offering.
+public func isShortTermRentable(_ property: Property) -> Bool {
+  hasOffering(property, .shortTermRent)
+}
+
+func longTermOffering(_ property: Property) -> PrimaryOffering {
+  guard let block = property.longTermRent, block.monthlyAmount > 0 else { return emptyOffering(.longTerm) }
+  return PrimaryOffering(amount: block.monthlyAmount, currency: block.currency.isEmpty ? "EUR" : block.currency, unit: .month, label: "", kind: .longTerm)
+}
+
+func shortTermOffering(_ property: Property) -> PrimaryOffering {
+  guard let block = property.shortTermRent, block.nightlyRate > 0 else { return emptyOffering(.shortTerm) }
+  return PrimaryOffering(amount: block.nightlyRate, currency: block.currency.isEmpty ? "EUR" : block.currency, unit: .night, label: "", kind: .shortTerm)
+}
+
+func saleOffering(_ property: Property) -> PrimaryOffering {
+  PrimaryOffering(amount: property.sale?.price ?? 0, currency: property.sale?.currency ?? "", unit: none, label: "", kind: .sale)
+}
+
+func hasSalePrice(_ property: Property) -> Bool {
+  hasOffering(property, .sale) && (property.sale?.price ?? 0) > 0
+}
+
+/// The one price a card shows in `mode` (`resolvePrimaryOffering`). `freeLabel` is the exchange's words (`listing.exchange.free`).
+public func resolvePrimaryOffering(_ property: Property, _ mode: BrowseMode, freeLabel: String = "Free") -> PrimaryOffering {
+  let exchange = PrimaryOffering(amount: 0, currency: "", unit: none, label: freeLabel, kind: .exchange)
+  switch mode {
+  case .longTerm:
+    if hasOffering(property, .longTermRent) { return longTermOffering(property) }
+  case .vacation:
+    if hasOffering(property, .shortTermRent) { return shortTermOffering(property) }
+  case .buy:
+    if hasOffering(property, .sale) { return saleOffering(property) }
+  case .exchange:
+    if hasOffering(property, .exchange) { return exchange }
+  }
+  if hasOffering(property, .longTermRent) { return longTermOffering(property) }
+  if hasOffering(property, .shortTermRent) { return shortTermOffering(property) }
+  if hasSalePrice(property) { return saleOffering(property) }
+  if hasOffering(property, .exchange) { return exchange }
+  return emptyOffering(.longTerm)
+}
+
+/// The offering as a price the formatter writes (`toPriceDescriptor`), none when there is no number (an exchange, a block with no
+/// price). The ONE conversion from the offering model to the money model: the frequency is always the block's.
+public func toPriceDescriptor(_ offering: PrimaryOffering) -> PriceDescriptor? {
+  if offering.kind == .exchange || !(offering.amount > 0) { return none }
+  if offering.kind == .sale { return PriceDescriptor(amount: offering.amount, currency: offering.currency, unit: .sale) }
+  guard let unit = offering.unit else { return none }
+  return PriceDescriptor(amount: offering.amount, currency: offering.currency, unit: unit)
+}
+
+/// The order the "Also available" line lists offerings in.
+let OFFERING_ORDER: [Offering] = [.longTermRent, .shortTermRent, .sale, .exchange]
+
+/// An offering's word on the "Also available" line (`listing.offering.summary.*`).
+public func offeringSummaryLabel(_ offering: Offering) -> String {
+  switch offering {
+  case .longTermRent: return String(localized: "listing.offering.summary.longTerm", defaultValue: "Monthly")
+  case .shortTermRent: return String(localized: "listing.offering.summary.nightly", defaultValue: "By night")
+  case .sale: return String(localized: "listing.offering.summary.sale", defaultValue: "For sale")
+  case .exchange: return String(localized: "listing.offering.summary.exchange", defaultValue: "Exchange")
+  }
+}
+
+/// The OTHER offerings a listing carries, in order, without the one `mode` shows (`resolveOfferingSummaries`).
+public func resolveOfferingSummaries(_ property: Property, _ mode: BrowseMode) -> [Offering] {
+  let active = offeringOf(mode)
+  return OFFERING_ORDER.filter { $0 != active && property.offerings.contains($0) }
+}
+
+/// A listing's headline price (`HeadlinePrice`): the text, its spoken form and the place under it.
+public struct HeadlinePrice: Equatable {
+  public let priceLabel: String
+  public let priceAccessibilityLabel: String
+  public let priceSubtitle: String
+}
+
+/// The headline price a detail surface shows in `mode` (`resolveHeadlinePrice`).
+public func resolveHeadlinePrice(_ property: Property, _ mode: BrowseMode, locale: String = formatLocale()) -> HeadlinePrice {
+  let offering = resolvePrimaryOffering(property, mode, freeLabel: String(localized: "listing.exchange.free"))
+  let price = toPriceDescriptor(offering)
+  let label = price.map { formatPrice($0, locale: locale) } ?? (offering.kind == .exchange ? offering.label : "")
+  let spoken = price.map { formatPriceLabel($0, locale: locale) } ?? label
+  let subtitle = "\(property.address.cityName ?? ""), \(property.address.countryName ?? "")"
+  return HeadlinePrice(priceLabel: label, priceAccessibilityLabel: spoken, priceSubtitle: subtitle)
+}
+
+/// What a listing card says (PropertyCard's `content`): its words, decided from the listing, the browse mode and the moment.
+public struct PropertyCardContent: Equatable {
+  public let photos: [String]
+  public let title: String
+  public let subtitle: String?
+  /// Beds · baths · area.
+  public let facts: String?
+  public let price: String?
+  public let priceUnit: String?
+  /// ONE pill: the most useful true fact. Never a rating: listings carry no review aggregate.
+  public let badge: String?
+  public let accessibilityLabel: String
+}
+
+/// How long a listing is "new" (seven days).
+public let NEW_LISTING_WINDOW_SECONDS = 7.0 * 24.0 * 60.0 * 60.0
+
+/// A card's words (`PropertyCard`): the active mode's price in the listing's own currency with its block's unit; the published place;
+/// beds, baths and area; one badge (fair price, instant book in vacation mode, new, verified).
+public func propertyCardContent(
+  _ property: Property,
+  mode: BrowseMode,
+  compact: Bool = false,
+  showVerifiedBadge: Bool = true,
+  now: Date = Date.now,
+  locale: String = formatLocale(),
+) -> PropertyCardContent {
+  let photos = propertyPhotoURLs(property, variant: compact ? .small : .medium)
+  let offering = resolvePrimaryOffering(property, mode, freeLabel: String(localized: "listing.exchange.free"))
+  var price: String? = none
+  var priceUnit: String? = none
+  if offering.kind == .exchange {
+    price = offering.label.isEmpty ? none : offering.label
+  } else if offering.amount > 0 && !offering.currency.isEmpty {
+    price = formatMoney(offering.amount, offering.currency, locale: locale)
+    priceUnit = offering.unit.map { priceUnitShort($0) }
+  }
+  var facts: [String] = []
+  if let beds = property.bedrooms, beds > 0 { facts.append(String(localized: "listing.card.beds", count: beds)) }
+  if let baths = property.bathrooms, baths > 0 { facts.append(String(localized: "listing.card.baths", count: baths)) }
+  if let area = property.squareFootage, area > 0 { facts.append(formatArea(area, .sqm, locale: locale)) }
+  let isNew = property.createdAt.map { now.timeIntervalSince($0) <= NEW_LISTING_WINDOW_SECONDS } ?? false
+  var badge: String? = none
+  if property.priceEthics?.isFairPrice ?? false {
+    badge = String(localized: "listing.badge.fairPrice")
+  } else if mode == .vacation && (property.shortTermRent?.instantBook ?? false) {
+    badge = String(localized: "listing.badge.instantBook")
+  } else if isNew {
+    badge = String(localized: "listing.badge.new")
+  } else if showVerifiedBadge && property.isVerified {
+    badge = String(localized: "listing.badge.verified")
+  }
+  let title = propertyTitle(property)
+  let place = propertyLocationLabel(property)
+  let subtitle: String? = place.isEmpty ? none : place
+  let factsLine: String? = facts.isEmpty ? none : facts.joined(separator: " · ")
+  var spoken: [String] = [title]
+  if let b = badge { spoken.append(b) }
+  if let s = subtitle { spoken.append(s) }
+  if let f = factsLine { spoken.append(f) }
+  if let p = price { spoken.append([p, priceUnit ?? ""].filter { !$0.isEmpty }.joined(separator: " / ")) }
+  return PropertyCardContent(
+    photos: compact ? Array(photos.prefix(1)) : photos,
+    title: title,
+    subtitle: subtitle,
+    facts: factsLine,
+    price: price,
+    priceUnit: priceUnit,
+    badge: badge,
+    accessibilityLabel: spoken.joined(separator: ", "),
+  )
+}

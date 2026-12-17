@@ -1,0 +1,51 @@
+// Where Home's area came from when Homiio inferred it (the Expo app's `components/home/ApproximateAreaNotice.tsx`): said once,
+// above the bands it describes, with a one-tap way to change it, and why on request. An inferred city is a framing device, never
+// "your home": the device's position or the visitor's network (with the city, region or country it resolved to, and the data's
+// attribution). A more precise answer that arrived later is OFFERED here, never applied.
+
+import LocationKit
+import LocationScope
+
+/// The provenance's words (`provenanceKey`): none when the area was chosen.
+public func provenanceKey(_ scope: ScopeState) -> String? {
+  if scope.source == .device { return "location.scope.provenance.device" }
+  if scope.source != .ip { return none }
+  if scope.granularity == .region { return "location.scope.provenance.ipRegion" }
+  if scope.granularity == .country { return "location.scope.provenance.ipCountry" }
+  return "location.scope.provenance.ipCity"
+}
+
+public struct ApproximateAreaNotice: View {
+  public let scope: ScopeState
+  public let onChangeArea: () -> Void
+  @State private var showDetail: Bool = false
+
+  public var body: some View {
+    if scope.isApproximate, let key = provenanceKey(scope) {
+      VStack(alignment: .leading, spacing: .sm) {
+        HStack(spacing: .md) {
+          Text(String(localized: "location.scope.approximateLead")).font(.caption1).foreground(.muted)
+          Button(String(localized: "location.scope.provenance.toggle"))
+            .size(.sm).style(.subtle).tint(.accent)
+            .label(String(localized: "location.scope.provenance.toggleAccessible"))
+            .onPress { showDetail = !showDetail }
+          Button(Icon(.mapPin), Text(String(localized: "location.scope.chooseArea")))
+            .size(.sm).style(.outline).tint(.neutral)
+            .label(String(localized: "location.scope.changeAccessible"))
+            .onPress { onChangeArea() }
+        }
+        .wrap()
+        if showDetail {
+          Text(scope.source == .ip ? "\(String(localized: key)) \(String(localized: "location.scope.provenance.attribution"))" : String(localized: key))
+            .font(.caption1).foreground(.muted)
+        }
+        if scope.upgrade != none {
+          Button(String(localized: "location.scope.upgrade"))
+            .size(.sm).style(.outline).tint(.neutral)
+            .label(String(localized: "location.scope.upgradeAccessible"))
+            .onPress { LocationScopeStore.shared.applyUpgrade() }
+        }
+      }
+    }
+  }
+}

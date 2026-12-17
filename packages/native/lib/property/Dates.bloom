@@ -1,0 +1,31 @@
+// Dates as a person reads them (shared-types' `format/dates.ts`): a civil date (`2027-01-02`, a stay's check-in) is a calendar day,
+// formatted in UTC so it never shifts a day in a time zone behind UTC; an instant is formatted in the zone asked for. The style is
+// Intl's `medium` ("Jan 2, 2027"), the locale the reader's.
+
+/// Whether a value is a civil date, `YYYY-MM-DD` (`isCivilDate`).
+public func isCivilDate(_ value: String) -> Bool {
+  guard let re = try? Regex.compile("^(\\d{4})-(\\d{2})-(\\d{2})$") else { return false }
+  return re.isMatch(value)
+}
+
+/// The instant a date string names, and the zone to show it in: a civil date at midnight UTC, shown in UTC.
+func resolveInstant(_ value: String, _ timeZone: String) -> (Date, String)? {
+  if isCivilDate(value), let date = Date.parse(iso8601: "\(value)T00:00:00Z") { return (date, "UTC") }
+  guard let date = Date.parse(iso8601: value) else { return none }
+  return (date, timeZone)
+}
+
+/// A date (`formatDate`), "" for one that does not read.
+public func formatDate(_ value: String, locale: String = formatLocale(), timeZone: String = "") -> String {
+  guard let resolved = resolveInstant(value, timeZone) else { return "" }
+  let date: Date = resolved.0
+  return date.formatted(date: DateStyle.abbreviated, locale: locale, timeZone: resolved.1)
+}
+
+/// Two dates as a range, "start – end" (`formatDateRange`); "" when either does not read.
+public func formatDateRange(_ start: String, _ end: String, locale: String = formatLocale(), timeZone: String = "") -> String {
+  let a = formatDate(start, locale: locale, timeZone: timeZone)
+  let b = formatDate(end, locale: locale, timeZone: timeZone)
+  if a.isEmpty || b.isEmpty { return "" }
+  return "\(a) – \(b)"
+}

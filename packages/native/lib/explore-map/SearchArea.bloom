@@ -1,0 +1,71 @@
+// "Search this area" (`components/search/searchArea.ts`): the map's movements as a pure reducer. The SOURCE decides: the app framing
+// the committed area anchors the view and never arms the button; a person's gesture that ends somewhere the anchor is not arms it;
+// panning back disarms it. Viewports are compared with a tolerance scaled to the box (2 % of its span), the short way round across
+// the antimeridian, so an inertial pan that settles a few metres off does not flicker the button. The map view itself is Bloom's
+// `Map` (MapLibre); this file holds only the rules, so they are tested without one.
+
+import LocationScope
+
+/// How far, as a share of the box's span, two viewports may differ and still be one (`VIEWPORT_MATCH_TOLERANCE_RATIO`).
+public let VIEWPORT_MATCH_TOLERANCE_RATIO = 0.02
+
+/// Who moved the map (`MapMoveSource`).
+public enum MapMoveSource: Equatable {
+  case user
+  case programmatic
+}
+
+/// One movement (`MapMovement`): where the view is, whether it has settled, who moved it.
+public struct MapMovement: Equatable {
+  public let bounds: Bounds
+  public var isFinal: Bool = true
+  public let source: MapMoveSource
+}
+
+/// The button's state (`SearchAreaState`): where the search opened (`anchor`) and the viewport a person moved to (`pending`).
+public struct SearchAreaState: Equatable {
+  public var anchor: Bounds? = none
+  public var pending: Bounds? = none
+}
+
+/// A box's eastward and northward span in degrees (`boundsSpanDegrees`).
+public func boundsSpanDegrees(_ b: Bounds) -> (longitude: Double, latitude: Double) {
+  (longitude: b.west > b.east ? 360.0 - b.west + b.east : b.east - b.west, latitude: b.north - b.south)
+}
+
+func longitudeDistance(_ a: Double, _ b: Double) -> Double { abs(normalizeLongitude(a - b)) }
+
+/// Whether two viewports are the same area within the tolerance (`viewportsMatch`).
+public func viewportsMatch(_ reference: Bounds, _ candidate: Bounds, toleranceRatio: Double = VIEWPORT_MATCH_TOLERANCE_RATIO) -> Bool {
+  let span = boundsSpanDegrees(reference)
+  let lngTolerance = abs(span.longitude) * toleranceRatio
+  let latTolerance = abs(span.latitude) * toleranceRatio
+  if abs(span.longitude - boundsSpanDegrees(candidate).longitude) > lngTolerance { return false }
+  return longitudeDistance(reference.west, candidate.west) <= lngTolerance
+    && longitudeDistance(reference.east, candidate.east) <= lngTolerance
+    && abs(reference.south - candidate.south) <= latTolerance
+    && abs(reference.north - candidate.north) <= latTolerance
+}
+
+/// The state after a movement (`reduceMapMovement`): the same state when nothing changes.
+public func reduceMapMovement(_ state: SearchAreaState, _ movement: MapMovement) -> SearchAreaState {
+  if !movement.isFinal { return state }
+  if movement.source == .programmatic {
+    if let anchor = state.anchor, state.pending == none, viewportsMatch(anchor, movement.bounds) { return state }
+    return SearchAreaState(anchor: movement.bounds, pending: none)
+  }
+  if let anchor = state.anchor, viewportsMatch(anchor, movement.bounds) {
+    return state.pending == none ? state : SearchAreaState(anchor: anchor, pending: none)
+  }
+  return SearchAreaState(anchor: state.anchor, pending: movement.bounds)
+}
+
+/// The box the committed area frames (`committedScopeBounds`): a viewport's or a polygon's bounds, a place's declared extent; none
+/// for the device's radius, several areas, or everywhere.
+public func committedScopeBounds(_ selection: LocationSelection?) -> Bounds? {
+  guard let s = selection else { return none }
+  switch s.kind {
+  case .mapBounds, .polygon, .place, .addressCandidate: return s.bounds
+  case .currentLocation, .multiArea: return none
+  }
+}
