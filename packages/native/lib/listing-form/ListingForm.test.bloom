@@ -1,0 +1,240 @@
+import ListingForm
+import ShellKit
+
+func photo(_ n: Int, primary: Bool = false, caption: String = "") -> UploadedImage {
+  UploadedImage(
+    imageId: "upload-\(n)",
+    urls: ["small": "https://cdn.example/\(n)-s.webp", "medium": "https://cdn.example/\(n)-m.webp", "large": "https://cdn.example/\(n)-l.webp", "original": "https://cdn.example/\(n).jpg"],
+    originalKey: "properties/\(n)-original.jpeg",
+    variantKeys: ["small": "properties/\(n)-small.webp", "medium": "properties/\(n)-medium.webp", "large": "properties/\(n)-large.webp"],
+    originalSize: 4096.0,
+    originalFormat: "jpeg",
+    width: 1600.0,
+    height: 1200.0,
+    isPrimary: primary,
+    caption: caption,
+  )
+}
+
+func captions(_ images: JSONValue?) -> [String] {
+  (images?.array ?? []).map { $0["caption"]?.string ?? "" }
+}
+
+test("the flow follows the housing template and inserts one step per offering") {
+  #expect(resolveStepFlow("apartment", [Offering.longTermRent]) == [ListingStep.propertyType, ListingStep.location, ListingStep.basicInfo, ListingStep.offering, ListingStep.longTermPricing, ListingStep.amenities, ListingStep.media, ListingStep.description, ListingStep.preview])
+  let all: [Offering] = [Offering.exchange, Offering.sale, Offering.shortTermRent, Offering.longTermRent]
+  #expect(resolveStepFlow("coliving", all) == [ListingStep.propertyType, ListingStep.location, ListingStep.basicInfo, ListingStep.offering, ListingStep.longTermPricing, ListingStep.nightlyPricing, ListingStep.saleDetails, ListingStep.exchangeSettings, ListingStep.amenities, ListingStep.coliving, ListingStep.media, ListingStep.description, ListingStep.preview])
+  #expect(resolveStepFlow("boat", []) == [ListingStep.propertyType, ListingStep.location, ListingStep.basicInfo, ListingStep.offering, ListingStep.media, ListingStep.description, ListingStep.preview])
+}
+
+test("a studio or a room has no bedroom count, and coliving no floor") {
+  #expect(!fieldsToShow("studio", ListingStep.basicInfo).contains("bedrooms"))
+  #expect(fieldsToShow("apartment", ListingStep.basicInfo).contains("bedrooms"))
+  #expect(!fieldsToShow("coliving", ListingStep.basicInfo).contains("floor"))
+  #expect(fieldsToShow("house", ListingStep.amenities).contains("maxGuests"))
+}
+
+test("dropping the last offering falls back to long-term rent") {
+  #expect(toggledOffering([Offering.sale], Offering.sale) == [Offering.longTermRent])
+  #expect(toggledOffering([Offering.longTermRent], Offering.sale) == [Offering.longTermRent, Offering.sale])
+}
+
+test("each step checks its own fields") {
+  var form = ListingForm()
+  #expect(validateStep(ListingStep.propertyType, form)["propertyType"] != none)
+  form.basicInfo.propertyType = "apartment"
+  form.basicInfo.bedrooms = 0
+  #expect(validateStep(ListingStep.propertyType, form).isEmpty)
+  #expect(validateStep(ListingStep.basicInfo, form)["bedrooms"] != none)
+  #expect(validateStep(ListingStep.basicInfo, form)["squareFootage"] != none)
+  #expect(validateStep(ListingStep.location, form)["coordinates"] != none)
+  form.location = ListingLocation(address: "Carrer Gran", city: "Barcelona", state: "Barcelona", postalCode: "SW1A 1AA", country: "Spain", latitude: 41.4, longitude: 2.1)
+  #expect(validateStep(ListingStep.location, form).isEmpty)
+  #expect(validateStep(ListingStep.longTermPricing, form)["monthlyRent"] != none)
+  form.pricing.nightlyRate = 80.0
+  form.pricing.minNights = 5
+  form.pricing.maxNights = 2
+  #expect(validateStep(ListingStep.nightlyPricing, form)["minNights"] != none)
+  #expect(validateFloor(101) != none && validateFloor(-5) == none && validateFloor(none) == none)
+}
+
+test("the body carries the floor and door only when the host made them public") {
+  var form = ListingForm()
+  #expect(buildPropertyPayload(form)["addressPublishedPrecision"]?.string == "building")
+  form.location.showFloor = true
+  #expect(buildPropertyPayload(form)["addressPublishedPrecision"]?.string == "exact")
+}
+
+test("the default body is long-term rent only, with no point until one is pinned") {
+  let body = buildPropertyPayload(ListingForm())
+  #expect(body["offerings"]?.array?.count == 1)
+  #expect(body["longTermRent"]?["utilities"]?.string == "excluded")
+  #expect(body["shortTermRent"] == none && body["sale"] == none && body["exchange"] == none)
+  #expect(body["address"]?["coordinates"] == none)
+  #expect(body["status"]?.string == "published")
+}
+
+test("the photos go in the host's order, the cover first and the only primary") {
+  var form = ListingForm()
+  form.images = [photo(1, caption: "bedroom"), photo(2, primary: true, caption: "kitchen")]
+  let images = JSONValue.encode(Array.encode(toPublishImages(form.images)) { j in j })
+  #expect(captions(images) == ["kitchen", "bedroom"])
+  #expect((images.array ?? []).filter { $0["isPrimary"]?.bool == true }.count == 1)
+  #expect(images.array?[1]?["order"]?.int == 1)
+  #expect(images.array?[0]?["keys"]?["medium"]?.string == "properties/2-medium.webp")
+}
+
+test("a stored photo goes by its row, an upload by its Oxy file, and one with neither is dropped") {
+  var stored = photo(7, primary: true, caption: "hall")
+  stored.storedImageId = "image-row-7"
+  #expect(toPublishImages([stored])[0]["imageId"]?.string == "image-row-7")
+  #expect(toPublishImages([stored])[0]["keys"] == none)
+  var oxy = photo(3, primary: true)
+  oxy.fileId = "oxy-file-3"
+  #expect(toPublishImages([oxy])[0]["fileId"]?.string == "oxy-file-3")
+  #expect(toPublishImages([oxy])[0]["bytes"]?.number == 4096.0)
+  var orphan = photo(9, caption: "orphan")
+  orphan.variantKeys = [:]
+  #expect(toPublishImages([photo(1, primary: true), orphan]).count == 1)
+}
+
+test("each offering sends its own block") {
+  var form = ListingForm()
+  form.pricing.offerings = [.shortTermRent, .sale, .exchange]
+  form.pricing.nightlyRate = 90.0
+  form.pricing.cleaningFee = 20.0
+  form.offering.salePrice = 250000.0
+  form.offering.chainStatus = "no_chain"
+  form.offering.exchangeWelcomeNote = "  "
+  let body = buildPropertyPayload(form)
+  #expect(body["longTermRent"] == none)
+  #expect(body["shortTermRent"]?["cleaningFee"]?.number == 20.0)
+  #expect(body["shortTermRent"]?["serviceFee"] == none)
+  #expect(body["sale"]?["currency"]?.string == "USD")
+  #expect(body["sale"]?["chainStatus"]?.string == "no_chain")
+  #expect(body["exchange"]?["mode"]?.string == "both")
+  #expect(body["exchange"]?["welcomeNote"] == none)
+}
+
+test("a form written and read back publishes the same body") {
+  var form = ListingForm()
+  form.basicInfo.propertyType = "house"
+  form.location.latitude = 41.4
+  form.location.longitude = 2.1
+  form.location.floor = 3
+  form.pricing.offerings = [.longTermRent, .exchange]
+  form.offering.exchangeAvailabilityWindows = [AvailabilityWindow(start: "2027-01-01T00:00:00.000Z", end: "2027-01-08T00:00:00.000Z")]
+  form.images = [photo(1, primary: true)]
+  let back = listingFormOf(JSON.parse(JSON.stringify(listingFormJSON(form))))
+  // Compared as JSON: the web runtime holds a field set to `none` apart from one left out, so `==` would tell them apart.
+  #expect(JSON.stringify(listingFormJSON(back)) == JSON.stringify(listingFormJSON(form)))
+}
+
+test("the Expo app's Barcelona default reads as no point") {
+  let json = JSON.parse("{\"location\":{\"latitude\":41.38723,\"longitude\":2.16538,\"city\":\"X\"}}")
+  let form = listingFormOf(json)
+  #expect(form.location.latitude == none)
+  #expect(form.location.city == "X")
+  #expect(form.pricing.offerings == [Offering.longTermRent])
+}
+
+test("an edit opens from the listing, keeping a stored zero") {
+  let json = JSON.parse("{\"type\":\"studio\",\"bedrooms\":0,\"bathrooms\":1,\"addressPublishedPrecision\":\"exact\",\"offerings\":[\"sale\"],\"sale\":{\"price\":300000,\"currency\":\"EUR\"},\"address\":{\"street\":\"Main\",\"cityName\":\"Girona\",\"coordinates\":{\"type\":\"Point\",\"coordinates\":[2.8,41.9]}},\"images\":[{\"url\":\"/x.jpg\",\"imageId\":\"row-1\"}]}")
+  let form = formFromListing(json, resolve: { $0 })
+  #expect(form.basicInfo.bedrooms == 0)
+  #expect(form.location.showFloor)
+  #expect(form.location.city == "Girona")
+  #expect(form.location.latitude == 41.9)
+  #expect(form.offering.salePrice == 300000.0)
+  #expect(form.images[0].storedImageId == "row-1")
+  #expect(form.images[0].isPrimary)
+}
+
+test("drafts are saved over by id, newest first, and deleted") {
+  let store = KeyValueStore(name: "test.drafts")
+  store.clear()
+  var form = ListingForm()
+  form.location.address = "Street 1"
+  saveDraft(store, "a", form, 3)
+  saveDraft(store, "b", ListingForm(), 0)
+  form.location.address = "Street 2"
+  saveDraft(store, "a", form, 4)
+  let drafts = readDrafts(store)
+  #expect(drafts.map { $0.id } == ["a", "b"])
+  #expect(drafts[0].street == "Street 2")
+  #expect(draftStep(drafts[0]) == 4)
+  #expect(deleteDraft(store, "a").map { $0.id } == ["b"])
+}
+
+test("a draft saved before steps were kept opens at the first step") {
+  let drafts = draftsOfText("[{\"id\":\"old\",\"address\":{\"street\":\"S\"},\"formData\":{}}]")
+  #expect(draftStep(drafts[0]) == 0)
+  #expect(JSON.stringify(listingFormJSON(drafts[0].form)) == JSON.stringify(listingFormJSON(ListingForm())))
+}
+
+test("a draft id is draft-<time>-<six>") {
+  let id = newDraftId()
+  #expect(id.hasPrefix("draft-"))
+  #expect(id.components(separatedBy: "-").count == 3)
+  #expect(base36(35) == "z" && base36(36) == "10")
+}
+
+test("the preview draws the floor only when it is public, and the city line, never the number") {
+  var form = ListingForm()
+  form.location = ListingLocation(address: "Carrer 5", number: "5", unit: "2B", floor: 3, city: "Girona", state: "Catalonia")
+  #expect(draftPreview(form).subtitle == "Girona, Catalonia")
+  #expect(!(draftPreview(form).facts ?? "").contains("3"))
+  form.location.showFloor = true
+  #expect((draftPreview(form).facts ?? "").contains("3"))
+}
+
+test("the checklist sends an open row to the step that fixes it, and a done row nowhere") {
+  var form = ListingForm()
+  form.basicInfo.propertyType = "apartment"
+  let steps = resolveStepFlow("apartment", form.pricing.offerings)
+  let rows = draftQuality(form, steps)
+  #expect(rows.first(where: { $0.key == "type" })?.step == none)
+  #expect(rows.first(where: { $0.key == "pricing" })?.step == ListingStep.longTermPricing)
+  #expect(rows.first(where: { $0.key == "amenities" })?.step == ListingStep.amenities)
+  #expect(qualityScore([QualityRow(key: "a", label: "", done: true, weight: 2), QualityRow(key: "b", label: "", done: false)]) == 67)
+}
+
+test("the recommendation flags a rent above the most ethical one") {
+  var home = PricingInputs(type: "apartment", bedrooms: 2, bathrooms: 1, squareFootage: 700)
+  let fair = validateEthicalPricing(500.0, home)
+  #expect(fair.isWithinEthicalRange)
+  #expect(fair.suggestedRent == 1092.0)
+  home.city = "New York"
+  let high = validateEthicalPricing(99999.0, home)
+  #expect(!high.isWithinEthicalRange)
+  #expect(high.warnings.contains("highCost") && high.warnings.contains("exceedsMax"))
+}
+
+test("numbers typed with a comma decimal read as the same number") {
+  #expect(parseLocaleNumber("1234,5") == 1234.5)
+  #expect(parseLocaleNumber("abc") == none)
+  #expect(parseWhole("12abc") == 12)
+  #expect(parseWhole("-3") == -3)
+  #expect(parseWhole("x") == none)
+}
+
+test("a picked set goes in as many requests as the budget needs, in order") {
+  #expect(planUploadBatches([1, 2, 3]) == [[0, 1, 2]])
+  let tenMib = 10 * 1048576
+  let eleven: [Int?] = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  #expect(planUploadBatches(eleven).map { $0.count } == [10, 1])
+  let unknown: [Int?] = [none, none, none, none, none, none, none]
+  #expect(planUploadBatches(unknown).map { $0.count } == [6, 1])
+  #expect(planUploadBatches([tenMib * 7]).count == 1)
+  #expect(planUploadBatches([]).isEmpty)
+}
+
+test("an upload's answer reads as the picker's photos, the first of an empty list the cover") {
+  let body = JSON.parse("{\"success\":true,\"data\":{\"images\":[{\"imageId\":\"f1\",\"fileId\":\"f1\",\"urls\":{\"original\":\"o1\",\"medium\":\"m1\"},\"keys\":{\"original\":\"k1\",\"variants\":{}},\"metadata\":{\"originalSize\":10}},{\"imageId\":\"f2\",\"urls\":{\"original\":\"o2\"}}]}}")
+  let images = uploadedImagesOf(body, coverFirst: true)
+  #expect(images.map { $0.imageId } == ["f1", "f2"])
+  #expect(images[0].isPrimary && !images[1].isPrimary)
+  #expect(images[0].urls["small"] == "o1" && images[0].urls["medium"] == "m1")
+  #expect(images[0].fileId == "f1")
+  #expect(!uploadedImagesOf(body, coverFirst: false)[0].isPrimary)
+}

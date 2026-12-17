@@ -1,0 +1,6 @@
+import ListingViews
+
+/// The listings the person started and kept on this device (`/properties/drafts`).
+struct PropertiesDraftsScreen: View {
+  var body: some View { DraftsScreen() }
+}

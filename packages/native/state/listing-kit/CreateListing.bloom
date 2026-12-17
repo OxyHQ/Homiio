@@ -1,0 +1,179 @@
+// The publish flow's live form (the Expo app's `store/createPropertyFormStore.ts`) and the partner referral it carries
+// (`store/referralStore.ts`).
+//
+// The form is written to the device on every change, so an interruption (the app in the background, a reload, a crash) restores what
+// was typed and the step it was typed on, for an edit as for a new listing. What crosses a restart is the form, the step, whether it
+// has unsaved changes and which listing (a draft or an edit) it belongs to; a request in flight or its error never does. The drafts
+// (`ListingDrafts`) are the other layer: the named drafts the host keeps, reconciled with this one through `draftId`, so a session
+// restored after a crash keeps saving over the same draft.
+//
+// Both are the person's own: one copy per account (`AccountScoped`), each kept in its account's store (`listingStoreOf`). On the web
+// the Expo app kept the form in `localStorage` (`homiio.create-property-form.v1`, Zustand's `{ state, version }`) and the referral
+// under `@homiio/referral-code`: each moves to the first account that opens it.
+
+import ListingForm
+
+let FORM_KEY = "form"
+let LEGACY_FORM_KEY = "homiio.create-property-form.v1"
+let REFERRAL_KEY = "referralCode"
+let LEGACY_REFERRAL_KEY = "@homiio/referral-code"
+
+/// What the device keeps of the account's form, or the Expo app's copy of it (its `state`), which moves to this account.
+func storedFormState(_ store: KeyValueStore) -> JSONValue? {
+  if let own = store.string(FORM_KEY) { return JSON.parse(own) }
+  guard let legacy = RawLocalStorage.string(LEGACY_FORM_KEY) else { return none }
+  RawLocalStorage.remove(LEGACY_FORM_KEY)
+  return JSON.parse(legacy)["state"]
+}
+
+@Observable
+public final class CreateListingStore {
+  static let scoped = AccountScoped { account in CreateListingStore(store: listingStoreOf(account)) }
+  /// The form of the account in front.
+  public static var shared: CreateListingStore { scoped.current }
+
+  /// Where this account's form and drafts are kept.
+  public let store: KeyValueStore
+
+  public private(set) var form: ListingForm = ListingForm()
+  /// The step index the host is on (the flow clamps it to its own steps).
+  public private(set) var currentStep: Int = 0
+  public private(set) var isDirty: Bool = false
+  /// The listing the form was opened to edit, or none for a new one.
+  public private(set) var editingPropertyId: String? = none
+  /// The draft this form saves to, none until it is first saved.
+  public private(set) var draftId: String? = none
+  /// A publish or a save in flight, and its error: never kept.
+  public private(set) var isLoading: Bool = false
+  public private(set) var error: String? = none
+
+  public init(store: KeyValueStore) {
+    self.store = store
+    if let state = storedFormState(store), state.object != none {
+      form = listingFormOf(state["formData"])
+      currentStep = max(formInt(state["currentStep"]) ?? 0, 0)
+      isDirty = state["isDirty"]?.bool ?? false
+      editingPropertyId = formText(state["editingPropertyId"])
+      draftId = formText(state["draftId"])
+    }
+  }
+
+  func persist() {
+    var entries: [String: JSONValue] = [
+      "formData": listingFormJSON(form),
+      "currentStep": Int.encode(currentStep),
+      "isDirty": Bool.encode(isDirty),
+    ]
+    if let id = editingPropertyId { entries["editingPropertyId"] = String.encode(id) }
+    if let id = draftId { entries["draftId"] = String.encode(id) }
+    store.set(JSON.stringify(jsonObject(entries)), for: FORM_KEY)
+  }
+
+  /// Any edit of the form (`setFormData`, `updateFormField`): the form changed is the form kept.
+  public func edit(_ change: (ListingForm) -> ListingForm) {
+    form = change(form)
+    isDirty = true
+    persist()
+  }
+
+  /// One step on, at most `maxStep` (the last of the ACTIVE flow, which grows with the offerings).
+  public func nextStep(_ maxStep: Int) {
+    currentStep = min(currentStep + 1, maxStep)
+    persist()
+  }
+
+  public func setCurrentStep(_ step: Int) {
+    currentStep = max(step, 0)
+    persist()
+  }
+
+  public func setDraftId(_ id: String?) {
+    draftId = id
+    persist()
+  }
+
+  public func setEditingPropertyId(_ id: String?) {
+    editingPropertyId = id
+    persist()
+  }
+
+  /// A resumed draft, at the step it was left on (`loadForm`).
+  public func loadForm(_ next: ListingForm, draftId id: String, step: Int) {
+    form = next
+    currentStep = max(step, 0)
+    isDirty = false
+    editingPropertyId = none
+    draftId = id
+    error = none
+    persist()
+  }
+
+  /// A listing opened for editing: the server's copy, unless an interrupted edit of this very listing was restored with changes
+  /// (`seedEditForm`). A new listing in progress is parked in the drafts first, so opening an edit never discards it.
+  public func seedEdit(_ id: String, _ next: ListingForm) {
+    if editingPropertyId == id && isDirty { return }
+    if editingPropertyId == none && isDirty {
+      saveDraft(store, draftId ?? newDraftId(), form, currentStep)
+    }
+    form = next
+    currentStep = 0
+    isDirty = false
+    editingPropertyId = id
+    draftId = none
+    error = none
+    persist()
+  }
+
+  /// A blank form (`resetForm`): the next listing never inherits this one.
+  public func reset() {
+    form = ListingForm()
+    currentStep = 0
+    isDirty = false
+    editingPropertyId = none
+    draftId = none
+    error = none
+    persist()
+  }
+
+  public func setLoading(_ loading: Bool) { isLoading = loading }
+  public func setError(_ message: String?) { error = message }
+}
+
+/// The partner referral code a `?ref=` link carried (`useReferralStore`): kept until the listing it brought is created.
+@Observable
+public final class ReferralStore {
+  static let scoped = AccountScoped { account in ReferralStore(store: listingStoreOf(account)) }
+  /// The referral of the account in front.
+  public static var shared: ReferralStore { scoped.current }
+
+  let store: KeyValueStore
+  public private(set) var referralCode: String? = none
+
+  public init(store: KeyValueStore) {
+    self.store = store
+    self.referralCode = ReferralStore.stored(store)
+  }
+
+  static func stored(_ store: KeyValueStore) -> String? {
+    if let own = store.string(REFERRAL_KEY) { return own.isEmpty ? none : own }
+    guard let legacy = RawLocalStorage.string(LEGACY_REFERRAL_KEY) else { return none }
+    RawLocalStorage.remove(LEGACY_REFERRAL_KEY)
+    let code = formText(JSON.parse(legacy)["state"]?["referralCode"])
+    if let c = code { store.set(c, for: REFERRAL_KEY) }
+    return code
+  }
+
+  /// Records a code; a blank one changes nothing, so a link without `ref` never wipes a captured code.
+  public func setReferralCode(_ code: String?) {
+    let trimmed = (code ?? "").trimmed()
+    if trimmed.isEmpty { return }
+    referralCode = trimmed
+    store.set(trimmed, for: REFERRAL_KEY)
+  }
+
+  /// Clears the code once a listing consumed it.
+  public func clearReferralCode() {
+    referralCode = none
+    store.set("", for: REFERRAL_KEY)
+  }
+}

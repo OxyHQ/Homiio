@@ -1,0 +1,8 @@
+import ListingViews
+
+/// The owner's viewing times for one listing (`/properties/<id>/viewing-availability`), reached from My properties.
+struct PropertiesIdViewingAvailabilityScreen: View {
+  let id: String
+
+  var body: some View { ViewingAvailabilityScreen(propertyId: id) }
+}

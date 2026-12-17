@@ -1,0 +1,172 @@
+// The owner's weekly viewing schedule (the Expo app's `app/(pages)/properties/[id]/viewing-availability.tsx`, `services/viewingService`
+// and `packages/shared-types/src/viewing.ts`): rows of "day, from, to, how long, how", edited as a whole and saved as a whole
+// (`PUT /api/properties/:id/viewing-windows` replaces the schedule), with the time zone they are in.
+
+import HomiioApi
+
+public let VIEWING_MODALITIES: [String] = ["in_person", "video"]
+public let MIN_VIEWING_DURATION_MINUTES = 10
+public let MAX_VIEWING_DURATION_MINUTES = 240
+public let DEFAULT_VIEWING_DURATION_MINUTES = 30
+public let VIEWING_WINDOWS_MAX = 60
+let MINUTES_PER_DAY = 1440
+
+/// `0` is Sunday, as the table stores it.
+public let WEEKDAY_KEYS: [String] = [
+  "viewings.schedule.weekday.sun", "viewings.schedule.weekday.mon", "viewings.schedule.weekday.tue", "viewings.schedule.weekday.wed",
+  "viewings.schedule.weekday.thu", "viewings.schedule.weekday.fri", "viewings.schedule.weekday.sat",
+]
+
+/// One window as the server holds it (`ViewingWindow`).
+public struct ViewingWindow: Equatable {
+  public let weekday: Int
+  public let startMinute: Int
+  public let endMinute: Int
+  public let slotMinutes: Int
+  public let modality: String
+}
+
+/// The schedule (`ViewingSchedule`): the zone, where it came from (`property`, `city` or `fallback`: nobody said), the windows.
+public struct ViewingSchedule: Equatable {
+  public let timeZone: String
+  public let timeZoneSource: String
+  public let windows: [ViewingWindow]
+}
+
+/// One row of the form; times are text while they are typed (`WindowDraft`).
+public struct ScheduleRow: Equatable {
+  public let key: String
+  public var weekday: Int = 2
+  public var from: String = "17:00"
+  public var to: String = "19:00"
+  public var slotMinutes: String = "30"
+  public var modality: String = "in_person"
+}
+
+func pad2(_ n: Int) -> String { n < 10 ? "0\(n)" : "\(n)" }
+
+/// `HH:mm` for a minute of the day (`formatMinuteOfDay`); 1440 is `00:00` of the next, as the original wrote it.
+public func formatMinuteOfDay(_ minute: Int) -> String {
+  let clamped = max(0, min(MINUTES_PER_DAY, minute))
+  return "\(pad2((clamped / 60) % 24)):\(pad2(clamped % 60))"
+}
+
+/// A `HH:mm` clock time as a minute of the day, or none (`parseMinuteOfDay`).
+public func parseMinuteOfDay(_ text: String) -> Int? {
+  let parts = text.components(separatedBy: ":")
+  if parts.count != 2 { return none }
+  let h = parts[0]
+  let m = parts[1]
+  if h.count != 2 || m.count != 2 { return none }
+  for ch in (h + m).characters {
+    if !"0123456789".contains(ch) { return none }
+  }
+  guard let hours = Int(h), let minutes = Int(m), hours <= 23, minutes <= 59 else { return none }
+  return hours * 60 + minutes
+}
+
+/// The end of a window: `24:00` is the end of the day.
+public func parseEndOfWindow(_ text: String) -> Int? { text == "24:00" ? MINUTES_PER_DAY : parseMinuteOfDay(text) }
+
+/// The rows the saved schedule opens as.
+public func rowsOf(_ schedule: ViewingSchedule?) -> [ScheduleRow] {
+  var rows: [ScheduleRow] = []
+  for (index, window) in (schedule?.windows ?? []).enumerated() {
+    rows.append(ScheduleRow(
+      key: "saved-\(index)",
+      weekday: window.weekday,
+      from: formatMinuteOfDay(window.startMinute),
+      to: formatMinuteOfDay(window.endMinute),
+      slotMinutes: "\(window.slotMinutes)",
+      modality: window.modality,
+    ))
+  }
+  return rows
+}
+
+/// Whether a zone reads as an IANA name (`Europe/Madrid`, `UTC`): letters, digits, `_`, `+`, `-` and `/` separators. The server is
+/// the authority on whether the zone exists and answers why it does not.
+public func looksLikeTimeZone(_ zone: String) -> Bool {
+  if zone.isEmpty || zone.hasPrefix("/") || zone.hasSuffix("/") { return false }
+  for ch in zone.characters {
+    if !(ch.isLetter || ch.isNumber || ch == "_" || ch == "+" || ch == "-" || ch == "/") { return false }
+  }
+  return true
+}
+
+/// The first thing wrong with the form, or none (`firstProblem`): the zone, how many rows, then each row's times, order, length and
+/// whether it fits one slot (a window shorter than its slot offers nothing).
+public func firstScheduleProblem(_ rows: [ScheduleRow], timeZone: String) -> String? {
+  if !looksLikeTimeZone(timeZone) { return String.localized("viewings.schedule.invalidTimezone") }
+  if rows.count > VIEWING_WINDOWS_MAX {
+    return String.localized("viewings.schedule.tooManyWindows", args: ["max": "\(VIEWING_WINDOWS_MAX)"])
+  }
+  for (index, row) in rows.enumerated() {
+    let number = "\(index + 1)"
+    guard let from = parseMinuteOfDay(row.from), let to = parseEndOfWindow(row.to) else {
+      return String.localized("viewings.schedule.rowTimeFormat", args: ["row": number])
+    }
+    if to <= from { return String.localized("viewings.schedule.rowOrder", args: ["row": number]) }
+    guard let length = Int(row.slotMinutes.trimmed()), length >= MIN_VIEWING_DURATION_MINUTES, length <= MAX_VIEWING_DURATION_MINUTES else {
+      return String.localized(
+        "viewings.schedule.rowLength",
+        args: ["row": number, "min": "\(MIN_VIEWING_DURATION_MINUTES)", "max": "\(MAX_VIEWING_DURATION_MINUTES)"],
+      )
+    }
+    if to - from < length { return String.localized("viewings.schedule.rowTooShort", args: ["row": number]) }
+  }
+  return none
+}
+
+/// The body that replaces the schedule; call only once `firstScheduleProblem` is none.
+public func scheduleBody(_ rows: [ScheduleRow], timeZone: String) -> JSONValue {
+  jsonObject([
+    "timeZone": String.encode(timeZone),
+    "windows": Array.encode(rows) { row in
+      jsonObject([
+        "weekday": Int.encode(row.weekday),
+        "startMinute": Int.encode(parseMinuteOfDay(row.from) ?? 0),
+        "endMinute": Int.encode(parseEndOfWindow(row.to) ?? 0),
+        "slotMinutes": Int.encode(Int(row.slotMinutes.trimmed()) ?? DEFAULT_VIEWING_DURATION_MINUTES),
+        "modality": String.encode(row.modality),
+      ])
+    },
+  ])
+}
+
+func scheduleOf(_ value: JSONValue?) -> ViewingSchedule {
+  var windows: [ViewingWindow] = []
+  for entry in value?["windows"]?.array ?? [] {
+    guard let weekday = entry["weekday"]?.int, let start = entry["startMinute"]?.int, let end = entry["endMinute"]?.int else { continue }
+    windows.append(ViewingWindow(
+      weekday: weekday,
+      startMinute: start,
+      endMinute: end,
+      slotMinutes: entry["slotMinutes"]?.int ?? DEFAULT_VIEWING_DURATION_MINUTES,
+      modality: entry["modality"]?.string ?? "in_person",
+    ))
+  }
+  return ViewingSchedule(
+    timeZone: value?["timeZone"]?.string ?? "",
+    timeZoneSource: value?["timeZoneSource"]?.string ?? "fallback",
+    windows: windows,
+  )
+}
+
+/// `GET /api/properties/:id/viewing-windows`: the owner's schedule (another owner's listing answers 404, as one that does not exist).
+public func fetchViewingSchedule(_ propertyId: String, cancellation: TaskSignal? = none) async throws -> ViewingSchedule {
+  let body = try await HomiioApi.shared.get(
+    "/api/properties/\(percentEncoded(propertyId))/viewing-windows",
+    requireAuth: true,
+    cancellation: cancellation,
+  )
+  return scheduleOf(dataOf(body))
+}
+
+/// `PUT /api/properties/:id/viewing-windows`: the whole schedule replaced.
+public func saveViewingSchedule(_ propertyId: String, _ body: JSONValue) async throws {
+  _ = try await HomiioApi.shared.put("/api/properties/\(percentEncoded(propertyId))/viewing-windows", json: body, requireAuth: true)
+}
+
+/// The schedule's cache entry (`['viewings', 'schedule', id]`).
+public func viewingScheduleKey(_ propertyId: String) -> QueryKey { ["viewings", "schedule", propertyId] }

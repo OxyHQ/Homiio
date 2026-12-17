@@ -934,7 +934,9 @@
       "photoCredit": "Foto: {{author}} · {{license}}",
       "photoCreditNoAuthor": "Foto: {{license}}",
       "photoCreditSource": "Ver la fuente y la licencia de la foto"
-    }
+    },
+    "signInTitle": "Inicia sesión para gestionar tus anuncios",
+    "signInDescription": "Tus anuncios y sus horarios de visita pertenecen a tu cuenta."
   },
   "property": {
     "amenities": {
@@ -1087,7 +1089,15 @@
       "deleteMessage": "¿Seguro que quieres eliminar este borrador? Esta acción no se puede deshacer.",
       "toastDeleted": "Borrador eliminado correctamente",
       "toastDeleteFailed": "No se pudo eliminar el borrador",
-      "toastLoadFailed": "No se pudo cargar el borrador"
+      "toastLoadFailed": "No se pudo cargar el borrador",
+      "justNow": "Ahora mismo",
+      "hoursAgo_one": "Hace {{count}} hora",
+      "hoursAgo_other": "Hace {{count}} horas",
+      "daysAgo_one": "Hace {{count}} día",
+      "daysAgo_other": "Hace {{count}} días",
+      "draft": "Borrador",
+      "savedCount": "{{count}} guardados",
+      "propertyFallback": "Propiedad"
     },
     "description": {
       "showMore": "Show more",
@@ -1214,7 +1224,16 @@
       "photoOf": "Foto {{position}} de {{total}}",
       "namedPhotoOf": "{{name}}, foto {{position}} de {{total}}"
     },
-    "ethicalPricingPublishWarning": "Puedes publicarlo a este precio, pero el anuncio no se marcará como precio justo."
+    "ethicalPricingPublishWarning": "Puedes publicarlo a este precio, pero el anuncio no se marcará como precio justo.",
+    "ethicalWarnings": {
+      "verySmall": "Vivienda muy pequeña: valora si es adecuada para alquilar",
+      "large": "Vivienda grande: asegúrate de que el precio refleja el valor real de mercado",
+      "highCost": "Zona cara: asegúrate de que la ubicación justifica el precio",
+      "old": "Vivienda muy antigua: ten en cuenta reformas y mantenimiento",
+      "highFloor": "Planta muy alta: asegura el ascensor y los planes de emergencia",
+      "amenityPremium": "Servicios de mucho valor: asegúrate de que justifican el sobreprecio",
+      "exceedsMax": "El alquiler supera el máximo ético ({{max}}): puede ser especulativo"
+    }
   },
   "viewings": {
     "title": "Visitas",
@@ -3268,6 +3287,39 @@
       "whichSharedSpaces": "¿Qué espacios compartidos?",
       "otherFeatures": "Otros espacios compartidos o características",
       "otherFeaturesPlaceholder": "p. ej., azotea, sala de cine, piscina"
+    },
+    "validation": {
+      "areaRequired": "La superficie es obligatoria",
+      "streetRequired": "La calle es obligatoria",
+      "cityRequired": "La ciudad es obligatoria",
+      "stateRequired": "La provincia o región es obligatoria",
+      "postalCodeRequired": "El código postal es obligatorio",
+      "countryRequired": "El país es obligatorio",
+      "coordinatesRequired": "Marca la ubicación en el mapa",
+      "offeringsRequired": "Elige al menos una forma de ofrecer este anuncio",
+      "monthlyRentRequired": "El alquiler mensual es obligatorio y debe ser mayor que 0",
+      "nightlyRateRequired": "El precio por noche es obligatorio y debe ser mayor que 0",
+      "taxesRange": "Los impuestos deben estar entre 0 y {{max}} %",
+      "minNightsOverMax": "El mínimo de noches no puede superar el máximo",
+      "salePriceRequired": "El precio de venta es obligatorio y debe ser mayor que 0",
+      "maxGuestsMin": "El máximo de invitados debe ser al menos 1",
+      "floorRange": "Introduce una planta válida (de {{min}} a {{max}})",
+      "minBedrooms": {
+        "apartment": "Un piso debe tener al menos 1 dormitorio",
+        "house": "Una casa puede tener 0 o más dormitorios",
+        "studio": "Un estudio puede tener 0 o más dormitorios",
+        "room": "Una habitación debe tener al menos 1 dormitorio",
+        "duplex": "Un dúplex debe tener al menos 1 dormitorio",
+        "penthouse": "Un ático debe tener al menos 1 dormitorio"
+      },
+      "minBathrooms": {
+        "apartment": "Un piso debe tener al menos 1 baño",
+        "house": "Una casa debe tener al menos 1 baño",
+        "studio": "Un estudio debe tener al menos 1 baño",
+        "room": "Una habitación puede tener 0 o más baños (compartidos o privados)",
+        "duplex": "Un dúplex debe tener al menos 1 baño",
+        "penthouse": "Un ático debe tener al menos 1 baño"
+      }
     }
   },
   "booking": {

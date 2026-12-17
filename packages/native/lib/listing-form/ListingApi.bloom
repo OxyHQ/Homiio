@@ -1,0 +1,85 @@
+// The owner's side of a listing on the API (the Expo app's `services/propertyService.ts`, `hooks/usePropertyQueries.ts`,
+// `hooks/usePartner.ts`): publish, save, delete, close a deal, the owner's own listings, and the form with the address found under
+// a point on the map (`lib/geocoding` finds it). Every write takes the owner from the session on the server; nothing here names one.
+
+import Geocoding
+import HomiioApi
+import Property
+import ShellKit
+
+/// `POST /api/properties`: the listing created, as the API answered it.
+public func createListing(_ payload: [String: JSONValue]) async throws -> Property? {
+  let body = try await HomiioApi.shared.post("/api/properties", json: jsonObject(payload), requireAuth: true)
+  return Property.read(dataOf(body))
+}
+
+/// `PUT /api/properties/:id`: the listing saved.
+public func updateListing(_ id: String, _ payload: [String: JSONValue]) async throws -> Property? {
+  let body = try await HomiioApi.shared.put("/api/properties/\(percentEncoded(id))", json: jsonObject(payload), requireAuth: true)
+  return Property.read(dataOf(body))
+}
+
+/// `DELETE /api/properties/:id`.
+public func deleteListing(_ id: String) async throws {
+  _ = try await HomiioApi.shared.delete("/api/properties/\(percentEncoded(id))", requireAuth: true)
+}
+
+/// `POST /api/properties/:id/mark-transacted`: closed as `rented` or `sold`; true when it created a partner commission.
+public func markListingTransacted(_ id: String, status: String) async throws -> Bool {
+  let body = try await HomiioApi.shared.post(
+    "/api/properties/\(percentEncoded(id))/mark-transacted",
+    json: jsonObject(["status": String.encode(status)]),
+    requireAuth: true,
+  )
+  guard let commission = dataOf(body)?["commission"] else { return false }
+  return commission.object != none
+}
+
+/// Page size of the owner's listings (`getMyProperties`' default).
+let MY_LISTINGS_PAGE_SIZE = 10
+
+/// `GET /api/properties/me/list`: every listing of the person signed in, page after page. The original read the first page only, so
+/// an owner with more than ten listings could not reach the rest.
+public func fetchMyListings(cancellation: TaskSignal? = none) async throws -> [Property] {
+  var out: [Property] = []
+  var page = 1
+  while true {
+    let body = try await HomiioApi.shared.get(
+      "/api/properties/me/list",
+      query: ["page": "\(page)", "limit": "\(MY_LISTINGS_PAGE_SIZE)"],
+      requireAuth: true,
+      cancellation: cancellation,
+    )
+    let rows = Property.readAll(body?["data"])
+    out = out + rows
+    let totalPages = body?["pagination"]?["totalPages"]?.int ?? 1
+    if page >= totalPages || rows.isEmpty { break }
+    page += 1
+  }
+  return out
+}
+
+/// The owner's listings' cache entry (`['my-properties']`).
+public let MY_LISTINGS_KEY: QueryKey = ["my-properties"]
+
+/// The form with a picked point and the address found there (`handleAddressSelect`): the point always, each address field only when
+/// the geocoder found it.
+public func applyingAddress(_ form: ListingForm, _ address: GeocodedAddress, latitude: Double, longitude: Double) -> ListingForm {
+  var next = form
+  next.location.latitude = latitude
+  next.location.longitude = longitude
+  if let v = address.street { next.location.address = v }
+  if let v = address.houseNumber { next.location.number = v }
+  if let v = address.neighborhood { next.location.neighborhood = v }
+  if let v = address.city { next.location.city = v }
+  if let v = address.state { next.location.state = v }
+  if let v = address.country { next.location.country = v }
+  if let v = address.postalCode { next.location.postalCode = v }
+  return next
+}
+
+/// The status an owned listing closes into (`terminalStatusFor`): `sold` when it is for sale, else `rented`.
+public func terminalStatusFor(_ offerings: [Offering]) -> String { offerings.contains(.sale) ? "sold" : "rented" }
+
+/// Whether an owned listing can still be closed as a deal: only a published one (`canCloseDeal`).
+public func canCloseDeal(_ status: String) -> Bool { status == "published" }

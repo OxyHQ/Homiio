@@ -26,3 +26,14 @@ test("the server's code is read where Homiio's routes put it") {
 test("a cancellation (the account left) is never retried") {
   #expect(!isRetriable(AccountLeft.error("someone")))
 }
+
+test("several files are refused before they leave when nobody is signed in") {
+  var refused: ApiError? = none
+  do {
+    let photo = HTTPUploadFile(file: URL.parse("file:///photo.jpg") ?? fatal(), name: "image0.jpg", fieldName: "images", mimeType: "image/jpeg")
+    _ = try await HomiioApi.shared.uploadFiles("/api/images/upload-multiple", files: [photo], fields: ["folder": "properties"])
+  } catch {
+    refused = apiErrorOf(error)
+  }
+  #expect(refused?.status == 401)
+}

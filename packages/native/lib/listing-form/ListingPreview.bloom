@@ -1,0 +1,151 @@
+// What the publish flow's preview and quality meter say about the form (the Expo app's `components/property/create/listingDraft.ts`).
+// Pure: the form in, the preview's and the checklist's data out.
+//
+// The preview draws the listing the way the results grid will, and nothing more precise: the title generated as the card's is, the
+// place as city and region (never the number or unit the form also holds), the facts (the floor only when the host published it),
+// one price line per offering in the listing's own currency, the offerings as badges. No rating and no badge: a draft has neither.
+// The checklist counts only what the form really holds, and every open row takes the host to the step that fixes it.
+
+import Property
+import ShellKit
+
+/// Photos and characters a complete listing carries.
+public let QUALITY_MIN_PHOTOS = 5
+public let QUALITY_MIN_DESCRIPTION = 120
+
+/// One price line of the preview: the money and its unit ("month"), none for a sale or an exchange.
+public struct PreviewPrice: Equatable {
+  public let price: String
+  public var unit: String? = none
+}
+
+/// The listing as the preview draws it (`ListingPreviewData`).
+public struct ListingPreview: Equatable {
+  public var photos: [String] = []
+  public var title: String = ""
+  public var subtitle: String? = none
+  /// The facts line: beds, baths, area, and the floor when public.
+  public var facts: String? = none
+  public var priceLines: [PreviewPrice] = []
+  public var offerings: [Offering] = []
+  public var description: String? = none
+}
+
+/// One row of the checklist (`ListingQualityItem`): done or not, its weight, and the step that fixes it while it is open.
+public struct QualityRow: Equatable {
+  public let key: String
+  public let label: String
+  public let done: Bool
+  public var weight: Int = 1
+  public var step: ListingStep? = none
+}
+
+/// The preview of the form (`draftPreviewData`).
+public func draftPreview(_ form: ListingForm, locale: String = formatLocale()) -> ListingPreview {
+  let b = form.basicInfo
+  let l = form.location
+  let p = form.pricing
+  let type = PropertyType(rawValue: b.propertyType) ?? .apartment
+  let title = propertyTitle(Property(
+    id: "draft",
+    type: type,
+    address: PropertyAddress(street: l.address, cityName: l.city, regionName: l.state, neighborhoodName: l.neighborhood),
+  ))
+  let place = [l.city, l.state].filter { !$0.isEmpty }.joined(separator: ", ")
+  var facts: [String] = []
+  if b.bedrooms > 0 { facts.append(String.localized("listing.card.beds", count: Double(b.bedrooms))) }
+  if b.bathrooms > 0 { facts.append(String.localized("listing.card.baths", count: Double(b.bathrooms))) }
+  if b.squareFootage > 0 { facts.append(formatArea(Double(b.squareFootage), .sqm, locale: locale)) }
+  if l.showFloor, let floor = l.floor { facts.append("\(String.localized("property.sections.floor")) \(floor)") }
+  let currency = p.currency.isEmpty ? "USD" : p.currency
+  var lines: [PreviewPrice] = []
+  if p.offerings.contains(.longTermRent) && p.monthlyRent > 0.0 {
+    lines.append(PreviewPrice(price: formatMoney(p.monthlyRent, currency, locale: locale), unit: priceUnitShort(.month)))
+  }
+  if p.offerings.contains(.shortTermRent) && p.nightlyRate > 0.0 {
+    lines.append(PreviewPrice(price: formatMoney(p.nightlyRate, currency, locale: locale), unit: priceUnitShort(.night)))
+  }
+  if p.offerings.contains(.sale), let sale = form.offering.salePrice, sale > 0.0 {
+    let saleCurrency = (form.offering.saleCurrency ?? "").isEmpty ? currency : (form.offering.saleCurrency ?? currency)
+    lines.append(PreviewPrice(price: formatMoney(sale, saleCurrency, locale: locale)))
+  }
+  if p.offerings.contains(.exchange) { lines.append(PreviewPrice(price: String.localized("listing.exchange.free"))) }
+  return ListingPreview(
+    photos: form.images.map { $0.url("medium") },
+    title: title,
+    subtitle: place.isEmpty ? none : place,
+    facts: facts.isEmpty ? none : facts.joined(separator: " · "),
+    priceLines: lines,
+    offerings: p.offerings,
+    description: b.description.isEmpty ? none : b.description,
+  )
+}
+
+/// The first priced step whose price is missing, none when every offering is priced (`unpricedStep`).
+public func unpricedStep(_ form: ListingForm) -> ListingStep? {
+  let offerings = form.pricing.offerings
+  if offerings.isEmpty { return .offering }
+  if offerings.contains(.longTermRent) && !validateLongTermPricing(form.pricing).isEmpty { return .longTermPricing }
+  if offerings.contains(.shortTermRent) && !validateNightlyPricing(form.pricing).isEmpty { return .nightlyPricing }
+  if offerings.contains(.sale) && !validateSaleDetails(form.offering).isEmpty { return .saleDetails }
+  return none
+}
+
+/// The checklist (`draftQualityItems`): a row's step only when it is open and the flow has the step.
+public func draftQuality(_ form: ListingForm, _ steps: [ListingStep]) -> [QualityRow] {
+  func link(_ done: Bool, _ step: ListingStep?) -> ListingStep? {
+    guard !done, let s = step, steps.contains(s) else { return none }
+    return s
+  }
+  let b = form.basicInfo
+  let typeDone = !b.propertyType.isEmpty
+  let locationDone = hasPoint(form.location) && !form.location.city.isEmpty
+  let pricing = unpricedStep(form)
+  let photosDone = form.images.count >= QUALITY_MIN_PHOTOS
+  let descriptionDone = b.description.trimmed().count >= QUALITY_MIN_DESCRIPTION
+  let areaDone = b.squareFootage > 0
+  var rows: [QualityRow] = [
+    QualityRow(key: "type", label: String.localized("propertyCreate.quality.type"), done: typeDone, step: link(typeDone, .propertyType)),
+    QualityRow(key: "location", label: String.localized("propertyCreate.quality.location"), done: locationDone, step: link(locationDone, .location)),
+    QualityRow(key: "pricing", label: String.localized("propertyCreate.quality.pricing"), done: pricing == none, weight: 2, step: link(pricing == none, pricing)),
+    QualityRow(
+      key: "photos",
+      label: String.localized("propertyCreate.quality.photos", count: Double(QUALITY_MIN_PHOTOS)),
+      done: photosDone,
+      weight: 2,
+      step: link(photosDone, .media),
+    ),
+    QualityRow(
+      key: "description",
+      label: String.localized("propertyCreate.quality.description", count: Double(QUALITY_MIN_DESCRIPTION)),
+      done: descriptionDone,
+      step: link(descriptionDone, .description),
+    ),
+    QualityRow(key: "area", label: String.localized("propertyCreate.quality.area"), done: areaDone, step: link(areaDone, .basicInfo)),
+  ]
+  if steps.contains(.amenities) {
+    let amenitiesDone = !form.selectedAmenities.isEmpty
+    rows.append(QualityRow(key: "amenities", label: String.localized("propertyCreate.quality.amenities"), done: amenitiesDone, step: link(amenitiesDone, .amenities)))
+  }
+  return rows
+}
+
+/// The weighted share of done rows, 0 to 100, rounded (`listingQualityScore`).
+public func qualityScore(_ rows: [QualityRow]) -> Int {
+  var total = 0
+  var done = 0
+  for row in rows {
+    let weight = max(0, row.weight)
+    total += weight
+    if row.done { done += weight }
+  }
+  if total == 0 { return 0 }
+  return Int((Double(done) / Double(total) * 100.0 + 0.5).floor())
+}
+
+/// The meter's line by score (`qualitySummary`).
+public func qualitySummary(_ score: Int) -> String {
+  if score < 50 { return String.localized("propertyCreate.quality.needsWork") }
+  if score < 80 { return String.localized("propertyCreate.quality.good") }
+  return String.localized("propertyCreate.quality.excellent")
+}

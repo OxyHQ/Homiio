@@ -1,0 +1,29 @@
+import ViewingSchedule
+
+test("clock times read and write as minutes of the day") {
+  #expect(parseMinuteOfDay("17:30") == 1050)
+  #expect(parseMinuteOfDay("24:00") == none)
+  #expect(parseEndOfWindow("24:00") == 1440)
+  #expect(parseMinuteOfDay("7:30") == none)
+  #expect(formatMinuteOfDay(1050) == "17:30")
+  #expect(formatMinuteOfDay(1440) == "00:00")
+}
+
+test("the first problem names the row and why") {
+  let ok = ScheduleRow(key: "a")
+  #expect(firstScheduleProblem([ok], timeZone: "Europe/Madrid") == none)
+  #expect(firstScheduleProblem([ok], timeZone: "") != none)
+  #expect(firstScheduleProblem([ScheduleRow(key: "b", from: "19:00", to: "17:00")], timeZone: "UTC") != none)
+  #expect(firstScheduleProblem([ScheduleRow(key: "c", slotMinutes: "5")], timeZone: "UTC") != none)
+  #expect(firstScheduleProblem([ScheduleRow(key: "d", from: "17:00", to: "17:20", slotMinutes: "30")], timeZone: "UTC") != none)
+}
+
+test("the saved schedule opens as rows and saves as the same windows") {
+  let schedule = ViewingSchedule(timeZone: "UTC", timeZoneSource: "property", windows: [ViewingWindow(weekday: 1, startMinute: 600, endMinute: 1440, slotMinutes: 45, modality: "video")])
+  let rows = rowsOf(schedule)
+  #expect(rows[0].to == "00:00")
+  #expect(rows[0].from == "10:00" && rows[0].slotMinutes == "45" && rows[0].modality == "video")
+  let body = scheduleBody([ScheduleRow(key: "x", weekday: 3, from: "09:00", to: "24:00")], timeZone: "UTC")
+  #expect(body["windows"]?[0]?["endMinute"]?.int == 1440)
+  #expect(body["timeZone"]?.string == "UTC")
+}
