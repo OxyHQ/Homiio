@@ -26,18 +26,18 @@ test("viewports match within a tolerance scaled to the box, the short way across
 test("the app framing never arms the button; a person's pan does; panning back disarms it") {
   let start = SearchAreaState()
   #expect(reduceMapMovement(start, MapMovement(bounds: MAD_VIEW, isFinal: false, source: .user)) == start)
-  let framed = reduceMapMovement(start, MapMovement(bounds: BCN_VIEW, source: .programmatic))
+  let framed = reduceMapMovement(start, MapMovement(bounds: BCN_VIEW, source: .app))
   #expect(framed == SearchAreaState(anchor: BCN_VIEW, pending: none))
   let panned = reduceMapMovement(framed, MapMovement(bounds: MAD_VIEW, source: .user))
   #expect(panned == SearchAreaState(anchor: BCN_VIEW, pending: MAD_VIEW))
   let back = reduceMapMovement(panned, MapMovement(bounds: shift(BCN_VIEW, 0.0004), source: .user))
   #expect(back.pending == none)
-  let reframed = reduceMapMovement(SearchAreaState(anchor: BCN_VIEW, pending: MAD_VIEW), MapMovement(bounds: MAD_VIEW, source: .programmatic))
+  let reframed = reduceMapMovement(SearchAreaState(anchor: BCN_VIEW, pending: MAD_VIEW), MapMovement(bounds: MAD_VIEW, source: .app))
   #expect(reframed == SearchAreaState(anchor: MAD_VIEW, pending: none))
   #expect(reduceMapMovement(start, MapMovement(bounds: MAD_VIEW, source: .user)).pending == MAD_VIEW)
-  #expect(reduceMapMovement(framed, MapMovement(bounds: shift(BCN_VIEW, 0.0002), source: .programmatic)) == framed)
+  #expect(reduceMapMovement(framed, MapMovement(bounds: shift(BCN_VIEW, 0.0002), source: .app)) == framed)
   let state = SearchAreaState(anchor: BCN_VIEW, pending: none)
-  #expect(reduceMapMovement(state, MapMovement(bounds: MAD_VIEW, source: .programmatic)).pending == none)
+  #expect(reduceMapMovement(state, MapMovement(bounds: MAD_VIEW, source: .app)).pending == none)
   #expect(reduceMapMovement(state, MapMovement(bounds: MAD_VIEW, source: .user)).pending == MAD_VIEW)
 }
 

@@ -30,6 +30,9 @@ public struct HomiioShell: View {
       // Between 768 and `lg` the docked panel folded to its glyphs, as Bloom's shells draw it; the drawer below 768.
       rail: HomiioSidebar(form: .rail),
       drawer: .reveal,
+      // The menu button leads a root screen's toolbar while the sidebar is a drawer (the Expo screens' `AppShellMenuButton`), Bloom's.
+      menuButton: true,
+      menuLabel: String(localized: "sidebar.open"),
       compactGutter: 8.0,
       drawerOpen: Binding(get: open, set: { on in if on { sidebarState.show() } else { sidebarState.hide() } }),
       navWidth: sidebarWidth(.md, collapsed: collapsed && !open, hasAction: true),

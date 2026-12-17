@@ -9,13 +9,8 @@ import LocationScope
 /// How far, as a share of the box's span, two viewports may differ and still be one (`VIEWPORT_MATCH_TOLERANCE_RATIO`).
 public let VIEWPORT_MATCH_TOLERANCE_RATIO = 0.02
 
-/// Who moved the map (`MapMoveSource`).
-public enum MapMoveSource: Equatable {
-  case user
-  case programmatic
-}
-
-/// One movement (`MapMovement`): where the view is, whether it has settled, who moved it.
+/// One movement (`MapMovement`): where the view is, whether it has settled, who moved it (Bloom's `MapMoveSource`, as
+/// `MapView.onCameraChanged` reports it: `.user` for a person's gesture, `.app` for the app's framing or the map's own).
 public struct MapMovement: Equatable {
   public let bounds: Bounds
   public var isFinal: Bool = true
@@ -50,7 +45,7 @@ public func viewportsMatch(_ reference: Bounds, _ candidate: Bounds, toleranceRa
 /// The state after a movement (`reduceMapMovement`): the same state when nothing changes.
 public func reduceMapMovement(_ state: SearchAreaState, _ movement: MapMovement) -> SearchAreaState {
   if !movement.isFinal { return state }
-  if movement.source == .programmatic {
+  if movement.source == .app {
     if let anchor = state.anchor, state.pending == none, viewportsMatch(anchor, movement.bounds) { return state }
     return SearchAreaState(anchor: movement.bounds, pending: none)
   }
