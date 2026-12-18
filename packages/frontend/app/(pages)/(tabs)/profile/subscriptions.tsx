@@ -1,6 +1,8 @@
 /**
- * Profile → Subscriptions: the three billing products (pay per contract,
- * Homiio+, founder supporter) as Bloom `Card`s with Bloom `Button` CTAs.
+ * Profile → Subscriptions: pay per contract and Homiio+ as Bloom `Card`s with
+ * Bloom `Button` CTAs. Homiio+ is sold through Oxy's shared billing (product
+ * `homiio`, capability `plus`), which the Bloom app's Plus screen buys; this
+ * app reads "Coming soon" for it and starts no Homiio+ checkout.
  *
  * Info and errors are `toast`s; the one destructive decision (cancel the
  * subscription immediately) is a Bloom `confirm()`, which — unlike the
@@ -21,7 +23,6 @@ import { Card } from '@oxy.so/bloom/card';
 import { IconCircle } from '@oxy.so/bloom/icon-circle';
 import { RiCheckboxCircleFill } from '@oxy.so/bloom/icons/RiCheckboxCircleFill';
 import { RiFileTextLine } from '@oxy.so/bloom/icons/RiFileTextLine';
-import { RiHeartLine } from '@oxy.so/bloom/icons/RiHeartLine';
 import { RiStarLine } from '@oxy.so/bloom/icons/RiStarLine';
 import { PageHeader } from '@oxy.so/bloom/page-header';
 import { Screen, ScreenScrollView } from '@oxy.so/bloom/screen';
@@ -53,7 +54,6 @@ const getErrorMessage = (error: unknown, fallback: string): string =>
 const DEFAULT_ENTITLEMENTS: Entitlements = {
   plusActive: false,
   fileCredits: 0,
-  founderSupporter: false,
   processedSessions: [],
 };
 
@@ -69,7 +69,6 @@ function parseEntitlements(value: unknown): Entitlements {
     typeof data.fileCredits !== 'number' ||
     !Number.isInteger(data.fileCredits) ||
     data.fileCredits < 0 ||
-    typeof data.founderSupporter !== 'boolean' ||
     !Array.isArray(data.processedSessions) ||
     !data.processedSessions.every((session) => typeof session === 'string')
   ) {
@@ -80,7 +79,6 @@ function parseEntitlements(value: unknown): Entitlements {
     'plusCanceledAt',
     'plusStripeSubscriptionId',
     'lastPaymentAt',
-    'founderSince',
   ]) {
     if (data[field] != null && typeof data[field] !== 'string') {
       throw new Error('Invalid entitlements');
@@ -101,7 +99,8 @@ async function postForEntitlements(
   return data.entitlements || DEFAULT_ENTITLEMENTS;
 }
 
-type Product = 'plus' | 'file' | 'founder';
+/** The one product this screen still checks out: a single contract review. */
+type Product = 'file';
 type CheckoutAction = { product: Product; ownerKey: string };
 
 export default function SubscriptionsScreen() {
@@ -149,9 +148,6 @@ export default function SubscriptionsScreen() {
       const latest = currentEntitlements();
       if (!latest) throw new Error('Subscription status is unavailable');
       const { product } = action;
-      if (product === 'plus' && latest.plusActive) {
-        throw new Error('You already have Homiio+ subscription');
-      }
       if (product === 'file' && latest.plusActive) {
         throw new Error('File uploads are included in your Homiio+ subscription');
       }
@@ -307,11 +303,9 @@ export default function SubscriptionsScreen() {
     });
   };
 
-  const plusCta = plusActive
-    ? t('subscriptions.page.plus.manage')
-    : plusCanceledAt
-      ? t('subscriptions.page.plus.resubscribe')
-      : t('subscriptions.page.plus.subscribeNow');
+  // Homiio+ is not on sale here: Oxy's shared billing sells it (the Bloom app's
+  // Plus screen). Only a subscription already held can still be managed.
+  const plusCta = plusActive ? t('subscriptions.page.plus.manage') : t('common.comingSoon');
 
   if (!owner?.sessionId) {
     return (
@@ -397,7 +391,7 @@ export default function SubscriptionsScreen() {
           icon={RiStarLine}
           highlighted
           title={t('subscriptions.page.plus.title')}
-          price={t('subscriptions.page.plus.price')}
+          price={plusActive ? t('subscriptions.page.plus.price') : t('common.comingSoon')}
           description={t('subscriptions.page.plus.description')}
           badge={
             plusActive ? (
@@ -434,34 +428,14 @@ export default function SubscriptionsScreen() {
           <Button
             size="lg"
             fullWidth
-            loading={!plusActive && checkoutBusy}
-            disabled={checkoutBusy}
-            onPress={() =>
-              void (plusActive ? handleManageSubscription() : handleStartCheckout('plus'))
-            }
+            disabled={checkoutBusy || !plusActive}
+            onPress={() => {
+              if (plusActive) void handleManageSubscription();
+            }}
             tone="accent"
             appearance="solid"
           >
             {plusCta}
-          </Button>
-        </ProductCard>
-
-        <ProductCard
-          icon={RiHeartLine}
-          title={t('subscriptions.page.founder.title')}
-          price={t('subscriptions.page.founder.price')}
-          description={t('subscriptions.page.founder.description')}
-        >
-          <Button
-            size="lg"
-            fullWidth
-            loading={checkoutBusy}
-            disabled={checkoutBusy}
-            onPress={() => void handleStartCheckout('founder')}
-            tone="neutral"
-            appearance="outline"
-          >
-            {t('subscriptions.page.founder.becomeSupporter')}
           </Button>
         </ProductCard>
 

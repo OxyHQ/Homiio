@@ -5,7 +5,5 @@ export interface Entitlements {
   plusStripeSubscriptionId?: string;
   fileCredits: number;
   lastPaymentAt?: string;
-  founderSupporter: boolean;
-  founderSince?: string;
   processedSessions: string[];
 }
