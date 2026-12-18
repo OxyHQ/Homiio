@@ -23,7 +23,9 @@ const mockAuth = {
 let mockConfirm: (value: boolean) => void = () => {};
 let mockRetainedCancel: (() => void) | undefined;
 let mockRetainedCheckout: (() => void) | undefined;
-let mockFounderDisabled: boolean | undefined;
+let mockFileReviewDisabled: boolean | undefined;
+/** The one checkout the screen still starts: a single contract review. */
+const FILE_REVIEW = 'subscriptions.page.payPerContract.reviewButton';
 const mockConfirmStarted = jest.fn();
 const mockOpen = jest.fn(async () => {});
 const mockToast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
@@ -55,7 +57,6 @@ jest.mock('@oxy.so/bloom/icon-circle', () => ({ IconCircle: () => null }));
 jest.mock('@oxy.so/bloom/badge', () => ({ Badge: () => null }));
 jest.mock('@oxy.so/bloom/icons/RiCheckboxCircleFill', () => ({ RiCheckboxCircleFill: () => null }));
 jest.mock('@oxy.so/bloom/icons/RiFileTextLine', () => ({ RiFileTextLine: () => null }));
-jest.mock('@oxy.so/bloom/icons/RiHeartLine', () => ({ RiHeartLine: () => null }));
 jest.mock('@oxy.so/bloom/icons/RiStarLine', () => ({ RiStarLine: () => null }));
 jest.mock('@oxy.so/bloom/admonition', () => ({
   Admonition: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -82,9 +83,9 @@ jest.mock('@oxy.so/bloom/button', () => ({
     disabled?: boolean;
   }) => {
     const { Pressable, Text } = require('react-native');
-    if (children === 'subscriptions.page.founder.becomeSupporter') {
+    if (children === FILE_REVIEW) {
       mockRetainedCheckout = onPress;
-      mockFounderDisabled = disabled;
+      mockFileReviewDisabled = disabled;
     }
     return (
       <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled}>
@@ -142,6 +143,8 @@ let held: ServerResponse | undefined;
 let holdPath = '';
 let failEntitlements = false;
 let entitlementsOverride: object | undefined;
+/** Whether the default fixture holds Homiio+: a contract review is bought only without it. */
+let holdsPlus = true;
 function respond(res: ServerResponse, data: object) {
   if (!res.destroyed) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -175,10 +178,9 @@ beforeAll(async () => {
       respond(res, {
         success: true,
         entitlements: {
-          plusActive: true,
+          plusActive: holdsPlus,
           plusStripeSubscriptionId: `sub-${owner}`,
           fileCredits: 0,
-          founderSupporter: false,
           processedSessions: [],
         },
       });
@@ -203,12 +205,13 @@ beforeEach(() => {
   holdPath = '';
   failEntitlements = false;
   entitlementsOverride = undefined;
+  holdsPlus = true;
   mockOpen.mockClear();
   mockPost.mockClear();
   mockConfirmStarted.mockClear();
   mockRetainedCancel = undefined;
   mockRetainedCheckout = undefined;
-  mockFounderDisabled = undefined;
+  mockFileReviewDisabled = undefined;
   Object.values(mockToast).forEach((fn) => {
     fn.mockClear();
   });
@@ -305,14 +308,13 @@ it('cancels normally when A confirms without a session change', async () => {
   await waitFor(() => expect(mockToast.success).toHaveBeenCalled());
 });
 it('does not execute a checkout paused in A after switching to B', async () => {
+  holdsPlus = false;
   const screen = render(view());
-  await waitFor(() =>
-    expect(screen.getByText('subscriptions.page.founder.becomeSupporter')).toBeTruthy(),
-  );
+  await waitFor(() => expect(screen.getByText(FILE_REVIEW)).toBeTruthy());
   await act(async () => {
     onlineManager.setOnline(false);
   });
-  fireEvent.press(screen.getByText('subscriptions.page.founder.becomeSupporter'));
+  fireEvent.press(screen.getByText(FILE_REVIEW));
   await waitFor(() =>
     expect(
       client
@@ -362,22 +364,20 @@ it('opens the current account portal normally', async () => {
   });
 });
 it('opens the current account checkout normally', async () => {
+  holdsPlus = false;
   const screen = render(view());
-  await waitFor(() =>
-    expect(screen.getByText('subscriptions.page.founder.becomeSupporter')).toBeTruthy(),
-  );
-  fireEvent.press(screen.getByText('subscriptions.page.founder.becomeSupporter'));
+  await waitFor(() => expect(screen.getByText(FILE_REVIEW)).toBeTruthy());
+  fireEvent.press(screen.getByText(FILE_REVIEW));
   await waitFor(() => expect(mockOpen).toHaveBeenCalledWith('https://example.invalid/checkout'));
   expect(requests).toContainEqual({ owner: 'A', path: '/api/billing/checkout', method: 'POST' });
 });
 
 it('does not open checkout or report an old error after an account change', async () => {
+  holdsPlus = false;
   holdPath = '/api/billing/checkout';
   const screen = render(view());
-  await waitFor(() =>
-    expect(screen.getByText('subscriptions.page.founder.becomeSupporter')).toBeTruthy(),
-  );
-  fireEvent.press(screen.getByText('subscriptions.page.founder.becomeSupporter'));
+  await waitFor(() => expect(screen.getByText(FILE_REVIEW)).toBeTruthy());
+  fireEvent.press(screen.getByText(FILE_REVIEW));
   await waitFor(() => expect(held).toBeDefined());
   await switchToB(screen.rerender);
   await waitFor(() => expect(held?.destroyed).toBe(true));
@@ -398,7 +398,7 @@ it('does not present purchase actions while the first entitlements query is offl
   });
   const screen = render(view());
   await waitFor(() => expect(screen.getByText('Could not load your subscription')).toBeTruthy());
-  expect(screen.queryByText('subscriptions.page.founder.becomeSupporter')).toBeNull();
+  expect(screen.queryByText(FILE_REVIEW)).toBeNull();
   expect(requests.filter((r) => r.path === '/api/profiles/me/entitlements')).toEqual([]);
 });
 
@@ -406,12 +406,10 @@ it('describes an entitlements failure as a subscription error and retries', asyn
   failEntitlements = true;
   const screen = render(view());
   await waitFor(() => expect(screen.getByText('Could not load your subscription')).toBeTruthy());
-  expect(screen.queryByText('subscriptions.page.founder.becomeSupporter')).toBeNull();
+  expect(screen.queryByText(FILE_REVIEW)).toBeNull();
   failEntitlements = false;
   fireEvent.press(screen.getByText('common.retry'));
-  await waitFor(() =>
-    expect(screen.getByText('subscriptions.page.founder.becomeSupporter')).toBeTruthy(),
-  );
+  await waitFor(() => expect(screen.getByText(FILE_REVIEW)).toBeTruthy());
   expect(requests.filter((r) => r.path === '/api/profiles/me/entitlements')).toHaveLength(2);
 });
 
@@ -425,7 +423,6 @@ it.each([
       entitlements: {
         plusActive: false,
         fileCredits: -1,
-        founderSupporter: false,
         processedSessions: [],
       },
     },
@@ -437,7 +434,6 @@ it.each([
       entitlements: {
         plusActive: false,
         fileCredits: 1.5,
-        founderSupporter: false,
         processedSessions: [],
       },
     },
@@ -449,7 +445,6 @@ it.each([
       entitlements: {
         plusActive: false,
         fileCredits: 0,
-        founderSupporter: false,
         processedSessions: [42],
       },
     },
@@ -458,7 +453,7 @@ it.each([
   entitlementsOverride = body;
   const screen = render(view());
   await waitFor(() => expect(screen.getByText('Could not load your subscription')).toBeTruthy());
-  expect(screen.queryByText('subscriptions.page.plus.subscribeNow')).toBeNull();
+  expect(screen.queryAllByText('common.comingSoon')).toHaveLength(0);
 });
 it('accepts the zeroed free entitlement shape returned by the backend', async () => {
   entitlementsOverride = {
@@ -466,14 +461,11 @@ it('accepts the zeroed free entitlement shape returned by the backend', async ()
     entitlements: {
       plusActive: false,
       fileCredits: 0,
-      founderSupporter: false,
       processedSessions: [],
     },
   };
   const screen = render(view());
-  await waitFor(() =>
-    expect(screen.getByText('subscriptions.page.plus.subscribeNow')).toBeTruthy(),
-  );
+  await waitFor(() => expect(screen.getAllByText('common.comingSoon').length).toBeGreaterThan(0));
 });
 
 it('accepts a credit count outside JavaScript safe integer precision', async () => {
@@ -482,21 +474,17 @@ it('accepts a credit count outside JavaScript safe integer precision', async () 
     entitlements: {
       plusActive: false,
       fileCredits: 9007199254740992,
-      founderSupporter: false,
       processedSessions: [],
     },
   };
   const screen = render(view());
-  await waitFor(() =>
-    expect(screen.getByText('subscriptions.page.plus.subscribeNow')).toBeTruthy(),
-  );
+  await waitFor(() => expect(screen.getAllByText('common.comingSoon').length).toBeGreaterThan(0));
 });
 
 it('ignores retained checkout while entitlements are reset, then permits it after recovery', async () => {
+  holdsPlus = false;
   const screen = render(view());
-  await waitFor(() =>
-    expect(screen.getByText('subscriptions.page.founder.becomeSupporter')).toBeTruthy(),
-  );
+  await waitFor(() => expect(screen.getByText(FILE_REVIEW)).toBeTruthy());
   const retained = mockRetainedCheckout;
   expect(retained).toBeDefined();
   holdPath = '/api/profiles/me/entitlements';
@@ -504,7 +492,7 @@ it('ignores retained checkout while entitlements are reset, then permits it afte
     void client.resetQueries({ queryKey: ['profiles', 'me', 'entitlements'] });
   });
   await waitFor(() => expect(held).toBeDefined());
-  expect(screen.queryByText('subscriptions.page.founder.becomeSupporter')).toBeNull();
+  expect(screen.queryByText(FILE_REVIEW)).toBeNull();
   await act(async () => {
     retained?.();
   });
@@ -514,31 +502,27 @@ it('ignores retained checkout while entitlements are reset, then permits it afte
       respond(held, {
         success: true,
         entitlements: {
-          plusActive: true,
+          plusActive: false,
           plusStripeSubscriptionId: 'sub-A',
           fileCredits: 0,
-          founderSupporter: false,
           processedSessions: [],
         },
       });
   });
-  await waitFor(() =>
-    expect(screen.getByText('subscriptions.page.founder.becomeSupporter')).toBeTruthy(),
-  );
-  fireEvent.press(screen.getByText('subscriptions.page.founder.becomeSupporter'));
+  await waitFor(() => expect(screen.getByText(FILE_REVIEW)).toBeTruthy());
+  fireEvent.press(screen.getByText(FILE_REVIEW));
   await waitFor(() => expect(mockOpen).toHaveBeenCalledWith('https://example.invalid/checkout'));
   expect(requests).toContainEqual({ owner: 'A', path: '/api/billing/checkout', method: 'POST' });
 });
 
 it('does not replay a paused checkout while entitlements are unavailable', async () => {
+  holdsPlus = false;
   const screen = render(view());
-  await waitFor(() =>
-    expect(screen.getByText('subscriptions.page.founder.becomeSupporter')).toBeTruthy(),
-  );
+  await waitFor(() => expect(screen.getByText(FILE_REVIEW)).toBeTruthy());
   await act(async () => {
     onlineManager.setOnline(false);
   });
-  fireEvent.press(screen.getByText('subscriptions.page.founder.becomeSupporter'));
+  fireEvent.press(screen.getByText(FILE_REVIEW));
   await waitFor(() =>
     expect(
       client
@@ -561,6 +545,7 @@ it('does not replay a paused checkout while entitlements are unavailable', async
 });
 
 it('does not let a paused checkout from A disable checkout for B', async () => {
+  holdsPlus = false;
   client.clear();
   client = new QueryClient({
     defaultOptions: {
@@ -569,13 +554,11 @@ it('does not let a paused checkout from A disable checkout for B', async () => {
     },
   });
   const screen = render(view());
-  await waitFor(() =>
-    expect(screen.getByText('subscriptions.page.founder.becomeSupporter')).toBeTruthy(),
-  );
+  await waitFor(() => expect(screen.getByText(FILE_REVIEW)).toBeTruthy());
   await act(async () => {
     onlineManager.setOnline(false);
   });
-  fireEvent.press(screen.getByText('subscriptions.page.founder.becomeSupporter'));
+  fireEvent.press(screen.getByText(FILE_REVIEW));
   await waitFor(() =>
     expect(
       client
@@ -592,11 +575,9 @@ it('does not let a paused checkout from A disable checkout for B', async () => {
       method: 'GET',
     }),
   );
-  await waitFor(() =>
-    expect(screen.getByText('subscriptions.page.founder.becomeSupporter')).toBeTruthy(),
-  );
-  expect(mockFounderDisabled).toBe(false);
-  fireEvent.press(screen.getByText('subscriptions.page.founder.becomeSupporter'));
+  await waitFor(() => expect(screen.getByText(FILE_REVIEW)).toBeTruthy());
+  expect(mockFileReviewDisabled).toBe(false);
+  fireEvent.press(screen.getByText(FILE_REVIEW));
   await waitFor(() =>
     expect(
       client
@@ -616,6 +597,7 @@ it('does not let a paused checkout from A disable checkout for B', async () => {
 });
 
 it('omits identity from a serialised paused checkout and does not replay a restored one', async () => {
+  holdsPlus = false;
   const sentinel = 'PRIVATE_ACCOUNT_SUBJECT_SENTINEL';
   await act(async () => {
     oxy.session.setAccessToken(token(sentinel));
@@ -623,13 +605,11 @@ it('omits identity from a serialised paused checkout and does not replay a resto
     mockAuth.activeSessionId = 'PRIVATE_SESSION_SENTINEL';
   });
   const screen = render(view());
-  await waitFor(() =>
-    expect(screen.getByText('subscriptions.page.founder.becomeSupporter')).toBeTruthy(),
-  );
+  await waitFor(() => expect(screen.getByText(FILE_REVIEW)).toBeTruthy());
   await act(async () => {
     onlineManager.setOnline(false);
   });
-  fireEvent.press(screen.getByText('subscriptions.page.founder.becomeSupporter'));
+  fireEvent.press(screen.getByText(FILE_REVIEW));
   await waitFor(() =>
     expect(
       client
@@ -686,12 +666,21 @@ it('omits identity from a serialised paused checkout and does not replay a resto
 it('loads subscriptions when the same observed session ID arrives after the bearer', async () => {
   mockAuth.activeSessionId = null;
   const screen = render(view());
-  expect(screen.queryByText('subscriptions.page.founder.becomeSupporter')).toBeNull();
+  expect(screen.queryByText(FILE_REVIEW)).toBeNull();
   await act(async () => {
     mockAuth.activeSessionId = 'session-A';
     screen.rerender(view());
   });
-  await waitFor(() =>
-    expect(screen.getByText('subscriptions.page.founder.becomeSupporter')).toBeTruthy(),
-  );
+  await waitFor(() => expect(screen.getByText(FILE_REVIEW)).toBeTruthy());
+});
+
+it('starts no Homiio+ checkout: Homiio+ reads Coming soon and cannot be bought', async () => {
+  holdsPlus = false;
+  const screen = render(view());
+  await waitFor(() => expect(screen.getAllByText('common.comingSoon').length).toBeGreaterThan(0));
+  for (const label of screen.getAllByText('common.comingSoon')) fireEvent.press(label);
+  await act(async () => {});
+  expect(screen.queryByText('subscriptions.page.plus.manage')).toBeNull();
+  expect(requests.filter((r) => r.path === '/api/billing/checkout')).toEqual([]);
+  expect(mockOpen).not.toHaveBeenCalled();
 });

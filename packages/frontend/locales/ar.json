@@ -1414,7 +1414,8 @@
     "signIn": "Sign in",
     "month": "month",
     "decreaseItem": "تقليل {{title}}",
-    "increaseItem": "زيادة {{title}}"
+    "increaseItem": "زيادة {{title}}",
+    "comingSoon": "قريبًا"
   },
   "sindi": {
     "panel": {
@@ -2078,11 +2079,6 @@
           "title": "Monthly supporter",
           "subtitle": "Become a regular supporter",
           "button": "Start Supporting"
-        },
-        "founder": {
-          "title": "Founder supporter",
-          "subtitle": "Join our founding supporters",
-          "button": "Become a Founder"
         }
       },
       "impact": {
@@ -2972,15 +2968,7 @@
         "featureHistory": "Unlimited contract history",
         "featureAlerts": "Legal alerts & notifications",
         "featureSupport": "Priority support",
-        "manage": "Manage subscription",
-        "resubscribe": "Resubscribe",
-        "subscribeNow": "Subscribe now"
-      },
-      "founder": {
-        "title": "Founder supporter",
-        "price": "25 € شهريًا",
-        "description": "Support Homiio's independence. Get recognition in the app + early access to features.",
-        "becomeSupporter": "Become a Supporter"
+        "manage": "Manage subscription"
       },
       "footer": "Every euro keeps Homiio ethical, independent, and community-driven.",
       "notAvailable": "N/A",
