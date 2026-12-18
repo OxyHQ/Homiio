@@ -81,7 +81,7 @@ Rules for the port:
 | `/notifications` → `/inbox` | `notifications.tsx` | app/notifications.bloom | F4 | done (#903) |
 | `/profile` | `(tabs)/profile/index.tsx` | app/profile/index.bloom | F4 | partial: on `bloom` (#903); the Saved count waits for the saved store's PR |
 | `/profile/edit` (5 tabs) | `(tabs)/profile/edit.tsx` | app/profile/edit.bloom | F4 | partial: on `bloom` (#903), phones on Bloom's PhoneNumberField; device test pending |
-| `/profile/subscriptions` | `(tabs)/profile/subscriptions.tsx` | app/profile/subscriptions.bloom | F4 | partial: on `bloom` (#903); the checkout answers 501 until Stripe or Oxy billing is set up (coordinator) |
+| `/profile/subscriptions` | `(tabs)/profile/subscriptions.tsx` | app/profile/subscriptions.bloom | F4 | partial: Homiio+ is Oxy's shared Plus (OxyServices' `PlusScreen` for `HOMIIO_PLUS`, product `homiio`), "Coming soon" until oxy-infra publishes its prices; Founder is gone |
 | `/saved` (searches, trips, folders, homes) | `(tabs)/saved/index.tsx`, `saved/*` | — | F4 | todo |
 | `/saved/:folderId`, `/saved/:folderId/edit` | `(tabs)/saved/[folderId]/*` | — | F4 | todo |
 | `/saved/notes` | `(tabs)/saved/notes.tsx` | — | F4 | todo |
@@ -111,7 +111,7 @@ Rules for the port:
 | `/tips`, `/tips/:slug` (Newsroom API) | `tips/*` | app/tips/* | F6 | partial: written and checked (community), PR pending |
 | `/insights` | `insights/index.tsx` | — | F6 | todo |
 | `/agent` | `agent/index.tsx`, `agent/*` | app/agent.bloom | F6 | partial: written and checked (community), PR pending |
-| `/donate` | `donate.tsx` | app/donate.bloom | F6 | partial: written and checked (community), PR pending; prices fixed in #904/#914 |
+| `/donate` | `donate.tsx` | app/donate.bloom | F6 | partial: written and checked (community); the monthly tier is Homiio+ and opens the Plus screen, the 5 € contract review keeps its checkout, Founder is gone |
 | any other address: not found, Go back or Go home | `+not-found.tsx` | `app/+not-found.bloom` | F0 | done |
 
 ## Oddities of the original

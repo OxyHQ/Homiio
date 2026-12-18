@@ -1,5 +1,6 @@
-// Donations (the Expo app's `app/(pages)/donate.tsx`): the tiers, each one of the billing products `POST /api/billing/checkout`
-// accepts, and the checkout it opens (a Stripe page the person pays on, outside the app).
+// Donations (the Expo app's `app/(pages)/donate.tsx`): the tiers and what each one buys. The one-time tier is a single contract review,
+// the `file` product `POST /api/billing/checkout` sells (a Stripe page the person pays on, outside the app). The monthly tier is
+// Homiio+, which Oxy's shared billing sells: it opens the Plus screen (`/profile/subscriptions`), which prices and checks it out.
 
 import HomiioApi
 
@@ -9,12 +10,13 @@ public enum DonationFrequency: String, Equatable, CaseIterable {
   case oneTime = "one-time"
 }
 
-/// A tier: the product the checkout sells, its frequency, its amount in euros and the words of its card.
+/// A tier: the product it buys, its frequency, its amount in euros when Homiio prices it (Homiio+'s is Oxy's catalogue's) and the
+/// words of its card.
 public struct DonationTier: Equatable {
   public let id: String
   public let product: String
   public let frequency: DonationFrequency
-  public let amount: Double
+  public let amount: Double?
   /// Its catalog keys' segment (`donations.page.tiers.<words>`).
   public let words: String
 }
@@ -25,11 +27,16 @@ public let DONATION_CURRENCY = "EUR"
 /// The tiers (`tiers`), in their order.
 public let DONATION_TIERS: [DonationTier] = [
   DonationTier(id: "one-time-5", product: "file", frequency: .oneTime, amount: 5, words: "supporter"),
-  DonationTier(id: "monthly-10", product: "plus", frequency: .monthly, amount: 10, words: "monthly"),
-  DonationTier(id: "founder-25", product: "founder", frequency: .monthly, amount: 25, words: "founder"),
+  DonationTier(id: "monthly-10", product: "plus", frequency: .monthly, amount: none, words: "monthly"),
 ]
 
-/// The tier chosen first: the monthly supporter.
+/// Where Homiio+ is bought: the Plus screen, on Subscriptions' address.
+public let PLUS_ROUTE = "/profile/subscriptions"
+
+/// Whether `tier` is Homiio+, which the Plus screen sells, rather than a checkout of Homiio's own.
+public func opensPlus(_ tier: DonationTier) -> Bool { tier.product == "plus" }
+
+/// The tier chosen first: the monthly supporter, Homiio+.
 public let DEFAULT_TIER = "monthly-10"
 
 /// The tiers offered at `frequency`.

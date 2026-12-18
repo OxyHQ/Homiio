@@ -1,305 +1,33 @@
-// Profile → Subscriptions (`app/(pages)/(tabs)/profile/subscriptions.tsx`): the three ways to pay for Homiio (a contract review,
-// Homiio+, the founder supporter) as cards, with what the account holds. Stripe's checkout and customer portal open outside the
-// app. The development build adds the debug group (Bloom's `#if DEBUG`): what is held, and cancel, sync and debug.
-//
-// The screen is drawn for one account (`PerAccount`) and its requests belong to it (`HomiioApi`'s scoped client): a request the
-// account left is never sent (a cancellation, said nothing about), and a URL issued for one account is never opened for another.
+// Profile → Subscriptions (`app/(pages)/(tabs)/profile/subscriptions.tsx`): Homiio+, sold through Oxy's shared billing as a standalone
+// Plus (product `homiio`, capability `plus`, like Mention Plus and Allo Plus). The screen is OxyServices' Plus paywall (`PlusScreen`,
+// the one every app that sells a Plus shows) for `HOMIIO_PLUS`, with what the Expo app's Homiio+ card said it gives. Its price is Oxy's
+// catalogue's: until it is published, "Coming soon". The single contract review is bought from Donate.
 
-import Billing
-import Person
+import OxyAccountCenter
 import Session
-import States
 
+/// What Homiio+ gives (the Expo app's Homiio+ card: its three features), the same from the first frame.
+public func homiioPlusBenefits() -> [PlusBenefit] {
+  [
+    PlusBenefit(id: "history", title: String(localized: "subscriptions.page.plus.featureHistory"), glyph: .history),
+    PlusBenefit(id: "alerts", title: String(localized: "subscriptions.page.plus.featureAlerts"), glyph: .bell),
+    PlusBenefit(id: "support", title: String(localized: "subscriptions.page.plus.featureSupport"), glyph: .customerService),
+  ]
+}
+
+/// `/profile/subscriptions`.
 public struct SubscriptionsScreen: View {
   private let session = Session.shared
-  @State private var busy: Bool = false
-
-  @Query(key: entitlementsKey(session.accountId), enabled: session.signedIn)
-  private var entitlements: Entitlements = { signal in try await loadEntitlements(cancellation: signal) }
 
   public init() {}
 
-  /// Whether the account an action started for is still the one in front.
-  func inFront(_ started: String?) -> Bool { started != none && started == session.accountId }
-
-  /// The entitlements as they are now, when known for the account in front.
-  func held() -> Entitlements? { session.signedIn ? entitlements.value : none }
-
-  /// A checkout (`handleStartCheckout`): refused before anything is sent when it cannot be bought, else Stripe's page outside the
-  /// app.
-  func checkout(_ product: Product) {
-    let started = session.accountId
-    if busy { return }
-    if let refusal = checkoutRefusal(product, held()) {
-      if held() != none { toast.error(String(localized: refusal)) }
-      return
-    }
-    busy = true
-    Task {
-      do {
-        let url = try await startCheckout(product)
-        if inFront(started) && held() != none { _ = Browser.open(url) }
-      } catch {
-        if isCancelled(error) { return }
-        if inFront(started) && held() != none { toast.error(String(localized: "subscriptions.checkoutFailed")) }
-      }
-      if inFront(started) { busy = false }
-    }
-  }
-
-  /// Manage (`handleManageSubscription`): Stripe's customer portal for the subscription held.
-  func manage() {
-    let started = session.accountId
-    guard let current = held() else { return }
-    guard let subscriptionId = current.plusStripeSubscriptionId else {
-      toast.error(String(localized: "subscriptions.noSubscription"))
-      return
-    }
-    Task {
-      do {
-        let url = try await openCustomerPortal(subscriptionId)
-        if inFront(started) && held() != none { _ = Browser.open(url) }
-      } catch {
-        if isCancelled(error) { return }
-        if inFront(started) && held() != none { toast.error(String(localized: "subscriptions.portalFailed")) }
-      }
-    }
-  }
-
-  /// A write that answers with the new entitlements, put in place only for the account it started for.
-  func apply(_ started: String?, _ next: Entitlements) {
-    QueryCache.shared.set(entitlementsKey(started), next)
-  }
-
-  func sync() {
-    let started = session.accountId
-    if held() == none { return }
-    Task {
-      do {
-        apply(started, try await syncSubscription())
-        if inFront(started) { toast.success(String(localized: "subscriptions.syncSuccess")) }
-      } catch {
-        if isCancelled(error) { return }
-        if inFront(started) { toast.error(String(localized: "subscriptions.syncFailed")) }
-      }
-    }
-  }
-
-  func cancel(immediate: Bool) {
-    let started = session.accountId
-    if held() == none { return }
-    Task {
-      if immediate {
-        let ok = await confirm(
-          title: String(localized: "subscriptions.page.cancelImmediateTitle"),
-          message: String(localized: "subscriptions.page.cancelImmediateBody"),
-          confirmLabel: String(localized: "subscriptions.page.yesCancelNow"),
-          cancelLabel: String(localized: "subscriptions.page.no"),
-          destructive: true,
-        )
-        if !ok || !inFront(started) || held() == none { return }
-      }
-      do {
-        apply(started, try await cancelSubscription(immediate: immediate))
-        if inFront(started) {
-          toast.success(immediate ? String(localized: "subscriptions.cancelImmediateSuccess") : String(localized: "subscriptions.cancelEndOfPeriodSuccess"))
-        }
-      } catch {
-        if isCancelled(error) { return }
-        if inFront(started) { toast.error(String(localized: "subscriptions.cancelFailed")) }
-      }
-    }
-  }
-
-  func debug() {
-    let started = session.accountId
-    if held() == none { return }
-    Task {
-      do {
-        let lines = try await debugSubscription()
-        if inFront(started) { await alert(title: String(localized: "subscriptions.debug.title"), message: lines.joined(separator: "\n")) }
-      } catch {
-        if isCancelled(error) { return }
-        if inFront(started) { toast.error(String(localized: "subscriptions.debugFailed")) }
-      }
-    }
-  }
-
-  func formatDate(_ iso: String?) -> String {
-    guard let text = iso, let date = Date.parse(iso8601: text) else { return String(localized: "subscriptions.page.notAvailable") }
-    return date.formatted(date: .long, time: .omitted)
-  }
-
-  func hero() -> View {
-    VStack(alignment: .center, spacing: .sm) {
-      IconCircle(.star).size(.lg)
-      Text(String(localized: "subscriptions.page.headerTitle")).font("title-1").weight(.bold).textAlign(.center).role(.header)
-      Text(String(localized: "subscriptions.page.headerSubtitle")).font(.md).foreground(.muted).textAlign(.center)
-      Text(String(localized: "subscriptions.page.introText")).font(.md).foreground(.muted).textAlign(.center)
-    }
-    .padding(.vertical, .lg)
-    .frame(width: .full)
-  }
-
-  func plusCard(_ current: Entitlements) -> View {
-    let cta = current.plusActive
-      ? String(localized: "subscriptions.page.plus.manage")
-      : (current.plusCanceledAt != none ? String(localized: "subscriptions.page.plus.resubscribe") : String(localized: "subscriptions.page.plus.subscribeNow"))
-    return ProductCard(
-      glyph: .star,
-      title: String(localized: "subscriptions.page.plus.title"),
-      price: String(localized: "subscriptions.page.plus.price"),
-      description: String(localized: "subscriptions.page.plus.description"),
-      highlighted: true,
-      badge: current.plusActive
-        ? Badge(String(localized: "subscriptions.page.plus.activeBadge")).tint(.success).style(.subtle).size(.sm)
-        : current.plusCanceledAt.map { at in
-          Badge(String(localized: "subscriptions.page.plus.canceledBadge", args: ["date": formatDate(at)])).tint(.danger).style(.subtle).size(.sm)
-        },
-    ) {
-      VStack(alignment: .leading, spacing: .sm) {
-        for feature in ["featureHistory", "featureAlerts", "featureSupport"] {
-          HStack(spacing: .sm) {
-            Icon(.checkboxCircleFill).size(.sm).foreground(.success)
-            Text(String(localized: "subscriptions.page.plus.\(feature)")).font(.sm).grow()
-          }
-          .id(feature)
-        }
-      }
-      Button(cta)
-        .size(.lg)
-        .fullWidth()
-        .style(.solid)
-        .tint(.accent)
-        .loading(!current.plusActive && busy)
-        .disabled(busy)
-        .onPress { if current.plusActive { manage() } else { checkout(.plus) } }
-    }
-  }
-
-  func products(_ current: Entitlements) -> View {
-    VStack(spacing: .lg) {
-      hero()
-      ProductCard(
-        glyph: .fileText,
-        title: String(localized: "subscriptions.page.payPerContract.title"),
-        price: String(localized: "subscriptions.page.payPerContract.price"),
-        description: String(localized: "subscriptions.page.payPerContract.description"),
-      ) {
-        Button(String(localized: "subscriptions.page.payPerContract.reviewButton"))
-          .size(.lg).fullWidth().style(.outline).tint(.neutral)
-          .loading(busy).disabled(busy)
-          .onPress { checkout(.file) }
-      }
-      plusCard(current)
-      ProductCard(
-        glyph: .heart,
-        title: String(localized: "subscriptions.page.founder.title"),
-        price: String(localized: "subscriptions.page.founder.price"),
-        description: String(localized: "subscriptions.page.founder.description"),
-      ) {
-        Button(String(localized: "subscriptions.page.founder.becomeSupporter"))
-          .size(.lg).fullWidth().style(.outline).tint(.neutral)
-          .loading(busy).disabled(busy)
-          .onPress { checkout(.founder) }
-      }
-      Text(String(localized: "subscriptions.page.footer")).font(.sm).foreground(.muted).textAlign(.center)
-      #if DEBUG
-      debugGroup(current)
-      #endif
-    }
-  }
-
-  /// The development build's group (the original's `__DEV__`): what is held, and the actions on it.
-  func debugGroup(_ current: Entitlements) -> View {
-    VStack(spacing: .lg) {
-      SettingsSection(String(localized: "subscriptions.debug.title")) {
-        GroupedSection {
-          GroupedSectionItem(String(localized: "subscriptions.debug.plusActive"))
-            .value(current.plusActive ? String(localized: "common.yes") : String(localized: "common.no"))
-          GroupedSectionItem(String(localized: "subscriptions.debug.subscriptionId"))
-            .value(current.plusStripeSubscriptionId ?? "—")
-          GroupedSectionItem(String(localized: "subscriptions.debug.fileCredits")).value("\(Int(current.fileCredits))")
-          GroupedSectionItem(String(localized: "subscriptions.debug.lastPayment")).value(formatDate(current.lastPaymentAt))
-          GroupedSectionItem(String(localized: "subscriptions.debug.plusSince")).value(formatDate(current.plusSince))
-          GroupedSectionItem(String(localized: "subscriptions.debug.plusCanceled")).value(formatDate(current.plusCanceledAt))
-        }
-      }
-      SettingsSection(String(localized: "subscriptions.debug.actions")) {
-        GroupedSection {
-          if current.plusActive {
-            GroupedSectionItem(String(localized: "subscriptions.debug.cancelAtPeriodEnd")).destructive().onPress { cancel(immediate: false) }
-            GroupedSectionItem(String(localized: "subscriptions.debug.cancelImmediately")).destructive().onPress { cancel(immediate: true) }
-          }
-          GroupedSectionItem(String(localized: "subscriptions.debug.sync")).onPress { sync() }
-          GroupedSectionItem(String(localized: "subscriptions.debug.debug")).onPress { debug() }
-        }
-      }
-    }
-    .padding(.top, .lg)
-  }
-
   public var body: some View {
-    ScrollView {
-      VStack(spacing: .lg) {
-        if !session.resolved || (session.signedIn && entitlements.isLoading) {
-          SkeletonGroup {
-            VStack(spacing: .lg) {
-              Skeleton("box").frame(width: .full, height: "160").corner(.xl)
-              Skeleton("box").frame(width: .full, height: "224").corner(.xl)
-              Skeleton("box").frame(width: .full, height: "160").corner(.xl)
-            }
-          }
-        } else if !session.signedIn {
-          SignedOutState(title: String(localized: "subscriptions.title"), description: String(localized: "subscriptions.authRequired"))
-        } else if let current = held() {
-          products(current)
-        } else {
-          FailedState(
-            title: String(localized: "subscriptions.loadFailed"),
-            description: String(localized: "profile.loadFailedHint"),
-            retry: { Task { try? await entitlements.refetch() } },
-          )
-        }
-      }
-      .padding(.all, .lg)
-      .padding(.bottom, "4xl")
-      .frame(width: .full, maxWidth: "720")
-      .alignSelf(.center)
-    }
-    .topToolbar(TopToolbar(String(localized: "subscriptions.title")).backLabel(String(localized: "common.goBack")))
-  }
-}
-
-/// A product's card (`ProductCard`): its badge when it has one, its glyph, title and price, what it is, then its action.
-struct ProductCard: View {
-  let glyph: Glyph
-  let title: String
-  let price: String
-  let description: String
-  var highlighted: Bool = false
-  var badge: View? = none
-  let content: View
-
-  var body: some View {
-    Card {
-      VStack(alignment: .leading, spacing: .md) {
-        if let mark = badge { mark }
-        HStack(alignment: .center, spacing: .md) {
-          Icon(glyph).size(.lg).foreground(.primary)
-          VStack(alignment: .leading, spacing: .xxs) {
-            Text(title).font(.headline).weight(.semibold).lines(2)
-            Text(price).font(.md).weight(.semibold).foreground(.primaryText)
-          }
-          .grow()
-        }
-        Text(description).font(.md).foreground(.muted)
-        content
-      }
-      .padding(.all, .xl)
-    }
-    .style(highlighted ? .subtle : .outline)
-    .radius(.xl)
-    .border(highlighted ? .primary : .border, highlighted ? .thick : .hairline)
+    PlusScreen(
+      product: HOMIIO_PLUS,
+      account: session.account,
+      subtitle: String(localized: "subscriptions.page.plus.description"),
+      settingsName: String(localized: "settings.title"),
+      benefits: Binding(get: homiioPlusBenefits(), set: { _ in }),
+    )
   }
 }

@@ -2107,11 +2107,6 @@
           "title": "Apoyo mensual",
           "subtitle": "Conviértete en un seguidor regular",
           "button": "Comenzar a Apoyar"
-        },
-        "founder": {
-          "title": "Apoyo fundador",
-          "subtitle": "Únete a nuestros seguidores fundadores",
-          "button": "Conviértete en Fundador"
         }
       },
       "impact": {
@@ -3021,15 +3016,7 @@
         "featureHistory": "Historial ilimitado de contratos",
         "featureAlerts": "Alertas y notificaciones legales",
         "featureSupport": "Soporte prioritario",
-        "manage": "Gestionar suscripción",
-        "resubscribe": "Volver a suscribirse",
-        "subscribeNow": "Suscribirse ahora"
-      },
-      "founder": {
-        "title": "Patrocinador fundador",
-        "price": "25 €/mes",
-        "description": "Apoya la independencia de Homiio. Obtén reconocimiento en la app y acceso anticipado a funciones.",
-        "becomeSupporter": "Hazte patrocinador"
+        "manage": "Gestionar suscripción"
       },
       "footer": "Cada euro mantiene Homiio ético, independiente y orientado a la comunidad.",
       "notAvailable": "N/D",

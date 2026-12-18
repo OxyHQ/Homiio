@@ -2,9 +2,19 @@ import Donations
 
 test("each frequency offers its tiers, and the choice falls back to the first of them") {
   #expect(tiersOf(.oneTime).map { $0.id } == ["one-time-5"])
-  #expect(tiersOf(.monthly).map { $0.product } == ["plus", "founder"])
-  #expect(chosenTier("founder-25", .monthly)?.id == "founder-25")
+  #expect(tiersOf(.monthly).map { $0.product } == ["plus"])
+  #expect(chosenTier("monthly-10", .monthly)?.id == "monthly-10")
   #expect(chosenTier("monthly-10", .oneTime)?.id == "one-time-5")
+}
+
+test("Homiio+ opens Oxy's Plus screen, unpriced here; the contract review is Homiio's own checkout at 5 euros") {
+  let plus = chosenTier("monthly-10", .monthly)
+  let file = chosenTier("one-time-5", .oneTime)
+  #expect(plus.map { opensPlus($0) } == true)
+  #expect(plus?.amount == none)
+  #expect(file.map { opensPlus($0) } == false)
+  #expect(file?.amount == 5.0)
+  #expect(PLUS_ROUTE == "/profile/subscriptions")
 }
 
 test("a checkout's answer is its url when it succeeded, else the server's words") {

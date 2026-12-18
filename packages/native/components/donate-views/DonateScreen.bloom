@@ -1,6 +1,7 @@
 // Donate (the Expo app's `app/(pages)/donate.tsx`): the hero, the contribution picker (a frequency, a tier, one button whose words
-// follow the tier), what the support enables and the mission. The button opens the tier's Stripe checkout
-// (`POST /api/billing/checkout`), which needs a session: signed out, it opens Oxy's sign-in instead of failing.
+// follow the tier), what the support enables and the mission. The monthly tier is Homiio+: its button opens the Plus screen, where Oxy
+// prices and sells it. The one-time tier's button opens its Stripe checkout (`POST /api/billing/checkout`), which needs a session:
+// signed out, it opens Oxy's sign-in instead of failing.
 
 import Donations
 import HomiioApi
@@ -12,13 +13,11 @@ func tierText(_ tier: DonationTier, _ part: String) -> String {
   String.localized("donations.page.tiers.\(tier.words).\(part)")
 }
 
-/// "€10", in the reader's way.
-func tierPrice(_ tier: DonationTier) -> String { formatMoney(tier.amount, DONATION_CURRENCY, maximumFractionDigits: 0) }
-
-/// "Monthly supporter · €10/mo".
+/// "One-time donation · €5", the price in the reader's way; Homiio+'s card has none (the Plus screen shows Oxy's).
 func tierTitle(_ tier: DonationTier) -> String {
+  guard let amount = tier.amount else { return tierText(tier, "title") }
   let period = tier.frequency == .monthly ? String(localized: "donations.page.frequency.perMonth") : ""
-  return "\(tierText(tier, "title")) · \(tierPrice(tier))\(period)"
+  return "\(tierText(tier, "title")) · \(formatMoney(amount, DONATION_CURRENCY, maximumFractionDigits: 0))\(period)"
 }
 
 /// What the support enables (`impactAreas`): a glyph and the area's catalog key.
@@ -97,6 +96,10 @@ public struct DonatePage: View {
   }
 
   func donate(_ tier: DonationTier) {
+    if opensPlus(tier) {
+      push(href: PLUS_ROUTE)
+      return
+    }
     if !session.signedIn {
       session.signIn()
       return
