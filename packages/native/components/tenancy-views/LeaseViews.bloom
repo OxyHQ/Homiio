@@ -14,30 +14,44 @@ public struct ContractStatusBadge: View {
   let status: LeaseStatus
 
   public var body: some View {
-    Badge(String.localized(contractStatusKey(status))).tint(contractStatusTone(status)).style(.subtle).size(.sm)
+    Badge(String.localized(contractStatusKey(status)))
+    .tint(contractStatusTone(status))
+    .style(.subtle)
+    .size(.sm)
   }
 }
 
 /// A lease status's words.
 public func contractStatusKey(_ status: LeaseStatus) -> String {
   switch status {
-  case .draft: return "statusBadge.draft"
-  case .pendingSignatures: return "statusBadge.pendingSignatures"
-  case .active: return "statusBadge.active"
-  case .expired: return "statusBadge.expired"
-  case .terminated: return "statusBadge.terminated"
-  case .cancelled: return "statusBadge.cancelled"
-  case .other: return "statusBadge.unknown"
+  case .draft:
+    return "statusBadge.draft"
+  case .pendingSignatures:
+    return "statusBadge.pendingSignatures"
+  case .active:
+    return "statusBadge.active"
+  case .expired:
+    return "statusBadge.expired"
+  case .terminated:
+    return "statusBadge.terminated"
+  case .cancelled:
+    return "statusBadge.cancelled"
+  case .other:
+    return "statusBadge.unknown"
   }
 }
 
 /// A lease status's tone.
 public func contractStatusTone(_ status: LeaseStatus) -> Tone {
   switch status {
-  case .pendingSignatures: return .warning
-  case .active: return .success
-  case .terminated: return .danger
-  default: return .neutral
+  case .pendingSignatures:
+    return .warning
+  case .active:
+    return .success
+  case .terminated:
+    return .danger
+  default:
+    return .neutral
   }
 }
 
@@ -52,9 +66,12 @@ public func leaseFormat(_ people: [String: Person]) -> LeaseFormat {
 /// The next payment's state, as the card draws it.
 func nextPaymentStatus(_ status: String) -> LeasePaymentStatus {
   switch status {
-  case "overdue": return .overdue
-  case "due": return .due
-  default: return .upcoming
+  case "overdue":
+    return .overdue
+  case "due":
+    return .due
+  default:
+    return .upcoming
   }
 }
 
@@ -79,7 +96,12 @@ public struct LeaseSummary: View {
       deposit: facts.deposit,
       depositLabel: facts.depositLabel,
       nextPayment: facts.nextPayment.map {
-        LeaseNextPayment(amount: $0.amount, date: $0.date, status: nextPaymentStatus($0.status), statusLabel: $0.statusLabel)
+        LeaseNextPayment(
+          amount: $0.amount,
+          date: $0.date,
+          status: nextPaymentStatus($0.status),
+          statusLabel: $0.statusLabel,
+        )
       },
       nextPaymentLabel: facts.nextPaymentLabel,
       actions: actions,
@@ -101,11 +123,11 @@ public struct ContractCard: View {
         HStack(spacing: .sm) {
           ContractStatusBadge(status: lease.status)
           Button(Text(String(localized: "contracts.actions.view")), Icon(.arrowRightS))
-            .style(.outline)
-            .tint(.neutral)
-            .size(.compact)
-            .label(String(localized: "contracts.card.accessibility", args: ["title": title]))
-            .onPress { onPress() }
+          .style(.outline)
+          .tint(.neutral)
+          .size(.compact)
+          .label(String(localized: "contracts.card.accessibility", args: ["title": title]))
+          .onPress { onPress() }
         }
         .align(.center)
         .justify(.between)
@@ -135,19 +157,26 @@ public struct LeaseSectionTitle: View {
 /// A history entry's tone.
 func timelineTone(_ tone: String?) -> TenancyTone {
   switch tone {
-  case "success": return .success
-  case "warning": return .warning
-  case "error": return .error
-  default: return .primary
+  case "success":
+    return .success
+  case "warning":
+    return .warning
+  case "error":
+    return .error
+  default:
+    return .primary
   }
 }
 
 /// A history entry's state.
 func timelineState(_ state: String?) -> TenancyTimelineState {
   switch state {
-  case "current": return .current
-  case "upcoming": return .upcoming
-  default: return .complete
+  case "current":
+    return .current
+  case "upcoming":
+    return .upcoming
+  default:
+    return .complete
   }
 }
 
@@ -161,7 +190,8 @@ public struct LeaseHistorySection: View {
     VStack(alignment: .leading, spacing: .md) {
       LeaseSectionTitle(title: String(localized: "contracts.tenancy.history"))
       TenancyTimeline(
-        events: leaseTimeline(lease, format).map { entry in
+        events: leaseTimeline(lease, format).map {
+          entry in
           TenancyTimelineEvent(
             id: entry.id,
             title: entry.title,
@@ -185,10 +215,14 @@ public struct LeaseHistorySection: View {
 /// A payment row's status.
 func paymentStatus(_ status: String) -> RentPaymentStatus {
   switch status {
-  case "paid": return .paid
-  case "overdue": return .overdue
-  case "partial": return .partial
-  default: return .pending
+  case "paid":
+    return .paid
+  case "overdue":
+    return .overdue
+  case "partial":
+    return .partial
+  default:
+    return .pending
   }
 }
 
@@ -204,8 +238,16 @@ public struct LeasePaymentsSection: View {
       VStack(alignment: .leading, spacing: .md) {
         LeaseSectionTitle(title: String(localized: "contracts.detail.payments"))
         RentPaymentList(
-          payments: payments.map { row in
-            RentPayment(id: row.id, month: row.month, dueDate: row.dueDate, amount: row.amount, method: row.method, status: paymentStatus(row.status))
+          payments: payments.map {
+            row in
+            RentPayment(
+              id: row.id,
+              month: row.month,
+              dueDate: row.dueDate,
+              amount: row.amount,
+              method: row.method,
+              status: paymentStatus(row.status),
+            )
           },
           paidThisYear: totals.paidThisYear,
           paidThisYearLabel: String(localized: "contracts.tenancy.paidThisYear"),
@@ -236,20 +278,24 @@ public struct LeasePaymentsSection: View {
 /// A document row's kind.
 func documentType(_ kind: String) -> TenancyDocumentType {
   switch kind {
-  case "pdf": return .pdf
-  case "image": return .image
-  case "document": return .document
-  default: return .other
+  case "pdf":
+    return .pdf
+  case "image":
+    return .image
+  case "document":
+    return .document
+  default:
+    return .other
   }
 }
 
 /// Opens a lease document through the session; a failure says so.
 func openLeaseDocument(_ downloadPath: String) {
   Task {
-    do {
-      try await openPrivateDocument(downloadPath)
-    } catch {
-      if !isCancelled(error) { toast.error(String(localized: "contracts.detail.toastOpenDocumentFailed")) }
+    do { try await openPrivateDocument(downloadPath) } catch {
+      if !isCancelled(error) {
+        toast.error(String(localized: "contracts.detail.toastOpenDocumentFailed"))
+      }
     }
   }
 }
@@ -264,7 +310,8 @@ public struct LeaseDocumentsSection: View {
     VStack(alignment: .leading, spacing: .md) {
       LeaseSectionTitle(title: String(localized: "contracts.detail.documents"), action: action)
       DocumentList(
-        documents: leaseDocumentRows(lease, format).map { row in
+        documents: leaseDocumentRows(lease, format).map {
+          row in
           TenancyDocument(
             id: row.id,
             name: row.name,
@@ -275,7 +322,10 @@ public struct LeaseDocumentsSection: View {
             onView: { openLeaseDocument(row.downloadPath) },
           )
         },
-        viewLabel: { document in String(localized: "contracts.detail.openDocument", args: ["name": document.name]) },
+        viewLabel: {
+          document in
+          String(localized: "contracts.detail.openDocument", args: ["name": document.name])
+        },
         emptyLabel: String(localized: "contracts.detail.emptyDocuments"),
       )
     }

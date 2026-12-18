@@ -11,31 +11,44 @@ import Tenancy
 /// The card's category.
 func cardCategoryOf(_ category: String) -> MaintenanceCategory {
   switch cardCategory(category) {
-  case "plumbing": return .plumbing
-  case "electrical": return .electrical
-  case "appliances": return .appliances
-  case "heating": return .heating
-  default: return .other
+  case "plumbing":
+    return .plumbing
+  case "electrical":
+    return .electrical
+  case "appliances":
+    return .appliances
+  case "heating":
+    return .heating
+  default:
+    return .other
   }
 }
 
 /// The card's priority.
 func cardPriorityOf(_ urgency: String) -> MaintenancePriority {
   switch cardPriority(urgency) {
-  case "low": return .low
-  case "high": return .high
-  case "urgent": return .urgent
-  default: return .medium
+  case "low":
+    return .low
+  case "high":
+    return .high
+  case "urgent":
+    return .urgent
+  default:
+    return .medium
   }
 }
 
 /// The card's stage.
 func cardStageOf(_ status: String) -> MaintenanceStage {
   switch cardStage(status) {
-  case "acknowledged": return .acknowledged
-  case "scheduled": return .scheduled
-  case "resolved": return .resolved
-  default: return .reported
+  case "acknowledged":
+    return .acknowledged
+  case "scheduled":
+    return .scheduled
+  case "resolved":
+    return .resolved
+  default:
+    return .reported
   }
 }
 
@@ -54,10 +67,14 @@ func stageEntriesOf(_ request: MaintenanceRequest) -> MaintenanceStageEntries {
 func stageLabelsOf(_ request: MaintenanceRequest) -> MaintenanceStageLabels {
   let word = String.localized(maintenanceStatusKey(request.status))
   switch cardStageOf(request.status) {
-  case .reported: return MaintenanceStageLabels(reported: word)
-  case .acknowledged: return MaintenanceStageLabels(acknowledged: word)
-  case .scheduled: return MaintenanceStageLabels(scheduled: word)
-  case .resolved: return MaintenanceStageLabels(resolved: word)
+  case .reported:
+    return MaintenanceStageLabels(reported: word)
+  case .acknowledged:
+    return MaintenanceStageLabels(acknowledged: word)
+  case .scheduled:
+    return MaintenanceStageLabels(scheduled: word)
+  case .resolved:
+    return MaintenanceStageLabels(resolved: word)
   }
 }
 
@@ -89,7 +106,12 @@ public struct RepairCard: View {
 /// A move on a request: the request moved on since it was read (409) is said as such and the screen reads it again; another failure
 /// is a failure; a cancellation says nothing.
 @MainActor
-public func moveRepair(_ id: String, to status: String, scheduledFor: Date? = none, onBusy: (Bool) -> Void) async {
+public func moveRepair(
+  _ id: String,
+  to status: String,
+  scheduledFor: Date? = none,
+  onBusy: (Bool) -> Void,
+) async {
   let who = Session.shared.accountId
   onBusy(true)
   do {
@@ -114,19 +136,26 @@ let REPAIR_SKELETON_HEIGHT = 120.0
 /// where its day is chosen) and Open; a failed read says so, never "nothing is broken".
 public struct MaintenanceSection: View {
   let leaseId: String
-  @Query private var page: MaintenancePage = maintenanceListQuery(Session.shared.accountId, leaseId: leaseId)
+  @Query private var page: MaintenancePage = maintenanceListQuery(
+    Session.shared.accountId,
+    leaseId: leaseId,
+  )
   @State private var pendingId: String? = none
 
   public var body: some View {
     VStack(alignment: .leading, spacing: .md) {
       HStack(spacing: .md) {
-        Text(String(localized: "maintenance.section.title")).font(.title3).weight(.semibold).role(.header).shrink(.normal)
+        Text(String(localized: "maintenance.section.title"))
+        .font(.title3)
+        .weight(.semibold)
+        .role(.header)
+        .shrink(.normal)
         Button(Icon(.add), Text(String(localized: "maintenance.action.report")))
-          .style(.outline)
-          .tint(.neutral)
-          .size(.compact)
-          .label(String(localized: "maintenance.action.reportAccessible"))
-          .onPress { push(href: "/maintenance/new?lease=\(leaseId)") }
+        .style(.outline)
+        .tint(.neutral)
+        .size(.compact)
+        .label(String(localized: "maintenance.action.reportAccessible"))
+        .onPress { push(href: "/maintenance/new?lease=\(leaseId)") }
       }
       .align(.center)
       .justify(.between)
@@ -135,15 +164,24 @@ public struct MaintenanceSection: View {
       if page.isLoading {
         SkeletonGroup {
           VStack(spacing: .md) {
-            for index in 0..<2 { Skeleton("box").frame(width: .full, height: REPAIR_SKELETON_HEIGHT).corner(.lg).id(index) }
+            for index in 0..<2 {
+              Skeleton("box")
+              .frame(width: .full, height: REPAIR_SKELETON_HEIGHT)
+              .corner(.lg)
+              .id(index)
+            }
           }
         }
       } else if page.isFailed {
         Text(String(localized: "maintenance.errors.loadFailed")).font(.sm).foregroundStyle(.muted)
       } else if (page.value?.requests ?? []).isEmpty {
         EmptyState(String(localized: "maintenance.empty.title"))
-          .description(String(localized: "maintenance.empty.body"))
-          .action(Button(String(localized: "maintenance.action.report")).onPress { push(href: "/maintenance/new?lease=\(leaseId)") })
+        .description(String(localized: "maintenance.empty.body"))
+        .action(
+          Button(String(localized: "maintenance.action.report")).onPress {
+            push(href: "/maintenance/new?lease=\(leaseId)")
+          },
+        )
       } else {
         VStack(spacing: .md) {
           for request in page.value?.requests ?? [] {
@@ -154,19 +192,19 @@ public struct MaintenanceSection: View {
                 HStack(spacing: .sm) {
                   for status in request.availableTransitions.filter({ $0 != "scheduled" }) {
                     Button(String.localized(maintenanceActionKey(status)))
-                      .style(.outline)
-                      .tint(.neutral)
-                      .size(.compact)
-                      .disabled(pendingId == request.id)
-                      .onPress { move(request.id, status) }
-                      .id(status)
+                    .style(.outline)
+                    .tint(.neutral)
+                    .size(.compact)
+                    .disabled(pendingId == request.id)
+                    .onPress { move(request.id, status) }
+                    .id(status)
                   }
                   Button(String(localized: "maintenance.action.open"))
-                    .style(.subtle)
-                    .tint(.accent)
-                    .size(.compact)
-                    .label(String(localized: "maintenance.action.openAccessible"))
-                    .onPress { push(href: "/maintenance/\(request.id)") }
+                  .style(.subtle)
+                  .tint(.accent)
+                  .size(.compact)
+                  .label(String(localized: "maintenance.action.openAccessible"))
+                  .onPress { push(href: "/maintenance/\(request.id)") }
                 }
                 .wrap()
               },

@@ -1,8 +1,9 @@
 import ApplicationViews
 import HomiioApi
 import Leases
+import OxyClient
 import People
-import PropertyGlance
+import Property
 import Session
 import States
 import TenancyViews
@@ -21,9 +22,11 @@ struct MyHomeScreen: View {
 
   var body: some View {
     let me = session.accountId
-    let homes = (leases.value?.leases ?? []).filter { lease in
-      lease.status == .active && me != none
-        && (lease.tenantOxyUserId == me || lease.coTenants.contains(where: { $0.oxyUserId == me }))
+    let homes = (leases.value?.leases ?? []).filter {
+      lease in
+      lease.status == .active &&
+        me != none &&
+        (lease.tenantOxyUserId == me || lease.coTenants.contains(where: { $0.oxyUserId == me }))
     }
     let lease = homes.first(where: { $0.id == selectedId }) ?? homes.first
     ScrollView {
@@ -48,7 +51,10 @@ struct MyHomeScreen: View {
           if homes.count > 1 {
             HStack(spacing: .sm) {
               for each in homes {
-                Chip(Text(homeTitle(each))).selected(each.id == home.id).onPress { selectedId = each.id }.id(each.id)
+                Chip(Text(homeTitle(each)))
+                .selected(each.id == home.id)
+                .onPress { selectedId = each.id }
+                .id(each.id)
               }
             }
             .wrap()
@@ -81,32 +87,39 @@ private func homeTitle(_ lease: Lease) -> String {
 /// One tenancy, in full.
 private struct HomeTenancy: View {
   let lease: Lease
-  @Query private var people: [String: Person] = peopleQuery(leasePartyIds(lease))
+  @Query private var people: UsersLookup = peopleQuery(leasePartyIds(lease))
 
   var body: some View {
-    let format = leaseFormat(people.value ?? [:])
+    let format = leaseFormat(peopleOf(people.value))
     let listing = lease.listing
     let photo = listing.flatMap { propertyCoverURL($0) }
     let cityLine = listing.map { propertyCityCountry($0) } ?? ""
     HStack(alignment: .top, spacing: .xxl) {
       VStack(alignment: .leading, spacing: .lg) {
         if let url = photo {
-          PropertyThumbnail(url: url).aspectRatio(16.0 / 9.0).frame(width: .full).corner(.xxl).clipped().when(.lg) { v in v.hidden() }
+          PropertyThumbnail(url: url)
+          .aspectRatio(16.0 / 9.0)
+          .frame(width: .full)
+          .corner(.xxl)
+          .clipped()
+          .when(.lg) { v in v.hidden() }
         }
         LeaseSummary(
           facts: leaseSummary(lease, title: homeTitle(lease), format),
           subtitle: cityLine.isEmpty ? none : cityLine,
           actions: {
             Button(Text(String(localized: "myHome.viewContract")), Icon(.arrowRightS))
-              .style(.outline)
-              .tint(.neutral)
-              .size(.compact)
-              .onPress { push(href: "/contracts/\(lease.id)") }
+            .style(.outline)
+            .tint(.neutral)
+            .size(.compact)
+            .onPress { push(href: "/contracts/\(lease.id)") }
           },
         )
-        VStack(alignment: .leading, spacing: .none) { LeaseHistorySection(lease: lease, format: format) }
-          .frame(width: .full)
-          .when(.lg) { v in v.hidden() }
+        VStack(alignment: .leading, spacing: .none) {
+          LeaseHistorySection(lease: lease, format: format)
+        }
+        .frame(width: .full)
+        .when(.lg) { v in v.hidden() }
         // The ledger above the schedule: "how much do I still owe?" is what somebody opens this screen with. Only tenancies the
         // person rents are shown here, so they are never its landlord.
         LeaseLedgerSection(lease: lease, viewerIsLandlord: false)
@@ -119,7 +132,11 @@ private struct HomeTenancy: View {
       .shrink(.normal)
       VStack(alignment: .leading, spacing: .lg) {
         if let url = photo {
-          PropertyThumbnail(url: url).aspectRatio(16.0 / 9.0).frame(width: .full).corner(.xxl).clipped()
+          PropertyThumbnail(url: url)
+          .aspectRatio(16.0 / 9.0)
+          .frame(width: .full)
+          .corner(.xxl)
+          .clipped()
         }
         LeaseHistorySection(lease: lease, format: format, compact: true)
       }
@@ -136,7 +153,9 @@ private struct HomeSkeleton: View {
   var body: some View {
     SkeletonGroup {
       VStack(spacing: .lg) {
-        for index in 0..<3 { Skeleton("box").frame(width: .full, height: HOME_SKELETON_HEIGHT).corner(.lg).id(index) }
+        for index in 0..<3 {
+          Skeleton("box").frame(width: .full, height: HOME_SKELETON_HEIGHT).corner(.lg).id(index)
+        }
       }
       .frame(width: .full)
     }

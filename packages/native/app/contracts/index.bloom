@@ -2,8 +2,9 @@ import DataTable
 import Dates
 import HomiioApi
 import Leases
+import OxyClient
 import People
-import PropertyGlance
+import Property
 import Session
 import States
 import TenancyViews
@@ -14,17 +15,23 @@ private let CONTRACT_FILTERS = ["all", "active", "pending_signatures", "expired"
 /// A filter's chip and option words.
 private func contractFilterKey(_ id: String) -> String {
   switch id {
-  case "active": return "contracts.list.filterActive"
-  case "pending_signatures": return "contracts.list.filterPending"
-  case "expired": return "contracts.list.filterExpired"
-  case "draft": return "contracts.list.filterDrafts"
-  default: return "contracts.list.filterAll"
+  case "active":
+    return "contracts.list.filterActive"
+  case "pending_signatures":
+    return "contracts.list.filterPending"
+  case "expired":
+    return "contracts.list.filterExpired"
+  case "draft":
+    return "contracts.list.filterDrafts"
+  default:
+    return "contracts.list.filterAll"
   }
 }
 
 /// A filter's status word, in the empty sentence (`statusBadge.<status>`).
 private func contractFilterWord(_ id: String) -> String {
-  String.localized(id == "pending_signatures" ? "statusBadge.pendingSignatures" : "statusBadge.\(id)")
+  String
+  .localized(id == "pending_signatures" ? "statusBadge.pendingSignatures" : "statusBadge.\(id)")
 }
 
 /// The placeholder card's height.
@@ -57,7 +64,11 @@ struct ContractsScreen: View {
     let all = leases.value?.leases ?? []
     ScrollView {
       VStack(alignment: .leading, spacing: .lg) {
-        if !leases.isLoading && !owned.isLoading && (owned.value ?? 0) == 0 && !leases.isFailed && all.isEmpty {
+        if !leases.isLoading &&
+          !owned.isLoading &&
+          (owned.value ?? 0) == 0 &&
+          !leases.isFailed &&
+          all.isEmpty {
           HomiioEmptyState(
             title: String(localized: "contracts.list.noRentalPropertiesTitle"),
             description: String(localized: "contracts.list.noRentalPropertiesDescription"),
@@ -86,15 +97,15 @@ struct ContractsScreen: View {
     .bottomToolbar(
       VStack(alignment: .leading, spacing: .none) {
         Button(Icon(.add), Text(String(localized: "contracts.list.newContract")))
-          .style(.solid)
-          .tint(.accent)
-          .size(.large)
-          .frame(width: .full)
-          .onPress { push(href: "/contracts/new") }
+        .style(.solid)
+        .tint(.accent)
+        .size(.large)
+        .frame(width: .full)
+        .onPress { push(href: "/contracts/new") }
       }
-      .padding(.all, .lg)
-      .frame(width: .full)
-      .when(.lg) { v in v.hidden() },
+        .padding(.all, .lg)
+        .frame(width: .full)
+        .when(.lg) { v in v.hidden() },
     )
   }
 }
@@ -108,12 +119,13 @@ private struct ContractsBody: View {
   @Binding var filter: String
   @Binding var search: String
   let retry: () -> Void
-  @Query private var people: [String: Person] = peopleQuery(leases.flatMap { leasePartyIds($0) })
+  @Query private var people: UsersLookup = peopleQuery(leases.flatMap { leasePartyIds($0) })
 
   var body: some View {
-    let found = people.value ?? [:]
+    let found = peopleOf(people.value)
     let format = leaseFormat(found)
-    let rows = leases.map { lease in
+    let rows = leases.map {
+      lease in
       ContractRow(
         lease: lease,
         propertyName: leasePropertyName(lease),
@@ -123,34 +135,47 @@ private struct ContractsBody: View {
     }
     let byStatus = filter == "all" ? rows : rows.filter { $0.lease.status.rawValue == filter }
     let needle = search.trimmed().lowercased()
-    let shown = needle.isEmpty
-      ? byStatus
-      : byStatus.filter { row in [row.propertyName, row.landlordName, row.tenantName].contains(where: { $0.lowercased().contains(needle) }) }
+    let shown = needle.isEmpty ? byStatus : byStatus.filter {
+      row in
+      [row.propertyName, row.landlordName, row.tenantName]
+      .contains(where: { $0.lowercased().contains(needle) })
+    }
     let nothing = !loading && !failed && rows.isEmpty
-    let emptyDescription = filter == "all"
-      ? String(localized: "contracts.list.emptyAllDescription")
-      : String(localized: "contracts.list.emptyFilteredDescription", args: ["filter": contractFilterWord(filter)])
+    let emptyDescription = filter == "all" ? String(
+      localized: "contracts.list.emptyAllDescription",
+    ) : String(
+      localized: "contracts.list.emptyFilteredDescription",
+      args: ["filter": contractFilterWord(filter)],
+    )
     VStack(alignment: .leading, spacing: .lg) {
       HStack(spacing: .lg) {
         VStack(alignment: .leading, spacing: .xs) {
-          Text(String(localized: "contracts.list.eyebrow")).font(.caption2).weight(.semibold).textCase(.uppercase).foregroundStyle(.muted)
+          Text(String(localized: "contracts.list.eyebrow"))
+          .font(.caption2)
+          .weight(.semibold)
+          .textCase(.uppercase)
+          .foregroundStyle(.muted)
           Text(String(localized: "contracts.list.title")).font(.title1).weight(.bold).role(.header)
           Text(String(localized: "contracts.list.subtitle")).font(.body).foregroundStyle(.muted)
         }
         .grow()
         Button(Icon(.add), Text(String(localized: "contracts.list.newContract")))
-          .style(.solid)
-          .tint(.accent)
-          .hidden()
-          .when(.lg) { v in v.hidden(false) }
-          .onPress { push(href: "/contracts/new") }
+        .style(.solid)
+        .tint(.accent)
+        .hidden()
+        .when(.lg) { v in v.hidden(false) }
+        .onPress { push(href: "/contracts/new") }
       }
       .align(.end)
       .frame(width: .full)
       ScrollArea {
         HStack(spacing: .sm) {
           for id in CONTRACT_FILTERS {
-            Chip(Text(String.localized(contractFilterKey(id)))).size(.lg).selected(filter == id).onPress { filter = id }.id(id)
+            Chip(Text(String.localized(contractFilterKey(id))))
+            .size(.lg)
+            .selected(filter == id)
+            .onPress { filter = id }
+            .id(id)
           }
         }
         .padding(.vertical, .xs)
@@ -160,7 +185,12 @@ private struct ContractsBody: View {
       if loading {
         SkeletonGroup {
           VStack(spacing: .lg) {
-            for index in 0..<3 { Skeleton("box").frame(width: .full, height: CONTRACT_SKELETON_HEIGHT).corner(.lg).id(index) }
+            for index in 0..<3 {
+              Skeleton("box")
+              .frame(width: .full, height: CONTRACT_SKELETON_HEIGHT)
+              .corner(.lg)
+              .id(index)
+            }
           }
         }
       } else if failed {
@@ -173,7 +203,14 @@ private struct ContractsBody: View {
       } else {
         if !nothing {
           VStack(alignment: .leading, spacing: .none) {
-            ContractsTable(rows: shown, filter: $filter, search: $search, emptyText: search.trimmed().isEmpty ? emptyDescription : String(localized: "contracts.list.emptyTitle"))
+            ContractsTable(
+              rows: shown,
+              filter: $filter,
+              search: $search,
+              emptyText: search.trimmed().isEmpty ? emptyDescription : String(
+                localized: "contracts.list.emptyTitle",
+              ),
+            )
           }
           .frame(width: .full)
           .hidden()
@@ -195,7 +232,13 @@ private struct ContractsBody: View {
         } else {
           VStack(spacing: .md) {
             for row in shown {
-              ContractCard(lease: row.lease, title: row.propertyName, format: format, onPress: { push(href: "/contracts/\(row.lease.id)") }).id(row.lease.id)
+              ContractCard(
+                lease: row.lease,
+                title: row.propertyName,
+                format: format,
+                onPress: { push(href: "/contracts/\(row.lease.id)") },
+              )
+              .id(row.lease.id)
             }
           }
           .frame(width: .full)
@@ -232,19 +275,35 @@ private struct ContractsTable: View {
           cell: { row in ContractStatusBadge(status: row.lease.status) },
           basis: 150.0,
         ),
-        DataColumn(id: "landlord", header: String(localized: "contracts.card.landlord"), value: { .text($0.landlordName) }, basis: 160.0),
-        DataColumn(id: "tenant", header: String(localized: "contracts.card.tenant"), value: { .text($0.tenantName) }, basis: 160.0),
+        DataColumn(
+          id: "landlord",
+          header: String(localized: "contracts.card.landlord"),
+          value: { .text($0.landlordName) },
+          basis: 160.0,
+        ),
+        DataColumn(
+          id: "tenant",
+          header: String(localized: "contracts.card.tenant"),
+          value: { .text($0.tenantName) },
+          basis: 160.0,
+        ),
         DataColumn(
           id: "start",
           header: String(localized: "contracts.card.start"),
-          value: { row in apiDate(row.lease.leaseTerms.startDate).map { DataValue.instant($0) } ?? DataValue.empty },
+          value: {
+            row in
+            apiDate(row.lease.leaseTerms.startDate).map { DataValue.instant($0) } ?? DataValue.empty
+          },
           cell: { row in Text(contractDay(row.lease.leaseTerms.startDate)).font(.body) },
           basis: 120.0,
         ),
         DataColumn(
           id: "end",
           header: String(localized: "contracts.card.end"),
-          value: { row in apiDate(row.lease.leaseTerms.endDate).map { DataValue.instant($0) } ?? DataValue.empty },
+          value: {
+            row in
+            apiDate(row.lease.leaseTerms.endDate).map { DataValue.instant($0) } ?? DataValue.empty
+          },
           cell: { row in Text(contractDay(row.lease.leaseTerms.endDate)).font(.body) },
           basis: 120.0,
         ),
@@ -252,10 +311,16 @@ private struct ContractsTable: View {
           id: "rent",
           header: String(localized: "contracts.detail.monthlyRent"),
           value: { .number($0.lease.rentDetails.monthlyRent) },
-          cell: { row in
-            Text(row.lease.rentDetails.monthlyRent.formatted(currency: row.lease.rentDetails.currency, locale: Locale.current.identifier))
-              .font(.body)
-              .weight(.semibold)
+          cell: {
+            row in
+            Text(
+              row.lease.rentDetails.monthlyRent.formatted(
+                currency: row.lease.rentDetails.currency,
+                locale: Locale.current.identifier,
+              ),
+            )
+            .font(.body)
+            .weight(.semibold)
           },
           basis: 130.0,
           align: .end,
@@ -264,10 +329,17 @@ private struct ContractsTable: View {
           id: "actions",
           header: "",
           headerLabel: String(localized: "contracts.actions.view"),
-          cell: { row in
+          cell: {
+            row in
             RowActions(
               name: row.propertyName,
-              actions: [RowActionItem(icon: .eye, label: String(localized: "contracts.actions.view"), onPress: { push(href: "/contracts/\(row.lease.id)") })],
+              actions: [
+                RowActionItem(
+                  icon: .eye,
+                  label: String(localized: "contracts.actions.view"),
+                  onPress: { push(href: "/contracts/\(row.lease.id)") },
+                ),
+              ],
             )
           },
           width: 64.0,
@@ -280,9 +352,15 @@ private struct ContractsTable: View {
         DataTableFilter(
           value: $filter,
           label: String(localized: "contracts.list.filterLabel"),
-          options: CONTRACT_FILTERS.map { DataTableOption(value: $0, label: String.localized(contractFilterKey($0))) },
+          options: CONTRACT_FILTERS.map {
+            DataTableOption(value: $0, label: String.localized(contractFilterKey($0)))
+          },
         )
-        DataTableSearch(text: $search, label: String(localized: "contracts.list.searchLabel"), placeholder: String(localized: "common.search"))
+        DataTableSearch(
+          text: $search,
+          label: String(localized: "contracts.list.searchLabel"),
+          placeholder: String(localized: "common.search"),
+        )
       },
       defaultSort: DataSort(columnId: "start", direction: .descending),
       pageSize: 20,

@@ -1,8 +1,9 @@
 import ApplicationViews
 import HomiioApi
 import Leases
+import OxyClient
 import People
-import PropertyGlance
+import Property
 import QueryContent
 import Session
 import States
@@ -28,18 +29,17 @@ struct ContractScreen: View {
           loading: lease.isLoading,
           failed: lease.isFailed,
           retry: { try? await lease.refetch() },
-          skeleton: SkeletonGroup { Skeleton("box").frame(width: .full, height: DETAIL_SKELETON_HEIGHT).corner(.lg) },
+          skeleton: SkeletonGroup {
+            Skeleton("box").frame(width: .full, height: DETAIL_SKELETON_HEIGHT).corner(.lg)
+          },
           failure: FailedState(
             title: String(localized: "contracts.detail.unavailableTitle"),
-            description: lease.error.map { apiErrorOf($0).message } ?? String(localized: "contracts.detail.unavailableDescription"),
+            description: lease.error.map { apiErrorOf($0).message } ??
+              String(localized: "contracts.detail.unavailableDescription"),
             retryLabel: String(localized: "contracts.detail.goBack"),
             retry: { dismiss() },
           ),
-        ) {
-          if let shown = lease.value {
-            ContractDetail(lease: shown)
-          }
-        }
+        ) { if let shown = lease.value { ContractDetail(lease: shown) } }
       }
       .padding(.all, .lg)
       .padding(.bottom, .xxxxl)
@@ -52,17 +52,18 @@ struct ContractScreen: View {
 /// The lease once read.
 private struct ContractDetail: View {
   let lease: Lease
-  @Query private var fetched: PropertyGlance? = propertyQuery(lease.propertyId)
-  @Query private var people: [String: Person] = peopleQuery(leasePartyIds(lease))
+  @Query private var fetched: Property? = propertyQuery(lease.propertyId)
+  @Query private var people: UsersLookup = peopleQuery(leasePartyIds(lease))
   @State private var busy = false
   @State private var uploading = false
 
   var body: some View {
     let me = Session.shared.accountId
     let role = leaseRole(lease, viewer: me)
-    let format = leaseFormat(people.value ?? [:])
+    let format = leaseFormat(peopleOf(people.value))
     let listing = lease.listing ?? fetched.value.flatMap { $0 }
-    let title = listing.map { propertyTitle($0) } ?? String(localized: "contracts.detail.propertyFallback")
+    let title = listing.map { propertyTitle($0) } ??
+      String(localized: "contracts.detail.propertyFallback")
     let party = role == .landlord || role == .tenant
     let canSign = canSignLease(lease, viewer: me)
     let canTerminate = party && (lease.status == .active || lease.status == .pendingSignatures)
@@ -72,32 +73,52 @@ private struct ContractDetail: View {
     HStack(alignment: .top, spacing: .xxl) {
       VStack(alignment: .leading, spacing: .lg) {
         if let url = photo {
-          PropertyThumbnail(url: url).aspectRatio(16.0 / 9.0).frame(width: .full).corner(.xxl).clipped().when(.lg) { v in v.hidden() }
+          PropertyThumbnail(url: url)
+          .aspectRatio(16.0 / 9.0)
+          .frame(width: .full)
+          .corner(.xxl)
+          .clipped()
+          .when(.lg) { v in v.hidden() }
         }
         HStack(spacing: .none) { ContractStatusBadge(status: lease.status) }
         LeaseSummary(
           facts: leaseSummary(lease, title: title, format),
           subtitle: cityLine.isEmpty ? none : cityLine,
-          actions: canSign || canTerminate || canDelete
-            ? {
-              HStack(spacing: .sm) {
-                if canSign {
-                  Button(String(localized: "contracts.detail.signLease")).style(.solid).tint(.accent).size(.compact).disabled(busy).onPress { sign(format) }
-                }
-                if canTerminate {
-                  Button(String(localized: "contracts.detail.terminate")).style(.outline).tint(.neutral).size(.compact).disabled(busy).onPress { terminate() }
-                }
-                if canDelete {
-                  Button(String(localized: "contracts.detail.deleteDraft")).style(.subtle).tint(.accent).size(.compact).disabled(busy).onPress { remove() }
-                }
+          actions: canSign || canTerminate || canDelete ? {
+            HStack(spacing: .sm) {
+              if canSign {
+                Button(String(localized: "contracts.detail.signLease"))
+                .style(.solid)
+                .tint(.accent)
+                .size(.compact)
+                .disabled(busy)
+                .onPress { sign(format) }
               }
-              .wrap()
+              if canTerminate {
+                Button(String(localized: "contracts.detail.terminate"))
+                .style(.outline)
+                .tint(.neutral)
+                .size(.compact)
+                .disabled(busy)
+                .onPress { terminate() }
+              }
+              if canDelete {
+                Button(String(localized: "contracts.detail.deleteDraft"))
+                .style(.subtle)
+                .tint(.accent)
+                .size(.compact)
+                .disabled(busy)
+                .onPress { remove() }
+              }
             }
-            : none,
+            .wrap()
+          } : none,
         )
-        VStack(alignment: .leading, spacing: .none) { LeaseHistorySection(lease: lease, format: format) }
-          .frame(width: .full)
-          .when(.lg) { v in v.hidden() }
+        VStack(alignment: .leading, spacing: .none) {
+          LeaseHistorySection(lease: lease, format: format)
+        }
+        .frame(width: .full)
+        .when(.lg) { v in v.hidden() }
         LeasePaymentsSection(lease: lease, format: format)
         if role != none {
           LeaseDocumentsSection(
@@ -119,7 +140,11 @@ private struct ContractDetail: View {
       .shrink(.normal)
       VStack(alignment: .leading, spacing: .lg) {
         if let url = photo {
-          PropertyThumbnail(url: url).aspectRatio(16.0 / 9.0).frame(width: .full).corner(.xxl).clipped()
+          PropertyThumbnail(url: url)
+          .aspectRatio(16.0 / 9.0)
+          .frame(width: .full)
+          .corner(.xxl)
+          .clipped()
         }
         LeaseHistorySection(lease: lease, format: format, compact: true)
       }
@@ -151,7 +176,12 @@ private struct ContractDetail: View {
         if !isCancelled(error) {
           // The terms changed since this screen read them: the lease is read again, so what is signed next is what is shown.
           if isTermsChanged(error) { leaseStale(lease.id) }
-          toast.error(apiErrorOf(error).status == none ? String(localized: "contracts.detail.toastSignFailed") : apiErrorOf(error).message)
+          toast
+          .error(
+            apiErrorOf(error).status == none ? String(
+              localized: "contracts.detail.toastSignFailed",
+            ) : apiErrorOf(error).message,
+          )
         }
       }
       busy = false
@@ -171,12 +201,22 @@ private struct ContractDetail: View {
       if !sure { return }
       busy = true
       do {
-        let ended = try await terminateLease(lease.id, reason: none, effectiveDate: none, owner: who)
+        let ended = try await terminateLease(
+          lease.id,
+          reason: none,
+          effectiveDate: none,
+          owner: who,
+        )
         leaseChanged(ended, account: who)
         toast.success(String(localized: "contracts.detail.toastTerminated"))
       } catch {
         if !isCancelled(error) {
-          toast.error(apiErrorOf(error).status == none ? String(localized: "contracts.detail.toastTerminateFailed") : apiErrorOf(error).message)
+          toast
+          .error(
+            apiErrorOf(error).status == none ? String(
+              localized: "contracts.detail.toastTerminateFailed",
+            ) : apiErrorOf(error).message,
+          )
         }
       }
       busy = false
@@ -202,7 +242,12 @@ private struct ContractDetail: View {
         dismiss()
       } catch {
         if !isCancelled(error) {
-          toast.error(apiErrorOf(error).status == none ? String(localized: "contracts.detail.toastDeleteFailed") : apiErrorOf(error).message)
+          toast
+          .error(
+            apiErrorOf(error).status == none ? String(
+              localized: "contracts.detail.toastDeleteFailed",
+            ) : apiErrorOf(error).message,
+          )
         }
         busy = false
       }
@@ -215,7 +260,8 @@ private struct ContractDetail: View {
     Task {
       guard let picked = (try? await DocumentPicker.pick([.pdf, .image]))?.first else { return }
       if let size = picked.size, size > MAX_DOCUMENT_BYTES {
-        toast.error(String(localized: "contracts.detail.documentTooLarge", args: ["name": picked.name]))
+        toast
+        .error(String(localized: "contracts.detail.documentTooLarge", args: ["name": picked.name]))
         picked.release()
         return
       }
@@ -234,7 +280,12 @@ private struct ContractDetail: View {
         toast.success(String(localized: "contracts.detail.toastDocumentAdded"))
       } catch {
         if !isCancelled(error) {
-          toast.error(apiErrorOf(error).status == none ? String(localized: "contracts.detail.toastDocumentFailed") : apiErrorOf(error).message)
+          toast
+          .error(
+            apiErrorOf(error).status == none ? String(
+              localized: "contracts.detail.toastDocumentFailed",
+            ) : apiErrorOf(error).message,
+          )
         }
       }
       picked.release()
