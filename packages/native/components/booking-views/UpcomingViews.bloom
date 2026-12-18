@@ -5,7 +5,7 @@
 import Booking
 import Bookings
 import Dates
-import PropertyGlance
+import Property
 import States
 
 /// Where a booking's card leads.
@@ -20,7 +20,8 @@ public func bookingRoute(_ booking: UpcomingBooking) -> String {
   }
 }
 
-/// A viewing's day and time on a 24-hour clock, in the device's zone; a stay's or swap's days, in UTC (civil days).
+/// A viewing's day and time on a 24-hour clock in the device's zone, with the zone's short name (`timeZoneName: 'short'`, as the Expo
+/// card wrote it); a stay's or swap's days, in UTC (civil days).
 public func bookingDates(_ booking: UpcomingBooking) -> String {
   if booking.kind == "viewing" {
     guard let at = apiDate(booking.start) else { return "" }
@@ -32,6 +33,7 @@ public func bookingDates(_ booking: UpcomingBooking) -> String {
         .day()
         .hour(.twoDigits(amPM: .omitted))
         .minute(.twoDigits)
+        .timeZone()
         .locale(clock),
     )
   }
@@ -41,7 +43,7 @@ public func bookingDates(_ booking: UpcomingBooking) -> String {
 /// One booking as a trip card (`BookingTripCard`): an advertisement from another site opens its own page instead of the app's.
 public struct BookingTripCard: View {
   let booking: UpcomingBooking
-  @Query private var property: PropertyGlance? = propertyQuery(booking.propertyId)
+  @Query private var property: Property? = propertyQuery(booking.propertyId)
 
   public var body: some View {
     let listing = property.value.flatMap { $0 }
@@ -68,7 +70,7 @@ public struct BookingTripCard: View {
         Button(Icon(.externalLink), Text(String(localized: "listing.cta.viewOnSourceWebsite")))
         .style(.solid)
         .tint(.accent)
-        .onPress { openSource(listing?.sourceUrl) }
+        .onPress { openSource(listing?.raw["sourceUrl"]?.string) }
       } : none,
     )
   }

@@ -4,7 +4,7 @@ import BookingViews
 import Bookings
 import Dates
 import HomiioApi
-import PropertyGlance
+import Property
 import QueryContent
 import Session
 import States
@@ -58,7 +58,7 @@ private func stayDay(_ text: String) -> String {
 /// The reservation once read.
 private struct ReservationDetail: View {
   let reservation: Reservation
-  @Query private var property: PropertyGlance? = propertyQuery(reservation.propertyId)
+  @Query private var property: Property? = propertyQuery(reservation.propertyId)
   @State private var saving = false
 
   var body: some View {

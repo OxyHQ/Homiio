@@ -1,8 +1,9 @@
+import ApplicationViews
 import Bookings
 import Calendars
 import Dates
 import HomiioApi
-import PropertyGlance
+import Property
 import Session
 import States
 
@@ -58,11 +59,16 @@ private func spanColor(_ kind: SpanKind) -> CalendarViewEventColor {
 /// A span's legend tone: the tone the month grid paints its events in (Calendars' `calendarEventTint`), so the legend reads as the grid.
 private func spanTone(_ kind: SpanKind) -> Tone {
   switch spanColor(kind) {
-  case .blue: return .accent
-  case .purple: return .support
-  case .pink: return .vivid
-  case .lime: return .warning
-  case .emerald: return .success
+  case .blue:
+    return .accent
+  case .purple:
+    return .support
+  case .pink:
+    return .vivid
+  case .lime:
+    return .warning
+  case .emerald:
+    return .success
   }
 }
 
@@ -179,7 +185,7 @@ private let SKELETON_GRID = 320.0
 struct HostCalendarScreen: View {
   private let session = Session.shared
   @State private var selected: String? = none
-  @Query private var listings: [PropertyGlance] = myListingsQuery(Session.shared.accountId)
+  @Query private var listings: [Property] = myListingsQuery(Session.shared.accountId)
 
   var body: some View {
     let all = listings.value ?? []
@@ -247,7 +253,7 @@ struct HostCalendarScreen: View {
 
 /// One listing's month.
 private struct ListingCalendar: View {
-  let listing: PropertyGlance
+  let listing: Property
   @State private var month = calendarStartOfMonth(Date.now)
   @State private var blocking = false
   @State private var range: DateRange? = none
