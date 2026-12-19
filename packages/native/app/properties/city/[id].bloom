@@ -1,0 +1,156 @@
+import City
+import HomiioApi
+import Property
+import PropertyCard
+import ShellKit
+import States
+
+/// A city's homes (`app/(pages)/properties/city/[id].tsx`): the city's photo with its name, country, description and the photo's
+/// credit, its numbers (homes, population), then its homes a page at a time, newest first or by price.
+///
+/// Gap: the city's filters (verified, eco, bedrooms, bathrooms) and their dialog (`FiltersBar`, on StayFilters' `CountFilter`,
+/// `SwitchFilterRow`, `FilterFooter`, the search helper's), and with them the empty state's "Clear Filters".
+struct PropertiesCityIdScreen: View {
+  let id: String
+
+  var body: some View { CityHomes(id: id) }
+}
+
+/// The photo's credit line: its author when given, and its licence.
+func photoCreditLine(_ credit: PhotoCredit) -> String {
+  if let author = credit.author {
+    return String(localized: "properties.city.photoCredit", args: ["author": author, "license": credit.license])
+  }
+  return String(localized: "properties.city.photoCreditNoAuthor", args: ["license": credit.license])
+}
+
+private struct CityHomes: View {
+  let id: String
+  @Environment(\.openURL) private var openURL
+  @Query private var city: City? = cityQuery(id)
+  @State private var sort: CitySort = .newest
+  @PagedQuery(key: [String.encode("cityProperties"), String.encode(id), String.encode(citySortParam(sort))], initialPage: 1, nextPage: { last, _ in last.hasMore ? last.page + 1 : none }, staleTime: .minutes(1), gcTime: .minutes(10))
+  private var homes: CityPropertiesPage = { page, signal in try await fetchCityProperties(id, sort: sort, page: page, cancellation: signal) }
+
+  /// The photo, darkened toward its foot, with the city's name, country, description and credit over it.
+  func hero(_ c: City) -> View {
+    ZStack {
+      if let url = cityImageURL(c, variant: .large) {
+        Image(url, c.name).contentFit(.cover).frame(width: .full, height: .full)
+      } else {
+        LinearGradient(colors: [.primary, .secondarySubtle], startPoint: .topLeading, endPoint: .bottomTrailing).frame(width: .full, height: .full)
+      }
+      LinearGradient(colors: [.black.opacity(0.05), .black.opacity(0.45), .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+        .frame(width: .full, height: .full)
+      VStack(alignment: .leading, spacing: .xs) {
+        Text(c.name).font(.title1).weight(.bold).foregroundStyle(.white).headingLevel(1)
+        if let country = c.countryName { Text(country).font(.body).foregroundStyle(.white).opacity("90") }
+        if let about = c.description, !about.isEmpty { Text(about).font(.body2).foregroundStyle(.white).opacity("90").lineLimit(3) }
+        if let credit = c.photoCredit {
+          Text(photoCreditLine(credit)).font(.caption1).foregroundStyle(.white).opacity("80").lineLimit(1)
+            .role(.link)
+            .hint(String(localized: "properties.city.photoCreditSource"))
+            .onPress { if let url = URL.parse(credit.sourceUrl) { openURL(url) } }
+        }
+      }
+      .justify(.end)
+      .padding(.xxl)
+      .frame(width: .full, height: .full)
+    }
+    .frame(width: .full, height: "240")
+    .background(.mutedFill)
+  }
+
+  func stat(_ value: String, _ label: String) -> View {
+    Card {
+      VStack(alignment: .leading, spacing: .xs) {
+        Text(value).font(.title2).weight(.bold)
+        Text(label).font(.sm).weight(.medium).foreground(.muted)
+      }
+      .padding(.lg)
+    }
+    .style(.outline)
+    .radius(.lg)
+    .grow()
+  }
+
+  /// The order the homes come in.
+  func sortMenu() -> View {
+    let word = String(localized: "properties.city.sortBy")
+    let current = String(localized: citySortLabelKey(sort))
+    return Menu(Button(Icon(.expandUpDown), Text(current)).style(.outline).tint(.neutral).label("\(word): \(current)")) {
+      Section {
+        for option in CitySort.allCases {
+          Item(String(localized: citySortLabelKey(option))).checked(option == sort).onPress { sort = option }
+        }
+      }
+      .title(word)
+    }
+    .menuStyle(.dropdown)
+  }
+
+  func list(_ found: [Property]) -> View {
+    VStack(alignment: .leading, spacing: .md) {
+      if homes.isLoading && found.isEmpty {
+        PropertyResultsGridSkeleton(count: 6)
+      } else if homes.isFailed {
+        FailedState(title: String(localized: "properties.city.notFound"), retryLabel: String(localized: "common.tryAgain"), retry: { Task { try? await homes.refetch() } })
+      } else if found.isEmpty {
+        HomiioEmptyState(title: String(localized: "properties.city.noPropertiesFound"), description: String(localized: "properties.city.tryAdjustFilters"), art: .search)
+      } else {
+        PropertyResultsGrid(properties: found)
+        if homes.hasMore {
+          PropertyResultsGridSkeleton(count: 2).onVisible { visible in if visible { Task { try? await homes.loadMore() } } }
+        }
+      }
+    }
+  }
+
+  func page(_ c: City) -> View {
+    let found = homes.pages.flatMap { $0.properties }
+    let total = homes.pages.first?.total ?? 0
+    VStack(alignment: .leading, spacing: .xxl) {
+      hero(c)
+      HStack(alignment: .top, spacing: .md) {
+        stat("\(c.propertiesCount ?? 0)", String(localized: "properties.city.properties"))
+        if let people = c.population, people > 0 {
+          stat(people.formatted(fractionDigits: 0...0, locale: formatLocale()), String(localized: "properties.city.population"))
+        }
+      }
+      .padding(.horizontal, .lg)
+      VStack(alignment: .leading, spacing: .lg) {
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(String(localized: "properties.city.availableProperties")).font(.title2).weight(.bold).headingLevel(2)
+          Text("\(total) \(String(localized: "properties.city.propertiesFound"))").font(.body).foreground(.muted)
+        }
+        sortMenu()
+        list(found)
+      }
+      .padding(.horizontal, .lg)
+    }
+    .padding(.bottom, "4xl")
+  }
+
+  var body: some View {
+    let found = city.value.flatMap { $0 }
+    VStack(alignment: .leading, spacing: .none) {
+      if city.isLoading {
+        VStack(alignment: .leading, spacing: .lg) {
+          Skeleton("box").frame(height: "240")
+          PropertyResultsGridSkeleton(count: 6).padding(.horizontal, .lg)
+        }
+      } else if let c = found {
+        page(c)
+      } else {
+        HomiioEmptyState(
+          title: String(localized: "properties.city.notFound"),
+          art: .notFound,
+          actionLabel: String(localized: "common.goBack"),
+          actionIcon: .arrowLeft,
+          onAction: { if canDismiss() { dismiss() } else { replace(href: "/properties") } },
+        )
+      }
+    }
+    .topToolbar(TopToolbar(found?.name ?? (city.isLoading ? String(localized: "app.loading") : String(localized: "common.error"))))
+  }
+}

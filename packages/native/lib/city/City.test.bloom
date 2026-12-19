@@ -45,3 +45,11 @@ test("several matches are ambiguous and nothing is picked; no match is not found
   #expect(cityLookupOf(try! JSON.parse("{\"status\":\"not_found\"}")) == CityLookup.notFound)
   #expect(citySelection(try! JSON.parse("{\"label\":{}}")) == none)
 }
+
+test("a city's cover credit needs its source and licence; its homes come a page at a time in the API's order") {
+  #expect(photoCreditOf(try! JSON.parse("{\"author\":\"Ana\",\"license\":\"CC BY 4.0\",\"sourceUrl\":\"https://commons.wikimedia.org/x\"}")) == PhotoCredit(author: "Ana", license: "CC BY 4.0", sourceUrl: "https://commons.wikimedia.org/x"))
+  #expect(photoCreditOf(try! JSON.parse("{\"license\":\"CC0\",\"sourceUrl\":\"\"}")) == none)
+  #expect(citySortParam(.newest) == "createdAt" && citySortParam(.priceAsc) == "price_asc")
+  let page = cityPropertiesPageOf(try! JSON.parse("{\"properties\":[],\"pagination\":{\"page\":2,\"total\":30},\"hasMore\":true}"), page: 1)
+  #expect(page.page == 2 && page.total == 30 && page.hasMore)
+}

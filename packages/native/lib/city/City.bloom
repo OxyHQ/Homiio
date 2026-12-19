@@ -19,6 +19,24 @@ public struct City: Equatable {
   /// The cover's renditions (`small`, `medium`, `large`, `original`).
   public var coverURLs: [String: String] = [:]
   public var propertiesCount: Int? = none
+  public var description: String? = none
+  public var population: Double? = none
+  /// Who took the cover photo and its licence, when its source asks for credit.
+  public var photoCredit: PhotoCredit? = none
+}
+
+/// A cover photo's credit (`ImageAttribution`): shown only with its source and licence.
+public struct PhotoCredit: Equatable {
+  public var author: String? = none
+  public let license: String
+  public let sourceUrl: String
+}
+
+/// A cover's credit, none without a source and a licence (`getCityImageAttribution`).
+public func photoCreditOf(_ value: JSONValue?) -> PhotoCredit? {
+  guard let a = value, let source = a["sourceUrl"]?.string, !source.isEmpty, let license = a["license"]?.string, !license.isEmpty else { return none }
+  let author = a["author"]?.string
+  return PhotoCredit(author: author?.isEmpty == true ? none : author, license: license, sourceUrl: source)
 }
 
 /// A populated reference's name and id, or a bare id.
@@ -42,6 +60,8 @@ extension City {
     return City(
       id: id, name: name, regionName: region.name, regionId: region.id, countryName: country.name, countryId: country.id,
       countryCode: country.code, center: center, coverURLs: urls, propertiesCount: json["propertiesCount"]?.int,
+      description: json["description"]?.string, population: json["population"]?.number,
+      photoCredit: photoCreditOf(json["coverImageId"]?["attribution"]),
     )
   }
 }
@@ -156,4 +176,59 @@ public func lookupCity(_ token: String, cancellation: TaskSignal? = none) async 
     if apiErrorOf(error).status == 404 { return .notFound }
     throw error
   }
+}
+
+// MARK: a city's homes
+
+/// The orders a city's homes come in (`CitySortBy`), and the API's word for each.
+public enum CitySort: String, Equatable, CaseIterable {
+  case newest
+  case priceAsc
+  case priceDesc
+}
+
+public func citySortParam(_ sort: CitySort) -> String {
+  switch sort {
+  case .newest: return "createdAt"
+  case .priceAsc: return "price_asc"
+  case .priceDesc: return "price_desc"
+  }
+}
+
+/// The words of each order (`SORT_LABEL_KEYS`).
+public func citySortLabelKey(_ sort: CitySort) -> String {
+  switch sort {
+  case .newest: return "properties.city.sortNewest"
+  case .priceAsc: return "properties.city.sortPriceAsc"
+  case .priceDesc: return "properties.city.sortPriceDesc"
+  }
+}
+
+/// One page of a city's homes (`CityPropertiesPage`).
+public struct CityPropertiesPage: Equatable {
+  public let properties: [Property]
+  public let page: Int
+  public let total: Int
+  public let hasMore: Bool
+}
+
+/// A page from the API's answer (`mapResponse`).
+public func cityPropertiesPageOf(_ body: JSONValue?, page: Int) -> CityPropertiesPage {
+  let homes = Property.readAll(body?["properties"])
+  return CityPropertiesPage(
+    properties: homes,
+    page: body?["pagination"]?["page"]?.int ?? page,
+    total: body?["pagination"]?["total"]?.int ?? homes.count,
+    hasMore: body?["hasMore"]?.bool ?? false,
+  )
+}
+
+/// A city's homes, a page at a time, newest first or by price (`GET /api/cities/:id/properties`).
+public func fetchCityProperties(_ id: String, sort: CitySort, page: Int, cancellation: TaskSignal? = none) async throws -> CityPropertiesPage {
+  let body = try await HomiioApi.shared.get(
+    "/api/cities/\(percentEncoded(id))/properties",
+    query: ["limit": "24", "sort": citySortParam(sort), "page": "\(page)"],
+    cancellation: cancellation,
+  )
+  return cityPropertiesPageOf(body, page: page)
 }

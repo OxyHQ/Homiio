@@ -1,0 +1,93 @@
+import HomiioApi
+import Property
+import PropertyCard
+import SearchControls
+import SearchQuery
+import States
+
+/// The homes of one kind (`app/(pages)/properties/type/[type].tsx`): the default search for that kind, newest first, a page at a
+/// time, under the kind's name and how many there are, with the sort.
+///
+/// Gap: the Filters trigger and dialog (StayFilters' `FilterTriggerButton`, `SearchFiltersDialog`, the search helper's), and with
+/// them the empty state's way to them.
+struct PropertiesTypeTypeIdScreen: View {
+  /// The kind's id (the file is `[typeId]`, as `type` is a word of the language; the address is the Expo route's).
+  let typeId: String
+
+  var body: some View { PropertiesOfType(typeId: typeId) }
+}
+
+/// A kind's name as the list says it (`useTypeName`); an unknown kind is its id.
+func propertyTypeName(_ id: String) -> String {
+  switch id {
+  case "apartment": return String(localized: "search.propertyType.apartments")
+  case "house": return String(localized: "search.propertyType.houses")
+  case "room": return String(localized: "search.propertyType.rooms")
+  case "studio": return String(localized: "search.propertyType.studios")
+  case "coliving": return String(localized: "search.propertyType.coliving")
+  case "public_housing": return String(localized: "search.propertyType.publicHousing")
+  default: return id
+  }
+}
+
+/// The kind's search: the default one for that kind, in the chosen order (newest first to begin with).
+func typeSearch(_ id: String, _ sortBy: SearchSortBy, _ sortOrder: SearchSortOrder) -> SearchQuery {
+  var q = SearchQuery()
+  q.propertyTypes = PropertyType(rawValue: id).map { [$0] } ?? []
+  q.sortBy = sortBy
+  q.sortOrder = sortOrder
+  return q
+}
+
+private struct PropertiesOfType: View {
+  let typeId: String
+  @State private var sortBy: SearchSortBy = .createdAt
+  @State private var sortOrder: SearchSortOrder = .desc
+  @PagedQuery(key: searchQueryKey(typeSearch(typeId, sortBy, sortOrder)), initialPage: 1, nextPage: { last, _ in last.hasMore ? last.page + 1 : none }, staleTime: .minutes(1), gcTime: .minutes(10))
+  private var search: PropertySearchPage = { page, signal in try await fetchSearchPage(typeSearch(typeId, sortBy, sortOrder), page: page, cancellation: signal) }
+
+  func list(_ homes: [Property], _ name: String) -> View {
+    VStack(alignment: .leading, spacing: .md) {
+      if search.isLoading && homes.isEmpty {
+        PropertyResultsGridSkeleton(count: 6)
+      } else if search.isFailed {
+        FailedState(
+          title: String(localized: "properties.my.errorTitle"),
+          description: search.error.map { apiErrorOf($0).message },
+          retryLabel: String(localized: "common.tryAgain"),
+          retry: { Task { try? await search.refetch() } },
+        )
+      } else if homes.isEmpty {
+        HomiioEmptyState(title: String(localized: "properties.type.empty", args: ["type": name.lowercased()]), art: .search)
+      } else {
+        PropertyResultsGrid(properties: homes)
+        if search.hasMore {
+          PropertyResultsGridSkeleton(count: 2).onVisible { visible in if visible { Task { try? await search.loadMore() } } }
+        }
+      }
+    }
+    .padding(.horizontal, .lg)
+  }
+
+  var body: some View {
+    let homes = search.pages.flatMap { $0.properties }
+    let name = propertyTypeName(typeId)
+    let total = search.pages.first?.total ?? 0
+    VStack(alignment: .leading, spacing: .md) {
+      HStack(alignment: .center, spacing: .sm) {
+        SortMenu(sortBy: sortBy, sortOrder: sortOrder, onChange: { by, order in
+          sortBy = by
+          sortOrder = order
+        })
+      }
+      .padding(.horizontal, .lg)
+      list(homes, name)
+    }
+    .padding(.top, .md)
+    .padding(.bottom, "4xl")
+    .topToolbar(
+      TopToolbar(String(localized: "properties.type.title", args: ["type": name]))
+        .subtitle(search.isLoading ? none : String(localized: "properties.type.subtitle", args: ["count": "\(total)", "type": name.lowercased()])),
+    )
+  }
+}
