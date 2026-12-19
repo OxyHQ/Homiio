@@ -1,0 +1,367 @@
+// Roommates (the Expo app's `app/(pages)/roommates/index.tsx`, `[id].tsx` and `preferences.tsx`): the hub's tabs (discover, requests,
+// matches, rooms), a person's roommate profile, and the person's matching switch and preferences. Matching is a personal profile's:
+// without one, each tab says so and offers the profile.
+
+import HomiioApi
+import OxyClient
+import OxyFollow
+import OxyHost
+import Profile
+import Property
+import Roommates
+import Routes
+import Session
+import States
+
+/// A roommate card's skeleton.
+struct RoommateCardSkeleton: View {
+  var body: some View {
+    SkeletonGroup {
+      HStack(alignment: .center, spacing: .md) {
+        Skeleton("circle").frame(width: ROOMMATE_AVATAR, height: ROOMMATE_AVATAR)
+        VStack(alignment: .leading, spacing: .xs) {
+          Skeleton("text").frame(width: "1/2")
+          Skeleton("text").frame(width: "1/3")
+        }
+        .grow()
+      }
+      .padding(.lg)
+      .border(.border, .hairline)
+      .corner(.lg)
+    }
+  }
+}
+
+let ROOMMATE_AVATAR = 56.0
+
+/// "Personal profile required": matching and rooms are a personal profile's.
+func personalProfileRequired() -> View {
+  HomiioEmptyState(
+    title: String(localized: "roommates.screen.personalProfileRequired"),
+    description: String(localized: "roommates.screen.personalProfileDescription"),
+    art: .people,
+    actionLabel: String(localized: "roommates.screen.switchToPersonal"),
+    actionIcon: .accountCircle,
+    onAction: { push(href: "/profile") },
+  )
+}
+
+func cardsSkeleton() -> View {
+  VStack(alignment: .leading, spacing: .md) { for i in 0..<3 { RoommateCardSkeleton().id(i) } }
+}
+
+/// `/roommates`.
+public struct RoommatesPage: View {
+  private let session = Session.shared
+  @State private var tab: String = "discover"
+  @State private var toggling: Bool = false
+  @Query private var profile: OwnProfile = profileQuery(Session.shared.accountId)
+  @Query(key: ["roommates", "status", Session.shared.accountId ?? ""], enabled: Session.shared.signedIn, staleTime: ROOMMATE_STALE)
+  private var status: Bool = { signal in try await loadRoommateStatus(cancellation: signal) }
+  @Query(key: ["roommates", "profiles", Session.shared.accountId ?? ""], enabled: Session.shared.signedIn && profile.value != none && tab == "discover", staleTime: ROOMMATE_STALE)
+  private var profiles: [RoommateProfile] = { signal in try await loadRoommateProfiles(cancellation: signal) }
+  @Query(key: ["roommates", "requests", Session.shared.accountId ?? ""], enabled: Session.shared.signedIn && profile.value != none && tab == "requests", staleTime: ROOMMATE_STALE)
+  private var requests: RoommateRequests = { signal in
+    let both = try await loadRoommateRequests(cancellation: signal)
+    return RoommateRequests(sent: both.sent, received: both.received)
+  }
+  @Query(key: ["roommates", "relationships", Session.shared.accountId ?? ""], enabled: Session.shared.signedIn && profile.value != none && tab == "relationships", staleTime: ROOMMATE_STALE)
+  private var relationships: [RoommateRelationship] = { signal in try await loadRoommateRelationships(cancellation: signal) }
+  @Query private var people: UsersLookup = Session.shared.account.usersLookupQuery(
+    (profiles.value ?? []).map { $0.oxyUserId }
+      + (requests.value.map { r in (r.sent + r.received).flatMap { [$0.sender?.oxyUserId, $0.receiver?.oxyUserId].compactMap { $0 } } } ?? [])
+      + (relationships.value ?? []).flatMap { [$0.profile1?.oxyUserId, $0.profile2?.oxyUserId].compactMap { $0 } },
+  )
+
+  /// Whether the person's matching is on: the server's word, else their profile's.
+  func matchingOn() -> Bool { status.value ?? roommateEnabled(profile.value?.personal) }
+
+  func toggleMatching() {
+    if toggling { return }
+    toggling = true
+    let wanted = !matchingOn()
+    Task {
+      do {
+        let now = try await toggleRoommateMatching(wanted)
+        QueryCache.shared.set(["roommates", "status", session.accountId ?? ""], now)
+        QueryCache.shared.invalidate(PROFILE_PREFIX)
+        if now { QueryCache.shared.invalidate(["roommates", "profiles"]) }
+        toast.success(String(localized: now ? "roommates.screen.matchingEnabled" : "roommates.screen.matchingDisabled"))
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "roommates.alert.toggleFailed")) }
+      }
+      toggling = false
+    }
+  }
+
+  func discover() -> View {
+    let list = profiles.value ?? []
+    if profiles.isLoading { return cardsSkeleton() }
+    if profiles.isFailed {
+      return FailedState(title: String(localized: "roommates.screen.loadError"), description: profiles.error.map { apiErrorOf($0).message }, retry: { Task { try? await profiles.refetch() } })
+    }
+    if !matchingOn() && list.isEmpty {
+      return HomiioEmptyState(
+        title: String(localized: "roommates.screen.enableMatchingTitle"),
+        description: String(localized: "roommates.screen.enableMatchingDescription"),
+        art: .people,
+        actionLabel: toggling ? String(localized: "roommates.screen.enabling") : String(localized: "roommates.screen.enableMatching"),
+        actionIcon: .checkboxCircleFill,
+        onAction: { toggleMatching() },
+      )
+    }
+    if list.isEmpty {
+      return HomiioEmptyState(
+        title: String(localized: "roommates.screen.emptyDiscoverTitle"),
+        description: String(localized: "roommates.screen.emptyDiscoverDescription"),
+        art: .people,
+        actionLabel: String(localized: "roommates.screen.updatePreferences"),
+        actionIcon: .settings3,
+        onAction: { push(href: "/roommates/preferences") },
+      )
+    }
+    return VStack(alignment: .leading, spacing: .md) {
+      for p in list { RoommateMatchCard(profile: p, people: people.value).id(p.id) }
+    }
+  }
+
+  func requestList() -> View {
+    let both = requests.value ?? RoommateRequests(sent: [], received: [])
+    if requests.isLoading { return cardsSkeleton() }
+    if requests.isFailed {
+      return FailedState(title: String(localized: "roommates.screen.loadRequestsError"), description: requests.error.map { apiErrorOf($0).message }, retry: { Task { try? await requests.refetch() } })
+    }
+    if both.sent.isEmpty && both.received.isEmpty {
+      return HomiioEmptyState(
+        title: String(localized: "roommates.screen.emptyRequestsTitle"),
+        description: String(localized: "roommates.screen.emptyRequestsDescription"),
+        art: .people,
+        actionLabel: String(localized: "roommates.screen.discoverRoommates"),
+        actionIcon: .search,
+        onAction: { tab = "discover" },
+      )
+    }
+    return VStack(alignment: .leading, spacing: .md) {
+      for r in both.received { RoommateRequestCard(request: r, received: true, people: people.value).id("r-\(r.id)") }
+      for r in both.sent { RoommateRequestCard(request: r, received: false, people: people.value).id("s-\(r.id)") }
+    }
+  }
+
+  func relationshipList() -> View {
+    let list = relationships.value ?? []
+    if relationships.isLoading { return cardsSkeleton() }
+    if relationships.isFailed {
+      return FailedState(title: String(localized: "roommates.screen.loadRelationshipsError"), description: relationships.error.map { apiErrorOf($0).message }, retry: { Task { try? await relationships.refetch() } })
+    }
+    if list.isEmpty {
+      return HomiioEmptyState(
+        title: String(localized: "roommates.screen.emptyRelationshipsTitle"),
+        description: String(localized: "roommates.screen.emptyRelationshipsDescription"),
+        art: .people,
+        actionLabel: String(localized: "roommates.screen.discoverRoommates"),
+        actionIcon: .search,
+        onAction: { tab = "discover" },
+      )
+    }
+    return VStack(alignment: .leading, spacing: .md) {
+      for r in list { RoommateRelationshipCard(relationship: r, people: people.value).id(r.id) }
+    }
+  }
+
+  public var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(String(localized: "roommates.screen.eyebrow")).font(.xs).weight(.semibold).foregroundStyle(.primaryText)
+          Text(String(localized: "roommates.screen.title")).font(.title2).weight(.bold)
+        }
+        if !session.signedIn {
+          SignedOutState(title: String(localized: "roommates.screen.personalProfileRequired"), description: String(localized: "roommates.screen.personalProfileDescription"))
+        } else {
+          Tabs($tab) {
+            TabItem("discover", String(localized: "roommates.tabs.discover")).icon(.search)
+            TabItem("requests", String(localized: "roommates.tabs.requests")).icon(.mail)
+            TabItem("relationships", String(localized: "roommates.tabs.matches")).icon(.group)
+            TabItem("rooms", String(localized: "roommates.tabs.rooms")).icon(.bed)
+          }
+          .style(.pill)
+          if profile.isLoading {
+            cardsSkeleton()
+          } else if profile.value == none {
+            personalProfileRequired()
+          } else if tab == "discover" {
+            discover()
+          } else if tab == "requests" {
+            requestList()
+          } else if tab == "relationships" {
+            relationshipList()
+          } else {
+            RoomsTab()
+          }
+        }
+      }
+      .padding(.lg)
+      .padding(.bottom, "4xl")
+    }
+    .topToolbar(
+      TopToolbar(String(localized: "roommates.screen.title"))
+        .toolbar {
+          if session.signedIn {
+            Button(Icon(.settings3)).style(.plain).label(String(localized: "roommates.preferences")).onPress { push(href: "/roommates/preferences") }
+          }
+        },
+    )
+    .scrollEdge(.soft)
+  }
+}
+
+/// What the requests tab holds.
+public struct RoommateRequests: Equatable {
+  public let sent: [RoommateRequest]
+  public let received: [RoommateRequest]
+}
+
+/// A trust signal: a success chip when it holds, a quiet one when not.
+struct TrustBadge: View {
+  let label: String
+  let active: Bool
+
+  var body: some View {
+    Chip(Icon(active ? .checkboxCircleFill : .checkboxBlankCircle), Text(label)).size(.sm).style(.subtle).tint(active ? .success : .neutral)
+  }
+}
+
+/// A row of the preferences card: a label and its value.
+struct PrefRow: View {
+  let label: String
+  let value: String
+
+  var body: some View {
+    HStack(alignment: .center, spacing: .md) {
+      Text(label).font(.sm).grow()
+      Text(value).font(.sm).weight(.semibold)
+    }
+  }
+}
+
+/// `/roommates/<id>`: a person's roommate profile.
+public struct RoommateProfilePage: View {
+  let oxyUserId: String
+  private let session = Session.shared
+  @State private var sending: Bool = false
+  @Query(key: ["roommates", "profile", oxyUserId], staleTime: ROOMMATE_STALE)
+  private var profile: RoommateProfile = { signal in try await loadRoommateProfile(oxyUserId, cancellation: signal) }
+  @Query private var people: UsersLookup = Session.shared.account.usersLookupQuery([oxyUserId])
+
+  func send() {
+    if !session.signedIn {
+      session.signIn()
+      return
+    }
+    sending = true
+    Task {
+      do {
+        try await sendRoommateRequest(oxyUserId, message: "")
+        toast.success(String(localized: "roommates.profileDetail.requestSentTitle"), description: String(localized: "roommates.profileDetail.requestSentBody"))
+      } catch {
+        if !isCancelled(error) {
+          toast.error(String(localized: "roommates.profileDetail.requestFailedTitle"), description: String(localized: "roommates.profileDetail.requestFailedBody"))
+        }
+      }
+      sending = false
+    }
+  }
+
+  public var body: some View {
+    let own = session.accountId == oxyUserId
+    ScrollView {
+      if let p = profile.value {
+        let name = roommateName(p, people.value)
+        let prefs = p.prefs
+        VStack(alignment: .leading, spacing: .lg) {
+          Card {
+            VStack(alignment: .center, spacing: .sm) {
+              Avatar(roommateAvatar(p, people.value), { name: name }).size(80)
+              Text(String(localized: "roommates.profileDetail.title").uppercased()).font(.xs).weight(.semibold).foregroundStyle(.primaryText)
+              Text(name).font(.title2).weight(.bold)
+              if let job = p.occupation { Text(job).font(.sm).foregroundStyle(.muted) }
+              if let place = p.location {
+                HStack(alignment: .center, spacing: .xs) {
+                  Icon(.mapPin).size(.sm).foregroundStyle(.muted)
+                  Text(place).font(.sm).foregroundStyle(.muted)
+                }
+              }
+              if !own { OxyFollowButton(account: session.account, userId: oxyUserId, username: people.value?.user(oxyUserId)?.username) }
+            }
+            .padding(.lg)
+            .frame(width: .full)
+          }
+          .style(.outline)
+          .radius(.lg)
+          if let bio = p.bio {
+            Card {
+              VStack(alignment: .leading, spacing: .sm) {
+                Text(String(localized: "roommates.profileDetail.about")).font(.headline).weight(.bold)
+                Text(bio).font(.sm)
+              }
+              .padding(.lg)
+            }
+            .style(.outline)
+            .radius(.lg)
+          }
+          Card {
+            VStack(alignment: .leading, spacing: .sm) {
+              Text(String(localized: "roommates.profileDetail.preferencesTitle")).font(.headline).weight(.bold)
+              PrefRow(
+                label: String(localized: "roommates.profileDetail.budget"),
+                value: (prefs?.budgetMax ?? 0) > 0
+                  ? formatMoneyRange(prefs?.budgetMin, prefs?.budgetMax, ROOMMATE_CURRENCY)
+                  : String(localized: "roommates.profileDetail.notSpecified"),
+              )
+              PrefRow(label: String(localized: "roommates.profileDetail.moveIn"), value: (prefs?.moveInDate ?? "").isEmpty ? String(localized: "roommates.match.flexible") : prefs?.moveInDate ?? "")
+              PrefRow(label: String(localized: "roommates.profileDetail.leaseLength"), value: String.localized("roommates.preferencesPage.options.lease.\(prefs?.leaseDuration ?? "flexible")"))
+            }
+            .padding(.lg)
+          }
+          .style(.outline)
+          .radius(.lg)
+          Card {
+            VStack(alignment: .leading, spacing: .sm) {
+              Text(String(localized: "roommates.profileDetail.trust")).font(.headline).weight(.bold)
+              HStack(alignment: .center, spacing: .xs) {
+                TrustBadge(label: String(localized: "roommates.profileDetail.verified"), active: p.verified)
+                TrustBadge(label: String(localized: "roommates.profileDetail.references"), active: p.hasReferences)
+                TrustBadge(label: String(localized: "roommates.profileDetail.rentalHistory"), active: p.rentalHistory)
+              }
+              .wrap()
+            }
+            .padding(.lg)
+          }
+          .style(.outline)
+          .radius(.lg)
+          if !own {
+            Button(sending ? String(localized: "roommates.profileDetail.sending") : String(localized: "roommates.profileDetail.sendRequest"))
+              .size(.large)
+              .style(.solid)
+              .loading(sending)
+              .disabled(sending)
+              .frame(width: .full)
+              .onPress { send() }
+          }
+        }
+        .padding(.lg)
+        .padding(.bottom, "4xl")
+      } else if profile.isLoading {
+        cardsSkeleton().padding(.lg)
+      } else {
+        FailedState(
+          title: String(localized: "roommates.profileDetail.loadError"),
+          description: String(localized: "roommates.profileDetail.loadErrorDescription"),
+          retry: { Task { try? await profile.refetch() } },
+        )
+      }
+    }
+    .topToolbar(TopToolbar(String(localized: "roommates.profileDetail.title")))
+    .scrollEdge(.soft)
+  }
+}

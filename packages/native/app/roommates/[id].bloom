@@ -1,0 +1,8 @@
+import RoommatesViews
+
+/// A person's roommate profile (`/roommates/<id>`).
+struct RoommatesIdScreen: View {
+  let id: String
+
+  var body: some View { RoommateProfilePage(oxyUserId: id) }
+}
