@@ -445,9 +445,7 @@ public struct SearchComposer: View {
       Dialog { sheetBody() }
         .title(String(localized: "search.panel.title"))
         .label(String(localized: "search.panel.title"))
-        // Gap: Expo centred the sheet from `md` (`presentAt(.bottom, md: .center)`); the Compose backend does not take placements by
-        // breakpoint yet, so it is a bottom sheet everywhere until Bloom draws them.
-        .presentAt(.bottom)
+        .presentAt(.bottom, { md: .center })
         .padding(.none)
         .scrollable(false)
         .maxHeightRatio(0.95),
