@@ -32,14 +32,6 @@ test("the network's answer: resolved with its granularity, anything else unavail
   #expect(approximatePositionOf(none) == ApproximatePosition.unavailable)
 }
 
-test("the saved area is the one primary search whose place resolved, never the latest") {
-  let searches = try! JSON.parse("{\"data\":[{\"name\":\"a\",\"location\":{\"kind\":\"place\",\"label\":{\"primary\":\"Rome\"}},\"locationStatus\":\"resolved\"},{\"name\":\"b\",\"isPrimaryArea\":true,\"locationStatus\":\"resolved\",\"location\":{\"kind\":\"place\",\"label\":{\"primary\":\"Lisbon\"}}}]}")
-  #expect(primaryAreaOf(savedSearchList(searches))?.label == "Lisbon")
-  let pending = try! JSON.parse("[{\"isPrimaryArea\":true,\"locationStatus\":\"pending\",\"location\":{\"kind\":\"place\"}}]")
-  #expect(primaryAreaOf(savedSearchList(pending)) == none)
-  #expect(primaryAreaOf(savedSearchList(try! JSON.parse("{\"searches\":[]}"))) == none)
-}
-
 test("a chosen area wins and is remembered; the device's position never is; everywhere only by the button") {
   let store = LocationScopeStore()
   let rome = LocationSelection.read(try! JSON.parse("{\"kind\":\"place\",\"label\":{\"primary\":\"Rome\",\"kind\":\"place\"}}")) ?? fatal("no place")

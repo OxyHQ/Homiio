@@ -11,6 +11,7 @@
 
 import HomiioApi
 import LocationScope
+import SavedSearches
 import Session
 
 /// The device scope's radius, 25 km (`DEVICE_SCOPE_RADIUS_METERS`).
@@ -82,21 +83,6 @@ public func fetchApproximateLocation() async -> ApproximatePosition? {
 public func approximatePositionOf(_ value: JSONValue?) -> ApproximatePosition {
   guard let json = value, json["status"]?.string == "resolved", let selection = LocationSelection.read(json["selection"]) else { return .unavailable }
   return .resolved(selection, Granularity(rawValue: json["granularity"]?.string ?? "") ?? .city)
-}
-
-/// The primary area of the person's saved searches (`primaryAreaOf`): the one marked `isPrimaryArea` whose place resolved; never
-/// "the most recent one".
-public func primaryAreaOf(_ searches: [JSONValue]) -> LocationSelection? {
-  guard let primary = searches.first(where: { $0["isPrimaryArea"]?.bool ?? false }) else { return none }
-  if primary["locationStatus"]?.string != "resolved" { return none }
-  return LocationSelection.read(primary["location"])
-}
-
-/// The person's saved searches as the endpoint answers them, whichever envelope it uses (`extractSearchList`).
-public func savedSearchList(_ body: JSONValue?) -> [JSONValue] {
-  if let list = body?.array { return list }
-  if let nested = body?["data"]?.array { return nested }
-  return body?["searches"]?.array ?? []
 }
 
 /// The place around a device fix (`reversePlace`), for "Near …": none when the server has none.
@@ -220,9 +206,9 @@ public final class LocationScopeStore {
     }
     savedAreaPending = true
     do {
-      let body = try await HomiioApi.shared.get("/api/profiles/me/saved-searches", requireAuth: true)
+      let area = try await fetchPrimaryArea()
       guard savedAreaFor == account else { return }
-      savedArea = primaryAreaOf(savedSearchList(body))
+      savedArea = area
       savedAreaUnavailable = false
     } catch {
       // A cancellation (the account left the front) is not a failure: the next account reads its own.
