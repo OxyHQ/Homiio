@@ -7,6 +7,7 @@ import AskAlia
 import OxyAccountSheet
 import Person
 import Routes
+import SaveToFolder
 import SearchKit
 import Session
 import Shell
@@ -29,6 +30,8 @@ struct RootLayout: View {
         // Alia's one sheet for the whole app (`AskAgentProvider`), opened by the sidebar's "Ask Alia" and the bottom bar's action.
         HomiioAliaHost()
       }
+      // The save-to-folder sheet, once for the whole app (`SaveToFolderBottomSheet`): a card's long press opens it for its home.
+      .sheet(SaveToFolderState.shared.presented, { SaveToFolderSheet() }, { onDismiss: { SaveToFolderState.shared.close() } })
     }
     // The cold boot of the Oxy session: the app's own credential, else the device's. It never signs in by itself.
     .task { await session.start() }
