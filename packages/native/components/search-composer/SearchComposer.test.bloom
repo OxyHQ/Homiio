@@ -1,0 +1,211 @@
+// The search composer's rules, from the Expo app's `HomeSearch.tsx` and its steps: the steps and segments per offering, the step
+// after each, what the segments read, the draft after a mode switch and after "Clear all", and what a submit runs on Home.
+
+import Calendars
+import HomeSearch
+import LocationScope
+import Property
+import SearchComposer
+import SearchKit
+import SearchQuery
+import ShellKit
+
+let BARCELONA = LocationSelection(json: try! JSON.parse("{\"kind\":\"place\",\"placeType\":\"city\",\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"bcn\"},\"label\":{\"primary\":\"Barcelona\",\"secondary\":\"Spain\"}}"))
+
+func scopeOf(_ selection: LocationSelection?, global: Bool = false, resolution: LocationResolution = .idle, source: ScopeSource? = none, deviceIssue: LocationFailure? = none) -> ScopeState {
+  ScopeState(
+    selection: selection,
+    resolution: resolution,
+    source: source,
+    deviceIssue: deviceIssue,
+    discovery: selection == none && !global,
+    isGlobal: global,
+    isApproximate: false,
+    granularity: none,
+    upgrade: none,
+    canQuery: selection != none || global,
+  )
+}
+
+test("a stay walks Where, When, Who, Type, Price; every other offering Where, Type, Price") {
+  #expect(composerSteps(SearchQuery(offering: .shortTermRent)) == [SearchStep.where_, .dates, .guests, .type_, .price])
+  #expect(composerSteps(SearchQuery(offering: .longTermRent)) == [SearchStep.where_, .type_, .price])
+  #expect(composerSteps(SearchQuery(offering: .sale)) == [SearchStep.where_, .type_, .price])
+  #expect(composerSegments(SearchQuery(offering: .shortTermRent)) == [SearchStep.where_, .dates, .guests])
+  #expect(composerSegments(SearchQuery(offering: .exchange)) == [SearchStep.where_, .price, .type_])
+}
+
+test("the next step follows the order walked, none after the last or off it") {
+  let sheet = composerSteps(SearchQuery(offering: .shortTermRent))
+  let bar = composerSegments(SearchQuery(offering: .shortTermRent))
+  #expect(nextComposerStep(.where_, in: sheet) == SearchStep.dates)
+  #expect(nextComposerStep(.guests, in: sheet) == SearchStep.type_)
+  #expect(nextComposerStep(.price, in: sheet) == none)
+  #expect(nextComposerStep(.guests, in: bar) == none)
+  #expect(nextComposerStep(.dates, in: composerSegments(SearchQuery())) == none)
+  #expect(nextComposerStep(.where_, in: composerSegments(SearchQuery())) == SearchStep.price)
+}
+
+test("the bar's segments: each step's label, its value or its placeholder, the place widest and the last widened for the button") {
+  var query = SearchQuery(offering: .longTermRent)
+  query.priceMax = 1200
+  query.propertyTypes = [.apartment]
+  let segments = composerSegmentsOf(query, whereValue: "Barcelona", wherePlaceholder: "Anywhere", locale: "en-US")
+  #expect(segments.map { $0.key } == ["where", "price", "type"])
+  #expect(segments.map { $0.label } == ["Where", "Price range", "Property type"])
+  #expect(segments[0].value == "Barcelona")
+  #expect(segments[1].value == "Up to €1,200")
+  #expect(segments[2].value == typeLabel(query))
+  #expect(segments[0].flex == 1.5)
+  #expect(segments[2].flex == 1.3 + 0.9)
+  let empty = composerSegmentsOf(SearchQuery(offering: .shortTermRent), whereValue: none, wherePlaceholder: "Choose an area")
+  #expect(empty.map { segmentText($0) } == ["Choose an area", "Any week", "Add guests"])
+}
+
+test("Where reads the draft's place, Everywhere, or nothing when the address's place did not resolve; on Home the scope's words") {
+  #expect(whereValueOf(BARCELONA, scoped: false, statement: none, unresolved: false) == "Barcelona")
+  #expect(whereValueOf(none, scoped: false, statement: none, unresolved: false) == "Everywhere")
+  #expect(whereValueOf(none, scoped: false, statement: none, unresolved: true) == none)
+  #expect(wherePlaceholderOf(scoped: false, statement: none, unresolved: true) == "Choose an area")
+  #expect(wherePlaceholderOf(scoped: false, statement: none, unresolved: false) == "Anywhere")
+  let said = ScopeStatement(value: none, placeholder: "Finding where you are…")
+  #expect(whereValueOf(BARCELONA, scoped: true, statement: said, unresolved: false) == none)
+  #expect(wherePlaceholderOf(scoped: true, statement: said, unresolved: false) == "Finding where you are…")
+}
+
+test("the sheet's mode switch clears the price, and a stay's dates and guests outside a stay; a stay's open step moves to the price") {
+  var stay = SearchQuery(offering: .shortTermRent)
+  stay.priceMin = 40
+  stay.priceMax = 120
+  stay.dates = SearchDateRange(start: "2027-03-01", end: "2027-03-05")
+  stay.guests = 3
+  stay.location = BARCELONA
+  let bought = draftForMode(stay, .buy)
+  #expect(bought.offering == Offering.sale)
+  #expect(bought.priceMin == none && bought.priceMax == none)
+  #expect(bought.dates == none && bought.guests == none)
+  #expect(bought.location?.label == "Barcelona")
+  let stillStay = draftForMode(stay, .vacation)
+  #expect(stillStay.dates?.start == "2027-03-01" && stillStay.guests == 3)
+  #expect(stillStay.priceMax == none)
+  #expect(stepAfterModeSwitch(.guests, .longTerm) == SearchStep.price)
+  #expect(stepAfterModeSwitch(.dates, .exchange) == SearchStep.price)
+  #expect(stepAfterModeSwitch(.dates, .vacation) == SearchStep.dates)
+  #expect(stepAfterModeSwitch(.type_, .buy) == SearchStep.type_)
+  #expect(stepAfterModeSwitch(none, .buy) == none)
+}
+
+test("Clear all empties the place, the text and every step, and keeps the offering and the sort") {
+  var full = SearchQuery(offering: .shortTermRent)
+  full.location = BARCELONA
+  full.queryText = "loft"
+  full.propertyTypes = [.house, .room]
+  full.priceMin = 10
+  full.priceMax = 90
+  full.dates = SearchDateRange(start: "2027-03-01", end: "2027-03-05")
+  full.guests = 2
+  full.petFriendly = true
+  full.sortBy = .price
+  let cleared = clearedDraft(full)
+  #expect(cleared.location == none && cleared.queryText == none)
+  #expect(cleared.propertyTypes.isEmpty)
+  #expect(cleared.priceMin == none && cleared.priceMax == none)
+  #expect(cleared.dates == none && cleared.guests == none && cleared.petFriendly == none)
+  #expect(cleared.offering == Offering.shortTermRent)
+  #expect(cleared.sortBy == SearchSortBy.price)
+}
+
+test("a place chosen clears the free text: the person said where, not what") {
+  var typed = SearchQuery()
+  typed.queryText = "Barcel"
+  let placed = draftWithPlace(typed, BARCELONA)
+  #expect(placed.location?.label == "Barcelona")
+  #expect(placed.queryText == none)
+}
+
+test("Home's submit runs the scope's area, everywhere only when chosen, and opens Where when no area is in force") {
+  var draft = SearchQuery()
+  draft.location = BARCELONA
+  draft.propertyTypes = [.studio]
+  #expect(composerSubmit(draft, scoped: true, scope: scopeOf(none)) == ComposerSubmit.openWhere)
+  #expect(composerSubmit(draft, scoped: true, scope: scopeOf(none, resolution: .resolving)) == ComposerSubmit.openWhere)
+  if case let .run(global) = composerSubmit(draft, scoped: true, scope: scopeOf(none, global: true)) {
+    #expect(global.location == none)
+    #expect(global.propertyTypes == [PropertyType.studio])
+  } else {
+    #expect(false)
+  }
+  let madrid = LocationSelection(json: try! JSON.parse("{\"kind\":\"place\",\"placeType\":\"city\",\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"mad\"},\"label\":{\"primary\":\"Madrid\"}}"))
+  if case let .run(scopedRun) = composerSubmit(draft, scoped: true, scope: scopeOf(madrid)) {
+    #expect(scopedRun.location?.label == "Madrid")
+  } else {
+    #expect(false)
+  }
+  // Explore runs the draft as it is, a location-less one included.
+  if case let .run(explore) = composerSubmit(SearchQuery(), scoped: false, scope: scopeOf(none)) {
+    #expect(explore.location == none)
+  } else {
+    #expect(false)
+  }
+}
+
+test("a recent search is kept under its place and kinds over its price, and replays its filters without its area") {
+  var query = SearchQuery(offering: .shortTermRent)
+  query.location = BARCELONA
+  query.propertyTypes = [.apartment]
+  query.priceMax = 100
+  let words = recentLabelOf(query, locale: "en-US")
+  #expect(words.label == "Barcelona · \(typeLabel(query) ?? "")")
+  #expect(words.sublabel == "Up to €100")
+  #expect(recentLabelOf(SearchQuery()).label == "Anywhere")
+  #expect(recentLabelOf(SearchQuery()).sublabel == none)
+  let kept = addingRecent([], query, label: words.label, sublabel: words.sublabel, now: 1)
+  let replay = recentReplay(kept[0])
+  #expect(replay.location == none)
+  #expect(replay.offering == Offering.shortTermRent)
+  #expect(replay.propertyTypes == [PropertyType.apartment])
+  #expect(replay.priceMax == 100)
+}
+
+test("the guests picker: adults and children are the guests, pets the flag, and the split is kept only while it still means the query") {
+  #expect(guestsValueFor(GuestCounts(adults: 2, children: 1, infants: 0, pets: 0)) == GuestsValue(guests: 3, petFriendly: none))
+  #expect(guestsValueFor(GuestCounts(adults: 0, children: 0, infants: 0, pets: 1)) == GuestsValue(guests: none, petFriendly: true))
+  #expect(guestCountsFor(guests: 4, petFriendly: true) == GuestCounts(adults: 4, children: 0, infants: 0, pets: 1))
+  let split = GuestCounts(adults: 2, children: 1, infants: 0, pets: 0)
+  #expect(shownGuestCounts(split, guests: 3, petFriendly: none) == split)
+  #expect(shownGuestCounts(split, guests: 5, petFriendly: none) == GuestCounts(adults: 5, children: 0, infants: 0, pets: 0))
+  #expect(shownGuestCounts(none, guests: none, petFriendly: none) == GuestCounts())
+}
+
+test("the dates: civil days both ways, and the same day twice is no stay") {
+  let span = calendarSelectionOf(SearchDateRange(start: "2027-03-01", end: "2027-03-05"))
+  #expect(span != none)
+  #expect(searchDatesOf(span) == SearchDateRange(start: "2027-03-01", end: "2027-03-05"))
+  #expect(calendarSelectionOf(SearchDateRange(start: "2027-03-01", end: "")) == none)
+  #expect(calendarSelectionOf(none) == none)
+  let day = calendarSelectionOf(SearchDateRange(start: "2027-03-01", end: "2027-03-01"))
+  #expect(searchDatesOf(day) == none)
+  #expect(searchDatesOf(none) == none)
+}
+
+test("the kinds a search offers, a stay's own words, and the price's unit") {
+  #expect(searchTypeOptions(.longTermRent).map { $0.id } == ["apartment", "house", "room", "studio"])
+  #expect(searchTypeOptions(.longTermRent).map { $0.label } == ["Apartments", "Houses", "Rooms", "Studios"])
+  #expect(searchTypeOptions(.shortTermRent).map { $0.label } == ["Apartments", "Whole houses", "Private rooms", "Studios"])
+  #expect(propertyTypesOf(["room", "nonsense", "studio"]) == [PropertyType.room, .studio])
+  #expect(priceUnitKey(.shortTermRent) == "search.step.price.perNight")
+  #expect(priceUnitKey(.longTermRent) == "search.step.price.perMonth")
+  #expect(priceUnitKey(.sale) == none)
+}
+
+test("Explore's Use my location: hidden on the device's own position, ready with a fix, locating while a press waits, else the ladder") {
+  let here = LocationSelection.currentLocation(Coordinate(longitude: 2.17, latitude: 41.38), radiusMeters: 25000)
+  #expect(exploreDeviceOption(scopeOf(none), draftLocation: here, awaiting: false) == DeviceOption.hidden)
+  #expect(exploreDeviceOption(scopeOf(none), draftLocation: none, awaiting: false, geolocationSupported: false) == DeviceOption.hidden)
+  #expect(exploreDeviceOption(scopeOf(here, source: .device), draftLocation: BARCELONA, awaiting: false) == DeviceOption.ready)
+  #expect(exploreDeviceOption(scopeOf(none), draftLocation: none, awaiting: true) == DeviceOption.locating)
+  #expect(exploreDeviceOption(scopeOf(none, deviceIssue: .permissionDenied), draftLocation: none, awaiting: true) == DeviceOption.denied)
+  #expect(exploreDeviceOption(scopeOf(none), draftLocation: none, awaiting: false) == DeviceOption.ready)
+  #expect(exploreDeviceOption(scopeOf(none, resolution: .resolving), draftLocation: none, awaiting: false) == DeviceOption.locating)
+  #expect(exploreDeviceOption(scopeOf(none, deviceIssue: .positionUnavailable), draftLocation: none, awaiting: false) == DeviceOption.retry)
+}

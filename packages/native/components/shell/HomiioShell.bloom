@@ -4,6 +4,7 @@
 
 import AppShell
 import Rail
+import RouteRail
 import Session
 import ShellKit
 import Sidebar
@@ -20,7 +21,7 @@ public struct HomiioShell: View {
     AppShell(
       style: .docked,
       presentation: .framed,
-      scroll: .document,
+      scroll: scrollMode(pathname),
       sidebar: HomiioSidebar(form: .docked),
       main: stack,
       // The right rail (`RightBar`), from `lg`, only beside the routes that have one (components/rail).

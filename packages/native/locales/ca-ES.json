@@ -659,6 +659,20 @@
       "heating": "Calefacció",
       "accessible": "Accés sense esglaons",
       "storage": "Traster"
+    },
+    "map": {
+      "dismissPreview": "Amaga la previsualització"
+    },
+    "location": {
+      "unshareable": {
+        "title": "Aquesta zona no es pot obrir amb un enllaç",
+        "description": "Prova d'escollir un lloc o de dibuixar una zona més petita."
+      },
+      "chooseAnother": "Tria un lloc",
+      "failed": {
+        "title": "No hem trobat aquest lloc",
+        "generic": "Prova d'escollir un altre lloc."
+      }
     }
   },
   "profile": {

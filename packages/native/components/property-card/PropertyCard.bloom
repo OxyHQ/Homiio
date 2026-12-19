@@ -92,6 +92,10 @@ public struct PropertyResultsGrid: View {
   public var onPropertyPress: ((Property) -> Void)? = none
   /// The card whose map pin is chosen is outlined.
   public var highlightedId: String? = none
+  /// The pointer entered a card (the web): the map draws its pin active.
+  public var onPropertyHoverIn: ((String) -> Void)? = none
+  /// The pointer left a card.
+  public var onPropertyHoverOut: (() -> Void)? = none
   public var footer: ((Property) -> View)? = none
 
 
@@ -103,6 +107,9 @@ public struct PropertyResultsGrid: View {
             PropertyCard(property: home, onPress: onPropertyPress.map { press in { press(home) } })
             if let draw = footer { draw(home) }
           }
+          // The chosen card is outlined: a ring outside the box, which takes no room.
+          .ring(home.id == highlightedId ? .primary : .transparent, .thick, "xs")
+          .onHover({ onPropertyHoverIn?(home.id) }, { onPropertyHoverOut?() })
           .id(home.id)
         }
       }

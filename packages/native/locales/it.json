@@ -794,6 +794,20 @@
       "heating": "Riscaldamento",
       "accessible": "Accesso senza gradini",
       "storage": "Ripostiglio"
+    },
+    "map": {
+      "dismissPreview": "Nascondi l'anteprima"
+    },
+    "location": {
+      "unshareable": {
+        "title": "Quest'area non si può aprire con un link",
+        "description": "Prova a scegliere un luogo o a disegnare un'area più piccola."
+      },
+      "chooseAnother": "Scegli un luogo",
+      "failed": {
+        "title": "Non abbiamo trovato quel luogo",
+        "generic": "Prova a scegliere un altro luogo."
+      }
     }
   },
   "profile": {

@@ -2,6 +2,7 @@
 // a Bloom test reads no files, so the list below is every address the Expo router serves (the same addresses the Bloom app keeps,
 // docs/bloom-parity.md), and the table must decide each one, name nothing else, reach every rail, and match each to itself.
 
+import AppShell
 import RouteRail
 
 let ROUTES: [String] = [
@@ -51,4 +52,14 @@ test("a static segment wins over a dynamic one; a query and a trailing slash are
   #expect(railForPathname("/properties/city/c-7").city == "c-7")
   #expect(railForPathname("/nowhere/at/all").screen == none)
   #expect(railForPathname("/explore").screen == none)
+}
+
+test("Explore's panels scroll each on its own; every other route scrolls the page") {
+  #expect(scrollMode("/explore") == ShellScroll.bounded)
+  #expect(scrollMode("/explore?loc=city:bcn&sort=price") == ShellScroll.bounded)
+  #expect(scrollMode("/explore/flats") == ShellScroll.bounded)
+  #expect(scrollMode("/") == ShellScroll.document)
+  #expect(scrollMode("/properties") == ShellScroll.document)
+  #expect(scrollMode("/explore/a/b") == ShellScroll.document)
+  for pattern in BOUNDED_SCROLL_ROUTES { #expect(ROUTE_RAIL.contains(where: { $0.0 == pattern })) }
 }

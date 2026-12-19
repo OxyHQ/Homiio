@@ -1,0 +1,28 @@
+// Saving a search (`SaveSearchBottomSheet`, `useSavedSearches`): the filters it keeps, and when it already counts as saved.
+
+import Property
+import SaveSearch
+import SavedSearches
+import SearchQuery
+
+test("a saved search keeps its offering, types and amenities, and the price bounds only with what was set") {
+  let q = SearchQuery(offering: .shortTermRent, propertyTypes: [.room], priceMax: 90, priceCurrency: "EUR", amenities: ["wifi"], dates: SearchDateRange(start: "2027-01-02", end: "2027-01-05"), guests: 2)
+  let f = savedSearchFilters(q)
+  #expect(f["offering"]?.string == "short_term_rent")
+  #expect(f["propertyTypes"]?.array?.first?.string == "room")
+  #expect(f["amenities"]?.array?.count == 1)
+  #expect(f["priceMax"]?.number == 90.0)
+  #expect(f["priceCurrency"]?.string == "EUR")
+  #expect(f["priceMin"] == none)
+  #expect(f["dates"]?["start"]?.string == "2027-01-02")
+  #expect(f["guests"]?.number == 2.0)
+  #expect(f["bedrooms"] == none)
+}
+
+test("a search counts as saved by its name or its text, whatever the case; a taken name also asks for another") {
+  let mine = [SavedSearch(id: "s1", name: "Barcelona", query: "")]
+  #expect(searchExists(mine, name: "barcelona"))
+  #expect(!searchExists(mine, name: "Madrid", query: "madrid"))
+  #expect(saveRefusalMessage("search.duplicateName") == "\(String(localized: "search.duplicateName")). \(String(localized: "search.tryDifferentName"))")
+  #expect(saveRefusalMessage("search.duplicateExact") == String(localized: "search.duplicateExact"))
+}

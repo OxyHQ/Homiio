@@ -1,0 +1,74 @@
+// The "where?" picker's rows, from the Expo app's `WhereStep.tsx`: the scope rows before anything is typed (a device row that cannot
+// help stays in the list, disabled with its reason), the recent searches and the places keyed apart, and every state that is not a
+// result told apart.
+
+import Geo
+import HomeSearch
+import LocationScope
+import SearchKit
+import SearchQuery
+import WherePanel
+
+let LISBON = LocationSelection(json: try! JSON.parse("{\"kind\":\"place\",\"placeType\":\"city\",\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"lis\"},\"label\":{\"primary\":\"Lisbon\",\"secondary\":\"Portugal\"}}"))
+
+test("under two characters the panel lists its scope rows and recents; from two, places") {
+  #expect(whereShowsRecents(""))
+  #expect(whereShowsRecents(" B "))
+  #expect(!whereShowsRecents("Ba"))
+}
+
+test("the scope rows: the device, the last area, everywhere, in that order") {
+  let all = whereOptionRows(WhereOptions(device: WhereDevice(state: .ready, description: "Within 25 km", onPress: {}), lastArea: LISBON, onEverywhere: {}))
+  #expect(all.map { $0.id } == [WHERE_OPTION_DEVICE, WHERE_OPTION_LAST_AREA, WHERE_OPTION_EVERYWHERE])
+  #expect(all[0].title == "Use my location")
+  #expect(all[0].description == "Within 25 km")
+  #expect(!all[0].disabled)
+  #expect(all[1].title == "Lisbon")
+  #expect(all[1].description == "Portugal")
+  #expect(all[2].title == "Explore everywhere")
+  #expect(whereOptionRows(none).isEmpty)
+  #expect(whereOptionRows(WhereOptions()).isEmpty)
+}
+
+test("a device row that cannot help stays in the list, disabled with its reason; a hidden one is not drawn") {
+  let off = whereOptionRows(WhereOptions(device: WhereDevice(state: .denied, description: "Location is off", onPress: {})))
+  #expect(off.count == 1)
+  #expect(off[0].disabled)
+  #expect(off[0].disabledReason == "Location is off")
+  let locating = whereOptionRows(WhereOptions(device: WhereDevice(state: .locating, description: "Finding where you are…", onPress: {})))
+  #expect(locating[0].disabled)
+  let retry = whereOptionRows(WhereOptions(device: WhereDevice(state: .retry, description: "Try again", onPress: {})))
+  #expect(!retry[0].disabled)
+  #expect(whereOptionRows(WhereOptions(device: WhereDevice(state: .hidden, onPress: {}))).isEmpty)
+}
+
+test("a last area with no second line says it is the last area chosen") {
+  let bare = LocationSelection(json: try! JSON.parse("{\"kind\":\"place\",\"placeType\":\"city\",\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"x\"},\"label\":{\"primary\":\"Porto\"}}"))
+  #expect(whereOptionRows(WhereOptions(lastArea: bare))[0].description == "The last area you chose")
+}
+
+test("recent searches and places are keyed apart, a place by its own identity") {
+  let recent = RecentSearch(id: "homiio:city:lis-1", label: "Lisbon · Apartments", sublabel: "Up to €900", locationKey: "homiio:city:lis", filters: [:], savedAt: 1)
+  let rows = whereRecentRows([recent])
+  #expect(rows[0].id == "recent:homiio:city:lis-1")
+  #expect(rows[0].title == "Lisbon · Apartments")
+  #expect(rows[0].description == "Up to €900")
+  let places = wherePlaceRows([LISBON])
+  #expect(places[0].id == "place:homiio:city:lis")
+  #expect(places[0].title == "Lisbon")
+  #expect(places[0].description == "Portugal")
+}
+
+test("a search's answer: its places as areas, the backup source said, and nothing matched or failed told from in flight") {
+  let place = GeoPlace(json: try! JSON.parse("{\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"lis\"},\"placeType\":\"city\",\"label\":{\"primary\":\"Lisbon\"},\"admin\":{},\"precision\":\"centroid\",\"center\":{\"longitude\":-9.14,\"latitude\":38.72}}"))
+  let areas = searchedAreas(.results([place], degraded: true))
+  #expect(areas.count == 1)
+  #expect(areas[0].label == "Lisbon")
+  #expect(whereDegraded(.results([place], degraded: true)))
+  #expect(!whereDegraded(.results([place], degraded: false)))
+  #expect(searchedAreas(.loading).isEmpty)
+  #expect(whereSettledEmpty(.empty))
+  #expect(whereSettledEmpty(.failed(.offline)))
+  #expect(!whereSettledEmpty(.loading))
+  #expect(!whereSettledEmpty(.idle))
+}

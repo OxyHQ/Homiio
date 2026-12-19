@@ -1,0 +1,171 @@
+import ExploreResults
+import HomeSearch
+import LocationKit
+import LocationScope
+import SearchComposer
+import SearchKit
+import SearchQuery
+import ShellKit
+import States
+
+/// Explore (`app/explore/index.tsx`): the results, and the ONE writer of a search's address. The address holds the committed query
+/// and this screen draws the query read from it; nothing is copied from it into a store. A location that does not resolve runs no
+/// search: it shows its reason and offers the picker, never a global list under a heading naming the place.
+struct ExploreScreen: View {
+  @query("loc") let loc: String?
+  @query("city") let city: String?
+  @query("query") let legacyQuery: String?
+  @query("q") let q: String?
+  @query("offering") let offering: String?
+  @query("propertyType") let propertyType: String?
+  @query("priceMin") let priceMin: String?
+  @query("priceMax") let priceMax: String?
+  @query("priceCurrency") let priceCurrency: String?
+  @query("bedrooms") let bedrooms: String?
+  @query("bathrooms") let bathrooms: String?
+  @query("sizeMin") let sizeMin: String?
+  @query("sizeMax") let sizeMax: String?
+  @query("features") let features: String?
+  @query("groundFloor") let groundFloor: String?
+  @query("hasElevator") let hasElevator: String?
+  @query("availableNow") let availableNow: String?
+  @query("availableBy") let availableBy: String?
+  @query("amenities") let amenities: String?
+  @query("checkIn") let checkIn: String?
+  @query("checkOut") let checkOut: String?
+  @query("guests") let guests: String?
+  @query("sortBy") let sortBy: String?
+  @query("sortOrder") let sortOrder: String?
+  @query("fairPrice") let fairPrice: String?
+  @query("instantBook") let instantBook: String?
+  @query("petFriendly") let petFriendly: String?
+  @query("exchangeMode") let exchangeMode: String?
+
+  /// The address's parameters, as `parseSearchParams` reads them.
+  func params() -> [String: String] {
+    let named: [(String, String?)] = [
+      ("loc", loc), ("city", city), ("query", legacyQuery), ("q", q), ("offering", offering), ("propertyType", propertyType),
+      ("priceMin", priceMin), ("priceMax", priceMax), ("priceCurrency", priceCurrency), ("bedrooms", bedrooms), ("bathrooms", bathrooms),
+      ("sizeMin", sizeMin), ("sizeMax", sizeMax), ("features", features), ("groundFloor", groundFloor), ("hasElevator", hasElevator),
+      ("availableNow", availableNow), ("availableBy", availableBy), ("amenities", amenities), ("checkIn", checkIn), ("checkOut", checkOut),
+      ("guests", guests), ("sortBy", sortBy), ("sortOrder", sortOrder), ("fairPrice", fairPrice), ("instantBook", instantBook),
+      ("petFriendly", petFriendly), ("exchangeMode", exchangeMode),
+    ]
+    var out: [String: String] = [:]
+    for (key, value) in named {
+      if let v = value { out[key] = v }
+    }
+    return out
+  }
+
+  var body: some View {
+    ExploreRoute(parsed: parseSearchParams(params()))
+  }
+}
+
+/// The parsed address's screen: the area's resolution, the query in force, and its one writer.
+private struct ExploreRoute: View {
+  let parsed: ParsedSearchUrl
+  private let store = SearchQueryStore.shared
+  private let location = LocationScopeStore.shared
+  /// The area's lookup, keyed by the token: it runs again when the area changes, never when another filter does.
+  @Query private var lookup: LocationResolution = locationResolutionQuery(parsed.location, deviceFix: LocationScopeStore.shared.deviceCoordinate)
+  /// The composer's open step, here so the error states can open it too.
+  @State private var openStep: SearchStep? = none
+  /// A committed area the address cannot carry: the commit was refused, and that is said.
+  @State private var unshareable: TokenFailure? = none
+
+  func resolution() -> LocationResolution {
+    routeResolution(parsed.location, lookup: lookup.value, loading: lookup.isLoading || lookup.isFetching, failed: lookup.isFailed)
+  }
+
+  /// The query in force: the address's once its area is resolved (or none was asked for); while it resolves or has failed, the last
+  /// committed one stays, because clearing it is how a failure becomes a global list.
+  func current() -> SearchQuery {
+    let selected = resolvedSelection(resolution())
+    if parsed.location != .none_ && selected == none { return store.query }
+    var next = parsed.query
+    next.location = selected
+    return next
+  }
+
+  /// The ONE writer: the address, and the store in the same step (Home's composer reads the last search). A new area is a push, which
+  /// Back leaves; a filter or the sort replaces the entry. An area the address cannot carry is refused, never written without it.
+  func commit(_ next: SearchQuery) {
+    let built = buildSearchParamsForUrl(next)
+    if let dropped = built.droppedLocation {
+      unshareable = dropped
+      return
+    }
+    unshareable = none
+    let navigate = isNavigationChange(current(), next)
+    store.replaceSearch(next)
+    guard let href = exploreHref(next) else { return }
+    if navigate { push(href: href) } else { replace(href: href) }
+  }
+
+  func submit(_ next: SearchQuery) {
+    openStep = none
+    commit(next)
+  }
+
+  /// A mode tab runs the search in that offering at once, keeping the place and the text (`handleModeChange`); the sidebar follows.
+  func changeMode(_ mode: BrowseMode) {
+    let query = current()
+    let offering = offeringOf(mode)
+    if offering == query.offering { return }
+    RentalModeStore.shared.setBrowseMode(mode)
+    submit(withOffering(query, offering))
+  }
+
+  /// The composer heading every state: on the error states the requested place is not in force, so it never reads "Everywhere".
+  func composer(unresolved: Bool) -> View {
+    SearchComposer(
+      query: current(),
+      openStep: $openStep,
+      onSubmit: { next in submit(next) },
+      modeTabs: unresolved ? none : SearchModeTabsStyle.tabs,
+      onModeChange: unresolved ? none : { mode in changeMode(mode) },
+      locationUnresolved: unresolved,
+    )
+  }
+
+  /// A failure in one panel: the composer, then the reason and "Choose a place".
+  func failure(title: String, description: String) -> View {
+    VStack(alignment: .leading, spacing: .lg) {
+      composer(unresolved: true)
+      FailedState(
+        title: title,
+        description: description,
+        retryLabel: String(localized: "search.location.chooseAnother"),
+        retry: {
+          unshareable = none
+          openStep = .where_
+        },
+      )
+    }
+    .padding(.horizontal, .lg)
+    .padding(.vertical, .md)
+  }
+
+  var body: some View {
+    let resolution = resolution()
+    let selected = resolvedSelection(resolution)
+    // A legacy address (`?city=`, `?query=`) is rewritten to its canonical form once its one match is known, under the person.
+    let normalised = parsed.needsNormalising && selected != none ? exploreHref(withLocation(parsed.query, selected)) : none
+    if unshareable != none {
+      failure(title: String(localized: "search.location.unshareable.title"), description: String(localized: "search.location.unshareable.description"))
+    } else if isFailedResolution(resolution) {
+      failure(title: String(localized: "search.location.failed.title"), description: String(localized: "search.location.failed.generic"))
+    } else {
+      ExploreResultsView(
+        query: current(),
+        composer: { composer(unresolved: false) },
+        onQueryChange: { next in commit(next) },
+        onCommitLocation: { area in commit(withLocation(current(), area)) },
+        onEditSearch: { openStep = .where_ },
+      )
+      .task(id: normalised ?? "") { if let href = normalised { replace(href: href) } }
+    }
+  }
+}

@@ -108,12 +108,28 @@ func segmentsOf(_ path: String) -> [String] { path.components(separatedBy: "/").
 
 func isDynamic(_ segment: String) -> Bool { segment.hasPrefix("[") && segment.hasSuffix("]") }
 
-/// The rail of a pathname (`railForPathname`); a query, a fragment and a trailing slash are ignored.
-public func railForPathname(_ pathname: String) -> ResolvedRail {
+/// A pathname's segments without its query and fragment.
+func pathSegments(_ pathname: String) -> [String] {
   var path = pathname
   if let q = path.firstIndex(of: "?") { path = path[..<q] }
   if let h = path.firstIndex(of: "#") { path = path[..<h] }
-  let segments = segmentsOf(path)
+  return segmentsOf(path)
+}
+
+/// Whether a pathname is one of the route `pattern`'s addresses (`/explore/[query]` is any `/explore/…`).
+public func matchesRoute(_ pathname: String, _ pattern: String) -> Bool {
+  let segments = pathSegments(pathname)
+  let expected = segmentsOf(pattern)
+  if expected.count != segments.count { return false }
+  for (i, part) in expected.enumerated() {
+    if !isDynamic(part) && part != segments[i] { return false }
+  }
+  return true
+}
+
+/// The rail of a pathname (`railForPathname`); a query, a fragment and a trailing slash are ignored.
+public func railForPathname(_ pathname: String) -> ResolvedRail {
+  let segments = pathSegments(pathname)
   var best: (String, RailAssignment, [String: String])? = none
   var bestStatics = -1
   for (pattern, assignment) in ROUTE_RAIL {

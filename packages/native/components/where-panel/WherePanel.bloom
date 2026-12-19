@@ -1,0 +1,275 @@
+// The "where?" picker (the Expo app's `components/search/steps/WhereStep.tsx`): a search field over the places Homiio's geo gateway
+// suggests for what is typed (`/api/geo/search`, never a geocoder the device asks itself), on BloomUI's `DestinationSuggestions`.
+//
+//   before anything is typed   the scope rows (`WhereOptions`): "Use my location" (a disabled row carrying its reason while location
+//                              is off or a fix is in flight, so it stays an option the arrow keys account for), the last area chosen
+//                              on this device, "Explore everywhere" (a deliberate row, never a fallback); then the recent searches
+//   once two characters are    the places, each committed as a whole `LocationSelection` (`placeToSearchArea`: an address is an
+//   typed                      `address_candidate`, anything else a `place`), with the data's credit whenever places are shown (the
+//                              OSM licence) and one line per state that is not a result (searching, nothing matched, offline, rate
+//                              limited, unavailable, failed), so a failure never reads as "no results"
+//
+// Two views, because the field is not always this one's: `WhereSuggestions` draws the rows for whichever field holds the text (the
+// wide search bar types into its own first segment), and `WherePanel` is the field over them, for the narrow search sheet and any
+// surface that only picks an area (the evictions board's area chip). With no `options`, `WherePanel` offers the app-wide scope's
+// rows (`scopeWhereOptions`), acting on `LocationScopeStore`.
+
+import Geo
+import HomeSearch
+import LocationKit
+import LocationScope
+import SearchKit
+import SearchQuery
+import States
+
+/// Under this many characters the panel shows its scope rows and the recent searches, not places (`MIN_QUERY_LENGTH`).
+public let WHERE_MIN_QUERY_LENGTH = 2
+
+/// Row ids are namespaced, so a recent search, a place and a scope row can never collide.
+let WHERE_RECENT_PREFIX = "recent:"
+let WHERE_PLACE_PREFIX = "place:"
+public let WHERE_OPTION_DEVICE = "option:device"
+public let WHERE_OPTION_EVERYWHERE = "option:everywhere"
+public let WHERE_OPTION_LAST_AREA = "option:last-area"
+
+/// The "Use my location" row: its state, its one line (the radius, the progress or the reason), and its press.
+public struct WhereDevice {
+  public let state: DeviceOption
+  public var description: String? = none
+  public let onPress: () -> Void
+}
+
+/// The rows a "where?" panel offers before anything is typed (`WhereOptions`). Each is optional, so a surface offers only what it
+/// can honour.
+public struct WhereOptions {
+  /// "Use my location"; none, or a `hidden` state, omits the row.
+  public var device: WhereDevice? = none
+  /// The last area chosen on this device; none when it is the area in force.
+  public var lastArea: LocationSelection? = none
+  /// "Explore everywhere"; none when everywhere is already in force.
+  public var onEverywhere: (() -> Void)? = none
+}
+
+/// Whether the text is still too short to look up, so the panel lists its scope rows and recent searches.
+public func whereShowsRecents(_ text: String) -> Bool { text.trimmed().count < WHERE_MIN_QUERY_LENGTH }
+
+/// The places a search answered, each as the area it would commit.
+public func searchedAreas(_ state: AddressSearchState) -> [LocationSelection] {
+  if case let .results(places, _) = state { return places.map { placeToSearchArea($0) } }
+  return []
+}
+
+/// Whether the answer came from the gateway's backup source.
+public func whereDegraded(_ state: AddressSearchState) -> Bool {
+  if case let .results(_, degraded) = state { return degraded }
+  return false
+}
+
+/// Whether the search has settled with nothing to list: nothing matched, or it failed.
+public func whereSettledEmpty(_ state: AddressSearchState) -> Bool {
+  if case .failed = state { return true }
+  return state == .empty
+}
+
+/// The scope rows, in order: the device, the last area, everywhere.
+public func whereOptionRows(_ options: WhereOptions?) -> [DestinationSuggestion] {
+  guard let chosen = options else { return [] }
+  var rows: [DestinationSuggestion] = []
+  if let device = chosen.device, device.state != .hidden {
+    let off = device.state == .denied || device.state == .locating
+    rows.append(
+      DestinationSuggestion(
+        id: WHERE_OPTION_DEVICE,
+        title: String(localized: "location.scope.useCurrent"),
+        description: device.description,
+        icon: .focus3,
+        disabled: off,
+        disabledReason: off ? device.description : none,
+      ),
+    )
+  }
+  if let last = chosen.lastArea {
+    rows.append(
+      DestinationSuggestion(
+        id: WHERE_OPTION_LAST_AREA,
+        title: last.label,
+        description: last.secondaryLabel ?? String(localized: "location.scope.lastArea"),
+        icon: .history,
+      ),
+    )
+  }
+  if chosen.onEverywhere != none {
+    rows.append(
+      DestinationSuggestion(
+        id: WHERE_OPTION_EVERYWHERE,
+        title: String(localized: "location.scope.exploreGlobal"),
+        description: String(localized: "location.scope.everywhereHint"),
+        icon: .earth,
+      ),
+    )
+  }
+  return rows
+}
+
+/// The recent searches' rows.
+public func whereRecentRows(_ recents: [RecentSearch]) -> [DestinationSuggestion] {
+  recents.map { DestinationSuggestion(id: "\(WHERE_RECENT_PREFIX)\($0.id)", title: $0.label, description: $0.sublabel, icon: .time) }
+}
+
+/// The places' rows, keyed by each area's own identity (two candidates can share a rounded centre, or have none).
+public func wherePlaceRows(_ places: [LocationSelection]) -> [DestinationSuggestion] {
+  places.map { DestinationSuggestion(id: "\(WHERE_PLACE_PREFIX)\(locationKey($0))", title: $0.label, description: $0.secondaryLabel, icon: .mapPin) }
+}
+
+/// The app-wide scope's rows (`AreaChip`'s options): "Use my location" asks the device, "Explore everywhere" (while it is not in
+/// force) chooses the worldwide feed, each then `after`; the last area is a place like any other.
+@MainActor
+public func scopeWhereOptions(_ store: LocationScopeStore, current: LocationSelection?, after: () -> Void) -> WhereOptions {
+  let model = scopeWhere(store, current: current)
+  return WhereOptions(
+    device: WhereDevice(
+      state: model.device,
+      description: model.deviceDescription,
+      onPress: {
+        Task { await store.useCurrentLocation() }
+        after()
+      },
+    ),
+    lastArea: model.lastArea,
+    onEverywhere: store.scope.isGlobal ? none : {
+      store.exploreGlobal()
+      after()
+    },
+  )
+}
+
+/// The rows, the state line and the credit of a "where?" lookup, for whichever field holds the text (`WhereSuggestions`).
+public struct WhereSuggestions: View {
+  /// The text the lookup ran for: under two characters the scope rows and the recent searches show.
+  public let text: String
+  public let search: AddressSearch
+  public let onSelectLocation: (LocationSelection) -> Void
+  /// None lists no recent searches (a surface that only picks an area).
+  public var onSelectRecent: ((RecentSearch) -> Void)? = none
+  /// A line shown while there is nothing to list yet.
+  public var emptyHint: String? = none
+  /// The scope rows shown before anything is typed.
+  public var options: WhereOptions? = none
+
+  private let recents = RecentSearches.shared
+
+  func chooseOption(_ row: DestinationSuggestion) {
+    if row.id == WHERE_OPTION_DEVICE {
+      options?.device?.onPress()
+    } else if row.id == WHERE_OPTION_EVERYWHERE {
+      options?.onEverywhere?()
+    } else if row.id == WHERE_OPTION_LAST_AREA, let last = options?.lastArea {
+      onSelectLocation(last)
+    }
+  }
+
+  func choose(_ row: DestinationSuggestion, _ places: [LocationSelection], _ listed: [RecentSearch]) {
+    if row.id.hasPrefix(WHERE_RECENT_PREFIX) {
+      if let recent = listed.first(where: { "\(WHERE_RECENT_PREFIX)\($0.id)" == row.id }) { onSelectRecent?(recent) }
+      return
+    }
+    if let place = places.first(where: { "\(WHERE_PLACE_PREFIX)\(locationKey($0))" == row.id }) { onSelectLocation(place) }
+  }
+
+  public var body: some View {
+    let showRecents = whereShowsRecents(text)
+    let state = search.state
+    let places = showRecents ? [] : searchedAreas(state)
+    let listed: [RecentSearch] = onSelectRecent == none ? [] : recents.searches
+    let items = showRecents ? whereRecentRows(listed) : wherePlaceRows(places)
+    let optionItems = showRecents ? whereOptionRows(options) : []
+    let status: String? = showRecents ? none : whereStatusKey(state).map { String(localized: $0) }
+    let hasOptions = !optionItems.isEmpty
+    let guidance: String? = status == none && !hasOptions && items.isEmpty ? emptyHint : none
+    let settled = !showRecents && items.isEmpty && whereSettledEmpty(state)
+    let recentTitle = String(localized: "search.recent.title")
+    VStack(alignment: .leading, spacing: .xs) {
+      if hasOptions && (showRecents || (status == none && items.isEmpty)) {
+        DestinationSuggestions(
+          items: optionItems,
+          onSelect: { row in chooseOption(row) },
+          label: String(localized: "location.scope.pickerTitle"),
+        )
+      }
+      if settled || guidance != none {
+        HomiioEmptyState(
+          title: status ?? guidance ?? "",
+          description: state == .empty ? String(localized: "emptyStates.trySpecificPlace") : none,
+          art: .search,
+          compact: true,
+        )
+      } else if let line = status {
+        Text(line).font(.sm).foreground(.muted).padding(.vertical, .sm).padding(.horizontal, .md)
+      }
+      if !showRecents && whereDegraded(state) {
+        Text(String(localized: "search.where.degraded")).font(.sm).foreground(.muted).padding(.vertical, .sm).padding(.horizontal, .md)
+      }
+      if !items.isEmpty {
+        DestinationSuggestions(
+          items: items,
+          onSelect: { row in choose(row, places, listed) },
+          heading: showRecents ? recentTitle : none,
+          label: showRecents ? recentTitle : String(localized: "searchBar.long.where"),
+        )
+      }
+      // Required by the provider's data licence wherever places appear.
+      if !places.isEmpty {
+        if let credit = search.attribution {
+          Text(credit.text).font(.xs).foreground(.muted).padding(.top, .xs).padding(.horizontal, .md)
+        }
+      }
+    }
+    .frame(width: .full)
+  }
+}
+
+/// A search field over its suggestions (`WhereStep`): the narrow search sheet's Where, and the picker of a surface that only picks
+/// an area. `current` is the area the surface shows now (the last area is not offered when it is that one).
+public struct WherePanel: View {
+  public let current: LocationSelection?
+  public let onChosen: (LocationSelection) -> Void
+  /// The scope rows; none offers the app-wide scope's (`scopeWhereOptions`), which act on it and then call `onScopeChanged`.
+  public var options: WhereOptions? = none
+  /// After "Use my location" or "Explore everywhere" changed the app-wide scope (the default rows only): the surface closes.
+  public var onScopeChanged: (() -> Void)? = none
+  /// None lists no recent searches.
+  public var onSelectRecent: ((RecentSearch) -> Void)? = none
+  /// The text, when the surface holds it; the panel's own by default.
+  public var text: String? = none
+  public var onTextChange: ((String) -> Void)? = none
+
+  @State private var own: String = ""
+  @State private var search = AddressSearch()
+  private let location = LocationScopeStore.shared
+
+  func typed() -> String { text ?? own }
+
+  func change(_ next: String) {
+    if let report = onTextChange { report(next) } else { own = next }
+    Task { await search.search(next) }
+  }
+
+  func clearText() {
+    if let report = onTextChange { report("") } else { own = "" }
+    search.clear()
+  }
+
+  public var body: some View {
+    let rows = options ?? scopeWhereOptions(location, current: current, after: { onScopeChanged?() })
+    let word = String(localized: "search.input.placeholder")
+    VStack(alignment: .leading, spacing: .md) {
+      Search(Binding(get: typed(), set: { next in change(next) }))
+        .placeholder(word)
+        .label(word)
+        .onClearText { clearText() }
+        .autoFocus()
+      WhereSuggestions(text: typed(), search: search, onSelectLocation: onChosen, onSelectRecent: onSelectRecent, options: rows)
+    }
+    .frame(width: .full)
+  }
+}

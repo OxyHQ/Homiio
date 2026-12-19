@@ -1,0 +1,14 @@
+import PropertyCard
+import SearchQuery
+
+/// An old `/explore/<words>` address (`app/explore/[query].tsx`): it becomes `/explore?query=<words>`, whose legacy text Explore
+/// reads and rewrites.
+struct ExploreQueryScreen: View {
+  let query: String
+
+  var body: some View {
+    PropertyResultsGridSkeleton(count: 6)
+      .padding(.md)
+      .task { replace(href: query.isEmpty ? "/explore" : "/explore?\(formEncoded([("query", query)]))") }
+  }
+}

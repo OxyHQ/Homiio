@@ -160,3 +160,34 @@ test("the filters badge counts a range once, each chip once, and the kinds only 
   #expect(countActiveFilters(SearchQuery(propertyTypes: [.room]), includeTypes: false) == 0)
   #expect(countActiveFilters(SearchQuery(availableNow: true, availableBy: "2027-01-01", groundFloor: true, hasElevator: true, features: ["pool", "pets"], amenities: ["wifi"], fairPrice: true)) == 7)
 }
+
+test("a box and the device resolve here; another provider's place or several areas are unsupported") {
+  let box = Bounds(west: 2.0, south: 41.3, east: 2.3, north: 41.5)
+  guard case .resolved(let area) = try! await resolveLocationRef(.bounds(box), deviceFix: none) else { fatal("the box did not resolve") }
+  #expect(area.kind == .mapBounds && area.bounds == box)
+  #expect(try! await resolveLocationRef(.device(radiusMeters: 5000), deviceFix: none) == LocationResolution.failed(.positionUnavailable))
+  let fix = Coordinate(longitude: 2.17, latitude: 41.39)
+  guard case .resolved(let near) = try! await resolveLocationRef(.device(radiusMeters: 5000), deviceFix: fix) else { fatal("the device did not resolve") }
+  #expect(near.kind == .currentLocation && near.center == fix)
+  #expect(try! await resolveLocationRef(.place(placeType: "city", provider: "mapbox", id: "x"), deviceFix: none) == LocationResolution.failed(.unsupported))
+  #expect(try! await resolveLocationRef(.place(placeType: "region", provider: none, id: "cat"), deviceFix: none) == LocationResolution.failed(.unsupported))
+  #expect(try! await resolveLocationRef(.multi([]), deviceFix: none) == LocationResolution.failed(.unsupported))
+}
+
+test("the resolution follows the address: none is idle, an unparseable loc fails, a lookup in flight resolves") {
+  #expect(routeResolution(.none_, lookup: none, loading: false, failed: false) == LocationResolution.idle)
+  #expect(routeResolution(.invalid(token: "x", reason: .malformed), lookup: none, loading: false, failed: false) == LocationResolution.failed(.unsupported))
+  #expect(routeResolution(.legacyCity("Rome"), lookup: none, loading: true, failed: false) == LocationResolution.resolving)
+  #expect(routeResolution(.legacyCity("Rome"), lookup: none, loading: false, failed: true) == LocationResolution.failed(.network))
+  #expect(routeResolution(.legacyCity("Rome"), lookup: .failed(.ambiguous), loading: false, failed: false) == LocationResolution.failed(.ambiguous))
+  #expect(locationRequestKey(.legacyCity("Rome")) == "city:Rome")
+  #expect(locationRequestKey(.none_) == "none")
+  #expect(needsResolving(.legacyCity("Rome")) && !needsResolving(.none_))
+}
+
+test("only a resolved area is in force; a failure is told apart") {
+  #expect(resolvedSelection(.resolving) == none)
+  #expect(resolvedSelection(.failed(.network)) == none)
+  #expect(resolvedSelection(.resolved(mapBoundsSelection(Bounds(west: 1, south: 1, east: 2, north: 2)))) != none)
+  #expect(isFailedResolution(.failed(.ambiguous)) && !isFailedResolution(.resolving) && !isFailedResolution(.idle))
+}
