@@ -100,3 +100,18 @@ test("the use-my-location row: hidden when the device is the area, denied, locat
   #expect(deviceOptionState(resolveLocationScope(ScopeInputs())) == DeviceOption.ready)
   #expect(deviceOptionState(resolveLocationScope(ScopeInputs()), geolocationSupported: false) == DeviceOption.hidden)
 }
+
+test("Home shows the live bands, else this scope's kept copy said as not up to date, and loads only with nothing to show") {
+  let then = Date(timeIntervalSince1970: 1000)
+  let band = HomeSection(id: "new_in_area", reason: "", items: [], raw: JSONValue.null)
+  let live = HomeSections(generatedAt: then, sections: [band])
+  let fresh = homeShown(live: live, restored: none, pending: false, failed: false, enabled: true, now: Date(timeIntervalSince1970: 1060))
+  #expect(fresh.sections.count == 1 && fresh.staleAt == none && !fresh.loading)
+  let kept = HomeSnapshot(locationKey: "k", offering: "long_term_rent", sections: live)
+  let cached = homeShown(live: none, restored: kept, pending: true, failed: false, enabled: true, now: Date(timeIntervalSince1970: 1060))
+  #expect(cached.sections.count == 1 && cached.staleAt == then && !cached.loading)
+  let first = homeShown(live: none, restored: none, pending: true, failed: false, enabled: true)
+  #expect(first.loading && first.sections.isEmpty)
+  let old = homeShown(live: live, restored: none, pending: false, failed: false, enabled: true, now: Date(timeIntervalSince1970: 1000 + STALE_AFTER_SECONDS + 1))
+  #expect(old.staleAt == then)
+}

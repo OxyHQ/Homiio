@@ -164,3 +164,42 @@ public func homeSurfaceState(discovery: Bool, canQuery: Bool, isLoading: Bool, h
   if hasError { return .failed }
   return .empty
 }
+
+// MARK: the read
+
+/// How long a home's answer is fresh (`HOME_SECTIONS_STALE_TIME_MS`), and the retries a failure that retrying can fix gets.
+let HOME_SECTIONS_STALE = Duration.minutes(2)
+let HOME_SECTIONS_MAX_RETRIES = 2
+
+/// The bands of a scope and an offering, shared by key (`useHomeSections`' query): read only while the scope can be queried.
+public func homeSectionsQuery(_ selection: LocationSelection?, offering: String, enabled: Bool) -> QuerySpec<HomeSections> {
+  QuerySpec(
+    key: [String.encode("homeSections"), String.encode(locationKey(selection)), String.encode(offering)],
+    enabled: enabled,
+    staleTime: HOME_SECTIONS_STALE,
+    retry: .count(HOME_SECTIONS_MAX_RETRIES),
+  ) { signal in
+    try await fetchHomeSections(selection, offering: offering, cancellation: signal)
+  }
+}
+
+/// What Home shows of its bands (`HomeSectionsResult`): the live answer, else the device's copy of this scope's last one, and
+/// since when it is not up to date (`staleAt`, none while it is live).
+public struct HomeShown: Equatable {
+  public let sections: [HomeSection]
+  public let staleAt: Date?
+  /// Nothing to show yet, and the read is running.
+  public let loading: Bool
+}
+
+public func homeShown(live: HomeSections?, restored: HomeSnapshot?, pending: Bool, failed: Bool, enabled: Bool, now: Date = Date.now) -> HomeShown {
+  let kept = live == none ? restored : none
+  let generated = live?.generatedAt ?? kept?.sections.generatedAt
+  let age = generated.map { now.timeIntervalSince1970 - $0.timeIntervalSince1970 }
+  let freshness = resolveFreshness(hasLiveData: live != none, servedFromSnapshot: kept != none, failed: failed, ageSeconds: age)
+  return HomeShown(
+    sections: live?.sections ?? kept?.sections.sections ?? [],
+    staleAt: freshness == .live ? none : generated,
+    loading: pending && kept == none && enabled,
+  )
+}
