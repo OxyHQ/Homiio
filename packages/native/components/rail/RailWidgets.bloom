@@ -1,0 +1,278 @@
+// The rail's widgets (the Expo app's `components/widgets/*`): each draws nothing when it has nothing to show, as the originals
+// returned null.
+
+import EvictionsViews
+import Evictions
+import HomiioApi
+import LocationKit
+import LocationScope
+import Property
+import PropertyCard
+import Recent
+import SavedSearches
+import SavedViews
+import SearchQuery
+import Session
+import ShellKit
+
+/// How many homes the featured widget shows, eviction cases the support widget, saved searches the saved widget.
+let FEATURED_COUNT = 4
+let GATHERING_COUNT = 3
+let SAVED_PREVIEW_COUNT = 3
+
+/// The featured homes' order (`rankFeatured`): fair-priced first, then the most saved.
+public func rankFeatured(_ homes: [Property]) -> [Property] {
+  homes.sorted { a, b in
+    let fairA = a.priceEthics?.isFairPrice == true ? 1 : 0
+    let fairB = b.priceEthics?.isFairPrice == true ? 1 : 0
+    if fairA != fairB { return fairA > fairB }
+    return (a.raw["savesCount"]?.number ?? 0) > (b.raw["savesCount"]?.number ?? 0)
+  }
+}
+
+/// The featured widget's search (`featuredSearchQuery`): the default one in the app's area and browse mode.
+public func featuredSearchQuery(_ selection: LocationSelection?, _ offering: Offering) -> SearchQuery {
+  var q = SearchQuery()
+  q.offering = offering
+  q.location = selection
+  return q
+}
+
+/// A typed price (`parsePrice`): nothing, a number at or over zero, or not one.
+public enum TypedPrice: Equatable {
+  case empty
+  case value(Double)
+  case invalid
+}
+
+public func parseTypedPrice(_ raw: String) -> TypedPrice {
+  let text = raw.trimmed()
+  if text.isEmpty { return .empty }
+  guard let n = Double(text), n.isFinite, n >= 0 else { return .invalid }
+  return .value(n)
+}
+
+/// The alert's price words (`formatPriceRange`): a range, "From …", "Up to …", or nothing.
+public func alertPriceRange(_ low: Double?, _ high: Double?, locale: String = formatLocale()) -> String {
+  if let l = low, let h = high { return formatMoneyRange(l, h, SEARCH_PRICE_CURRENCY, locale: locale) }
+  if let l = low { return String(localized: "format.range.from", args: ["value": formatMoney(l, SEARCH_PRICE_CURRENCY, locale: locale, maximumFractionDigits: 0)]) }
+  if let h = high { return String(localized: "format.range.upTo", args: ["value": formatMoney(h, SEARCH_PRICE_CURRENCY, locale: locale, maximumFractionDigits: 0)]) }
+  return ""
+}
+
+/// What the alert form asks for, or why it cannot (`handleCreateAlert`): its name ("place · price"), its query and its filters.
+public struct AlertDraft: Equatable {
+  public let name: String
+  public let query: String
+  public let minPrice: Double?
+  public let maxPrice: Double?
+}
+
+public enum AlertCheck: Equatable {
+  case ready(AlertDraft)
+  /// The key of the toast, and which price fields are marked invalid.
+  case refused(String, minInvalid: Bool, maxInvalid: Bool)
+}
+
+public func checkAlert(location: String, min: String, max: String, locale: String = formatLocale()) -> AlertCheck {
+  let place = location.trimmed()
+  let low = parseTypedPrice(min)
+  let high = parseTypedPrice(max)
+  if low == .invalid || high == .invalid {
+    return .refused("search.widgets.alerts.invalidNumber", minInvalid: low == .invalid, maxInvalid: high == .invalid)
+  }
+  var lowValue: Double? = none
+  var highValue: Double? = none
+  if case .value(let v) = low { lowValue = v }
+  if case .value(let v) = high { highValue = v }
+  if place.isEmpty && lowValue == none && highValue == none {
+    return .refused("search.widgets.alerts.locationOrPriceRequired", minInvalid: false, maxInvalid: false)
+  }
+  if let l = lowValue, let h = highValue, l > h {
+    return .refused("search.widgets.alerts.minOverMax", minInvalid: true, maxInvalid: true)
+  }
+  let price = alertPriceRange(lowValue, highValue, locale: locale)
+  let parts: [String] = [place, price].filter { !$0.isEmpty }
+  let name = parts.isEmpty ? String(localized: "search.widgets.alerts.title") : parts.joined(separator: " · ")
+  return .ready(AlertDraft(name: name, query: place.isEmpty ? name : place, minPrice: lowValue, maxPrice: highValue))
+}
+
+/// The homes the person opened last, a row of cards that scrolls sideways, and View all (`RecentlyViewedWidget`).
+struct RecentlyViewedWidget: View {
+  @Query private var recent: [Property] = recentlyViewedQuery(Session.shared.accountId)
+
+  var body: some View {
+    let homes = recent.value ?? []
+    if !recent.isLoading && !recent.isFailed && !homes.isEmpty {
+      RailWidget(title: String(localized: "home.recentlyViewed.title"), glyph: .time, content: VStack(alignment: .leading, spacing: .sm) {
+        ScrollArea {
+          HStack(alignment: .top, spacing: .md) {
+            for home in homes { PropertyCard(property: home).frame(width: "140").id(home.id) }
+          }
+        }
+        .axis(.horizontal)
+        .scrollbar(.never)
+        .alignSelf(.stretch)
+        .label(String(localized: "home.recentlyViewed.title"))
+        Button(Text(String(localized: "home.viewAll")), Icon(.arrowRightS)).size(.sm).style(.plain).tint(.accent).onPress { push(href: "/properties/recently-viewed") }
+      })
+    }
+  }
+}
+
+/// The area's best homes: fair-priced, then the most saved (`FeaturedPropertiesWidget`).
+struct FeaturedPropertiesWidget: View {
+  private let location = LocationScopeStore.shared
+  private let rental = RentalModeStore.shared
+  @PagedQuery(
+    key: searchQueryKey(featuredSearchQuery(LocationScopeStore.shared.scope.selection, RentalModeStore.shared.offering)),
+    initialPage: 1,
+    nextPage: { _, _ in none },
+    enabled: LocationScopeStore.shared.scope.canQuery,
+    staleTime: .minutes(1),
+  )
+  private var search: PropertySearchPage = { page, signal in
+    try await fetchSearchPage(featuredSearchQuery(LocationScopeStore.shared.scope.selection, RentalModeStore.shared.offering), page: page, cancellation: signal)
+  }
+
+  var body: some View {
+    let scope = location.scope
+    let featured = Array(rankFeatured(search.pages.flatMap { $0.properties }).prefix(FEATURED_COUNT))
+    let title = scope.selection == none
+      ? String(localized: "home.featured.title")
+      : String(localized: "home.featured.titleIn", args: ["area": describeScope(scope.selection, nearbyPlace: location.nearbyPlace)])
+    let seeAll = exploreHref(featuredSearchQuery(scope.selection, rental.offering))
+    if scope.canQuery && !search.isFailed && !featured.isEmpty {
+      RailWidget(title: title, content: VStack(alignment: .leading, spacing: .md) {
+        for home in featured { PropertyCard(property: home, variant: .compact, horizontal: true).id(home.id) }
+        if let href = seeAll {
+          Button(String(localized: "home.viewAll")).style(.outline).tint(.neutral).onPress { push(href: href) }
+        }
+      })
+    }
+  }
+}
+
+/// The area's coming evictions, the neighbours who need support there (`NeighbourSupportWidget`).
+struct NeighbourSupportWidget: View {
+  private let location = LocationScopeStore.shared
+  @Query private var cases: EvictionPage = QuerySpec(
+    key: evictionListKey(railBoardScope(), EvictionBoardFilters(status: .upcoming, sort: "soonest")),
+    enabled: LocationScopeStore.shared.scope.canQuery && (LocationScopeStore.shared.scope.isGlobal || selectionToBoardScope(LocationScopeStore.shared.scope.selection) != none),
+  ) { signal in try await loadEvictions(railBoardScope(), EvictionBoardFilters(status: .upcoming, sort: "soonest"), page: 1, cancellation: signal) }
+
+  var body: some View {
+    let gatherings = Array((cases.value?.cases ?? []).prefix(GATHERING_COUNT))
+    if !gatherings.isEmpty {
+      RailWidget(title: String(localized: "home.neighbourSupport.title"), content: VStack(alignment: .leading, spacing: .md) {
+        for c in gatherings { EvictionBoardCard(eviction: c, onPress: { push(href: "/evictions/\(c.id)") }).id(c.id) }
+        Button(String(localized: "home.neighbourSupport.viewAll")).style(.outline).tint(.neutral).onPress { push(href: "/evictions") }
+      })
+    }
+  }
+}
+
+/// The support widget's board: everywhere when the person chose it, else the area's.
+@MainActor
+func railBoardScope() -> EvictionBoardScope {
+  let scope = LocationScopeStore.shared.scope
+  if scope.isGlobal { return .global }
+  return selectionToBoardScope(scope.selection) ?? .global
+}
+
+/// The person's saved searches, the first three and how many more (`SavedSearchesWidget`).
+struct SavedSearchesWidget: View {
+  private let session = Session.shared
+  @Query(key: savedSearchesKey(session.accountId), enabled: session.signedIn, staleTime: .seconds(30))
+  private var searches: [SavedSearch] = { signal in try await loadSavedSearches(cancellation: signal) }
+
+  var body: some View {
+    let list = searches.value ?? []
+    let more = list.count - SAVED_PREVIEW_COUNT
+    if session.signedIn && !searches.isLoading && !searches.isFailed && !list.isEmpty {
+      RailWidget(title: String(localized: "search.widgets.savedSearches.title"), glyph: .bookmark, content: VStack(alignment: .leading, spacing: .md) {
+        for s in list.prefix(SAVED_PREVIEW_COUNT) { SavedSearchItem(search: s).id(s.id) }
+        if more > 0 {
+          Button(String(localized: "search.widgets.savedSearches.viewAllCount", args: ["count": "\(more)"])).style(.subtle).tint(.accent).onPress { push(href: "/saved") }
+        }
+      })
+    }
+  }
+}
+
+/// A new alert: a place or a price range becomes a saved search with its alerts (`PropertyAlertWidget`); signed out, nothing.
+struct PropertyAlertWidget: View {
+  private let session = Session.shared
+  @Query(key: savedSearchesKey(session.accountId), enabled: session.signedIn, staleTime: .seconds(30))
+  private var searches: [SavedSearch] = { signal in try await loadSavedSearches(cancellation: signal) }
+  @State private var place = ""
+  @State private var low = ""
+  @State private var high = ""
+  @State private var notify = true
+  @State private var lowInvalid = false
+  @State private var highInvalid = false
+  @State private var saving = false
+
+  func reset() {
+    place = ""
+    low = ""
+    high = ""
+    notify = true
+    lowInvalid = false
+    highInvalid = false
+  }
+
+  func create() async {
+    switch checkAlert(location: place, min: low, max: high) {
+    case .refused(let key, let minBad, let maxBad):
+      lowInvalid = minBad
+      highInvalid = maxBad
+      toast.error(String(localized: key))
+    case .ready(let draft):
+      if let refusal = saveSearchRefusal(name: draft.name, query: draft.query, hasLocation: false, existing: searches.value ?? []) {
+        toast.error(String(localized: refusal))
+        return
+      }
+      var filters: [String: JSONValue] = [:]
+      if let v = draft.minPrice { filters["minPrice"] = Double.encode(v) }
+      if let v = draft.maxPrice { filters["maxPrice"] = Double.encode(v) }
+      saving = true
+      defer { saving = false }
+      do {
+        let saved = try await createSavedSearch(name: draft.name, query: draft.query, filters: jsonObject(filters), notificationsEnabled: notify, location: none)
+        QueryCache.shared.invalidate(SAVED_SEARCHES_PREFIX)
+        toast.success(String(localized: "search.widgets.savedSearches.saveSuccess", args: ["name": saved?.name ?? draft.name]))
+        reset()
+      } catch {
+        if isCancelled(error) { return }
+        let api = apiErrorOf(error)
+        toast.error(api.message.isEmpty ? String(localized: "search.widgets.savedSearches.saveFailed") : api.message)
+      }
+    }
+  }
+
+  var body: some View {
+    if session.signedIn {
+      RailWidget(title: String(localized: "search.widgets.alerts.title"), glyph: .notification3, content: VStack(alignment: .leading, spacing: .md) {
+        Text(String(localized: "search.widgets.alerts.subtitle")).font(.sm).foreground(.muted)
+        TextField($place, String(localized: "search.widgets.alerts.location")).placeholder(String(localized: "search.widgets.alerts.locationPlaceholder"))
+        HStack(alignment: .top, spacing: .sm) {
+          TextField(Binding(get: low, set: { v in low = v; lowInvalid = false }), String(localized: "search.widgets.alerts.minPrice"))
+            .placeholder(String(localized: "search.widgets.alerts.minPricePlaceholder"))
+            .keyboard(.numeric)
+            .invalid(lowInvalid)
+            .grow()
+          TextField(Binding(get: high, set: { v in high = v; highInvalid = false }), String(localized: "search.widgets.alerts.maxPrice"))
+            .placeholder(String(localized: "search.widgets.alerts.maxPricePlaceholder"))
+            .keyboard(.numeric)
+            .invalid(highInvalid)
+            .grow()
+        }
+        ListItem(String(localized: "search.widgets.alerts.notify"))
+          .supporting(String(localized: "search.widgets.alerts.notifyHelper"))
+          .trailing(Toggle($notify).label(String(localized: "search.widgets.alerts.notify")))
+        Button(String(localized: "search.widgets.alerts.create")).loading(saving).disabled(saving).onPress { Task { await create() } }
+      })
+    }
+  }
+}

@@ -29,8 +29,7 @@ public struct HomiioRail: View {
   }
 }
 
-/// A rail's widgets, in order (`WidgetManager`'s table). The widgets that read listings, saved searches or eviction cases join as
-/// their Bloom parts land (the Listing card, the saved-search card, the eviction card).
+/// A rail's widgets, in order (`WidgetManager`'s table). A widget with nothing to show draws nothing.
 struct RailWidgets: View {
   let screen: RailScreen
   let propertyId: String?
@@ -40,14 +39,23 @@ struct RailWidgets: View {
     VStack(spacing: .md) {
       switch screen {
       case .home:
+        RecentlyViewedWidget()
+        FeaturedPropertiesWidget()
         MissionWidget()
+        NeighbourSupportWidget()
       case .properties:
-        EmptyView()
+        PropertyAlertWidget()
+        SavedSearchesWidget()
+        NeighbourSupportWidget()
       case .propertyDetails:
-        EmptyView()
+        // Gap: the booking card (`PropertyBookingWidget` → `BookingCard`), the property detail's, not on Bloom yet.
+        RecentlyViewedWidget()
+        NeighbourSupportWidget()
       case .profile:
         MissionWidget()
       case .createProperty:
+        // Gap: the draft's preview and quality (`PropertyPreviewWidget` → `ListingDraftPreview`), which wait for BloomUI's
+        // `ListingPreviewPane`, as the create screen's own preview does.
         EmptyView()
       }
     }
@@ -62,13 +70,14 @@ struct RailWidget: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: .sm) {
-      HStack(spacing: .md) {
-        Text(title).font(.xl).weight(.bold).lineLimit(2)
-        Spacer()
+      HStack(alignment: .center, spacing: .md) {
+        Text(title).font(.xl).weight(.bold).lineLimit(2).shrink(.normal)
         if let g = glyph {
           Icon(g).size("22").foregroundStyle(.primary)
         }
       }
+      .justify(.between)
+      .frame(width: .full)
       content
     }
   }
