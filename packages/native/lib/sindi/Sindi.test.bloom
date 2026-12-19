@@ -152,3 +152,25 @@ test("a search's homes skip an entry without an id, and the total is never less 
   #expect(listingsOfOutput(try JSON.parse("{\"data\":[{\"id\":\"a\"}],\"total\":0}")).total == 1)
   #expect(listingsOfOutput(none).listings.isEmpty)
 }
+
+test("a search's homes are read as listings, the total never below them") {
+  let read = sindiHomesOf(try JSON.parse("{\"data\":[{\"id\":\"a\",\"type\":\"house\"},{\"title\":\"no id\"},{\"id\":\"b\"}],\"total\":11}"))
+  #expect(read.homes.map { $0.id } == ["a", "b"])
+  #expect(read.total == 11)
+  #expect(sindiHomesOf(none).homes.isEmpty)
+}
+
+test("getListing's one home, and none without an id") {
+  #expect(listingOfOutput(try JSON.parse("{\"data\":{\"id\":\"p1\"}}"))?.id == "p1")
+  #expect(listingOfOutput(try JSON.parse("{\"data\":{\"title\":\"x\"}}")) == none)
+  #expect(listingOfOutput(try JSON.parse("{\"data\":[]}")) == none)
+  #expect(listingOfOutput(none) == none)
+}
+
+test("a result shows four homes and says how many more matched") {
+  let homes = sindiHomesOf(try JSON.parse("{\"data\":[{\"id\":\"1\"},{\"id\":\"2\"},{\"id\":\"3\"},{\"id\":\"4\"},{\"id\":\"5\"}],\"total\":11}")).homes
+  let preview = sindiPreview(homes, total: 11)
+  #expect(preview.shown.count == 4)
+  #expect(preview.more == 7)
+  #expect(sindiPreview(Array(homes.prefix(2)), total: 2).more == 0)
+}
