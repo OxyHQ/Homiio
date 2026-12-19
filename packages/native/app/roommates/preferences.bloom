@@ -1,0 +1,6 @@
+import RoommatesViews
+
+/// The person's roommate preferences (`/roommates/preferences`).
+struct RoommatesPreferencesScreen: View {
+  var body: some View { RoommatePreferencesPage() }
+}

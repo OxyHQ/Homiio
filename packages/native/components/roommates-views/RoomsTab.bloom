@@ -1,0 +1,148 @@
+// The roommates' Rooms tab (the Expo app's `components/RoomList.tsx` and `hooks/useRoomsFeed.ts`): the room listings
+// (`GET /api/properties?type=room`), newest first or by price, a page at a time, the person's roommate budget as its first price
+// range. Each room is a card: its photo, title, price, place, type, area, capacity and whether it is available.
+
+import HomiioApi
+import Property
+import Roommates
+import Routes
+import Session
+import ShellKit
+import States
+
+let ROOMS_PAGE = 10
+
+/// A page of rooms (`getRooms`).
+struct RoomsPage: Equatable {
+  let rooms: [Property]
+  let page: Int
+  let totalPages: Int
+}
+
+/// The rooms query: the type, the sort, the page and the budget range.
+func roomsQuery(sort: String, minPrice: Double?, maxPrice: Double?, page: Int) -> [String: String] {
+  var q = ["type": "room", "page": "\(page)", "limit": "\(ROOMS_PAGE)", "sortBy": sort == "price" ? "price" : "createdAt", "sortOrder": sort == "price" ? "asc" : "desc"]
+  if let min = minPrice, min > 0 { q["minPrice"] = "\(Int(min))" }
+  if let max = maxPrice, max > 0 { q["maxPrice"] = "\(Int(max))" }
+  return q
+}
+
+@MainActor
+func loadRooms(sort: String, minPrice: Double?, maxPrice: Double?, page: Int, cancellation: TaskSignal?) async throws -> RoomsPage {
+  let body = try await HomiioApi.shared.get("/api/properties", query: roomsQuery(sort: sort, minPrice: minPrice, maxPrice: maxPrice, page: page), cancellation: cancellation)
+  var rooms = Property.readAll(body?["data"])
+  if rooms.isEmpty { rooms = Property.readAll(body?["properties"]) }
+  return RoomsPage(
+    rooms: rooms,
+    page: body?["pagination"]?["page"]?.int ?? body?["page"]?.int ?? page,
+    totalPages: body?["pagination"]?["totalPages"]?.int ?? body?["totalPages"]?.int ?? 1,
+  )
+}
+
+/// One room (`RoomCard`).
+struct RoomCard: View {
+  let property: Property
+
+  var body: some View {
+    let title = propertyTitle(property)
+    let price = resolveHeadlinePrice(property, RentalModeStore.shared.browseMode)
+    let available = property.status == "published"
+    let place = [property.address.cityName ?? "", property.address.regionName ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
+    Card {
+      VStack(alignment: .leading, spacing: .none) {
+        if let cover = propertyCoverURL(property) {
+          Image(cover, title).contentFit(.cover).frame(width: .full, height: ROOM_PHOTO_HEIGHT)
+        } else {
+          VStack(alignment: .center, spacing: .none) { Icon(.image).size(.xxl).foregroundStyle(.textTertiary) }
+            .justify(.center)
+            .frame(width: .full, height: ROOM_PHOTO_HEIGHT)
+            .background(.mutedFill)
+        }
+        VStack(alignment: .leading, spacing: .sm) {
+          HStack(alignment: .top, spacing: .md) {
+            Text(title).font(.md).weight(.semibold).lineLimit(2).grow()
+            Text(price.priceLabel).font(.md).weight(.bold).foregroundStyle(.primaryText)
+          }
+          if !place.isEmpty { Text(place).font(.sm).foregroundStyle(.muted) }
+          HStack(alignment: .center, spacing: .md) {
+            HStack(alignment: .center, spacing: .xs) {
+              Icon(.bed).size(.sm).foregroundStyle(.muted)
+              Text(property.type == .room ? String(localized: "roommates.rooms.roomType") : propertyTypeLabel(property.type)).font(.sm).foregroundStyle(.muted)
+            }
+            if let area = property.squareFootage, area > 0 {
+              HStack(alignment: .center, spacing: .xs) {
+                Icon(.expandDiagonalS).size(.sm).foregroundStyle(.muted)
+                Text(formatArea(area)).font(.sm).foregroundStyle(.muted)
+              }
+            }
+            HStack(alignment: .center, spacing: .xs) {
+              Icon(.group).size(.sm).foregroundStyle(.muted)
+              Text(String(localized: "roommates.rooms.capacity", count: property.maxGuests ?? 1)).font(.sm).foregroundStyle(.muted)
+            }
+          }
+          .wrap()
+          Badge(available ? String(localized: "roommates.rooms.available") : String(localized: "roommates.rooms.unavailable")).style(.subtle).tint(available ? .success : .danger)
+        }
+        .padding(.lg)
+      }
+    }
+    .style(.outline)
+    .radius(.lg)
+    .clipped()
+    .role(.link)
+    .label(title)
+    .onPress { push(href: "/properties/\(percentEncoded(property.id))") }
+  }
+}
+
+let ROOM_PHOTO_HEIGHT = 180.0
+
+/// The tab.
+struct RoomsTab: View {
+  @State private var sort: String = "newest"
+  @Query(key: ["roommates", "preferences", Session.shared.accountId ?? ""], enabled: Session.shared.signedIn)
+  private var prefs: RoommatePrefs? = { signal in try await loadRoommatePreferences(cancellation: signal) }
+
+  var body: some View {
+    let budget = prefs.value.flatMap { $0 }
+    VStack(alignment: .leading, spacing: .md) {
+      Segmented($sort) {
+        Option("newest", String(localized: "roommates.rooms.sort.newest"))
+        Option("price", String(localized: "roommates.rooms.sort.price"))
+      }
+      .label(String(localized: "search.sort.title"))
+      if prefs.isLoading {
+        VStack(alignment: .leading, spacing: .md) { for i in 0..<3 { RoommateCardSkeleton().id(i) } }
+      } else {
+        RoomsFeedView(sort: sort, minPrice: budget?.budgetMin, maxPrice: budget?.budgetMax)
+      }
+    }
+  }
+}
+
+/// The rooms, a page at a time, for one sort and budget.
+struct RoomsFeedView: View {
+  let sort: String
+  let minPrice: Double?
+  let maxPrice: Double?
+  @PagedQuery(key: ["rooms", sort, "\(minPrice ?? 0)", "\(maxPrice ?? 0)"], initialPage: 1, nextPage: { last, _ in last.page < last.totalPages ? last.page + 1 : none })
+  private var pages: RoomsPage = { page, signal in try await loadRooms(sort: sort, minPrice: minPrice, maxPrice: maxPrice, page: page, cancellation: signal) }
+
+  var body: some View {
+    let rooms = pages.pages.flatMap { $0.rooms }
+    if pages.isLoading {
+      VStack(alignment: .leading, spacing: .md) { for i in 0..<3 { RoommateCardSkeleton().id(i) } }
+    } else if pages.isFailed {
+      FailedState(title: String(localized: "roommates.screen.loadError"), retry: { Task { try? await pages.refetch() } })
+    } else if rooms.isEmpty {
+      HomiioEmptyState(title: String(localized: "roommates.rooms.emptyTitle"), description: String(localized: "roommates.rooms.emptyDescription"), art: .search)
+    } else {
+      VStack(alignment: .leading, spacing: .md) {
+        for room in rooms { RoomCard(property: room).id(room.id) }
+        if pages.hasMore {
+          RoommateCardSkeleton().onVisible { visible in if visible { Task { try? await pages.loadMore() } } }
+        }
+      }
+    }
+  }
+}

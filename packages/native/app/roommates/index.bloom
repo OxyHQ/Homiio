@@ -1,0 +1,6 @@
+import RoommatesViews
+
+/// Roommates (`/roommates`).
+struct RoommatesScreen: View {
+  var body: some View { RoommatesPage() }
+}
