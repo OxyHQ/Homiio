@@ -1,0 +1,6 @@
+import ListingViews
+
+/// The signed-in owner's own listings (`/properties/my`).
+struct PropertiesMyScreen: View {
+  var body: some View { MyListingsScreen() }
+}

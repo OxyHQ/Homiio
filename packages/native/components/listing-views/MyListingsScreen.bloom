@@ -1,0 +1,170 @@
+// My properties (`app/(pages)/properties/my.tsx`): the signed-in owner's own listings in the app's one grid of cards, each with the
+// owner's actions under it: close the deal (a published listing only; sold when it is for sale, else rented), viewing times (the one
+// way into the owner's schedule), edit and delete, each with its confirm. The toolbar adds a listing.
+//
+// Signed out there is nothing of the person's to list: the screen asks to sign in (the original's disabled read showed "No
+// properties yet" instead). The owner's listings are read past the first page of ten (`fetchMyListings`).
+
+import ListingForm
+import Property
+import PropertyCard
+import QueryContent
+import Session
+import States
+
+public struct MyListingsScreen: View {
+  private let session = Session.shared
+  @State private var busy: String? = none
+
+  @Query(key: MY_LISTINGS_KEY, enabled: session.signedIn, staleTime: .seconds(60))
+  private var listings: [Property] = { signal in try await fetchMyListings(cancellation: signal) }
+
+  func create() { push(href: "/properties/create") }
+
+  func titleOf(_ home: Property) -> String { propertyTitle(home, format: .large) }
+
+  func remove(_ home: Property) {
+    Task {
+      let ok = await confirm(
+        title: String(localized: "properties.my.deleteTitle"),
+        message: String(localized: "properties.my.deleteMessage", args: ["title": titleOf(home)]),
+        confirmLabel: String(localized: "common.delete"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !ok { return }
+      do {
+        try await deleteListing(home.id)
+        QueryCache.shared.invalidate(MY_LISTINGS_KEY)
+      } catch {
+        // The original logged a failed delete and said nothing; the person is told.
+        if !isCancelled(error) { toast.error(String(localized: "property.toast.deleteFailed")) }
+      }
+    }
+  }
+
+  func close(_ home: Property) {
+    let status = terminalStatusFor(home.offerings)
+    let sold = status == "sold"
+    Task {
+      let ok = await confirm(
+        title: String(localized: sold ? "properties.my.markSoldTitle" : "properties.my.markRentedTitle"),
+        message: String(localized: "properties.my.transactMessage", args: ["title": titleOf(home)]),
+        confirmLabel: String(localized: sold ? "properties.my.markSold" : "properties.my.markRented"),
+        cancelLabel: String(localized: "common.cancel"),
+      )
+      if !ok { return }
+      busy = home.id
+      do {
+        let commission = try await markListingTransacted(home.id, status: status)
+        QueryCache.shared.invalidate(MY_LISTINGS_KEY)
+        QueryCache.shared.invalidate(["partner"])
+        QueryCache.shared.invalidate(["property"])
+        QueryCache.shared.invalidate(["properties"])
+        toast.success(String(localized: commission ? "properties.my.transactCommission" : "properties.my.transactDone"))
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "properties.my.transactError")) }
+      }
+      busy = none
+    }
+  }
+
+  func actions(_ home: Property) -> View {
+    let sold = terminalStatusFor(home.offerings) == "sold"
+    return VStack(spacing: .sm) {
+      if canCloseDeal(home.status) {
+        Button(Icon(.checkboxCircle), Text(String(localized: sold ? "properties.my.markSold" : "properties.my.markRented")))
+          .size(.sm)
+          .style(.solid)
+          .tint(.accent)
+          .loading(busy == home.id)
+          .disabled(busy == home.id)
+          .onPress { close(home) }
+          .frame(width: .full)
+      }
+      HStack(spacing: .sm) {
+        Button(Icon(.calendar), Text(String(localized: "properties.my.viewingTimes")))
+          .size(.sm)
+          .style(.outline)
+          .onPress { push(href: "/properties/\(home.id)/viewing-availability") }
+          .grow()
+        Button(Icon(.edit), Text(String(localized: "properties.my.edit")))
+          .size(.sm)
+          .style(.outline)
+          .onPress { push(href: "/properties/create?id=\(home.id)") }
+          .grow()
+        Button(Icon(.deleteBin), Text(String(localized: "properties.my.delete")))
+          .size(.sm)
+          .style(.outline)
+          .tint(.danger)
+          .onPress { remove(home) }
+          .grow()
+      }
+    }
+  }
+
+  func toolbar() -> View {
+    TopToolbar(String(localized: "properties.my.title")).toolbar {
+      if session.signedIn {
+        Button(Icon(.add), Text(String(localized: "common.add")))
+          .size(.sm)
+          .style(.solid)
+          .tint(.accent)
+          .label(String(localized: "properties.my.createFirst"))
+          .onPress { create() }
+      }
+    }
+  }
+
+  func content() -> View {
+    let homes = listings.value ?? []
+    if homes.isEmpty {
+      return HomiioEmptyState(
+        title: String(localized: "properties.my.emptyTitle"),
+        description: String(localized: "properties.my.emptyDescription"),
+        actionLabel: String(localized: "properties.my.createFirst"),
+        actionIcon: .add,
+        onAction: { create() },
+      )
+    }
+    return PropertyResultsGrid(
+      properties: homes,
+      onPropertyPress: { home in push(href: "/properties/\(home.id)") },
+      footer: { home in actions(home) },
+    )
+  }
+
+  public var body: some View {
+    ScrollView {
+      VStack(spacing: .none) {
+        if !session.resolved {
+          PropertyResultsGridSkeleton(count: 4)
+        } else if !session.signedIn {
+          SignedOutState(
+            title: String(localized: "properties.signInTitle"),
+            description: String(localized: "properties.signInDescription"),
+          )
+        } else {
+          QueryContent(
+            loading: listings.isLoading,
+            failed: listings.isFailed,
+            retry: { try? await listings.refetch() },
+            skeleton: PropertyResultsGridSkeleton(count: 4),
+            failure: FailedState(
+              title: String(localized: "properties.my.errorTitle"),
+              description: String(localized: "properties.my.errorDescription"),
+              retry: { Task { try? await listings.refetch() } },
+            ),
+          ) {
+            content()
+          }
+        }
+      }
+      .padding(.horizontal, .lg)
+      .padding(.top, .lg)
+      .padding(.bottom, "4xl")
+    }
+    .refreshable({ refreshing: listings.isRefetching, onRefresh: { Task { try? await listings.refetch() } } })
+    .topToolbar(toolbar())
+  }
+}
