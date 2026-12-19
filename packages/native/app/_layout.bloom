@@ -4,6 +4,7 @@
 // the Oxy session's cold boot, the reads of the previous account dropped when the account changes, and the account's colour.
 
 import AskAlia
+import HomiioApi
 import OxyAccountSheet
 import Person
 import Routes
@@ -14,6 +15,8 @@ import Shell
 import ShellKit
 
 struct RootLayout: View {
+  /// The app's query defaults, set before any screen reads (lib/homiio-api/QueryDefaults).
+  private let queries = HomiioQueryDefaults.shared
   private let session = Session.shared
   /// The person's light, dark or system choice, kept on the device (`useBloomTheme`, Settings → Appearance).
   private let appearance = Appearance.shared
