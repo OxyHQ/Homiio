@@ -1,0 +1,91 @@
+// The alert history (`app/(pages)/(tabs)/saved/alerts/index.tsx`): every alert the person's watches produced, grouped by day, each
+// saying which area it matched and what changed; a held-back alert says why rather than hiding. `?watchId=` narrows it to one watch
+// (the way its settings reach it). Each row opens its "why did I get this?".
+
+import HousingAlerts
+import Property
+import QueryContent
+import Session
+import SettingsDialog
+import States
+
+public struct AlertHistoryScreen: View {
+  let watchId: String?
+  private let session = Session.shared
+
+  @PagedQuery(key: housingAlertsKey(session.accountId, watchId: watchId), initialPage: 0, nextPage: { last, _ in nextAlertOffset(last) }, enabled: session.signedIn, staleTime: .seconds(30), refetchOnScreenFocus: true)
+  private var history: AlertPage = { offset, signal in try await loadAlertPage(offset: offset, watchId: watchId, cancellation: signal) }
+
+  func alerts() -> [HousingAlert] { history.pages.flatMap { $0.alerts } }
+
+  func row(_ alert: HousingAlert) -> View {
+    Card {
+      VStack(alignment: .leading, spacing: .sm) {
+        HStack(alignment: .center, spacing: .sm) {
+          Icon(.mapPin).size(.sm).foreground(.muted)
+          Text(alert.watchName).foreground(.muted).lines(1)
+        }
+        Text(alertSentence(alert))
+        if let held = heldReasonKey(alert) {
+          HStack(alignment: .center, spacing: .sm) {
+            Icon(.pause).size(.sm).foreground(.warning)
+            Text(String(localized: held)).foreground(.muted)
+          }
+        }
+      }
+      .padding(.all, .md)
+    }
+    .style(.outline)
+    .radius(.lg)
+    .label(String(localized: "alerts.history.openReason"))
+    .onPress { push(href: "/saved/alerts/\(percentEncoded(alert.id))") }
+  }
+
+  func list() -> View {
+    VStack(alignment: .leading, spacing: "2xl") {
+      for day in alertDays(alerts()) {
+        VStack(alignment: .leading, spacing: .md) {
+          Text(day.date.formatted(date: .abbreviated, time: .omitted)).font(.headline).weight(.semibold).role(.header)
+          for alert in day.alerts {
+            row(alert).id(alert.id)
+          }
+        }
+        .id(day.id)
+      }
+      if history.isLoadingMore { ListSkeleton(count: 2) }
+    }
+  }
+
+  public var body: some View {
+    ScrollView {
+      VStack(spacing: .lg) {
+        if !session.resolved {
+          ListSkeleton(count: 4)
+        } else if !session.signedIn {
+          SavedSignedOut()
+        } else {
+          QueryContent(
+            loading: history.isLoading,
+            failed: history.pages.isEmpty && history.error != none,
+            isEmpty: alerts().isEmpty,
+            retry: { try? await history.refetch() },
+            skeleton: ListSkeleton(count: 4),
+            empty: HomiioEmptyState(
+              title: String(localized: "alerts.history.emptyTitle"),
+              description: String(localized: "alerts.history.emptyDescription"),
+              art: .saved,
+            ),
+          ) {
+            list()
+          }
+        }
+      }
+      .padding(.all, .lg)
+      .padding(.bottom, "5xl")
+      .frame(width: .full, maxWidth: "720")
+      .alignSelf(.center)
+    }
+    .onEndReached({ if history.hasMore && !history.isLoadingMore { Task { try? await history.loadMore() } } })
+    .topToolbar(TopToolbar(String(localized: "alerts.history.title")).backLabel(String(localized: "common.goBack")))
+  }
+}

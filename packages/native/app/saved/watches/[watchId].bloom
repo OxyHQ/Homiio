@@ -1,0 +1,8 @@
+import SavedViews
+
+/// One saved area's alert settings (`app/(pages)/(tabs)/saved/watches/[watchId].tsx`).
+struct WatchRoute: View {
+  let watchId: String
+
+  var body: some View { WatchSettingsScreen(watchId: watchId) }
+}

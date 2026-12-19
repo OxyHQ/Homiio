@@ -1,0 +1,111 @@
+import LocationScope
+import Property
+import SavedSearches
+import SearchQuery
+import ShellKit
+
+let BARCELONA = "{\"kind\":\"place\",\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"01H8XQ7C2R9V6WQ2N4M0KJ3ZTA\"},\"placeType\":\"city\",\"label\":{\"primary\":\"Barcelona\",\"secondary\":\"Catalonia, Spain\",\"kind\":\"place\"},\"admin\":{\"countryCode\":\"ES\",\"regionName\":\"Catalonia\",\"cityName\":\"Barcelona\"},\"center\":{\"longitude\":2.1734,\"latitude\":41.3851},\"precision\":\"centroid\"}"
+let POLYGON = "{\"kind\":\"polygon\",\"polygon\":{\"type\":\"Polygon\",\"coordinates\":[[[2.0,41.3],[2.3,41.3],[2.3,41.5],[2.0,41.5],[2.0,41.3]]]},\"bounds\":{\"west\":2.0,\"south\":41.3,\"east\":2.3,\"north\":41.5},\"label\":{\"primary\":\"search.summary.drawnArea\",\"kind\":\"generated\"},\"precision\":\"area\"}"
+
+func saved(_ extra: String = "", location: String = BARCELONA, status: String = "resolved") throws -> SavedSearch {
+  let comma = extra.isEmpty ? "" : ",\(extra)"
+  let row = "{\"id\":\"s1\",\"name\":\"Flats in Barcelona\",\"query\":\"\",\"location\":\(location),\"locationStatus\":\"\(status)\"\(comma)}"
+  return savedSearchOf(try JSON.parse(row))!
+}
+
+test("a resolved search reopens through exploreHref, filters included") {
+  let search = try saved("\"filters\":{\"offering\":\"sale\",\"priceMax\":300000,\"bedrooms\":2,\"propertyTypes\":[\"apartment\"]}")
+  guard case let .href(href) = savedSearchTarget(search) else {
+    #expect(false)
+    return
+  }
+  #expect(href.hasPrefix("/explore?"))
+  #expect(href.contains("loc="))
+  #expect(href.contains("offering=sale"))
+  #expect(href.contains("priceMax=300000"))
+  #expect(href.contains("bedrooms=2"))
+  #expect(href.contains("propertyType=apartment"))
+}
+
+test("a legacy row, or one whose status says confirm, asks for a place rather than running worldwide") {
+  let legacy = savedSearchOf(try JSON.parse("{\"id\":\"s2\",\"name\":\"Madrid\",\"query\":\"Madrid\"}"))!
+  #expect(legacy.locationStatus == "needs_confirmation")
+  #expect(savedSearchTarget(legacy) == SavedSearchTarget.needsPlace)
+  #expect(savedSearchTarget(try saved(status: "needs_confirmation")) == SavedSearchTarget.needsPlace)
+}
+
+test("a drawn polygon is refused instead of opening without its location") {
+  #expect(savedSearchTarget(try saved(location: POLYGON)) == SavedSearchTarget.unshareable)
+}
+
+test("the older field spellings are read, and an unknown offering is a long-term rent") {
+  let search = try saved("\"filters\":{\"offering\":\"short_term_rent\",\"type\":[\"house\"],\"minPrice\":50,\"maxPrice\":120,\"checkIn\":\"2026-10-12\",\"checkOut\":\"2026-10-17\"}")
+  let q = savedSearchQuery(search)
+  #expect(q.propertyTypes == [PropertyType.house])
+  #expect(q.priceMin == 50.0)
+  #expect(q.priceMax == 120.0)
+  #expect(q.dates == SearchDateRange(start: "2026-10-12", end: "2026-10-17"))
+  #expect(savedSearchQuery(try saved("\"filters\":{\"offering\":\"lease\"}")).offering == Offering.longTermRent)
+}
+
+test("the backend's older names are normalised, and a watch that says nothing does not alert") {
+  let s = savedSearchOf(try JSON.parse("{\"id\":\"x\",\"title\":\"T\",\"search\":\"q\",\"criteria\":{\"bedrooms\":1},\"notificationsEnabled\":true,\"created_at\":\"2026-01-01\"}"))!
+  #expect(s.name == "T")
+  #expect(s.query == "q")
+  #expect(s.filters?.object?["bedrooms"]?.int == 1)
+  #expect(s.notifications)
+  #expect(s.createdAt == "2026-01-01")
+  #expect(s.cadence == "off")
+  #expect(s.channels == ["in_app"])
+  #expect(s.availableRuleTypes == AVAILABLE_HOUSING_ALERT_RULE_TYPES)
+  #expect(s.pushPrivacyMode == "discreet")
+}
+
+test("every list envelope is read, and a write's answer in each of its shapes") {
+  #expect(savedSearchListOf(try JSON.parse("[{\"id\":\"a\"}]")).count == 1)
+  #expect(savedSearchListOf(try JSON.parse("{\"data\":[{\"id\":\"a\"},{\"id\":\"b\"}]}")).count == 2)
+  #expect(savedSearchListOf(try JSON.parse("{\"searches\":[{\"id\":\"a\"}]}")).count == 1)
+  #expect(savedSearchAnswer(try JSON.parse("{\"data\":{\"search\":{\"id\":\"n\"}}}"))?.object?["id"]?.string == "n")
+  #expect(savedSearchAnswer(try JSON.parse("{\"data\":{\"id\":\"m\",\"search\":\"words\"}}"))?.object?["id"]?.string == "m")
+  #expect(savedSearchAnswer(try JSON.parse("{\"search\":{\"id\":\"o\"}}"))?.object?["id"]?.string == "o")
+}
+
+test("a new search needs a name and a place or words, and is never a duplicate") {
+  let existing = [try saved()]
+  #expect(saveSearchRefusal(name: " ", query: "x", hasLocation: true, existing: []) == "search.widgets.savedSearches.nameAndQueryRequired")
+  #expect(saveSearchRefusal(name: "A", query: "", hasLocation: false, existing: []) == "search.widgets.savedSearches.nameAndQueryRequired")
+  #expect(saveSearchRefusal(name: "flats in barcelona", query: "", hasLocation: true, existing: existing) == "search.duplicateExact")
+  #expect(saveSearchRefusal(name: "Flats in Barcelona", query: "sea", hasLocation: true, existing: existing) == "search.duplicateName")
+  #expect(saveSearchRefusal(name: "Other", query: "", hasLocation: true, existing: existing) == none)
+}
+
+test("the primary area is the flagged watch's place, and only once it is resolved") {
+  var a = try saved()
+  var b = try saved()
+  #expect(primaryAreaOf([a, b]) == none)
+  b.isPrimaryArea = true
+  #expect(primaryAreaOf([a, b]) == b.location)
+  b.locationStatus = "needs_confirmation"
+  #expect(primaryAreaOf([a, b]) == none)
+  a.isPrimaryArea = false
+  #expect(primaryAreaOf([]) == none)
+}
+
+test("the alert line says how a watch alerts, or why it does not") {
+  let now = Date.parse(iso8601: "2026-12-17T10:00:00Z")!
+  #expect(alertLine(try saved("\"cadence\":\"daily\""), now: now).cadenceKey == "alerts.cadence.daily")
+  #expect(alertLine(try saved(), now: now).offKey == "saved.search.alertsOff")
+  #expect(alertLine(try saved("\"cadence\":\"daily\",\"mutedUntil\":\"2026-12-20T00:00:00Z\""), now: now).cadenceKey == none)
+  #expect(alertLine(try saved("\"cadence\":\"daily\",\"alertStatus\":{\"status\":\"inactive\",\"reason\":\"muted\"}"), now: now).offKey == "saved.search.alertsPaused")
+  #expect(alertLine(try saved("\"alertStatus\":{\"status\":\"inactive\",\"reason\":\"no_area\"}"), now: now).offKey == "saved.search.alertsInactive")
+}
+
+test("a settings write sends only what changed, a cleared mute as null") {
+  let written = watchSettingsBody(WatchAlertSettings(cadence: "weekly", alertRules: [HousingAlertRule(type: "price_decrease", enabled: true, threshold: 3.0)], clearMute: true))
+  let fields = written.object
+  #expect(fields?["cadence"]?.string == "weekly")
+  #expect(fields?["alertRules"]?.array?.first?.object?["threshold"]?.number == 3.0)
+  #expect(JSON.stringify(written).contains("\"mutedUntil\":null"))
+  #expect(fields?["name"] == none)
+  #expect(fields?["isPrimaryArea"] == none)
+}
