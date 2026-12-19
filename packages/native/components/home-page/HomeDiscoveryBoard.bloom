@@ -1,0 +1,68 @@
+// Home's destinations (`components/home/HomeDiscoveryBoard.tsx`, `CityCard.tsx`): with no area chosen, Home offers real places
+// rather than a mandatory picker, the most-listed cities as a shelf of photo cards; a press makes the city the area. A city with no
+// cover photo draws the accent's wash in its place.
+
+import City
+import Listing
+import LocationScope
+import MediaParts
+
+/// How many destinations the board offers (`DESTINATION_COUNT`).
+public let DESTINATION_COUNT = 8
+
+/// A city's second line: its region, else how many homes it lists, else none.
+public func citySubtitle(_ city: City) -> String? {
+  if let region = city.regionName, !region.isEmpty { return region }
+  if let n = city.propertiesCount, n > 0 { return String(localized: "home.discovery.cityHomes", count: n) }
+  return none
+}
+
+/// One destination: the city's photo, 4 by 5, its name and second line over the photo's foot.
+public struct CityCard: View {
+  public let city: City
+  public let onPress: () -> Void
+
+  public var body: some View {
+    MediaCard(label: String(localized: "home.discovery.exploreCity", args: ["city": city.name]), onPress: onPress, corner: .xl) {
+      ZStack {
+        if let url = cityImageURL(city, variant: .medium) {
+          Image(url, city.name).contentFit(.cover).frame(width: .full, height: .full)
+        } else {
+          LinearGradient(colors: [.primary, .secondarySubtle], startPoint: .topLeading, endPoint: .bottomTrailing).frame(width: .full, height: .full)
+        }
+        // The copy reads on any photo: a scrim over its lower part.
+        LinearGradient(colors: [.transparent, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom).frame(width: .full, height: .full)
+        VStack(alignment: .leading, spacing: .none) {
+          Text(city.name).font(.title2).weight(.bold).foregroundStyle(.white).lineLimit(1)
+          if let line = citySubtitle(city) {
+            Text(line).font(.caption1).weight(.medium).foregroundStyle(.white).opacity("90").lineLimit(1)
+          }
+        }
+        .justify(.end)
+        .padding(.xl)
+        .frame(width: .full, height: .full)
+      }
+      .aspectRatio(4.0 / 5.0)
+    }
+    .frame(width: "240")
+    .when(.md) { v in v.frame(width: "280") }
+    .when(.xl) { v in v.frame(width: "360") }
+  }
+}
+
+/// The destinations shelf; nothing until the cities are read.
+public struct HomeDiscoveryBoard: View {
+  public let onChoose: (LocationSelection) -> Void
+  /// The page's gutter, which the shelf's row bleeds through.
+  public var inset: Double = 16.0
+  @Query private var cities: [City] = popularCitiesQuery(DESTINATION_COUNT)
+
+  public var body: some View {
+    let list = cities.value ?? []
+    if !list.isEmpty {
+      Shelf(title: String(localized: "home.discovery.title"), inset: inset) {
+        for city in list { CityCard(city: city, onPress: { onChoose(destinationSelection(city)) }).id(city.id) }
+      }
+    }
+  }
+}

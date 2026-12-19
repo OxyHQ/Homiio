@@ -1,0 +1,18 @@
+// Home's hero photo and its destinations (`(tabs)/index.tsx`, `HomeDiscoveryBoard.tsx`, `CityCard.tsx`).
+
+import City
+import HomePage
+import LocationScope
+
+test("the hero shows a Homiio city's own photo, and no other area's") {
+  let city = LocationSelection.read(try! JSON.parse("{\"kind\":\"place\",\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"bcn\"},\"placeType\":\"city\",\"label\":{\"primary\":\"Barcelona\",\"kind\":\"place\"}}"))
+  #expect(heroCityId(city) == "bcn")
+  #expect(heroCityId(LocationSelection.mapBounds(Bounds(west: 1, south: 1, east: 2, north: 2), label: "x")) == none)
+  #expect(heroCityId(none) == none)
+}
+
+test("a destination's second line is its region, else how many homes it lists, else nothing") {
+  #expect(citySubtitle(City(id: "a", name: "Lisbon", regionName: "Lisboa")) == "Lisboa")
+  #expect(citySubtitle(City(id: "a", name: "Lisbon", propertiesCount: 3)) == String(localized: "home.discovery.cityHomes", count: 3))
+  #expect(citySubtitle(City(id: "a", name: "Lisbon", propertiesCount: 0)) == none)
+}

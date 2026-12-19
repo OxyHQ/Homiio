@@ -1,0 +1,21 @@
+import ShellKit
+
+/// How far up the hero's photo fades into the page: further on the web, whose heading is longer.
+public let HERO_FADE: Length = "90%"
+
+/// The hero's heading on the web: the page the Worker served opens on the same heading (`home.about.heading`), the mode's line
+/// under it.
+public struct HomeHeroHeading: View {
+  public let mode: BrowseMode
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      Text(String(localized: "home.about.heading")).font(.title2).weight(.bold).headingLevel(1)
+        .when(.md) { v in v.alignSelf(.center) }
+        .when(.lg) { v in v.font(.title1) }
+      Text(String(localized: "home.hero.title.\(mode.rawValue)")).font(.body)
+        .when(.md) { v in v.alignSelf(.center) }
+    }
+    .when(.md) { v in v.alignSelf(.center) }
+  }
+}

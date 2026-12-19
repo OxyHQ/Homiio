@@ -245,7 +245,10 @@
       "changeFiltersAccessible": "Obre Explora per canviar els filtres d'aquesta zona"
     },
     "discovery": {
-      "title": "On t’agradaria viure?"
+      "title": "On t’agradaria viure?",
+      "cityHomes_one": "{{count}} habitatge",
+      "cityHomes_other": "{{count}} habitatges",
+      "exploreCity": "Explora habitatges a {{city}}"
     },
     "neighbourSupport": {
       "title": "Veïns que necessiten suport",

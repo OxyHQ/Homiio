@@ -248,7 +248,10 @@
       "changeFiltersAccessible": "Открыть «Обзор», чтобы изменить фильтры для этого района"
     },
     "discovery": {
-      "title": "Где вы хотели бы жить?"
+      "title": "Где вы хотели бы жить?",
+      "cityHomes_one": "{{count}} home",
+      "cityHomes_other": "{{count}} homes",
+      "exploreCity": "Explore homes in {{city}}"
     },
     "neighbourSupport": {
       "title": "Соседям нужна поддержка",

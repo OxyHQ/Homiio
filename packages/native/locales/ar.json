@@ -248,7 +248,10 @@
       "changeFiltersAccessible": "فتح «استكشاف» لتغيير عوامل التصفية لهذه المنطقة"
     },
     "discovery": {
-      "title": "أين تودّ أن تسكن؟"
+      "title": "أين تودّ أن تسكن؟",
+      "cityHomes_one": "{{count}} home",
+      "cityHomes_other": "{{count}} homes",
+      "exploreCity": "Explore homes in {{city}}"
     },
     "neighbourSupport": {
       "title": "جيران يحتاجون إلى الدعم",

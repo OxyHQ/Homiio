@@ -148,11 +148,8 @@ private struct ExploreRoute: View {
     .padding(.vertical, .md)
   }
 
-  var body: some View {
+  func content() -> View {
     let resolution = resolution()
-    let selected = resolvedSelection(resolution)
-    // A legacy address (`?city=`, `?query=`) is rewritten to its canonical form once its one match is known, under the person.
-    let normalised = parsed.needsNormalising && selected != none ? exploreHref(withLocation(parsed.query, selected)) : none
     if unshareable != none {
       failure(title: String(localized: "search.location.unshareable.title"), description: String(localized: "search.location.unshareable.description"))
     } else if isFailedResolution(resolution) {
@@ -165,7 +162,18 @@ private struct ExploreRoute: View {
         onCommitLocation: { area in commit(withLocation(current(), area)) },
         onEditSearch: { openStep = .where_ },
       )
-      .task(id: normalised ?? "") { if let href = normalised { replace(href: href) } }
     }
+  }
+
+  var body: some View {
+    let selected = resolvedSelection(resolution())
+    // A legacy address (`?city=`, `?query=`) is rewritten to its canonical form once its one match is known, under the person.
+    let normalised = parsed.needsNormalising && selected != none ? exploreHref(withLocation(parsed.query, selected)) : none
+    VStack(alignment: .leading, spacing: .none) { content() }
+      .frame(width: .full)
+      .grow()
+      // The composer's Where states the app's area: its rungs start once, never prompting.
+      .task { await location.start() }
+      .task(id: normalised ?? "") { if let href = normalised { replace(href: href) } }
   }
 }

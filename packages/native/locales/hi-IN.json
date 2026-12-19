@@ -248,7 +248,10 @@
       "changeFiltersAccessible": "इस इलाक़े के फ़िल्टर बदलने के लिए «एक्सप्लोर» खोलें"
     },
     "discovery": {
-      "title": "आप कहाँ रहना चाहेंगे?"
+      "title": "आप कहाँ रहना चाहेंगे?",
+      "cityHomes_one": "{{count}} home",
+      "cityHomes_other": "{{count}} homes",
+      "exploreCity": "Explore homes in {{city}}"
     },
     "neighbourSupport": {
       "title": "पड़ोसी जिन्हें सहारे की ज़रूरत है",

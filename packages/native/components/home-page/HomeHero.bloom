@@ -1,0 +1,43 @@
+// Home's hero (`(tabs)/index.tsx`): the area's city photo (one of Homiio's cities), else the default street, ending in the page's
+// own colour, and over its foot the heading and the search composer. 320 tall, 360 from `md`, 400 from `xl`.
+
+import City
+import LocationKit
+import LocationScope
+
+/// The hero's photo: the chosen city's own when the area is one of Homiio's cities.
+public func heroCityId(_ selection: LocationSelection?) -> String? {
+  guard let s = selection, s.kind == .place, s.json["source"]?["kind"]?.string == "homiio", s.json["source"]?["entity"]?.string == "city" else {
+    return none
+  }
+  return s.json["source"]?["id"]?.string
+}
+
+/// The hero: the photo, the fade, then `content` (the heading and the composer) at its foot.
+public struct HomeHero: View {
+  public let selection: LocationSelection?
+  public let content: View
+  @Query private var city: City? = cityQuery(heroCityId(selection) ?? "")
+
+  public var body: some View {
+    let photo = cityImageURL(city.value.flatMap { $0 }, variant: .large)
+    ZStack {
+      if let url = photo {
+        Image(url, "").contentFit(.cover).frame(width: .full, height: .full)
+      } else {
+        Image("hero", "").contentFit(.cover).frame(width: .full, height: .full)
+      }
+      // The photo ends in the panel's own colour, not a black scrim; the web's longer heading needs it further up.
+      VStack(spacing: .none) { EdgeScrim(.bottom).frame(width: .full, height: HERO_FADE) }.justify(.end).frame(width: .full, height: .full)
+      VStack(alignment: .leading, spacing: .md) { content }
+        .justify(.end)
+        .padding(.horizontal, .lg)
+        .padding(.bottom, .lg)
+        .when(.md) { v in v.padding(.horizontal, .xxxl) }
+        .frame(width: .full, height: .full)
+    }
+    .frame(width: .full, height: "320")
+    .when(.md) { v in v.frame(height: "360") }
+    .when(.xl) { v in v.frame(height: "400") }
+  }
+}

@@ -365,7 +365,10 @@
       "changeFiltersAccessible": "Apri Esplora per cambiare i filtri di questa zona"
     },
     "discovery": {
-      "title": "Dove ti piacerebbe vivere?"
+      "title": "Dove ti piacerebbe vivere?",
+      "cityHomes_one": "{{count}} casa",
+      "cityHomes_other": "{{count}} case",
+      "exploreCity": "Esplora le case a {{city}}"
     },
     "neighbourSupport": {
       "title": "Vicini che hanno bisogno di supporto",
