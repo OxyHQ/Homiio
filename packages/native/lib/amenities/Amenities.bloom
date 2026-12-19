@@ -1,0 +1,62 @@
+// The amenity catalog's lookups (`getAmenityById`, `groupAmenitiesByCategory` of `constants/amenities.tsx`): an id resolved through
+// its old aliases, its words in the reader's language (an id the catalog does not know is title-cased, never shown as a raw slug),
+// and a listing's amenities grouped by category in the catalog's order, the unknown ones last under "Other".
+
+/// The id a stored slug stands for now.
+public func resolveAmenityId(_ id: String) -> String { AMENITY_ALIASES[id] ?? id }
+
+/// The catalog's amenity for a stored slug, none when it has none.
+public func amenityById(_ id: String) -> AmenityEntry? {
+  let resolved = resolveAmenityId(id)
+  return AMENITY_CATALOG.first { $0.id == resolved }
+}
+
+/// A snake_case slug title-cased ("hot_tub" is "Hot Tub").
+public func humanizeAmenityId(_ id: String) -> String {
+  id.components(separatedBy: "_").filter { !$0.isEmpty }.map { $0.capitalized }.joined(separator: " ")
+}
+
+/// An amenity's words: the catalog's key in the reader's language, else the humanized id.
+public func amenityLabel(_ id: String) -> String {
+  guard let entry = amenityById(id), let key = entry.nameKey else { return humanizeAmenityId(resolveAmenityId(id)) }
+  return String(localized: key, defaultValue: entry.name)
+}
+
+/// An amenity's glyph, the check when the catalog has none.
+public func amenityGlyph(_ id: String) -> Glyph { amenityById(id)?.icon ?? .checkboxCircle }
+
+/// The id of the group of amenities the catalog does not categorize.
+public let UNCATEGORIZED_AMENITY_ID = "other"
+
+/// A group of a listing's amenities under one category.
+public struct AmenityGroup: Equatable {
+  /// The category's id, `other` for the uncategorized.
+  public let categoryId: String
+  /// The resolved ids, in the listing's order.
+  public let ids: [String]
+}
+
+/// A listing's amenity ids grouped by category in the catalog's order, each group keeping the listing's order, the unknown last.
+public func groupAmenitiesByCategory(_ ids: [String]) -> [AmenityGroup] {
+  var byCategory: [String: [String]] = [:]
+  for id in ids {
+    let resolved = resolveAmenityId(id)
+    var category = UNCATEGORIZED_AMENITY_ID
+    if let entry = amenityById(resolved), AMENITY_CATEGORIES.contains(where: { $0.id == entry.category }) { category = entry.category }
+    byCategory[category] = (byCategory[category] ?? []) + [resolved]
+  }
+  var groups: [AmenityGroup] = []
+  for category in AMENITY_CATEGORIES {
+    if let members = byCategory[category.id], !members.isEmpty { groups.append(AmenityGroup(categoryId: category.id, ids: members)) }
+  }
+  if let other = byCategory[UNCATEGORIZED_AMENITY_ID], !other.isEmpty { groups.append(AmenityGroup(categoryId: UNCATEGORIZED_AMENITY_ID, ids: other)) }
+  return groups
+}
+
+/// A group's title: its category's words, "Other" for the uncategorized.
+public func amenityGroupTitle(_ categoryId: String) -> String {
+  guard let category = AMENITY_CATEGORIES.first(where: { $0.id == categoryId }), let key = category.nameKey else {
+    return String(localized: "amenities.categories.other")
+  }
+  return String(localized: key, defaultValue: category.name)
+}

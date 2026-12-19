@@ -1,0 +1,178 @@
+// Booking a viewing (`app/(pages)/properties/[id]/book-viewing.tsx`, `services/viewingService.ts`, `@homiio/shared-types/viewing`):
+// the owner's real availability (public, so it loads signed out; its slots are the ONLY times the screen offers), the visitor's own
+// request when they modify one, and the request sent. Times are the HOME's civil day and clock time in its zone, never the device's.
+
+import HomiioApi
+
+/// How a viewing happens (`VIEWING_MODALITIES`).
+public let VIEWING_MODALITIES: [String] = ["in_person", "video"]
+
+/// The days of slots asked for (`VIEWING_HORIZON_DEFAULT_DAYS`).
+public let VIEWING_HORIZON_DAYS = 14
+
+/// The days a visitor may propose a time on when the owner published none.
+public let PROPOSABLE_DAYS = 14
+
+/// One bookable slot: its instant, the home's civil day and clock time, its length and how it happens.
+public struct ViewingSlot: Equatable {
+  public let startsAt: String
+  public let date: String
+  public let time: String
+  public let durationMinutes: Int
+  public let modality: String
+}
+
+/// `GET /api/properties/:id/viewing-availability` (`ViewingAvailability`).
+public struct ViewingAvailability: Equatable {
+  public let timeZone: String?
+  /// `property`, `city` or `fallback` (nobody said which zone the home is in).
+  public let timeZoneSource: String
+  public let published: Bool
+  /// The modalities the owner's windows offer.
+  public let windowModalities: [String]
+  public let slots: [ViewingSlot]
+}
+
+/// The visitor's request being modified, as far as the form reads it.
+public struct ExistingViewing: Equatable {
+  public let id: String
+  public let date: String?
+  public let time: String?
+  public let modality: String?
+  public let message: String?
+}
+
+public func readViewingAvailability(_ value: JSONValue?) -> ViewingAvailability? {
+  guard let json = value, json.object != none else { return none }
+  var slots: [ViewingSlot] = []
+  for s in json["slots"]?.array ?? [] {
+    guard let date = s["date"]?.string, let time = s["time"]?.string else { continue }
+    slots.append(ViewingSlot(startsAt: s["startsAt"]?.string ?? "\(date)T\(time)", date: date, time: time, durationMinutes: s["durationMinutes"]?.int ?? 0, modality: s["modality"]?.string ?? "in_person"))
+  }
+  var modalities: [String] = []
+  for w in json["windows"]?.array ?? [] {
+    if let m = w["modality"]?.string, !modalities.contains(m) { modalities.append(m) }
+  }
+  return ViewingAvailability(
+    timeZone: json["timeZone"]?.string,
+    timeZoneSource: json["timeZoneSource"]?.string ?? "property",
+    published: json["published"]?.bool ?? false,
+    windowModalities: modalities,
+    slots: slots,
+  )
+}
+
+public func fetchViewingAvailability(_ propertyId: String, cancellation: TaskSignal? = none) async throws -> ViewingAvailability? {
+  let body = try await HomiioApi.shared.get(
+    "/api/properties/\(percentEncoded(propertyId))/viewing-availability",
+    query: ["days": "\(VIEWING_HORIZON_DAYS)"],
+    cancellation: cancellation,
+  )
+  return readViewingAvailability(dataOf(body))
+}
+
+/// Fresh 30 seconds: a slot somebody else takes must stop being offered.
+public func viewingAvailabilityQuery(_ propertyId: String) -> QuerySpec<ViewingAvailability?> {
+  QuerySpec(key: ["viewings", "availability", propertyId], enabled: !propertyId.isEmpty, staleTime: .seconds(30)) { signal in
+    try await fetchViewingAvailability(propertyId, cancellation: signal)
+  }
+}
+
+/// The visitor's request `id` among their first 50, to prefill the form (`/viewings`'s list).
+public func fetchExistingViewing(_ id: String, cancellation: TaskSignal? = none) async throws -> ExistingViewing? {
+  let body = try await HomiioApi.shared.get("/api/viewings/me", query: ["page": "1", "limit": "50"], requireAuth: true, cancellation: cancellation)
+  for v in dataOf(body)?.array ?? [] where v["id"]?.string == id {
+    return ExistingViewing(id: id, date: v["date"]?.string, time: v["time"]?.string, modality: v["modality"]?.string, message: v["message"]?.string)
+  }
+  return none
+}
+
+public func existingViewingQuery(_ id: String?, signedIn: Bool) -> QuerySpec<ExistingViewing?> {
+  QuerySpec(key: ["viewings", "me", "one", id ?? ""], enabled: id != none && signedIn) { signal in
+    try await fetchExistingViewing(id ?? "", cancellation: signal)
+  }
+}
+
+/// The slots of one modality, by civil day.
+public func slotsByDate(_ slots: [ViewingSlot], modality: String) -> [String: [ViewingSlot]] {
+  var out: [String: [ViewingSlot]] = [:]
+  for slot in slots where slot.modality == modality {
+    out[slot.date] = (out[slot.date] ?? []) + [slot]
+  }
+  return out
+}
+
+/// The modalities the owner actually offers, in the catalog's order: never a fixed pair of chips.
+public func offeredModalities(_ availability: ViewingAvailability?) -> [String] {
+  VIEWING_MODALITIES.filter { availability?.windowModalities.contains($0) == true }
+}
+
+/// The time actually on the form: a picked time the published slots of that day no longer hold is withdrawn, so the form never
+/// holds a time that is not on the list.
+public func activeViewingTime(_ picked: String, published: Bool, daySlots: [ViewingSlot]) -> String {
+  if published && !picked.isEmpty && !daySlots.contains(where: { $0.time == picked }) { return "" }
+  return picked
+}
+
+/// A clock time "HH:mm" as minutes of the day, none when it is not one (`parseMinuteOfDay`).
+public func parseMinuteOfDay(_ text: String) -> Int? {
+  let parts = text.components(separatedBy: ":")
+  guard parts.count == 2, parts[0].count == 2, parts[1].count == 2, let h = Int(parts[0]), let m = Int(parts[1]) else { return none }
+  if h < 0 || h > 23 || m < 0 || m > 59 { return none }
+  return h * 60 + m
+}
+
+/// A civil day `YYYY-MM-DD` as the device's midnight of that day, none when it is not one.
+public func civilToLocalDate(_ text: String) -> Date? {
+  let parts = text.components(separatedBy: "-")
+  guard parts.count == 3, parts[0].count == 4, let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]) else { return none }
+  return Calendar.current.date(year: y, month: m, day: d)
+}
+
+/// The device's day as `YYYY-MM-DD`.
+public func localDateToCivil(_ date: Date) -> String {
+  let c = date.components()
+  return "\(c.year)-\("\(c.month)".paddingStart(to: 2, with: "0"))-\("\(c.day)".paddingStart(to: 2, with: "0"))"
+}
+
+/// The days the calendar lets a visitor land on: the span of the owner's own slots when published, else tomorrow and the 13 days
+/// after it (a proposal).
+public func bookableRange(published: Bool, dates: [String], now: Date) -> (Date, Date) {
+  let sorted = dates.sorted()
+  if published, let first = sorted.first.flatMap({ civilToLocalDate($0) }), let last = sorted.last.flatMap({ civilToLocalDate($0) }) {
+    return (first, last)
+  }
+  let today = Calendar.current.startOfDay(now)
+  return (today.adding(.days(1)), today.adding(.days(Double(PROPOSABLE_DAYS))))
+}
+
+/// The words for what the API refused (`extractErrorMessage`): its code's, else its message, else the generic words.
+public func viewingErrorWords(_ error: ApiError) -> String {
+  switch error.code ?? "" {
+  case "ALREADY_REQUESTED": return String(localized: "viewings.error.alreadyRequested")
+  case "TIME_CONFLICT": return String(localized: "viewings.error.timeConflict")
+  case "TIME_IN_PAST": return String(localized: "viewings.error.timeInPast")
+  case "AUTHENTICATION_REQUIRED": return String(localized: "viewings.error.authRequired")
+  case "EXTERNAL_PROPERTY": return String(localized: "viewings.error.externalProperty")
+  case "SLOT_NOT_OFFERED": return String(localized: "viewings.error.slotNotOffered")
+  case "INVALID_DATETIME": return String(localized: "viewings.error.invalidDateTime")
+  default: return error.message.isEmpty ? String(localized: "viewings.error.generic") : error.message
+  }
+}
+
+func viewingBody(date: String, time: String, modality: String, message: String) -> JSONValue {
+  var fields: [String: JSONValue] = ["date": String.encode(date), "time": String.encode(time), "modality": String.encode(modality)]
+  let note = message.trimmed()
+  if !note.isEmpty { fields["message"] = String.encode(note) }
+  return jsonObject(fields)
+}
+
+/// Asks to view the listing (`POST /api/properties/:id/viewings`).
+public func sendViewingRequest(_ propertyId: String, date: String, time: String, modality: String, message: String) async throws {
+  _ = try await HomiioApi.shared.post("/api/properties/\(percentEncoded(propertyId))/viewings", json: viewingBody(date: date, time: time, modality: modality, message: message), requireAuth: true)
+}
+
+/// Changes the visitor's request (`PUT /api/viewings/:id`).
+public func sendViewingUpdate(_ viewingId: String, date: String, time: String, modality: String, message: String) async throws {
+  _ = try await HomiioApi.shared.put("/api/viewings/\(percentEncoded(viewingId))", json: viewingBody(date: date, time: time, modality: modality, message: message), requireAuth: true)
+}

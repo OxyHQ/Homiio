@@ -1234,7 +1234,7 @@
       "cheaper": "cheaper",
       "pricier": "pricier"
     },
-    "fraudWarning": "Never pay or transfer funds outside the Homio platform",
+    "fraudWarning": "Never pay or transfer funds outside the Homiio platform",
     "photos": {
       "showAll": "Ver todas las fotos",
       "label": "Fotos del anuncio",
@@ -1250,6 +1250,11 @@
       "highFloor": "Planta muy alta: asegura el ascensor y los planes de emergencia",
       "amenityPremium": "Servicios de mucho valor: asegúrate de que justifican el sobreprecio",
       "exceedsMax": "El alquiler supera el máximo ético ({{max}}): puede ser especulativo"
+    },
+    "share": {
+      "title": "Compartir propiedad",
+      "copied": "Detalles de la propiedad copiados al portapapeles",
+      "failed": "No se pudo compartir la propiedad"
     }
   },
   "viewings": {

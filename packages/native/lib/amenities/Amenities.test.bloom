@@ -1,0 +1,25 @@
+// The amenity catalog's lookups, as `constants/amenities.tsx` states them.
+
+import Amenities
+
+test("an old slug resolves to its catalog id") {
+  #expect(resolveAmenityId("pool") == "swimming_pool")
+  #expect(resolveAmenityId("wifi") == "wifi")
+  #expect(amenityById("washer")?.id == "washing_machine")
+}
+
+test("an id the catalog does not know is title-cased, never shown as a raw slug") {
+  #expect(humanizeAmenityId("hot_tub") == "Hot Tub")
+  #expect(amenityLabel("some_new_thing") == "Some New Thing")
+  #expect(amenityById("some_new_thing") == none)
+}
+
+test("a listing's amenities group in the catalog's category order, keeping its own order, the unknown last") {
+  let groups = groupAmenitiesByCategory(["dishwasher", "unknown_x", "wifi", "pool"])
+  #expect(groups.last?.categoryId == UNCATEGORIZED_AMENITY_ID)
+  #expect(groups.last?.ids == ["unknown_x"])
+  let order = AMENITY_CATEGORIES.map { $0.id }
+  let seen = groups.dropLast().map { g in order.firstIndex(of: g.categoryId) ?? -1 }
+  #expect(seen == seen.sorted())
+  #expect(groups.flatMap { $0.ids }.contains("swimming_pool"))
+}

@@ -304,10 +304,10 @@ struct DimensionBreakdownView: View {
 }
 
 /// The head of a place's reviews (`PlaceReviewsSummary`): the average, the count, and the two shares only above the publication floor.
-struct PlaceReviewsSummaryView: View {
+public struct PlaceReviewsSummaryView: View {
   let stats: PlaceReviewStats
 
-  var body: some View {
+  public var body: some View {
     PlaceReviewSummary(
       rating: (stats.averageRating * 10).rounded() / 10,
       title: String(localized: "reviews.summary.title"),

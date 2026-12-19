@@ -1988,7 +1988,7 @@
       "cheaper": "cheaper",
       "pricier": "pricier"
     },
-    "fraudWarning": "Never pay or transfer funds outside the Homio platform",
+    "fraudWarning": "Never pay or transfer funds outside the Homiio platform",
     "photos": {
       "showAll": "查看全部照片",
       "label": "房源照片",
@@ -2004,6 +2004,11 @@
       "highFloor": "Very high floor - ensure elevator access and emergency procedures",
       "amenityPremium": "High amenity value - ensure amenities justify the premium",
       "exceedsMax": "Rent exceeds ethical maximum ({{max}}) - may be speculative"
+    },
+    "share": {
+      "title": "分享房源",
+      "copied": "房源详情已复制到剪贴板",
+      "failed": "无法分享房源"
     }
   },
   "viewings": {

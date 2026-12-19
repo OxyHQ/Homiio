@@ -1,0 +1,146 @@
+// The amenity catalog (`constants/amenities.tsx`), generated from it: each amenity's id, its words' key, its glyph and its category,
+// and the categories in the catalog's order. `groupAmenitiesByCategory` groups a listing's amenity ids for display, the unknown ones
+// in a trailing `other` group so nothing is silently dropped.
+
+/// One amenity of the catalog.
+public struct AmenityEntry: Equatable {
+  public let id: String
+  /// Its English name, the words when the catalog has no key.
+  public let name: String
+  public let nameKey: String?
+  public let icon: Glyph
+  public let category: String
+}
+
+/// One category of the catalog.
+public struct AmenityCategory: Equatable {
+  public let id: String
+  public let name: String
+  public let nameKey: String?
+}
+
+/// The categories, in the order the groups are drawn.
+public let AMENITY_CATEGORIES: [AmenityCategory] = [
+  AmenityCategory(id: "essential", name: "Essentials", nameKey: "amenities.categories.essential"),
+  AmenityCategory(id: "accessibility", name: "Accessibility", nameKey: "amenities.categories.accessibility"),
+  AmenityCategory(id: "comfort", name: "Heating & cooling", nameKey: "amenities.categories.comfort"),
+  AmenityCategory(id: "kitchen", name: "Kitchen & dining", nameKey: "amenities.categories.kitchen"),
+  AmenityCategory(id: "eco", name: "Sustainability", nameKey: "amenities.categories.eco"),
+  AmenityCategory(id: "outdoor", name: "Outdoor & views", nameKey: "amenities.categories.outdoor"),
+  AmenityCategory(id: "wellness", name: "Health & wellness", nameKey: "amenities.categories.wellness"),
+  AmenityCategory(id: "technology", name: "Internet & office", nameKey: "amenities.categories.technology"),
+  AmenityCategory(id: "security", name: "Home safety", nameKey: "amenities.categories.security"),
+  AmenityCategory(id: "storage", name: "Storage", nameKey: "amenities.categories.storage"),
+  AmenityCategory(id: "transportation", name: "Parking & transport", nameKey: "amenities.categories.transportation"),
+  AmenityCategory(id: "community", name: "Community spaces", nameKey: "amenities.categories.community"),
+]
+
+/// Every amenity, in catalog order.
+public let AMENITY_CATALOG: [AmenityEntry] = [
+  AmenityEntry(id: "wifi", name: "High-Speed Internet", nameKey: "amenities.wifi", icon: .global, category: "essential"),
+  AmenityEntry(id: "electricity", name: "Electricity Included", nameKey: "amenities.electricity", icon: .plug, category: "essential"),
+  AmenityEntry(id: "water", name: "Water & Sewer Included", nameKey: "amenities.water", icon: .drop, category: "essential"),
+  AmenityEntry(id: "heating", name: "Adequate Heating", nameKey: "amenities.heating", icon: .fire, category: "essential"),
+  AmenityEntry(id: "trash_pickup", name: "Waste Collection", nameKey: "amenities.trashPickup", icon: .deleteBin, category: "essential"),
+  AmenityEntry(id: "wheelchair_accessible", name: "Wheelchair Accessible", nameKey: "amenities.wheelchairAccessible", icon: .accessibility, category: "accessibility"),
+  AmenityEntry(id: "elevator", name: "Elevator Access", nameKey: "amenities.elevator", icon: .arrowUp, category: "accessibility"),
+  AmenityEntry(id: "grab_bars", name: "Safety Grab Bars", nameKey: "amenities.grabBars", icon: .hand, category: "accessibility"),
+  AmenityEntry(id: "wide_doorways", name: "Wide Doorways", nameKey: "amenities.wideDoorways", icon: .expandDiagonalS, category: "accessibility"),
+  AmenityEntry(id: "ramp_access", name: "Ramp Access", nameKey: "amenities.rampAccess", icon: .arrowRightUp, category: "accessibility"),
+  AmenityEntry(id: "solar_panels", name: "Solar Energy System", nameKey: "amenities.solarPanels", icon: .sun, category: "eco"),
+  AmenityEntry(id: "energy_efficient", name: "Energy Star Appliances", nameKey: "amenities.energyEfficient", icon: .leaf, category: "eco"),
+  AmenityEntry(id: "recycling_program", name: "Comprehensive Recycling", nameKey: "amenities.recyclingProgram", icon: .refresh, category: "eco"),
+  AmenityEntry(id: "green_roof", name: "Living Roof System", nameKey: "amenities.greenRoof", icon: .leaf, category: "eco"),
+  AmenityEntry(id: "rainwater_collection", name: "Rainwater Harvesting", nameKey: "amenities.rainwaterCollection", icon: .drop, category: "eco"),
+  AmenityEntry(id: "air_conditioning", name: "Air Conditioning", nameKey: "amenities.airConditioning", icon: .snowflake, category: "comfort"),
+  AmenityEntry(id: "insulation", name: "Proper Insulation", nameKey: "amenities.insulation", icon: .shield, category: "comfort"),
+  AmenityEntry(id: "ceiling_fans", name: "Ceiling Fans", nameKey: "amenities.ceilingFans", icon: .refresh, category: "comfort"),
+  AmenityEntry(id: "kitchen", name: "Kitchen", nameKey: none, icon: .restaurant, category: "kitchen"),
+  AmenityEntry(id: "refrigerator", name: "Full-Size Refrigerator", nameKey: "amenities.refrigerator", icon: .snowflake, category: "kitchen"),
+  AmenityEntry(id: "stove", name: "Cooking Range", nameKey: "amenities.stove", icon: .fire, category: "kitchen"),
+  AmenityEntry(id: "oven", name: "Oven", nameKey: "amenities.oven", icon: .fire, category: "kitchen"),
+  AmenityEntry(id: "microwave", name: "Microwave", nameKey: "amenities.microwave", icon: .broadcast, category: "kitchen"),
+  AmenityEntry(id: "dishwasher", name: "Dishwasher", nameKey: "amenities.dishwasher", icon: .drop, category: "kitchen"),
+  AmenityEntry(id: "washing_machine", name: "In-Unit Washer", nameKey: "amenities.washingMachine", icon: .shoppingBag3, category: "essential"),
+  AmenityEntry(id: "dryer", name: "In-Unit Dryer", nameKey: "amenities.dryer", icon: .shoppingBag3, category: "essential"),
+  AmenityEntry(id: "laundry_room", name: "Shared Laundry Facility", nameKey: "amenities.laundryRoom", icon: .building2, category: "essential"),
+  AmenityEntry(id: "bike_storage", name: "Secure Bike Storage", nameKey: "amenities.bikeStorage", icon: .walk, category: "transportation"),
+  AmenityEntry(id: "parking_space", name: "Parking Space", nameKey: "amenities.parkingSpace", icon: .car, category: "transportation"),
+  AmenityEntry(id: "ev_charging", name: "Electric Vehicle Charging", nameKey: "amenities.evCharging", icon: .plug, category: "transportation"),
+  AmenityEntry(id: "public_transit_access", name: "Public Transit Access", nameKey: "amenities.publicTransitAccess", icon: .route, category: "transportation"),
+  AmenityEntry(id: "fire_safety", name: "Fire Safety System", nameKey: "amenities.fireSafety", icon: .fire, category: "security"),
+  AmenityEntry(id: "secure_entry", name: "Controlled Access", nameKey: "amenities.secureEntry", icon: .key2, category: "security"),
+  AmenityEntry(id: "security_cameras", name: "Security Cameras", nameKey: "amenities.securityCameras", icon: .video, category: "security"),
+  AmenityEntry(id: "intercom", name: "Intercom System", nameKey: "amenities.intercom", icon: .chat3, category: "security"),
+  AmenityEntry(id: "storage_unit", name: "Storage Space", nameKey: "amenities.storageUnit", icon: .box3, category: "storage"),
+  AmenityEntry(id: "attic", name: "Attic", nameKey: "amenities.attic", icon: .box3, category: "storage"),
+  AmenityEntry(id: "walk_in_closet", name: "Walk-in Closet", nameKey: "amenities.walkInCloset", icon: .shoppingBag3, category: "storage"),
+  AmenityEntry(id: "pantry", name: "Kitchen Pantry", nameKey: "amenities.pantry", icon: .bookOpen, category: "storage"),
+  AmenityEntry(id: "community_room", name: "Community Room", nameKey: "amenities.communityRoom", icon: .group, category: "community"),
+  AmenityEntry(id: "gym", name: "Fitness Center", nameKey: "amenities.gym", icon: .heartPulse, category: "wellness"),
+  AmenityEntry(id: "playground", name: "Children's Playground", nameKey: none, icon: .emotionHappy, category: "community"),
+  AmenityEntry(id: "garden_space", name: "Community Garden", nameKey: "amenities.gardenSpace", icon: .flower, category: "community"),
+  AmenityEntry(id: "fiber_internet", name: "Fiber Internet", nameKey: "amenities.fiberInternet", icon: .global, category: "technology"),
+  AmenityEntry(id: "cable_tv", name: "Cable TV Ready", nameKey: "amenities.cableTv", icon: .mac, category: "technology"),
+  AmenityEntry(id: "balcony", name: "Private Balcony", nameKey: "amenities.balcony", icon: .leaf, category: "outdoor"),
+  AmenityEntry(id: "terrace", name: "Terrace", nameKey: "amenities.terrace", icon: .sun, category: "outdoor"),
+  AmenityEntry(id: "garden_access", name: "Garden Access", nameKey: "amenities.gardenAccess", icon: .flower, category: "outdoor"),
+  AmenityEntry(id: "natural_light", name: "Abundant Natural Light", nameKey: "amenities.naturalLight", icon: .sun, category: "outdoor"),
+  AmenityEntry(id: "pet_friendly", name: "Pet-Friendly Policy", nameKey: "amenities.petFriendly", icon: .homeHeart, category: "community"),
+  AmenityEntry(id: "dog_park", name: "Pet Exercise Area", nameKey: "amenities.dogPark", icon: .homeHeart, category: "outdoor"),
+  AmenityEntry(id: "home_office", name: "Home Office Space", nameKey: "amenities.homeOffice", icon: .computer, category: "essential"),
+  AmenityEntry(id: "coworking_space", name: "Shared Workspace", nameKey: "amenities.coworkingSpace", icon: .group, category: "community"),
+  AmenityEntry(id: "study_room", name: "Quiet Study Space", nameKey: "amenities.studyRoom", icon: .bookOpen, category: "community"),
+  AmenityEntry(id: "smart_home", name: "Smart Home Features", nameKey: "amenities.smartHome", icon: .home, category: "technology"),
+  AmenityEntry(id: "usb_outlets", name: "USB Charging Outlets", nameKey: "amenities.usbOutlets", icon: .plug, category: "technology"),
+  AmenityEntry(id: "smart_doorbell", name: "Video Doorbell", nameKey: "amenities.smartDoorbell", icon: .video, category: "security"),
+  AmenityEntry(id: "garbage_disposal", name: "Garbage Disposal", nameKey: "amenities.garbageDisposal", icon: .deleteBin6, category: "kitchen"),
+  AmenityEntry(id: "water_filter", name: "Water Filtration System", nameKey: "amenities.waterFilter", icon: .drop, category: "essential"),
+  AmenityEntry(id: "ice_maker", name: "Ice Maker", nameKey: "amenities.iceMaker", icon: .snowflake, category: "kitchen"),
+  AmenityEntry(id: "wine_fridge", name: "Wine Refrigerator", nameKey: "amenities.wineFridge", icon: .restaurant, category: "kitchen"),
+  AmenityEntry(id: "jetted_tub", name: "Jetted Tub", nameKey: "amenities.jettedTub", icon: .drop, category: "wellness"),
+  AmenityEntry(id: "walk_in_shower", name: "Walk-in Shower", nameKey: "amenities.walkInShower", icon: .drop, category: "accessibility"),
+  AmenityEntry(id: "double_vanity", name: "Double Vanity", nameKey: "amenities.doubleVanity", icon: .drop, category: "comfort"),
+  AmenityEntry(id: "heated_floors", name: "Heated Floors", nameKey: "amenities.heatedFloors", icon: .fire, category: "comfort"),
+  AmenityEntry(id: "hardwood_floors", name: "Hardwood Flooring", nameKey: "amenities.hardwoodFloors", icon: .bookOpen, category: "comfort"),
+  AmenityEntry(id: "tile_floors", name: "Tile Flooring", nameKey: "amenities.tileFloors", icon: .rectangle, category: "comfort"),
+  AmenityEntry(id: "granite_counters", name: "Granite Countertops", nameKey: "amenities.graniteCounters", icon: .rectangle, category: "kitchen"),
+  AmenityEntry(id: "stainless_appliances", name: "Stainless Steel Appliances", nameKey: "amenities.stainlessAppliances", icon: .rectangle, category: "kitchen"),
+  AmenityEntry(id: "led_lighting", name: "LED Lighting", nameKey: "amenities.ledLighting", icon: .lightbulb, category: "eco"),
+  AmenityEntry(id: "dimmer_switches", name: "Dimmer Switches", nameKey: "amenities.dimmerSwitches", icon: .equalizer, category: "comfort"),
+  AmenityEntry(id: "pendant_lighting", name: "Designer Lighting", nameKey: "amenities.pendantLighting", icon: .lightbulb, category: "comfort"),
+  AmenityEntry(id: "whole_house_fan", name: "Whole House Fan", nameKey: "amenities.wholeHouseFan", icon: .loopRight, category: "comfort"),
+  AmenityEntry(id: "air_purifier", name: "Air Purification System", nameKey: "amenities.airPurifier", icon: .leaf, category: "wellness"),
+  AmenityEntry(id: "humidifier", name: "Whole-House Humidifier", nameKey: "amenities.humidifier", icon: .drop, category: "wellness"),
+  AmenityEntry(id: "linen_closet", name: "Linen Closet", nameKey: "amenities.linenCloset", icon: .bookOpen, category: "storage"),
+  AmenityEntry(id: "coat_closet", name: "Entry Coat Closet", nameKey: "amenities.coatCloset", icon: .shoppingBag3, category: "storage"),
+  AmenityEntry(id: "built_in_shelving", name: "Built-in Shelving", nameKey: "amenities.builtInShelving", icon: .bookOpen, category: "storage"),
+  AmenityEntry(id: "BBQ_area", name: "BBQ/Grilling Area", nameKey: "amenities.bbqArea", icon: .fire, category: "outdoor"),
+  AmenityEntry(id: "fire_pit", name: "Fire Pit Area", nameKey: "amenities.firePit", icon: .fire, category: "outdoor"),
+  AmenityEntry(id: "rooftop_deck", name: "Rooftop Deck", nameKey: "amenities.rooftopDeck", icon: .arrowUpCircle, category: "outdoor"),
+  AmenityEntry(id: "swimming_pool", name: "Swimming Pool", nameKey: "amenities.swimmingPool", icon: .drop, category: "wellness"),
+  AmenityEntry(id: "hot_tub", name: "Hot Tub/Spa", nameKey: "amenities.hotTub", icon: .drop, category: "wellness"),
+  AmenityEntry(id: "sauna", name: "Sauna", nameKey: "amenities.sauna", icon: .fire, category: "wellness"),
+  AmenityEntry(id: "daycare", name: "On-site Childcare", nameKey: "amenities.daycare", icon: .emotionHappy, category: "community"),
+  AmenityEntry(id: "teen_room", name: "Teen Activity Room", nameKey: "amenities.teenRoom", icon: .gamepad, category: "community"),
+  AmenityEntry(id: "family_room", name: "Family Activity Room", nameKey: "amenities.familyRoom", icon: .group, category: "community"),
+  AmenityEntry(id: "senior_services", name: "Senior Support Services", nameKey: "amenities.seniorServices", icon: .heart, category: "accessibility"),
+  AmenityEntry(id: "mobility_assistance", name: "Mobility Assistance Features", nameKey: "amenities.mobilityAssistance", icon: .accessibility, category: "accessibility"),
+  AmenityEntry(id: "conference_room", name: "Conference Room", nameKey: "amenities.conferenceRoom", icon: .building2, category: "community"),
+  AmenityEntry(id: "printing_station", name: "Printing & Copy Center", nameKey: "amenities.printingStation", icon: .printer, category: "technology"),
+  AmenityEntry(id: "mail_room", name: "Package & Mail Room", nameKey: "amenities.mailRoom", icon: .mail, category: "essential"),
+]
+
+/// Older slugs stored on listings, and the catalog id each one is now.
+public let AMENITY_ALIASES: [String: String] = [
+  "pool": "swimming_pool",
+  "parking": "parking_space",
+  "garden": "garden_space",
+  "storage": "storage_unit",
+  "laundry": "laundry_room",
+  "washer": "washing_machine",
+  "jacuzzi": "hot_tub",
+  "armored_door": "secure_entry",
+  "disabled_access": "wheelchair_accessible",
+  "intercom_system": "intercom",
+]

@@ -1,0 +1,86 @@
+// Booking a stay and requesting an exchange: the quote `components/PriceBreakdown.tsx` computes, the rules
+// `components/AvailabilityCalendar.tsx` applies to a picked range, and the guest-points key `services/guestPointsService.ts` derives.
+
+import Bookings
+import Calendars
+import Property
+import PropertyDetail
+import ShellKit
+
+func stayListing(_ json: String) -> Property {
+  Property.read(try! JSON.parse(json)) ?? fatal("no listing")
+}
+
+func day(_ y: Int, _ m: Int, _ d: Int) -> Date { Calendar.current.date(year: y, month: m, day: d) }
+
+test("a quote adds the fees, taxes them and rounds to cents; negative inputs count as zero") {
+  let q = computeStayQuote(nights: 3, nightlyRate: 100.0, cleaningFee: 30.0, serviceFee: 20.0, taxesPercent: 10.0)
+  #expect(q.subtotal == 300.0)
+  #expect(q.taxes == 35.0)
+  #expect(q.total == 385.0)
+  let odd = computeStayQuote(nights: 1, nightlyRate: 33.33, taxesPercent: 7.0)
+  #expect(odd.taxes == 2.33)
+  #expect(odd.total == 35.66)
+  let negative = computeStayQuote(nights: -2, nightlyRate: -5.0, cleaningFee: -1.0)
+  #expect(negative.nights == 0)
+  #expect(negative.total == 0.0)
+}
+
+test("a stay is booked here only with a nightly rate and never when the listing is external") {
+  #expect(stayBookable(stayListing("{\"id\":\"a\",\"offerings\":[\"short_term_rent\"],\"shortTermRent\":{\"nightlyRate\":90}}")))
+  #expect(!stayBookable(stayListing("{\"id\":\"b\",\"offerings\":[\"short_term_rent\"],\"shortTermRent\":{\"nightlyRate\":0}}")))
+  #expect(!stayBookable(stayListing("{\"id\":\"c\",\"offerings\":[\"short_term_rent\"],\"shortTermRent\":{\"nightlyRate\":90},\"isExternal\":true}")))
+  #expect(!stayBookable(stayListing("{\"id\":\"d\",\"offerings\":[\"long_term_rent\"]}")))
+  #expect(stayQuote(stayListing("{\"id\":\"e\",\"offerings\":[\"short_term_rent\"],\"shortTermRent\":{\"nightlyRate\":90}}"), nights: 0) == none)
+}
+
+test("the calendar's taken nights are its blocks and bookings, by day, end excluded") {
+  var availability = PropertyAvailability()
+  availability.windows = [
+    AvailabilityWindow(start: day(2027, 3, 10).iso8601, end: day(2027, 3, 12).iso8601, status: "blocked"),
+    AvailabilityWindow(start: day(2027, 3, 1).iso8601, end: day(2027, 3, 5).iso8601, status: "available"),
+  ]
+  availability.booked = [AvailabilityWindow(start: day(2027, 3, 20).iso8601, end: day(2027, 3, 21).iso8601, status: "booked")]
+  let spans = stayBlockedSpans(availability)
+  #expect(spans.count == 2)
+  #expect(stayDayTaken(day(2027, 3, 10), spans))
+  #expect(stayDayTaken(day(2027, 3, 11), spans))
+  #expect(!stayDayTaken(day(2027, 3, 12), spans))
+  #expect(!stayDayTaken(day(2027, 3, 2), spans))
+  #expect(stayDayTaken(day(2027, 3, 20), spans))
+}
+
+test("a picked range outside the limits is kept out, and one across a taken night starts again from its end") {
+  let spans = [StaySpan(start: day(2027, 3, 10), end: day(2027, 3, 12))]
+  #expect(stayPick(DateRange(start: day(2027, 3, 1), end: day(2027, 3, 2)), spans: spans, minNights: 2, maxNights: none) == StayPick.keep)
+  #expect(stayPick(DateRange(start: day(2027, 3, 1), end: day(2027, 3, 9)), spans: spans, minNights: none, maxNights: 5) == StayPick.keep)
+  #expect(stayPick(DateRange(start: day(2027, 3, 8), end: day(2027, 3, 13)), spans: spans, minNights: none, maxNights: none) == StayPick.restart(day(2027, 3, 13)))
+  #expect(stayPick(DateRange(start: day(2027, 3, 4), end: day(2027, 3, 7)), spans: spans, minNights: 2, maxNights: 7) == StayPick.range(DateRange(start: day(2027, 3, 4), end: day(2027, 3, 7))))
+  #expect(stayNights(DateRange(start: day(2027, 3, 4), end: day(2027, 3, 7))) == 3)
+  #expect(stayNights(none) == 0)
+}
+
+test("a stay too short or too long is refused, one in range is not") {
+  #expect(stayLengthError(nights: 1, minNights: 2, maxNights: none) != none)
+  #expect(stayLengthError(nights: 9, minNights: none, maxNights: 7) != none)
+  #expect(stayLengthError(nights: 3, minNights: 2, maxNights: 7) == none)
+  #expect(stayLengthError(nights: 3, minNights: 0, maxNights: 0) == none)
+}
+
+test("an exchange request asks for the dates, then for a swap the home and its dates") {
+  let window = DateRange(start: day(2027, 5, 1), end: day(2027, 5, 4))
+  #expect(exchangeRequestError(mode: .host, requested: none, offeredPropertyId: "", offered: none) != none)
+  #expect(exchangeRequestError(mode: .host, requested: window, offeredPropertyId: "", offered: none) == none)
+  #expect(exchangeRequestError(mode: .swap, requested: window, offeredPropertyId: "", offered: window) != none)
+  #expect(exchangeRequestError(mode: .swap, requested: window, offeredPropertyId: "h", offered: none) != none)
+  #expect(exchangeRequestError(mode: .swap, requested: window, offeredPropertyId: "h", offered: window) == none)
+  #expect(exchangeRequestMode(.host, chosen: .swap) == ExchangeRequestMode.host)
+  #expect(exchangeRequestMode(.both, chosen: .host) == ExchangeRequestMode.host)
+  #expect(exchangeRequestMode(none, chosen: .swap) == ExchangeRequestMode.swap)
+}
+
+test("the guest-points key is the listing and the two days, cleaned and at most 64 long") {
+  #expect(guestPointsIdempotencyKey("p1", "2027-05-01T00:00:00.000Z", "2027-05-04T10:00:00Z") == "gp-p1-20270501-20270504")
+  #expect(guestPointsIdempotencyKey("p/1 x", "2027-05-01", "2027-05-04") == "gp-p1x-20270501-20270504")
+  #expect(guestPointsIdempotencyKey(String.repeating("a", count: 80), "2027-05-01", "2027-05-04").count == 64)
+}
