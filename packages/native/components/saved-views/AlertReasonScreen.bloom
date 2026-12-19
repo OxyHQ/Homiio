@@ -1,0 +1,92 @@
+// "Why did I get this?" (`app/(pages)/(tabs)/saved/alerts/[alertId].tsx`): what changed, why it reached the person (the watch, the
+// rule and the rule's version as they were, when it was detected), and the way back to the area (by its own location token, never
+// a wider area) and to the watch's settings. Nothing is re-derived from today's rules.
+
+import HousingAlerts
+import Property
+import QueryContent
+import Session
+import SettingsDialog
+import States
+
+public struct AlertReasonScreen: View {
+  let alertId: String
+  private let session = Session.shared
+
+  @Query(key: alertReasonKey(session.accountId, alertId: alertId), enabled: session.signedIn)
+  private var reason: AlertReason = { signal in try await loadAlertReason(alertId, cancellation: signal) }
+
+  func card(_ title: String, _ content: View) -> View {
+    Card {
+      VStack(alignment: .leading, spacing: .md) {
+        Text(title).font(.headline).weight(.semibold).role(.header)
+        content
+      }
+      .padding(.all, .lg)
+    }
+    .style(.outline)
+    .radius(.lg)
+  }
+
+  func content(_ r: AlertReason) -> View {
+    let alert = r.alert
+    let when = Date.parse(iso8601: r.occurredAt ?? alert.createdAt)?.formatted(date: .abbreviated, time: .shortened) ?? ""
+    return VStack(alignment: .leading, spacing: .xl) {
+      card(String(localized: "alerts.reason.whatChanged"), Text(alertSentence(alert)))
+      card(
+        String(localized: "alerts.reason.whyYou"),
+        VStack(alignment: .leading, spacing: .md) {
+          Text(String(localized: "alerts.reason.matchedWatch", args: ["name": alert.watchName]))
+          VStack(alignment: .leading, spacing: .xs) {
+            Text(String(localized: "alerts.reason.rule", args: ["rule": String(localized: "alerts.rules.\(alert.ruleType).name")])).foreground(.muted)
+            Text(String(localized: "alerts.reason.ruleVersion", args: ["version": "\(alert.ruleVersion)"])).foreground(.muted)
+            Text(String(localized: "alerts.reason.detectedAt", args: ["when": when])).foreground(.muted)
+            if r.occurredAt == none {
+              Text(String(localized: "alerts.reason.evidenceExpired")).foreground(.muted)
+            }
+          }
+        },
+      )
+      if let token = r.locToken {
+        Button(String(localized: "alerts.reason.openArea")).onPress { push(href: "/explore?loc=\(percentEncoded(token))") }
+      }
+      if let watch = r.watchId {
+        Button(String(localized: "alerts.reason.adjustRules"))
+          .style(.outline)
+          .tint(.neutral)
+          .onPress { push(href: "/saved/watches/\(percentEncoded(watch))") }
+      }
+    }
+  }
+
+  public var body: some View {
+    ScrollView {
+      VStack(spacing: .lg) {
+        if !session.resolved {
+          ListSkeleton(count: 3)
+        } else if !session.signedIn {
+          SavedSignedOut()
+        } else {
+          QueryContent(
+            loading: reason.isLoading,
+            failed: reason.isFailed,
+            retry: { try? await reason.refetch() },
+            skeleton: ListSkeleton(count: 3),
+            failure: HomiioEmptyState(
+              title: String(localized: "alerts.reason.missingTitle"),
+              description: String(localized: "alerts.reason.missingDescription"),
+              art: .saved,
+            ),
+          ) {
+            if let r = reason.value { content(r) }
+          }
+        }
+      }
+      .padding(.all, .lg)
+      .padding(.bottom, "5xl")
+      .frame(width: .full, maxWidth: "720")
+      .alignSelf(.center)
+    }
+    .topToolbar(TopToolbar(String(localized: "alerts.reason.title")).backLabel(String(localized: "common.goBack")))
+  }
+}

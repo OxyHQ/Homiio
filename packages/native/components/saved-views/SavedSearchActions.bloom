@@ -1,0 +1,111 @@
+// The writes on a saved search and its watch, as the Saved screens make them (`useSavedSearches`'s mutations): each puts the
+// server's answer in the account's list and says how it went. A request the account left is a cancellation, said nothing about.
+
+import HomiioApi
+import SavedSearches
+import Session
+
+/// The account's list with `search` in its place.
+@MainActor
+func keepSearch(_ search: SavedSearch) {
+  QueryCache.shared.update(savedSearchesKey(Session.shared.accountId)) { (old: [SavedSearch]?) in upserting(old ?? [], search) }
+}
+
+/// The watch's settings (`updateAlertSettings`): an unavailable rule is said so; true when they were taken.
+@MainActor
+public func saveWatchSettings(_ id: String, _ settings: WatchAlertSettings) async -> Bool {
+  do {
+    if let saved = try await updateWatchSettings(id, settings) { keepSearch(saved) }
+    toast.success(String(localized: "alerts.settings.updated"))
+    return true
+  } catch {
+    if isCancelled(error) { return false }
+    let api = apiErrorOf(error)
+    if api.status == 400 && api.code == "RULE_UNAVAILABLE" {
+      toast.error(String(localized: "alerts.settings.ruleUnavailable"))
+    } else {
+      toast.error(String(localized: "alerts.settings.updateFailed"))
+    }
+    return false
+  }
+}
+
+/// The saved search's new name (`updateSearch`).
+@MainActor
+public func renameSavedSearch(_ id: String, _ name: String) async {
+  do {
+    if let saved = try await updateWatchSettings(id, WatchAlertSettings(name: name)) { keepSearch(saved) }
+    toast.success(String(localized: "search.widgets.savedSearches.updateSuccess"))
+  } catch {
+    if isCancelled(error) { return }
+    toast.error(String(localized: "search.widgets.savedSearches.updateFailed"))
+  }
+}
+
+/// This saved search becomes the primary area (`setPrimaryArea`): the list is read again, since another one stops being it.
+@MainActor
+public func makePrimaryArea(_ id: String) async {
+  do {
+    if let saved = try await updateWatchSettings(id, WatchAlertSettings(isPrimaryArea: true)) { keepSearch(saved) }
+    QueryCache.shared.invalidate(exactly: savedSearchesKey(Session.shared.accountId))
+    toast.success(String(localized: "alerts.settings.primaryAreaSet"))
+  } catch {
+    if isCancelled(error) { return }
+    let api = apiErrorOf(error)
+    toast.error(api.status == 400 && api.code == "RULE_UNAVAILABLE" ? String(localized: "alerts.settings.ruleUnavailable") : String(localized: "alerts.settings.updateFailed"))
+  }
+}
+
+/// Deletes a saved search after the confirm (`removeSearch`).
+@MainActor
+public func removeSavedSearch(_ search: SavedSearch) {
+  Task {
+    let ok = await confirm(
+      title: String(localized: "search.deleteSearch"),
+      message: String(localized: "search.deleteSearchConfirm", args: ["name": search.name]),
+      confirmLabel: String(localized: "common.delete"),
+      cancelLabel: String(localized: "common.cancel"),
+      destructive: true,
+    )
+    if !ok { return }
+    do {
+      try await deleteSavedSearch(search.id)
+      QueryCache.shared.update(savedSearchesKey(Session.shared.accountId)) { (old: [SavedSearch]?) in (old ?? []).filter { $0.id != search.id } }
+      toast.success(
+        search.name.isEmpty
+          ? String(localized: "search.widgets.savedSearches.deleteSuccess")
+          : String(localized: "search.widgets.savedSearches.deleteSuccessNamed", args: ["name": search.name]),
+      )
+    } catch {
+      if isCancelled(error) { return }
+      toast.error(String(localized: "search.widgets.savedSearches.deleteFailed"))
+    }
+  }
+}
+
+/// Runs a saved search (`openSearch`): /explore with its place, else the person is asked to choose one, or told it cannot be
+/// opened.
+@MainActor
+public func openSavedSearch(_ search: SavedSearch) {
+  switch savedSearchTarget(search) {
+  case let .href(href):
+    push(href: href)
+  case .needsPlace:
+    Task {
+      let ok = await confirm(
+        title: String(localized: "saved.search.needsPlaceTitle"),
+        message: String(localized: "saved.search.needsPlaceDescription", args: ["name": search.name]),
+        confirmLabel: String(localized: "saved.search.choosePlace"),
+        cancelLabel: String(localized: "common.cancel"),
+      )
+      if ok { push(href: "/explore") }
+    }
+  case .unshareable:
+    Task {
+      await alert(
+        title: String(localized: "saved.search.unshareableTitle"),
+        message: String(localized: "saved.search.unshareableDescription", args: ["name": search.name]),
+      )
+    }
+  }
+}

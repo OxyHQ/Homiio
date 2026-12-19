@@ -1,0 +1,14 @@
+import States
+
+/// What every Saved screen shows signed out (`/saved`'s gate): the saved-homes art, the sign-in words and Sign in.
+public struct SavedSignedOut: View {
+  public init() {}
+
+  public var body: some View {
+    SignedOutState(
+      title: String(localized: "profile.signInRequired"),
+      description: String(localized: "profile.signInMessage"),
+      art: .saved,
+    )
+  }
+}
