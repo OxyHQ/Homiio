@@ -187,7 +187,7 @@ public func toggleEvictionFollow(_ id: String) async throws -> Bool {
 public let EVICTION_REPORT_REASONS = ["false_information", "personal_data_exposed", "location_too_precise", "outdated", "harassment", "spam", "dangerous_contact"]
 
 /// The reasons that hide the location and the description at once (`EVICTION_PRECAUTIONARY_HOLD_REASONS`).
-public let EVICTION_HOLD_REASONS = ["personal_data_exposed", "location_too_precise"]
+public let EVICTION_HOLD_REASONS: [String] = ["personal_data_exposed", "location_too_precise"]
 
 /// `POST /api/evictions/:id/report`.
 @MainActor
