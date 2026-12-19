@@ -1,0 +1,121 @@
+// The detail page's shared pieces (`components/property/Section.tsx`, `DetailIconGrid.tsx`): a section's title and body inset by the
+// page's gutter, a label and value line, and the glyph rows the features, amenities and services nearby share. Flat: no card and no
+// shadow, the content on the page.
+
+/// The page's gutter (`SECTION_GUTTER`, the spacing's xl).
+public let DETAIL_GUTTER: Space = .xl
+
+/// A section's title (title 2 bold) and its muted line under it.
+public struct DetailSectionHeader: View {
+  public let title: String
+  public var subtitle: String? = none
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: "2xs") {
+      Text(title).font("title-2").weight(.bold).foreground(.foreground).role(.header).headingLevel(2)
+      if let line = subtitle, !line.isEmpty {
+        Text(line).font("body-2").foreground(.muted)
+      }
+    }
+    .padding(.horizontal, DETAIL_GUTTER)
+    .frame(width: .full)
+  }
+}
+
+/// A section: its header, then its body 12 under it, both inset by the gutter unless `fullBleed` (a sideways row runs to the edges
+/// and insets its own content).
+public struct DetailSection: View {
+  public var title: String? = none
+  public var subtitle: String? = none
+  public var fullBleed: Bool = false
+  public var spacing: Space = .none
+  public let content: () -> View
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .md) {
+      if let heading = title { DetailSectionHeader(title: heading, subtitle: subtitle) }
+      if fullBleed {
+        VStack(alignment: .leading, spacing: spacing) { content() }.frame(width: .full)
+      } else {
+        VStack(alignment: .leading, spacing: spacing) { content() }.padding(.horizontal, DETAIL_GUTTER).frame(width: .full)
+      }
+    }
+    .frame(width: .full)
+  }
+}
+
+/// One block of the page: 20 above and below, a hairline above it (the page's one rhythm between blocks).
+public struct DetailBlock: View {
+  public var divided: Bool = true
+  public let content: () -> View
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .none) { content() }
+      .padding(.vertical, .xl)
+      .border(divided ? .border : .transparent, .hairline, .top)
+      .frame(width: .full)
+  }
+}
+
+/// A label and its value on one line (`SectionRow`): the label leads, muted, after its glyph; the value trails, semibold, or is a view.
+public struct DetailRow: View {
+  public let label: String
+  public var value: String? = none
+  public var leading: Glyph? = none
+  public var trailing: (() -> View)? = none
+
+  public var body: some View {
+    HStack(alignment: .center, spacing: .md) {
+      if let glyph = leading { Icon(glyph).size(.md).foreground(.muted).accessibilityHidden(true) }
+      Text(label).font(.body).foreground(.muted).grow().shrink(.normal)
+      if let text = value { Text(text).font(.body).weight(.semibold).foreground(.foreground).textAlign(.end) }
+      if let make = trailing { make() }
+    }
+    .padding(.vertical, .sm)
+    .frame(width: .full)
+  }
+}
+
+/// One glyph row (`DetailIconRow`): the 22 glyph, the label, and a trailing word (a distance), all muted when the thing is absent.
+public struct DetailIconRow: View {
+  public let icon: Glyph
+  public let label: String
+  public var trailing: String? = none
+  public var muted: Bool = false
+
+  public var body: some View {
+    HStack(alignment: .center, spacing: .md) {
+      Icon(icon).size("22").foreground(muted ? .textTertiary : .foreground).accessibilityHidden(true)
+      Text(label).font(.body).foreground(muted ? .textTertiary : .foreground).grow().shrink(.normal)
+      if let word = trailing {
+        Text(word).font("body-2").weight(muted ? .regular : .semibold).foreground(muted ? .textTertiary : .muted).monospacedDigit()
+      }
+    }
+    .padding(.vertical, .sm)
+    .frame(width: .full)
+  }
+}
+
+/// The glyph rows in columns that wrap, each at least 140 wide (160 with a trailing word), 20 apart (`DetailIconGrid`).
+public struct DetailIconGrid: View {
+  public let rows: [DetailIconGridRow]
+  public var reserveTrailing: Bool = false
+
+  public var body: some View {
+    Grid {
+      for row in rows { DetailIconRow(icon: row.icon, label: row.label, trailing: row.trailing, muted: row.muted).id(row.key) }
+    }
+    .minCellWidth(reserveTrailing ? "160" : "140")
+    .spacing(.xl)
+    .frame(width: .full)
+  }
+}
+
+/// One cell of a `DetailIconGrid`.
+public struct DetailIconGridRow: Equatable {
+  public let key: String
+  public let icon: Glyph
+  public let label: String
+  public var trailing: String? = none
+  public var muted: Bool = false
+}

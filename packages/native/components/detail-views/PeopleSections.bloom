@@ -1,0 +1,356 @@
+// Who is behind the listing and what others say (`components/property/LandlordSection.tsx`, `SimilarHomesSection.tsx`,
+// `ReviewsSection.tsx`, `CommunityNotesSection.tsx`, `SindiSection.tsx`): the landlord's card with their follow and their other
+// listings, or the housing authority for public housing; the area's similar homes; the address's reviews and its community notes;
+// and Sindi.
+
+import Listing
+import ListingDetails
+import PlaceReviews
+import PropertyCard
+import RatingSummary
+import Reviews
+import ReviewsViews
+import SindiViews
+import States
+import OxyClient
+import OxyHost
+import OxyFollow
+import Property
+import PropertyDetail
+import Session
+
+/// "December 2024": the month the host joined (`formatDate(…, { month: 'long', year: 'numeric' })`), in the reader's zone.
+public func hostingSinceText(_ createdAt: String?) -> String {
+  guard let text = createdAt, let date = Date.parse(iso8601: text) else { return "" }
+  return date.formatted(.dateTime.month(.wide).year())
+}
+
+/// The landlord (`LandlordSection`): for public housing, the housing authority and its official website; else the host's card from
+/// their Oxy account (its name and picture: never a bio or an account id standing in for a name), their verification, "Super host"
+/// when both their identity and background are verified, since when they host, their follow and their other listings. Nothing when
+/// either the profile or the listings fail: never half a landlord.
+public struct LandlordSection: View {
+  public let property: Property
+  public let onApplyPublic: () -> Void
+  @Query private var host: HostAndListings = hostQuery(property.id, property.oxyUserId)
+
+  public var body: some View {
+    if property.raw["housingType"]?.string == "public" {
+      publicHousing()
+    } else if let found = host.value, let profile = found.profile {
+      landlord(found, profile)
+    }
+  }
+
+  func publicHousing() -> View {
+    let region = property.address.regionName
+    return DetailSection(title: String(localized: "listing.cta.housingAuthority"), spacing: .lg) {
+      HostCard(
+        name: region.map { String(localized: "property.host.regionAuthority", args: ["region": $0]) } ?? String(localized: "property.host.publicAuthority"),
+        label: String(localized: "property.host.publicSubtitle"),
+      )
+      HStack(alignment: .center, spacing: .none) {
+        Button(Icon(.global), Text(String(localized: "listing.cta.applyOnOfficialWebsite"))).style(.solid).tint(.accent).size(.lg).onPress { onApplyPublic() }
+      }
+    }
+  }
+
+  func landlord(_ found: HostAndListings, _ profile: HostProfile) -> View {
+    let since = hostingSinceText(profile.createdAt)
+    let name = hostDisplayName(found) ?? String(localized: "listing.cta.landlord")
+    let me = Session.shared.accountId
+    return DetailSection(title: String(localized: "listing.cta.landlord"), fullBleed: true, spacing: .lg) {
+      HostCard(
+        name: name,
+        avatar: avatarURL(found.user) ?? oxyImageURL(profile.avatar, variant: "thumb"),
+        verified: profile.identityVerified,
+        verifiedLabel: String(localized: "property.host.verified"),
+        label: profile.identityVerified && profile.backgroundVerified ? String(localized: "property.host.superHost") : none,
+        details: since.isEmpty ? [] : [HostDetail(icon: .calendar, text: "\(String(localized: "property.host.hostingSince")) \(since)")],
+        onPressProfile: { push(href: "/roommates/\(percentEncoded(profile.oxyUserId))") },
+      )
+      .padding(.horizontal, DETAIL_GUTTER)
+      if me != none && me != profile.oxyUserId {
+        HStack(alignment: .center, spacing: .none) {
+          OxyFollowButton(account: Session.shared.account, userId: profile.oxyUserId, username: userHandle(found.user), size: .sm)
+        }
+        .padding(.horizontal, DETAIL_GUTTER)
+      }
+      if !found.listings.isEmpty {
+        VStack(alignment: .leading, spacing: .none) {
+          OwnerListingsShelf(title: String(localized: "listing.cta.moreByOwner"), listings: found.listings)
+        }
+        .padding(.top, .md)
+        .border(.border, .hairline, .top)
+        .frame(width: .full)
+      }
+    }
+  }
+}
+
+/// A listing card's width on the detail page's shelves.
+let DETAIL_SHELF_CARD_WIDTH = 240
+
+/// The owner's other listings, compact cards on a shelf, each opening its own page (`LandlordSection`'s "More properties by this
+/// owner").
+public struct OwnerListingsShelf: View {
+  public let title: String
+  public let listings: [Property]
+
+  public var body: some View {
+    Shelf(title: title, inset: DETAIL_SHELF_INSET) {
+      for home in listings {
+        PropertyCard(property: home, variant: .compact, showSaveButton: false, showVerifiedBadge: false, onPress: { push(href: "/properties/\(percentEncoded(home.id))") })
+          .frame(width: DETAIL_SHELF_CARD_WIDTH)
+          .id(home.id)
+      }
+    }
+  }
+}
+
+/// The shelves' inset: the page's gutter.
+let DETAIL_SHELF_INSET = 20.0
+
+/// The area's comparables on a shelf (`SimilarHomesSection`), each opening its own page.
+public struct SimilarHomesShelf: View {
+  public let listings: [Property]
+
+  public var body: some View {
+    Shelf(title: String(localized: "property.similarHomes.title"), inset: DETAIL_SHELF_INSET) {
+      for home in listings {
+        PropertyCard(property: home, showSaveButton: false, onPress: { push(href: "/properties/\(percentEncoded(home.id))") })
+          .frame(width: DETAIL_SHELF_CARD_WIDTH)
+          .id(home.id)
+      }
+    }
+  }
+}
+
+/// The address the listing points at: where its reviews live (ADR 0001: they outlive the advertisement).
+public func reviewAddressId(_ property: Property) -> String? {
+  guard let id = property.raw["address"]?["id"]?.string, !id.isEmpty else { return none }
+  return id
+}
+
+/// The reviews section shows at most this many (the preview's six).
+let REVIEWS_SHOWN = 6
+
+/// Reviews of the ADDRESS (`ReviewsSection`): past residents on the place itself, on every offering. The disclaimer, then the
+/// summary, the first six cards and "Show all", or the prompt to write the first; a failure with Try again.
+public struct ReviewsSection: View {
+  public let property: Property
+  public let addressId: String
+  @Query private var reviews: AddressReviews = addressReviewsQuery(addressId)
+  @Query private var people: UsersLookup = Session.shared.account.usersLookupQuery((reviews.value?.reviews ?? []).compactMap { $0.oxyUserId })
+
+  func writePrompt() -> View {
+    let place = property.address.street ?? propertyLocationLabel(property)
+    return WriteReviewPrompt(
+      buildingTitle: place,
+      onStart: { push(href: "/reviews/write?addressId=\(percentEncoded(addressId))") },
+      title: String(localized: "reviews.prompt.title"),
+      description: place.isEmpty ? String(localized: "property.reviews.emptyDescription") : String(localized: "reviews.prompt.description", args: ["place": place]),
+      actionLabel: String(localized: "property.reviews.writeAction"),
+    )
+  }
+
+  public var body: some View {
+    let all = reviews.value?.reviews ?? []
+    DetailSection(title: String(localized: "property.reviews.title"), spacing: .xl) {
+      Text(String(localized: "property.reviews.disclaimer")).font("body-2").foreground(.muted)
+      if reviews.isLoading {
+        Grid {
+          for i in 0..<4 { Skeleton("box").frame(width: .full, height: "120").corner(.md).id(i) }
+        }
+        .minCellWidth("240")
+        .spacing(.lg)
+        .frame(width: .full)
+      } else if reviews.error != none {
+        FailedState(title: String(localized: "property.reviews.errorTitle"), icon: .chat3, retryLabel: String(localized: "common.tryAgain")) {
+          Task { try? await reviews.refetch() }
+        }
+      } else if all.isEmpty {
+        writePrompt()
+      } else {
+        PlaceReviewsSummaryView(stats: placeReviewStats(all))
+        Grid {
+          for review in all.prefix(REVIEWS_SHOWN) { ReviewCardView(review: review, people: people.value).id(review.id) }
+        }
+        .minCellWidth("240")
+        .spacing(.lg)
+        .frame(width: .full)
+        if all.count > REVIEWS_SHOWN {
+          HStack(alignment: .center, spacing: .none) {
+            Button(String(localized: "property.reviews.showAll", count: Double(all.count)))
+              .style(.outline)
+              .tint(.neutral)
+              .onPress { push(href: "/addresses/\(percentEncoded(addressId))?tab=reviews") }
+          }
+        }
+        writePrompt()
+      }
+    }
+  }
+}
+
+/// How the community notes are ordered.
+public enum NotesSort: String, Equatable {
+  case recent
+  case highest
+  case helpful
+}
+
+/// The notes in `sort`'s order: newest, best rated, or most found helpful first.
+public func sortNotes(_ notes: [Review], _ sort: NotesSort) -> [Review] {
+  switch sort {
+  case .highest: return notes.sorted { $0.rating > $1.rating }
+  case .helpful: return notes.sorted { $0.helpfulCount > $1.helpfulCount }
+  case .recent: return notes.sorted { $0.createdAt > $1.createdAt }
+  }
+}
+
+/// How many notes gave each whole star, 1 to 5 (a rating rounded, held to 1…5).
+public func notesDistribution(_ notes: [Review]) -> [Int: Int] {
+  var out: [Int: Int] = [1: 0, 2: 0, 3: 0, 4: 0, 5: 0]
+  for note in notes {
+    let star = min(5, max(1, Int(note.rating.rounded())))
+    out[star] = (out[star] ?? 0) + 1
+  }
+  return out
+}
+
+/// The notes a preview shows before "Show all".
+let NOTES_SHOWN = 4
+
+/// Community Notes (`CommunityNotesSection`): the building's notes from residents, their rating summary, the sort, the notes, and
+/// adding one. The notes are the address's reviews, drawn with the same card.
+public struct CommunityNotesSection: View {
+  public let addressId: String
+  @Query private var reviews: AddressReviews = addressReviewsQuery(addressId)
+  @Query private var people: UsersLookup = Session.shared.account.usersLookupQuery((reviews.value?.reviews ?? []).compactMap { $0.oxyUserId })
+  @State private var sort: String = "recent"
+  @State private var expanded = false
+
+  func average(_ notes: [Review]) -> Double {
+    var sum = 0.0
+    for note in notes { sum += note.rating }
+    return notes.isEmpty ? 0.0 : sum / Double(notes.count)
+  }
+
+  func notesBody(_ notes: [Review], _ shown: [Review]) -> View {
+    VStack(alignment: .leading, spacing: .lg) {
+          RatingSummary(
+            average: average(notes),
+            count: notes.count,
+            distribution: notesDistribution(notes),
+            countLabel: String(localized: "property.communityNotes.count", count: Double(notes.count)),
+            accessibilityLabel: String(localized: "property.communityNotes.distributionLabel"),
+          )
+          if notes.count > 1 {
+            Segmented($sort) {
+              Option("recent", String(localized: "property.communityNotes.sort.recent"))
+              Option("highest", String(localized: "property.communityNotes.sort.highest"))
+              Option("helpful", String(localized: "property.communityNotes.sort.helpful"))
+            }
+            .label(String(localized: "property.communityNotes.sort.label"))
+          }
+          VStack(alignment: .leading, spacing: .none) {
+            for note in shown { ReviewCardView(review: note, people: people.value).id(note.id) }
+          }
+          .frame(width: .full)
+          HStack(alignment: .center, spacing: .md) {
+            if !expanded && notes.count > NOTES_SHOWN {
+              Button(String(localized: "property.communityNotes.showAll", count: Double(notes.count))).style(.outline).tint(.neutral).onPress { expanded = true }
+            }
+            Button(Icon(.externalLink), Text(String(localized: "property.communityNotes.showMore")))
+              .style(.subtle)
+              .tint(.accent)
+              .onPress { push(href: "/addresses/\(percentEncoded(addressId))?tab=reviews") }
+            Button(Icon(.edit), Text(String(localized: "property.communityNotes.addAction")))
+              .style(.subtle)
+              .tint(.accent)
+              .onPress { push(href: "/reviews/write?addressId=\(percentEncoded(addressId))") }
+          }
+          .wrap()
+    }
+    .frame(width: .full)
+  }
+
+  public var body: some View {
+    let notes = reviews.value?.reviews ?? []
+    let ordered = sortNotes(notes, NotesSort(rawValue: sort) ?? .recent)
+    let shown = expanded ? ordered : Array(ordered.prefix(NOTES_SHOWN))
+    DetailSection(title: String(localized: "property.communityNotes.title"), subtitle: String(localized: "property.communityNotes.subtitle"), spacing: .lg) {
+      if reviews.isLoading {
+        VStack(alignment: .leading, spacing: .lg) {
+          for i in 0..<3 { Skeleton("box").frame(width: .full, height: "4xlPlus").id(i) }
+        }
+        .frame(width: .full)
+      } else if reviews.error != none {
+        FailedState(title: String(localized: "property.communityNotes.errorTitle"), icon: .chat3, retryLabel: String(localized: "common.tryAgain")) {
+          Task { try? await reviews.refetch() }
+        }
+      } else if notes.isEmpty {
+        HomiioEmptyState(
+          title: String(localized: "property.communityNotes.emptyTitle"),
+          description: String(localized: "property.communityNotes.emptyDescription"),
+          compact: true,
+          actionLabel: String(localized: "property.communityNotes.addAction"),
+          actionIcon: .editBox,
+          onAction: { push(href: "/reviews/write?addressId=\(percentEncoded(addressId))") },
+        )
+      } else {
+        notesBody(notes, shown)
+      }
+    }
+  }
+}
+
+/// Sindi's prompts on a listing, in order.
+let SINDI_PROMPT_KEYS = ["sindi.property.prompts.budget", "sindi.property.prompts.costs", "sindi.property.prompts.area", "sindi.property.prompts.rights"]
+
+/// Ask Sindi about this home (`SindiSection`): Sindi's face, title and line (another for a listing she verified), four prompts and
+/// the button, each opening Sindi's sheet with the question and the listing as context.
+public struct SindiSection: View {
+  public let property: Property
+
+  func ask(_ question: String) {
+    askSindi(prompt: "\(question)\n\n\(String(localized: "sindi.property.context", args: ["title": propertyTitle(property), "id": property.id]))")
+  }
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .lg) {
+      HStack(alignment: .top, spacing: .md) {
+        SindiAvatar(size: 44.0)
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(String(localized: "sindi.property.title")).font("title-3").weight(.bold).foreground(.foreground)
+          Text(property.isVerified ? String(localized: "sindi.property.subtitleVerified") : String(localized: "sindi.property.subtitle"))
+            .font("body-2")
+            .foreground(.muted)
+        }
+        .grow()
+        .shrink(.normal)
+      }
+      if property.isVerified {
+        HStack(alignment: .center, spacing: .none) {
+          Chip(Icon(.verifiedBadgeFill), Text(String(localized: "sindi.property.verified"))).style(.subtle).tint(.success)
+        }
+      }
+      HStack(alignment: .center, spacing: .sm) {
+        for key in SINDI_PROMPT_KEYS {
+          Chip(Text(String.localized(key))).size(.md).label(String.localized(key)).onPress { ask(String.localized(key)) }.id(key)
+        }
+      }
+      .wrap()
+      Button(String(localized: "sindi.property.title"))
+        .style(.solid)
+        .tint(.accent)
+        .size(.lg)
+        .label(String(localized: "sindi.property.askAccessible"))
+        .hint(String(localized: "sindi.property.askHint"))
+        .onPress { ask(String(localized: "sindi.property.defaultQuestion")) }
+    }
+    .padding(.horizontal, DETAIL_GUTTER)
+    .frame(width: .full)
+  }
+}
