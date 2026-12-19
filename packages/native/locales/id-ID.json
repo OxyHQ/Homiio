@@ -248,7 +248,10 @@
       "changeFiltersAccessible": "Buka Jelajahi untuk mengubah filter area ini"
     },
     "discovery": {
-      "title": "Di mana Anda ingin tinggal?"
+      "title": "Di mana Anda ingin tinggal?",
+      "cityHomes_one": "{{count}} home",
+      "cityHomes_other": "{{count}} homes",
+      "exploreCity": "Explore homes in {{city}}"
     },
     "neighbourSupport": {
       "title": "Tetangga yang butuh dukungan",

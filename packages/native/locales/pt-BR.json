@@ -248,7 +248,10 @@
       "changeFiltersAccessible": "Abrir Explorar para mudar os filtros desta área"
     },
     "discovery": {
-      "title": "Onde você gostaria de morar?"
+      "title": "Onde você gostaria de morar?",
+      "cityHomes_one": "{{count}} home",
+      "cityHomes_other": "{{count}} homes",
+      "exploreCity": "Explore homes in {{city}}"
     },
     "neighbourSupport": {
       "title": "Vizinhos que precisam de apoio",

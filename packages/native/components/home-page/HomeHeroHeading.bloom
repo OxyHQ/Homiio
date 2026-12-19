@@ -1,0 +1,14 @@
+import ShellKit
+
+/// How far up the hero's photo fades into the page.
+public let HERO_FADE: Length = "60%"
+
+/// The hero's heading on the phone: the browse mode's line (`home.hero.title.<mode>`).
+public struct HomeHeroHeading: View {
+  public let mode: BrowseMode
+
+  public var body: some View {
+    Text(String(localized: "home.hero.title.\(mode.rawValue)")).font(.title1).weight(.bold).headingLevel(1)
+      .when(.md) { v in v.alignSelf(.center) }
+  }
+}

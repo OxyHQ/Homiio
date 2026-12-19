@@ -1,7 +1,192 @@
-import Shell
+import City
+import CtaBanner
+import Home
+import HomePage
+import HomeSearch
+import Listing
+import LocationKit
+import LocationScope
+import Property
+import PropertyCard
+import Recent
+import SavedKit
+import SearchComposer
+import SearchKit
+import SearchQuery
+import Session
+import ShellKit
+import States
 
-/// Home (`app/(pages)/(tabs)/index.tsx`), the app's root view. Its sections are F2's (docs/bloom-app.md); until then the page
-/// holds the shell's panel.
+/// Home (`app/(pages)/(tabs)/index.tsx`): the hero with the area's photo and the search composer, then the area's bands of homes
+/// (or, with no area, real destinations to choose from), your own homes (Continue browsing, Saved), the two calls to list and to
+/// become an agent, About and the footer. The bands follow the app's scope and the browse mode; your own homes are not scoped (a
+/// home you looked at last week is yours wherever you stand today).
 struct HomeScreen: View {
-  var body: some View { ShellPanelPlaceholder() }
+  var body: some View { HomeView() }
+}
+
+/// The width each card in a row is laid out at, and the page's gutter the rows bleed through.
+let CARD_WIDTH = 240.0
+let GUTTER = 16.0
+
+private struct HomeView: View {
+  private let session = Session.shared
+  private let location = LocationScopeStore.shared
+  private let rental = RentalModeStore.shared
+  private let search = SearchQueryStore.shared
+  private let saved = SavedStore.shared
+  @State private var step: SearchStep? = none
+  @Query private var sections: HomeSections = homeSectionsQuery(
+    LocationScopeStore.shared.scope.selection,
+    offering: RentalModeStore.shared.offering.rawValue,
+    enabled: LocationScopeStore.shared.scope.canQuery,
+  )
+  @Query private var recent: [Property] = recentlyViewedQuery(Session.shared.accountId)
+
+  /// "See all" and the empty state's way out: Explore on the SAME area the bands were computed for; none when the area has no token
+  /// (never a link that drops it).
+  func exploreScoped() -> String? {
+    var q = search.query
+    q.offering = rental.offering
+    q.location = location.scope.selection
+    return exploreHref(q)
+  }
+
+  func openExplore() {
+    if let href = exploreScoped() { push(href: href) }
+  }
+
+  func shelf(_ title: String, _ homes: [Property], titlePress: (() -> Void)? = none) -> View {
+    Shelf(title: title, inset: GUTTER, onTitlePress: titlePress) {
+      for home in homes { PropertyCard(property: home).frame(width: CARD_WIDTH).id(home.id) }
+    }
+  }
+
+  func hero(_ scope: ScopeState) -> View {
+    var seed = search.query
+    seed.offering = rental.offering
+    return HomeHero(selection: scope.selection) {
+      HomeHeroHeading(mode: rental.browseMode)
+      VStack(alignment: .leading, spacing: .none) {
+        SearchComposer(
+          query: seed,
+          openStep: $step,
+          onSubmit: { next in
+            guard let href = exploreHref(next) else { return }
+            search.replaceSearch(next)
+            push(href: href)
+          },
+          // Closing the bar keeps what it shows: the edited query becomes the live one, without navigating.
+          onApply: { next in search.replaceSearch(next) },
+          // Explore by mode: the tabs switch the offering Home browses, the sidebar's selection.
+          modeTabs: .segmented,
+          onModeChange: { mode in rental.setBrowseMode(mode) },
+          // The first segment states the app's area.
+          scoped: true,
+        )
+      }
+      // Gap: Expo capped the composer at 880; Bloom's length scale has no 880 yet, so it takes the hero's width.
+      .frame(width: .full)
+    }
+  }
+
+  func bands(_ scope: ScopeState) -> View {
+    let shown = homeShown(
+      live: sections.value,
+      restored: sections.value == none ? readHomeSnapshot(locationKey(scope.selection), rental.offering.rawValue) : none,
+      pending: sections.isLoading,
+      failed: sections.isFailed || sections.error != none,
+      enabled: scope.canQuery,
+    )
+    let surface = homeSurfaceState(discovery: scope.discovery, canQuery: scope.canQuery, isLoading: shown.loading, hasError: sections.error != none, sectionCount: shown.sections.count)
+    let seeAll: (() -> Void)? = exploreScoped() == none ? none : { openExplore() }
+    return VStack(alignment: .leading, spacing: "4xl") {
+      // Where an area came from when Homiio inferred it: said once, above what it describes, with the way to change it.
+      ApproximateAreaNotice(scope: scope, onChangeArea: { step = .where_ })
+      // No mandatory picker: with no area, Home offers real destinations.
+      if surface == .discovery {
+        HomeDiscoveryBoard(onChoose: { area in location.choose(area) }, inset: GUTTER)
+      }
+      // Served from the device's copy: said once, above what it describes.
+      if let at = shown.staleAt, surface == .sections {
+        Text(String(localized: "location.scope.showingCached", args: ["when": at.formatted(.relativeTime(presentation: .named))])).font(.sm).foreground(.muted)
+      }
+      if surface == .loading {
+        ShelfSkeleton(count: 4, itemWidth: CARD_WIDTH)
+        ShelfSkeleton(count: 4, itemWidth: CARD_WIDTH)
+      }
+      if surface == .failed {
+        EmptyState(String(localized: "home.sections.error"))
+          .illustration(HousingIllustration(art: .search, size: housingArtSize(compact: false)))
+          .action(Button(String(localized: "common.retry")).onPress { Task { try? await sections.refetch() } })
+          .frame(width: .full)
+      }
+      for band in shown.sections {
+        shelf(String(localized: "home.sections.\(band.id).title"), band.items, titlePress: seeAll).id(band.id)
+      }
+      if surface == .empty {
+        if scope.isGlobal {
+          EmptyState(String(localized: "home.empty.title"))
+            .illustration(HousingIllustration(art: .search, size: housingArtSize(compact: false)))
+            .description(String(localized: "home.empty.body"))
+            .action(Button(String(localized: "home.empty.changeFilters")).onPress { openExplore() })
+            .frame(width: .full)
+        } else {
+          EmptyState(String(localized: "home.empty.title"))
+            .illustration(HousingIllustration(art: .search, size: housingArtSize(compact: false)))
+            .description(String(localized: "home.empty.body"))
+            .action(Button(String(localized: "home.empty.changeFilters")).onPress { openExplore() })
+            .secondaryAction(Button(String(localized: "location.scope.exploreGlobal")).style(.outline).tint(.neutral).onPress { location.exploreGlobal() })
+            .frame(width: .full)
+        }
+      }
+    }
+  }
+
+  var body: some View {
+    let scope = location.scope
+    let mine = recent.value ?? []
+    let kept = saved.saved.map { $0.property }
+    ScrollView {
+      hero(scope)
+      VStack(alignment: .leading, spacing: "4xl") {
+        bands(scope)
+        if !mine.isEmpty { shelf(String(localized: "home.recentlyViewed.continue"), mine) }
+        if !kept.isEmpty { shelf(String(localized: "home.saved.title"), kept) }
+        // Side by side where both fit, one over the other on a phone.
+        HStack(alignment: .top, spacing: .xl) {
+          CtaBanner(
+            title: String(localized: "home.hostCta.\(rental.browseMode.rawValue).title"),
+            subtitle: String(localized: "home.hostCta.\(rental.browseMode.rawValue).subtitle"),
+            ctaLabel: String(localized: "home.hostCta.\(rental.browseMode.rawValue).cta"),
+            image: "cta-host",
+            onPress: { push(href: "/properties/create") },
+          )
+          .frame(minWidth: "320")
+          .grow()
+          CtaBanner(
+            title: String(localized: "agent.banner.title"),
+            subtitle: String(localized: "agent.banner.subtitle"),
+            ctaLabel: String(localized: "agent.banner.cta"),
+            image: "cta-agent",
+            onPress: { push(href: "/agent") },
+            trustLine: String(localized: "agent.banner.trust"),
+          )
+          .frame(minWidth: "320")
+          .grow()
+        }
+        .wrap()
+        HomeAbout()
+        HomeFooter()
+      }
+      .padding(.horizontal, .lg)
+      .padding(.top, .xl)
+      .padding(.bottom, "5xl")
+    }
+    .topToolbar(TopToolbar())
+    // The area's rungs, once (never prompting), and the account's saved area followed; your saved homes read once.
+    .task { await location.start() }
+    .task(id: session.accountId ?? "") { await location.followAccount(session.accountId) }
+    .task { await saved.sync() }
+  }
 }

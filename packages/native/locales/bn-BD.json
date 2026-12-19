@@ -248,7 +248,10 @@
       "changeFiltersAccessible": "এই এলাকার ফিল্টার বদলাতে «অন্বেষণ» খুলুন"
     },
     "discovery": {
-      "title": "আপনি কোথায় থাকতে চান?"
+      "title": "আপনি কোথায় থাকতে চান?",
+      "cityHomes_one": "{{count}} home",
+      "cityHomes_other": "{{count}} homes",
+      "exploreCity": "Explore homes in {{city}}"
     },
     "neighbourSupport": {
       "title": "যে প্রতিবেশীদের সহায়তা দরকার",

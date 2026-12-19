@@ -248,7 +248,10 @@
       "changeFiltersAccessible": "打开“探索”以修改该区域的筛选条件"
     },
     "discovery": {
-      "title": "你想住在哪里？"
+      "title": "你想住在哪里？",
+      "cityHomes_one": "{{count}} home",
+      "cityHomes_other": "{{count}} homes",
+      "exploreCity": "Explore homes in {{city}}"
     },
     "neighbourSupport": {
       "title": "需要支持的邻居",

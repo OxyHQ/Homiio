@@ -248,7 +248,10 @@
       "changeFiltersAccessible": "Ouvrir Explorer pour modifier les filtres de cette zone"
     },
     "discovery": {
-      "title": "Où aimeriez-vous vivre ?"
+      "title": "Où aimeriez-vous vivre ?",
+      "cityHomes_one": "{{count}} home",
+      "cityHomes_other": "{{count}} homes",
+      "exploreCity": "Explore homes in {{city}}"
     },
     "neighbourSupport": {
       "title": "Des voisins ont besoin de soutien",
