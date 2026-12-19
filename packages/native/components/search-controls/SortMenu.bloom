@@ -41,11 +41,12 @@ public struct SortMenu: View {
       ? Button(Icon(.expandUpDown)).iconOnly().style(.outline).tint(.neutral).label("\(word): \(activeLabel)")
       : Button(Icon(.expandUpDown), Text(isDefault ? word : activeLabel)).style(.outline).tint(.neutral).label("\(word): \(activeLabel)")
     Menu(trigger) {
-      Section(String(localized: "search.sort.title")) {
+      Section {
         for option in SORT_OPTIONS {
           Item(String(localized: option.labelKey)).checked(option.key == active.key).onPress { onChange(option.sortBy, option.sortOrder) }
         }
       }
+      .title(String(localized: "search.sort.title"))
     }
     .menuStyle(.dropdown)
   }

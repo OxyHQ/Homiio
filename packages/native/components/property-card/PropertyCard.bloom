@@ -108,7 +108,7 @@ public struct PropertyResultsGrid: View {
             if let draw = footer { draw(home) }
           }
           // The chosen card is outlined: a ring outside the box, which takes no room.
-          .ring(home.id == highlightedId ? .primary : .none, .thick, "xs")
+          .ring(home.id == highlightedId ? .primary : .transparent, .thick, "xs")
           .onHover({ onPropertyHoverIn?(home.id) }, { onPropertyHoverOut?() })
           .id(home.id)
         }
