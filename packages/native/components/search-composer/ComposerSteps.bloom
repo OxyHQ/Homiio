@@ -58,7 +58,19 @@ public struct GuestsStep: View {
     GuestPicker(
       value: Binding(get: shownGuestCounts(counts, guests: guests, petFriendly: petFriendly), set: { next in onCounts(next) }),
       kinds: COMPOSER_GUEST_KINDS,
+      // Pets are a yes or no (pet-friendly homes), never a count (`GUEST_MAX`).
+      limits: GuestLimits(pets: 1),
       maxGuests: COMPOSER_MAX_GUESTS,
+      titles: GuestTexts(
+        adults: String(localized: "search.guests.adults"),
+        children: String(localized: "search.guests.children"),
+        pets: String(localized: "search.guests.pets"),
+      ),
+      descriptions: GuestTexts(
+        adults: String(localized: "search.guests.adultsDescription"),
+        children: String(localized: "search.guests.childrenDescription"),
+        pets: String(localized: "search.guests.petsDescription"),
+      ),
     )
   }
 }

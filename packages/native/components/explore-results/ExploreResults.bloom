@@ -13,10 +13,14 @@
 // Beside the composer, its own named control: save this search (signed out, Oxy's sign-in), "Saved" once one of the person's saved
 // searches has this area's name.
 //
-// Not here yet, each waiting on its BloomUI piece rather than copied: the property-type category bar (`CategoryBar`), and the Filters
-// trigger and dialog (StayFilters' `FilterTriggerButton`, `SearchFiltersDialog`).
+// Under it, the kinds of home as BloomUI's `CategoryBar` ("All", then the search's types; a query of several types chooses none), the
+// sort pinned at its end.
+//
+// Not here yet, waiting on its BloomUI piece rather than copied: the Filters trigger and dialog (StayFilters' `FilterTriggerButton`,
+// `SearchFiltersDialog`).
 
 import AppShell
+import CategoryBar
 import ExploreKit
 import ExploreMap
 import HomiioApi
@@ -26,12 +30,35 @@ import Property
 import PropertyCard
 import SaveSearch
 import SavedSearches
+import SearchComposer
 import SearchControls
 import SearchKit
 import SearchQuery
 import Session
 import ShellKit
 import States
+
+/// The category bar's key for every kind of home.
+public let ALL_TYPES_KEY = "all"
+
+/// The category bar's items: "All", then the kinds a search offers for the offering (`PropertyTypeCategoryBar`).
+public func categoryItems(_ offering: Offering) -> [CategoryBarItem] {
+  [CategoryBarItem(key: ALL_TYPES_KEY, label: String(localized: "common.all"), icon: .layoutGrid)]
+    + searchTypeOptions(offering).map { o in CategoryBarItem(key: o.id, label: o.label, icon: o.icon) }
+}
+
+/// The chosen category of a query's types: "All" for none, the one kind when it is offered, none for several.
+public func categorySelection(_ types: [PropertyType], _ offering: Offering) -> String? {
+  if types.isEmpty { return ALL_TYPES_KEY }
+  if types.count == 1 && searchTypeOptions(offering).contains(where: { $0.id == types[0].rawValue }) { return types[0].rawValue }
+  return none
+}
+
+/// The types a category chooses.
+public func typesOfCategory(_ key: String) -> [PropertyType] {
+  if key == ALL_TYPES_KEY { return [] }
+  return PropertyType(rawValue: key).map { [$0] } ?? []
+}
 
 /// Cards drawn while the first page loads.
 let SKELETON_COUNT = 6
@@ -77,6 +104,12 @@ public struct ExploreResultsView: View {
   /// The save sheet is open.
   @State private var saving = false
 
+  func chooseTypes(_ kinds: [PropertyType]) {
+    var next = query
+    next.propertyTypes = kinds
+    onQueryChange(next)
+  }
+
   func sort(_ by: SearchSortBy, _ order: SearchSortOrder) {
     var next = query
     next.sortBy = by
@@ -100,15 +133,18 @@ public struct ExploreResultsView: View {
           .label(saveLabel)
           .onPress { if session.signedIn { saving = true } else { session.signIn() } }
       }
-      HStack(alignment: .center, spacing: .sm) {
-        SortMenu(sortBy: query.sortBy, sortOrder: query.sortOrder, onChange: { by, order in sort(by, order) }, iconOnly: true)
-          .when(.sm) { v in v.hidden() }
-        SortMenu(sortBy: query.sortBy, sortOrder: query.sortOrder, onChange: { by, order in sort(by, order) })
-          .hidden()
-          .when(.sm) { v in v.hidden(false) }
-      }
-      .justify(.end)
-      .frame(width: .full)
+      CategoryBar(
+        label: String(localized: "search.filters.propertyType"),
+        items: categoryItems(query.offering),
+        selection: Binding(get: categorySelection(query.propertyTypes, query.offering), set: { key in if let k = key { chooseTypes(typesOfCategory(k)) } }),
+        trailing: HStack(alignment: .center, spacing: .sm) {
+          SortMenu(sortBy: query.sortBy, sortOrder: query.sortOrder, onChange: { by, order in sort(by, order) }, iconOnly: true)
+            .when(.sm) { v in v.hidden() }
+          SortMenu(sortBy: query.sortBy, sortOrder: query.sortOrder, onChange: { by, order in sort(by, order) })
+            .hidden()
+            .when(.sm) { v in v.hidden(false) }
+        },
+      )
     }
     .padding(.horizontal, .md)
     .padding(.top, .md)
@@ -175,7 +211,7 @@ public struct ExploreResultsView: View {
         .id("search-list-\(searchQueryId(query))")
         listBody(homes)
       }
-      ScreenPrimaryAction(icon: .mapPin, label: String(localized: "search.fab.map"), onPress: { view.toggleResultsView() })
+      ScreenPrimaryAction(icon: .mapPin, label: String(localized: "search.fab.map"), onPress: { view.toggleResultsView() }, visibility: .alone)
     }
   }
 
@@ -255,7 +291,7 @@ public struct ExploreResultsView: View {
       .overlay(searchAreaControls(), .top)
       .overlay(preview(chosen), .bottom)
       .id("search-map-\(searchQueryId(query))")
-      ScreenPrimaryAction(icon: .listUnordered, label: String(localized: "search.fab.list"), onPress: { view.toggleResultsView() })
+      ScreenPrimaryAction(icon: .listUnordered, label: String(localized: "search.fab.list"), onPress: { view.toggleResultsView() }, visibility: .alone)
     }
     .frame(width: .full)
     .grow()

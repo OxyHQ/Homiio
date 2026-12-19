@@ -1,11 +1,24 @@
 // The results heading (`SearchResultsView`'s `resultsHeading`): the server's echo tells "no such place" from "no homes here".
 
 import ExploreResults
+import Property
 import SearchQuery
+import ShellKit
 
 test("the heading says searching, then the place not found apart from an empty area, then the count") {
   #expect(resultsHeading(loading: true, echo: none, total: 0) == String(localized: "search.header.loading"))
   #expect(resultsHeading(loading: false, echo: SearchLocationEcho(status: "unresolved", appliedKind: none, cityId: none), total: 0) == String(localized: "search.header.unresolvedLocation"))
   #expect(resultsHeading(loading: false, echo: SearchLocationEcho(status: "resolved", appliedKind: "city", cityId: "bcn"), total: 0) == String(localized: "search.header.noResults"))
   #expect(resultsHeading(loading: false, echo: none, total: 3) == String(localized: "search.header.count", count: 3))
+}
+
+test("the category bar reads All for no kind, the one kind it offers, and none for several (`PropertyTypeCategoryBar`)") {
+  #expect(categoryItems(.longTermRent).first?.key == ALL_TYPES_KEY)
+  #expect(categoryItems(.longTermRent).count == 5)
+  #expect(categorySelection([], .longTermRent) == ALL_TYPES_KEY)
+  #expect(categorySelection([.room], .longTermRent) == "room")
+  #expect(categorySelection([.room, .house], .longTermRent) == none)
+  #expect(categorySelection([.penthouse], .longTermRent) == none)
+  #expect(typesOfCategory(ALL_TYPES_KEY) == [])
+  #expect(typesOfCategory("house") == [PropertyType.house])
 }
