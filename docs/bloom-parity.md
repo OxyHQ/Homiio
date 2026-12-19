@@ -37,11 +37,11 @@ Rules for the port:
 | Sign in row, and the legal rows on the web | `SideBar` `secondaryItems` | `LegalRows.web.bloom` | F1 | done |
 | Account card: Profile, Settings, Account | `SideBar` `team` | `SidebarTeam` | F1 | done (Bloom draws the card at the sidebar's top) |
 | Ask Alia (sidebar action, bottom bar action) | `@gemies/sdk` `ask('alia')` | GemiesSDK `AskAlia` | F1 | done |
-| Sindi row and the Sindi sheet: 5 host tools, tool renderers, client context, upsell | `AskAgentProvider`, `hooks/useSindi*`, `components/sindi/*` | GemiesSDK (pending) | F1 | todo: GemiesSDK gap |
-| Tree: Recently viewed (10, Today/Yesterday/Earlier), Saved folders (5) | `SideBar` `tree` | `TreeSection` | F1 | todo |
+| Sindi row and the Sindi sheet: 5 host tools, tool renderers, client context, upsell | `AskAgentProvider`, `hooks/useSindi*`, `components/sindi/*` | GemiesSDK (pending) | F1 | partial: on `bloom` (#947, #954): row, sheet, 5 host tools, renderers, client context; the upsell waits for billing (on hold) |
+| Tree: Recently viewed (10, Today/Yesterday/Earlier), Saved folders (5) | `SideBar` `tree` | `TreeSection` | F1 | todo: after Home (core) |
 | Bottom bar: Home, Saved, Inbox, Profile, with the Ask Alia FAB | `HomiioBottomBar.tsx` | `HomiioBottomBar.bloom` | F1 | done (tested) |
-| Right rail (350 from `lg`) for home, properties, property detail, profile, create | `RightBar.tsx`, `widgets/routeRail.ts`, `WidgetManager.tsx` | — | F2 | todo |
-| Widgets: RecentlyViewed, FeaturedProperties, Mission, NeighbourSupport, PropertyAlert, SavedSearches, NeighborhoodRating, PropertyBooking, PropertyPreview | `components/widgets/*` | — | F2 | todo |
+| Right rail (350 from `lg`) for home, properties, property detail, profile, create | `RightBar.tsx`, `widgets/routeRail.ts`, `WidgetManager.tsx` | — | F2 | todo: after Home (core) |
+| Widgets: RecentlyViewed, FeaturedProperties, Mission, NeighbourSupport, PropertyAlert, SavedSearches, NeighborhoodRating, PropertyBooking, PropertyPreview | `components/widgets/*` | — | F2 | todo: after Home (core) |
 | Connection status toasts | `@oxy.so/bloom/connection-status` | Bloom's | F1 | todo: check it is on |
 | Terms notice banner | `TermsNoticeBanner` | OxyServices | F1 | todo |
 | Error boundary: copy error id or report | `components/ErrorBoundary.tsx` | Bloom `errorBoundary` | F1 | todo |
@@ -61,57 +61,57 @@ Rules for the port:
 
 | Route | Expo | Bloom | Phase | Status |
 | --- | --- | --- | --- | --- |
-| `/` Home: hero, search composer and modes, area notice, discovery board, server sections, cached snapshot, Continue browsing, Saved, two CTAs, About and Footer | `(tabs)/index.tsx` | `app/index.bloom` | F2 | todo (F0 holds the panel) |
-| `/explore` results, map, filters, sort, save search, Search this area, unresolved-place states | `explore/index.tsx`, `search/*` | — | F2 | todo: needs the map |
-| `/explore/:query` → `/explore?query=` | `explore/[query].tsx` | — | F2 | todo |
-| `/search`, `/search/:query` → `/explore` | `search/*.tsx` | — | F2 | todo |
-| `/properties` list with filters, sort, Recent, create FAB | `properties/index.tsx` | — | F2 | todo |
-| `/properties/:id` detail: gallery, header, booking card, sections, map, reviews, similar, landlord, Sindi, action bar, booking bar | `properties/[id]/index.tsx`, `property/*` | — | F2 | todo: needs the map and the Sindi sheet |
-| `/properties/:id/apply` | `[id]/apply.tsx` | — | F2 | todo: needs a multipart with several files |
-| `/properties/:id/book-viewing` | `[id]/book-viewing.tsx` | — | F2 | todo |
-| `/properties/:id/report` | `[id]/report.tsx` | — | F2 | todo |
+| `/` Home: hero, search composer and modes, area notice, discovery board, server sections, cached snapshot, Continue browsing, Saved, two CTAs, About and Footer | `(tabs)/index.tsx` | `app/index.bloom` | F2 | todo: placeholder on `bloom`; in progress (core) |
+| `/explore` results, map, filters, sort, save search, Search this area, unresolved-place states | `explore/index.tsx`, `search/*` | — | F2 | partial: on `bloom` (#953, #965); Filters dialog and the price histogram's bars wait for StayFilters (Bloom #2358); web and Android (Kotlin) checked; owner device test pending |
+| `/explore/:query` → `/explore?query=` | `explore/[query].tsx` | — | F2 | done: on `bloom` (#953) |
+| `/search`, `/search/:query` → `/explore` | `search/*.tsx` | — | F2 | todo: next (core), redirects to /explore |
+| `/properties` list with filters, sort, Recent, create FAB | `properties/index.tsx` | — | F2 | todo: next (core) |
+| `/properties/:id` detail: gallery, header, booking card, sections, map, reviews, similar, landlord, Sindi, action bar, booking bar | `properties/[id]/index.tsx`, `property/*` | — | F2 | todo: Homiio branch `bloom-detail` ready; waits for BloomUI listing page (Bloom #2279) |
+| `/properties/:id/apply` | `[id]/apply.tsx` | — | F2 | todo: with the detail (`bloom-detail`), uploadFiles on `bloom` |
+| `/properties/:id/book-viewing` | `[id]/book-viewing.tsx` | — | F2 | todo: with the detail (`bloom-detail`) |
+| `/properties/:id/report` | `[id]/report.tsx` | — | F2 | todo: with the detail (`bloom-detail`) |
 | `/properties/:id/viewing-availability` (owner) | `[id]/viewing-availability.tsx` | app/properties/[id]/viewing-availability.bloom | F3 | partial: on `bloom` (#921), web and Android checked; owner device test pending |
-| `/properties/create` (`?id=` edit, `?ref=` referral) | `properties/create.tsx`, `property/create/*` | — | F3 | todo: form logic, drafts and photo upload on `bloom` (#921); the screen waits for Bloom #2209, Listing #2215 and the map picker |
+| `/properties/create` (`?id=` edit, `?ref=` referral) | `properties/create.tsx`, `property/create/*` | — | F3 | partial: on `bloom` (#960); StayFilters chips and switches, the amenity catalog and the preview pane wait for Bloom #2358/#2279; web and Android (Kotlin) checked; owner device test pending |
 | `/properties/drafts` | `drafts.tsx` | app/properties/drafts.bloom | F3 | partial: on `bloom` (#921), web and Android checked; owner device test pending |
-| `/properties/my` | `my.tsx` | — | F3 | todo |
-| `/properties/recently-viewed` | `recently-viewed.tsx` | — | F2 | todo |
-| `/properties/city/:id` | `city/[id].tsx` | — | F2 | todo |
-| `/properties/type/:type` | `type/[type].tsx` | — | F2 | todo |
+| `/properties/my` | `my.tsx` | — | F3 | partial: on `bloom` (#959); web and Android (Kotlin) checked; owner device test pending |
+| `/properties/recently-viewed` | `recently-viewed.tsx` | — | F2 | partial: on `bloom` (#949); web and Android (Kotlin) checked; owner device test pending |
+| `/properties/city/:id` | `city/[id].tsx` | — | F2 | todo: next (core) |
+| `/properties/type/:type` | `type/[type].tsx` | — | F2 | todo: next (core) |
 | `/inbox` notifications, search, unread filter, scheduled reminders, deep links | `(tabs)/inbox/index.tsx` | app/inbox.bloom | F4 | partial: on `bloom` (#903); Scheduled uses Bloom #2197; device test pending |
 | `/notifications` → `/inbox` | `notifications.tsx` | app/notifications.bloom | F4 | done (#903) |
 | `/profile` | `(tabs)/profile/index.tsx` | app/profile/index.bloom | F4 | partial: on `bloom` (#903); the Saved count waits for the saved store's PR |
 | `/profile/edit` (5 tabs) | `(tabs)/profile/edit.tsx` | app/profile/edit.bloom | F4 | partial: on `bloom` (#903), phones on Bloom's PhoneNumberField; device test pending |
-| `/profile/subscriptions` | `(tabs)/profile/subscriptions.tsx` | app/profile/subscriptions.bloom | F4 | partial: on `bloom` (#903); the checkout answers 501 until Stripe or Oxy billing is set up (coordinator) |
-| `/saved` (searches, trips, folders, homes) | `(tabs)/saved/index.tsx`, `saved/*` | — | F4 | todo |
-| `/saved/:folderId`, `/saved/:folderId/edit` | `(tabs)/saved/[folderId]/*` | — | F4 | todo |
-| `/saved/notes` | `(tabs)/saved/notes.tsx` | — | F4 | todo |
-| `/saved/alerts`, `/saved/alerts/:alertId` | `(tabs)/saved/alerts/*` | — | F4 | todo |
-| `/saved/watches/:watchId` | `(tabs)/saved/watches/[watchId].tsx` | — | F4 | todo |
-| `/sindi/shared/:token` → the Gemies shared conversation | `(tabs)/sindi/shared/[token].tsx` | app/sindi/shared/[token].bloom | F1 | partial: on `bloom` (#903); switches to GemiesSDK `gemiesSharedConversationUrl` when Gemies #373 is in the pin |
-| `/settings`, `/settings/currency`, `/settings/language`, `/settings/notifications` | `settings/*` | app/settings/* | F4 | partial: on `bloom` (#903); currency names wait for a Bloom PR; haptics kept once #2230 is in the pin |
+| `/profile/subscriptions` | `(tabs)/profile/subscriptions.tsx` | app/profile/subscriptions.bloom | F4 | partial: on `bloom` (#903); billing on hold (Homiio+ moves to Oxy's PlusScreen, branch `bloom-homiio-plus`) |
+| `/saved` (searches, trips, folders, homes) | `(tabs)/saved/index.tsx`, `saved/*` | — | F4 | todo: in progress (person), needs ColorSwatchPicker, now in the pin (#964) |
+| `/saved/:folderId`, `/saved/:folderId/edit` | `(tabs)/saved/[folderId]/*` | — | F4 | partial: /saved/:folderId/edit on `bloom` (#955), the colour row and /saved/:folderId in progress (person) |
+| `/saved/notes` | `(tabs)/saved/notes.tsx` | — | F4 | partial: on `bloom` (#955); web and Android (Kotlin) checked; owner device test pending |
+| `/saved/alerts`, `/saved/alerts/:alertId` | `(tabs)/saved/alerts/*` | — | F4 | partial: on `bloom` (#951); web and Android (Kotlin) checked; owner device test pending |
+| `/saved/watches/:watchId` | `(tabs)/saved/watches/[watchId].tsx` | — | F4 | partial: on `bloom` (#951); web and Android (Kotlin) checked; owner device test pending |
+| `/sindi/shared/:token` → the Gemies shared conversation | `(tabs)/sindi/shared/[token].tsx` | app/sindi/shared/[token].bloom | F1 | partial: on `bloom` (#903, #946 GemiesSDK link); web and Android (Kotlin) checked; owner device test pending |
+| `/settings`, `/settings/currency`, `/settings/language`, `/settings/notifications` | `settings/*` | app/settings/* | F4 | partial: on `bloom` (#903, #946 haptics and currency names); web and Android (Kotlin) checked; owner device test pending |
 | `/applications`, `/applications/:id` | `applications/*` | app/applications/* | F5 | partial: on `bloom`; web and Android (Kotlin) checked; owner device test pending |
 | `/landlord/applications`, `/landlord/applications/:id` | `landlord/applications/*` | app/landlord/applications/* | F5 | partial: on `bloom`; web and Android (Kotlin) checked; owner device test pending |
-| `/contracts`, `/contracts/:id`, `/contracts/new` | `contracts/*` | — | F5 | todo: written, waits for Tenancy #2208 |
-| `/my-home` (lease, ledger, payments, maintenance, documents, upcoming bookings) | `my-home.tsx`, `tenancy/*` | — | F5 | todo: written, waits for Tenancy #2208, Booking #2212 |
-| `/maintenance/new`, `/maintenance/:id` | `maintenance/*` | app/maintenance/* | F5 | partial: /maintenance/new on `bloom` (#901), web and Android checked; /maintenance/:id written, waits for Tenancy #2208 |
-| `/reservations/:id` | `reservations/[id].tsx` | — | F5 | todo: written, waits for Booking #2212 |
+| `/contracts`, `/contracts/:id`, `/contracts/new` | `contracts/*` | — | F5 | partial: on `bloom` (#938); web and Android (Kotlin) checked; owner device test pending |
+| `/my-home` (lease, ledger, payments, maintenance, documents, upcoming bookings) | `my-home.tsx`, `tenancy/*` | — | F5 | partial: on `bloom` (#938, #939); web and Android (Kotlin) checked; owner device test pending |
+| `/maintenance/new`, `/maintenance/:id` | `maintenance/*` | app/maintenance/* | F5 | partial: on `bloom` (#901, #938); web and Android (Kotlin) checked; owner device test pending |
+| `/reservations/:id` | `reservations/[id].tsx` | — | F5 | partial: on `bloom` (#939); web and Android (Kotlin) checked; owner device test pending |
 | `/stays` | `stays/index.tsx` | app/stays/index.bloom | F5 | partial: on `bloom`; web and Android (Kotlin) checked; owner device test pending |
-| `/exchange/requests`, `/exchange/:id` | `exchange/*` | app/exchange/* | F5 | partial: on `bloom` (#901); the review form waits for RatingInput (Bloom #2235) |
-| `/host/calendar`, `/host/reservations` | `host/*` | app/host/* | F5 | partial: /host/reservations on `bloom` (#901); /host/calendar written, waits for Calendars #2207 and RangeCalendar |
+| `/exchange/requests`, `/exchange/:id` | `exchange/*` | app/exchange/* | F5 | partial: on `bloom` (#901, #945 review form); web and Android (Kotlin) checked; owner device test pending |
+| `/host/calendar`, `/host/reservations` | `host/*` | app/host/* | F5 | partial: on `bloom` (#901, #939); web and Android (Kotlin) checked; owner device test pending |
 | `/viewings` | `viewings/index.tsx` | app/viewings/index.bloom | F5 | partial: on `bloom` (#901), localized; device test pending |
-| `/evictions` (scope, filters, list, clustered map) | `evictions/index.tsx` | — | F6 | todo: needs the map |
-| `/evictions/:id` (case, help, contacts, map, resources, timeline, collaborators, owner controls, comments, RSVP and Follow) | `evictions/[id].tsx`, `evictions/*` | — | F6 | todo |
+| `/evictions` (scope, filters, list, clustered map) | `evictions/index.tsx` | — | F6 | partial: on `bloom` (#962); web and Android (Kotlin) checked; owner device test pending |
+| `/evictions/:id` (case, help, contacts, map, resources, timeline, collaborators, owner controls, comments, RSVP and Follow) | `evictions/[id].tsx`, `evictions/*` | — | F6 | partial: on `bloom` (#962); web and Android (Kotlin) checked; owner device test pending |
 | Case team chat: everyone opens Allo's team address `allo.you/team/homiio/<caseId>`; adding and removing goes through the operations endpoint | Homiio #891 (merged) | — | F6 | todo: carry #891's behaviour as merged. The end-to-end path with a real owner's session is unverified: the owner tests it on the Pixel |
-| `/evictions/new` (`?edit=`) | `evictions/new.tsx` | — | F6 | todo: needs the map picker |
-| `/reviews`, `/reviews/city/:cityId`, `/reviews/neighborhood/:neighborhoodId` | `reviews/*` | — | F6 | todo |
-| `/reviews/write` (8-step wizard) | `reviews/write.tsx`, `reviews/write/*` | — | F6 | todo: needs the map picker |
-| `/addresses/:id` | `addresses/[id].tsx` | — | F6 | todo |
-| `/agency/:slug` | `agency/[slug].tsx` | — | F6 | todo |
-| `/roommates`, `/roommates/:id`, `/roommates/preferences` | `roommates/*` | — | F6 | todo |
-| `/tips`, `/tips/:slug` (Newsroom API) | `tips/*` | app/tips/* | F6 | partial: written and checked (community), PR pending |
-| `/insights` | `insights/index.tsx` | — | F6 | todo |
-| `/agent` | `agent/index.tsx`, `agent/*` | app/agent.bloom | F6 | partial: written and checked (community), PR pending |
-| `/donate` | `donate.tsx` | app/donate.bloom | F6 | partial: written and checked (community), PR pending; prices fixed in #904/#914 |
+| `/evictions/new` (`?edit=`) | `evictions/new.tsx` | — | F6 | partial: on `bloom` (#962), address picker (#924); web and Android (Kotlin) checked; owner device test pending |
+| `/reviews`, `/reviews/city/:cityId`, `/reviews/neighborhood/:neighborhoodId` | `reviews/*` | — | F6 | partial: on `bloom` (#963); web and Android (Kotlin) checked; owner device test pending |
+| `/reviews/write` (8-step wizard) | `reviews/write.tsx`, `reviews/write/*` | — | F6 | partial: on `bloom` (#963); `.required` on the opinion waits for Bloom; web and Android (Kotlin) checked; owner device test pending |
+| `/addresses/:id` | `addresses/[id].tsx` | — | F6 | partial: on `bloom` (#963); web and Android (Kotlin) checked; owner device test pending |
+| `/agency/:slug` | `agency/[slug].tsx` | — | F6 | partial: on `bloom` (#963); web and Android (Kotlin) checked; owner device test pending |
+| `/roommates`, `/roommates/:id`, `/roommates/preferences` | `roommates/*` | — | F6 | partial: on `bloom` (#943); web and Android (Kotlin) checked; owner device test pending |
+| `/tips`, `/tips/:slug` (Newsroom API) | `tips/*` | app/tips/* | F6 | partial: on `bloom` (#925); web and Android (Kotlin) checked; owner device test pending |
+| `/insights` | `insights/index.tsx` | — | F6 | partial: on `bloom` (#963); web and Android (Kotlin) checked; owner device test pending |
+| `/agent` | `agent/index.tsx`, `agent/*` | app/agent.bloom | F6 | partial: on `bloom` (#925); web and Android (Kotlin) checked; owner device test pending |
+| `/donate` | `donate.tsx` | app/donate.bloom | F6 | partial: on `bloom` (#925); billing on hold (Homiio+ moves to Oxy, Founder removed) |
 | any other address: not found, Go back or Go home | `+not-found.tsx` | `app/+not-found.bloom` | F0 | done |
 
 ## Oddities of the original
@@ -121,11 +121,11 @@ The coordinator ruled: do not port bugs, fix them at the root.
 | Oddity | How it is handled |
 | --- | --- |
 | Hard-coded English in `/viewings` and `/applications/:id` | Localized strings, with new keys in every catalog. |
-| `/host/calendar` asks for a block reason and never sends it; blocking dates also returns 400, because the screen sends only `{availabilityWindows}` to `PUT /api/properties/:id`, which requires the whole listing | Homiio #893 (merged): an owner-only nullable `reason` column, never in public responses (tested). An owner-only `PUT /api/properties/:id/availability-windows` (approved, in progress) fixes the 400. The Expo app on `main` moves to the new route too, so blocking dates works before the cutover. |
-| `/settings`: Notifications, Auto-sync and Offline mode switches with no effect; Export data, Clear cache and the three Support rows only show toasts | Not ported: the backend has nothing behind them (listed to the coordinator, #903). |
+| `/host/calendar` asks for a block reason and never sends it; blocking dates also returns 400, because the screen sends only `{availabilityWindows}` to `PUT /api/properties/:id`, which requires the whole listing | partial: on `bloom` (#901, #939); web and Android (Kotlin) checked; owner device test pending |
+| `/settings`: Notifications, Auto-sync and Offline mode switches with no effect; Export data, Clear cache and the three Support rows only show toasts | partial: on `bloom` (#903, #946 haptics and currency names); web and Android (Kotlin) checked; owner device test pending |
 | `/settings/notifications` preferences kept only on the device | Wired to the profile's `settings.notifications`, and the dispatch now respects them (Homiio #907). Categories with no backend field (message, payment, system, marketing, sound, badge) are not ported. |
 | `/maintenance/:id` "Schedule" always picks now + 7 days | A date dialog: from today onwards, preset to today + 7, sent at local noon. The backend already takes any `scheduledFor`. |
-| `/saved/:folderId` signed out shows a skeleton forever | The signed-out state, as `/saved` has it. |
+| `/saved/:folderId` signed out shows a skeleton forever | partial: /saved/:folderId/edit on `bloom` (#955), the colour row and /saved/:folderId in progress (person) |
 | PropertyCard's heart signed out does nothing | Opens the sign-in, as the other signed-in actions do. |
 | The short title's " in" was hard-coded English | A localized key, `properties.titles.shortTitle`. |
 | `search.summary.nearYou` was used but missing from every catalog | Added to every catalog. |
