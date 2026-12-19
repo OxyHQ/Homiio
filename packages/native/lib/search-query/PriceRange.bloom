@@ -1,0 +1,104 @@
+// The price filter's range and the prices around it (`components/search/steps/PriceStep.tsx`, `hooks/useSearchPriceHistogram.ts`).
+// The track runs from 0 to a top that reads "and up": a range at an end of it is that end left open, never a bound sent (a range of
+// 0 to the top is no price filter at all). The histogram is the area's homes counted along the same track, in the currency most of
+// them are priced in; it is the price filter's only source of a currency, so a bound is sent with that unit and never another's.
+
+import HomiioApi
+import LocationScope
+import Property
+import ShellKit
+
+/// The price track of an offering (`PriceTrack`): its top, which reads "and up", and its step.
+public struct PriceTrack: Equatable {
+  public let max: Double
+  public let step: Double
+}
+
+/// The track a price filter runs on for an offering (`priceTrackFor`): monthly rents, nightly stays, sale prices.
+public func priceTrackFor(_ offering: Offering) -> PriceTrack {
+  if offering == .shortTermRent { return PriceTrack(max: 1000, step: 10) }
+  if offering == .sale { return PriceTrack(max: 2000000, step: 10000) }
+  return PriceTrack(max: 5000, step: 50)
+}
+
+/// The slider's two values for the query's bounds (`priceRangeValue`): an open end is the track's end.
+public func priceRangeValue(_ priceMin: Double?, _ priceMax: Double?, _ track: PriceTrack) -> (lower: Double, upper: Double) {
+  let lo = min(priceMin ?? 0, track.max)
+  var hi = track.max
+  if let top = priceMax { hi = min(top, track.max) }
+  return (lower: lo, upper: max(lo, hi))
+}
+
+/// The query's bounds for the slider's values (`priceBounds`): an end at the track's end is left open, and the currency goes with a
+/// bound only.
+public struct PriceBounds: Equatable {
+  public let priceMin: Double?
+  public let priceMax: Double?
+  public let priceCurrency: String?
+}
+
+public func priceBounds(_ lower: Double, _ upper: Double, _ track: PriceTrack, currency: String?) -> PriceBounds {
+  let priceMin: Double? = lower <= 0 ? none : lower
+  let priceMax: Double? = upper >= track.max ? none : upper
+  return PriceBounds(priceMin: priceMin, priceMax: priceMax, priceCurrency: priceMin == none && priceMax == none ? none : currency)
+}
+
+/// A price on the track, whole units, the top reading "and up" (`usePriceFormatter`).
+public func trackPriceLabel(_ price: Double, _ track: PriceTrack, currency: String, locale: String = formatLocale()) -> String {
+  let text = formatMoney(price, currency, locale: locale, maximumFractionDigits: 0)
+  return price >= track.max ? "\(text)+" : text
+}
+
+/// How many bars the histogram counts the track into (`PRICE_HISTOGRAM_BUCKETS`).
+public let PRICE_HISTOGRAM_BUCKETS = 32
+
+/// The area's homes counted along the track (`SearchPriceHistogram`), in the currency most are priced in.
+public struct SearchPriceHistogram: Equatable {
+  public let counts: [Int]
+  public let currency: String
+  public let otherCurrencyCount: Int
+  /// The currencies the area's homes are priced in, the histogram's first.
+  public let currencies: [String]
+}
+
+/// The histogram an answer holds, or none: an area not found, a span other than the track's, an unknown currency, or no home on it.
+public func priceHistogramOf(_ body: JSONValue?, _ track: PriceTrack) -> SearchPriceHistogram? {
+  if body?["location"]?["status"]?.string == "unresolved" { return none }
+  guard let h = body?["priceHistogram"], h.object != none else { return none }
+  if (h["min"]?.number ?? -1) != 0 || (h["max"]?.number ?? -1) != track.max { return none }
+  guard let currency = parseListingCurrency(h["currency"]?.string) else { return none }
+  let counts = (h["buckets"]?.array ?? []).map { $0["count"]?.int ?? 0 }
+  if !counts.contains(where: { $0 > 0 }) { return none }
+  let listed = (h["currencies"]?.array ?? []).compactMap { parseListingCurrency($0["currency"]?.string) }
+  return SearchPriceHistogram(
+    counts: counts,
+    currency: currency,
+    otherCurrencyCount: h["otherCurrencyCount"]?.int ?? 0,
+    currencies: listed.contains(currency) ? listed : [currency] + listed,
+  )
+}
+
+/// The histogram's request: the search without paging, sort or price bounds, over the track (`priceHistogramSpan`).
+public func priceHistogramParams(_ q: SearchQuery, _ track: PriceTrack) -> [String: String] {
+  var query: [String: String] = [:]
+  for (k, v) in buildPriceHistogramParams(q) { query[k] = v.text }
+  query["histogramMin"] = "0"
+  query["histogramMax"] = plainNumber(track.max)
+  query["histogramBuckets"] = "\(PRICE_HISTOGRAM_BUCKETS)"
+  return query
+}
+
+/// The histogram of a draft search, shared by key (`useSearchPriceHistogram`); none to read for an exchange or an area that cannot
+/// scope a search.
+public func priceHistogramQuery(_ q: SearchQuery, enabled: Bool = true) -> QuerySpec<SearchPriceHistogram?> {
+  let track = priceTrackFor(q.offering)
+  let params = priceHistogramParams(q, track)
+  let text = params.keys.sorted().map { "\($0)=\(params[$0] ?? "")" }.joined(separator: "&")
+  return QuerySpec(
+    key: [String.encode("propertySearchPriceHistogram"), String.encode(locationKey(q.location)), String.encode(text)],
+    enabled: enabled && q.offering != .exchange && !isUnscopeableLocation(q.location),
+    staleTime: .minutes(1),
+  ) { signal in
+    priceHistogramOf(try await HomiioApi.shared.get("/api/properties/search/price-histogram", query: params, cancellation: signal), track)
+  }
+}

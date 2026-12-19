@@ -138,3 +138,32 @@ test("an answer for another search is refused; a page reads its totals and the a
   #expect(page.location?.status == "unresolved")
   #expect((try? searchPageOf(try! JSON.parse("{\"data\":[]}"), page: 3, expectedQueryId: "x"))?.page == 3)
 }
+
+test("the price track's ends are open bounds: 0 is no minimum, the top no maximum, and the unit goes with a bound only") {
+  let rent = priceTrackFor(.longTermRent)
+  #expect(rent == PriceTrack(max: 5000, step: 50))
+  #expect(priceTrackFor(.shortTermRent).max == 1000.0)
+  #expect(priceTrackFor(.sale).step == 10000.0)
+  let open = priceRangeValue(none, none, rent)
+  #expect(open.lower == 0.0 && open.upper == 5000.0)
+  let held = priceRangeValue(900, 99999, rent)
+  #expect(held.lower == 900.0 && held.upper == 5000.0)
+  #expect(priceBounds(0, 5000, rent, currency: "EUR") == PriceBounds(priceMin: none, priceMax: none, priceCurrency: none))
+  #expect(priceBounds(500, 1200, rent, currency: "EUR") == PriceBounds(priceMin: 500, priceMax: 1200, priceCurrency: "EUR"))
+  #expect(priceBounds(500, 5000, rent, currency: none) == PriceBounds(priceMin: 500, priceMax: none, priceCurrency: none))
+}
+
+test("the histogram counts the area's homes along the track in their main currency, and is none when it does not fit the track") {
+  let rent = priceTrackFor(.longTermRent)
+  let body = try! JSON.parse("{\"priceHistogram\":{\"currency\":\"EUR\",\"min\":0,\"max\":5000,\"count\":3,\"otherCurrencyCount\":1,\"currencies\":[{\"currency\":\"GBP\",\"count\":1}],\"buckets\":[{\"from\":0,\"to\":156,\"count\":0},{\"from\":156,\"to\":312,\"count\":3}]}}")
+  let h = priceHistogramOf(body, rent) ?? fatal("no histogram")
+  #expect(h.counts == [0, 3])
+  #expect(h.currency == "EUR")
+  #expect(h.currencies == ["EUR", "GBP"])
+  #expect(h.otherCurrencyCount == 1)
+  #expect(priceHistogramOf(body, priceTrackFor(.shortTermRent)) == none)
+  #expect(priceHistogramOf(try! JSON.parse("{\"location\":{\"status\":\"unresolved\"},\"priceHistogram\":null}"), rent) == none)
+  let params = priceHistogramParams(SearchQuery(priceMin: 100, priceCurrency: "EUR"), rent)
+  #expect(params["histogramMax"] == "5000" && params["histogramBuckets"] == "32")
+  #expect(params["priceMin"] == none && params["currency"] == "EUR")
+}
