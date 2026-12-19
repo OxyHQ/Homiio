@@ -130,6 +130,13 @@ describe("the app's pages (main: webSeo.test.ts)", () => {
     '/properties/recently-viewed',
     '/explore',
     '/explore/flats',
+    '/reviews',
+    '/reviews/city/c1',
+    '/reviews/neighborhood/n1',
+    '/reviews/write',
+    '/addresses/a1',
+    '/agency/an-agency',
+    '/insights',
   ]) {
     it(`${path} answers the page`, async () => {
       const response = await ask(path);

@@ -1,0 +1,6 @@
+import InsightsViews
+
+/// Insights (`/insights`).
+struct InsightsScreen: View {
+  var body: some View { InsightsPage() }
+}

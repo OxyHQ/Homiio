@@ -1,0 +1,139 @@
+// Insights (the Expo app's `app/(pages)/insights/index.tsx`): the marketplace's headline figures (BloomUI StatCards), the average rent
+// with its range and the price distribution (the chart cards), the top cities by listings or rent, and the latest listings.
+
+import ChartCards
+import HomiioApi
+import Insights
+import Listing
+import Property
+import PropertyCard
+import Routes
+import StatCards
+import States
+
+/// The shelf's side inset, the Expo HomeShelf's 16.
+let INSIGHTS_SHELF_INSET = 16.0
+
+/// Insights' amounts: whole, in the search's currency.
+let INSIGHTS_CURRENCY = "EUR"
+
+func insightsMoney(_ value: Double) -> String { formatMoney(value, INSIGHTS_CURRENCY, maximumFractionDigits: 0) }
+
+/// The latest published listings the page shelves (`limit 8, status published`).
+@MainActor
+func loadTopProperties(cancellation: TaskSignal?) async throws -> [Property] {
+  let body = try await HomiioApi.shared.get("/api/properties", query: ["limit": "8", "status": "published"], cancellation: cancellation)
+  let listed = Property.readAll(body?["data"])
+  return listed.isEmpty ? Property.readAll(body?["properties"]) : listed
+}
+
+/// The page's skeleton (`InsightsSkeleton`).
+struct InsightsSkeleton: View {
+  var body: some View {
+    SkeletonGroup {
+      VStack(alignment: .leading, spacing: .lg) {
+        Grid {
+          for i in 0..<4 { Skeleton("box").frame(width: .full, height: INSIGHTS_TILE_SKELETON).corner(.lg).id(i) }
+        }
+        .columns(2)
+        .spacing(.md)
+        Skeleton("box").frame(width: .full, height: INSIGHTS_CHART_SKELETON).corner(.lg)
+        Skeleton("box").frame(width: .full, height: INSIGHTS_CHART_SKELETON).corner(.lg)
+      }
+    }
+  }
+}
+
+let INSIGHTS_TILE_SKELETON = 132.0
+let INSIGHTS_CHART_SKELETON = 220.0
+let INSIGHTS_CARD_WIDTH = 240.0
+
+/// `/insights`.
+public struct InsightsPage: View {
+  @Query(key: ["analytics", "appStats"])
+  private var stats: AppStats = { signal in try await loadAppStats(cancellation: signal) }
+  @Query(key: ["insights", "topProperties"], enabled: stats.value != none)
+  private var top: [Property] = { signal in try await loadTopProperties(cancellation: signal) }
+
+  public var body: some View {
+    ScrollView {
+      if let s = stats.value {
+        let cities = Array(s.topCities.prefix(6))
+        VStack(alignment: .leading, spacing: "2xl") {
+          StatCards(
+            stats: [
+              StatCardsItem(icon: .home4, label: String(localized: "home.insights.kpi.properties"), value: Int(s.properties).formatted(), delta: ChartDelta(label: String(localized: "home.insights.kpi.perCity", args: ["value": perText(s.properties, s.cities)]), tone: .neutral)),
+              StatCardsItem(icon: .building2, label: String(localized: "home.insights.kpi.cities"), value: Int(s.cities).formatted(), delta: ChartDelta(label: s.topCities.first?.city ?? "—", tone: .neutral)),
+              StatCardsItem(icon: .bookmark, label: String(localized: "home.insights.kpi.saves"), value: Int(s.saves).formatted(), delta: ChartDelta(label: String(localized: "home.insights.kpi.perListing", args: ["value": perText(s.saves, s.properties)]), tone: .neutral)),
+              StatCardsItem(icon: .group, label: String(localized: "home.insights.kpi.uniqueSavers"), value: Int(s.uniqueSavers).formatted(), delta: ChartDelta(label: String(localized: "home.insights.kpi.savesEach", args: ["value": perText(s.saves, s.uniqueSavers)]), tone: .neutral)),
+            ],
+          )
+          Grid {
+            Card {
+              VStack(alignment: .leading, spacing: .md) {
+                ChartHeadline(label: String(localized: "home.insights.averageRent"), value: insightsMoney(s.averageRent))
+                ChartStatTiles(items: [
+                  ChartStatTile(label: String(localized: "home.insights.min"), value: insightsMoney(s.minRent)),
+                  ChartStatTile(label: String(localized: "home.insights.max"), value: insightsMoney(s.maxRent)),
+                ])
+              }
+              .padding(.lg)
+            }
+            .radius(.lg)
+            .elevation(.none)
+            BarListCard(
+              items: s.priceBuckets.map { BarListItem(label: $0.bucket, value: $0.count) },
+              title: String(localized: "home.insights.priceDistribution"),
+              metricLabel: String(localized: "home.insights.listings"),
+              metric: .value,
+              limit: 6,
+            )
+          }
+          .columns(2)
+          .spacing(.md)
+          if !cities.isEmpty {
+            BarListCard(
+              tabs: [
+                BarListTab(
+                  id: "listings",
+                  label: String(localized: "home.insights.topCities"),
+                  items: cities.map { BarListItem(label: cityLabel($0), value: $0.properties) },
+                  metric: .share,
+                  metricLabel: String(localized: "home.insights.listings"),
+                ),
+                BarListTab(
+                  id: "rent",
+                  label: String(localized: "home.insights.averageRent"),
+                  items: cities.map { BarListItem(label: cityLabel($0), value: $0.averageRent) },
+                  metric: .value,
+                  metricLabel: String(localized: "home.insights.rent"),
+                ),
+              ],
+              format: { v in insightsMoney(v) },
+              limit: 6,
+            )
+          }
+          if top.isLoading {
+            ShelfSkeleton(count: 4, itemWidth: INSIGHTS_CARD_WIDTH)
+          } else {
+            Shelf(title: String(localized: "home.insights.topProperties"), inset: INSIGHTS_SHELF_INSET) {
+              for property in top.value ?? [] {
+                PropertyCard(property: property, onPress: { push(href: "/properties/\(percentEncoded(property.id))") })
+                  .frame(width: INSIGHTS_CARD_WIDTH)
+                  .id(property.id)
+              }
+            }
+          }
+        }
+        .padding(.md)
+        .padding(.bottom, "4xl")
+      } else if stats.isLoading {
+        InsightsSkeleton().padding(.md)
+      } else {
+        FailedState(title: String(localized: "home.insights.loadError"), icon: .alert, retry: { Task { try? await stats.refetch() } })
+      }
+    }
+    .topToolbar(TopToolbar(String(localized: "home.insights.screenTitle")).subtitle(String(localized: "home.insights.subtitle")))
+    .scrollEdge(.soft)
+  }
+}

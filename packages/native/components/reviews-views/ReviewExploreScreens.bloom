@@ -1,0 +1,225 @@
+// Review explore (the Expo app's `app/(pages)/reviews/index.tsx`, `city/[cityId].tsx`, `neighborhood/[neighborhoodId].tsx` and
+// `components/reviews/ExploreRow.tsx`): cities with reviews, then a city's neighborhoods, then a neighborhood's reviewed buildings, each
+// a row on one outlined card. A building opens its address on the reviews tab.
+
+import QueryContent
+import Reviews
+import Routes
+import States
+
+/// "Rated 4.5 out of 5".
+func ratingA11y(_ rating: Double) -> String {
+  String(localized: "reviews.ratingA11y", args: ["rating": ((rating * 100).rounded() / 100).formatted()])
+}
+
+/// One row of an explore list (`ExploreRow`): the name, its line, the average when there is one, and a chevron.
+struct ExploreRow: View {
+  let title: String
+  let subtitle: String
+  let rating: Double
+  let onPress: () -> Void
+
+  var body: some View {
+    let rated = rating > 0
+    ListItem(title)
+      .supporting(subtitle)
+      .trailing(
+        HStack(alignment: .center, spacing: .sm) {
+          if rated { Rating(rating).size(.sm) }
+          Icon(.arrowRightS).size(.md).foregroundStyle(.textTertiary)
+        },
+      )
+      .label(rated ? "\(title), \(subtitle), \(ratingA11y(rating))" : "\(title), \(subtitle)")
+      .onPress { onPress() }
+  }
+}
+
+/// The rows' shared surface (`ExploreList`): one outlined card, a hairline between rows.
+struct ExploreList: View {
+  let items: [ExploreItem]
+  let onOpen: (String) -> Void
+
+  var body: some View {
+    Card {
+      VStack(alignment: .leading, spacing: .none) {
+        for index in 0..<items.count {
+          let item = items[index]
+          if index > 0 { Divider() }
+          ExploreRow(title: item.title, subtitle: item.subtitle, rating: item.rating, onPress: { onOpen(item.id) }).id(item.id)
+        }
+      }
+      .padding(.vertical, .xs)
+    }
+    .style(.outline)
+    .frame(width: .full)
+  }
+}
+
+/// One row of an explore list: what it says, and the id its press opens.
+struct ExploreItem: Equatable {
+  let id: String
+  let title: String
+  let subtitle: String
+  let rating: Double
+}
+
+/// A row's height while it loads.
+let EXPLORE_ROW_HEIGHT = 56.0
+
+/// The rows' skeleton: `count` rows 56 tall.
+struct ExploreSkeleton: View {
+  let count: Int
+
+  var body: some View {
+    SkeletonGroup {
+      VStack(spacing: .sm) {
+        for index in 0..<count { Skeleton("box").frame(width: .full, height: EXPLORE_ROW_HEIGHT).corner(.md).id(index) }
+      }
+    }
+  }
+}
+
+/// The explore lists' failure (`ErrorState` with Try again).
+func exploreFailure(_ retry: () -> Void) -> View {
+  FailedState(
+    title: String(localized: "reviews.explore.errorTitle"),
+    description: String(localized: "reviews.explore.errorDescription"),
+    icon: .alert,
+    retryLabel: String(localized: "common.tryAgain"),
+    retry: retry,
+  )
+}
+
+/// `/reviews`: the intro, Write a review, and the cities with reviews.
+public struct ReviewExplorePage: View {
+  @Query(key: ["exploreCities"], staleTime: EXPLORE_STALE)
+  private var cities: [ExploreCity] = { signal in try await loadExploreCities(cancellation: signal) }
+
+  public var body: some View {
+    let list = cities.value ?? []
+    ScrollView {
+      VStack(alignment: .leading, spacing: .xl) {
+        VStack(alignment: .leading, spacing: .sm) {
+          Text(String(localized: "reviews.explore.heroTitle")).font(.title1).weight(.bold)
+          Text(String(localized: "reviews.explore.heroSubtitle")).font(.md).foregroundStyle(.muted)
+          Button(Icon(.editBox), Text(String(localized: "reviews.explore.writeCta")))
+            .size(.large)
+            .style(.solid)
+            .onPress { push(href: "/reviews/write") }
+        }
+        Text(String(localized: "reviews.explore.citiesTitle")).font(.title3).weight(.bold)
+        QueryContent(
+          loading: cities.isLoading,
+          failed: cities.isFailed,
+          isEmpty: list.isEmpty,
+          retry: { try? await cities.refetch() },
+          skeleton: ExploreSkeleton(count: 4),
+          failure: exploreFailure({ Task { try? await cities.refetch() } }),
+          empty: HomiioEmptyState(
+            title: String(localized: "reviews.explore.emptyCitiesTitle"),
+            description: String(localized: "reviews.explore.emptyCitiesDescription"),
+          ),
+        ) {
+          ExploreList(
+            items: list.map { city in
+              ExploreItem(id: city.cityId, title: city.name, subtitle: String(localized: "reviews.explore.reviewCount", count: city.reviewCount), rating: city.averageRating)
+            },
+            onOpen: { id in push(Route.reviewsCityCityId(cityId: id)) },
+          )
+        }
+      }
+      .padding(.lg)
+      .padding(.bottom, "4xl")
+    }
+    .topToolbar(TopToolbar(String(localized: "reviews.explore.title")))
+    .scrollEdge(.soft)
+  }
+}
+
+/// `/reviews/city/<cityId>`: a city's neighborhoods.
+public struct ReviewExploreCityPage: View {
+  let cityId: String
+  @Query(key: ["exploreCity", cityId], staleTime: EXPLORE_STALE)
+  private var neighborhoods: [ExploreNeighborhood] = { signal in try await loadExploreCity(cityId, cancellation: signal) }
+
+  public var body: some View {
+    let list = neighborhoods.value ?? []
+    ScrollView {
+      QueryContent(
+        loading: neighborhoods.isLoading,
+        failed: neighborhoods.isFailed,
+        isEmpty: list.isEmpty,
+        retry: { try? await neighborhoods.refetch() },
+        skeleton: ExploreSkeleton(count: 5),
+        failure: exploreFailure({ Task { try? await neighborhoods.refetch() } }),
+        empty: HomiioEmptyState(
+          title: String(localized: "reviews.explore.emptyNeighborhoodsTitle"),
+          description: String(localized: "reviews.explore.emptyNeighborhoodsDescription"),
+        ),
+      ) {
+        ExploreList(
+          items: list.map { place in
+            ExploreItem(id: place.neighborhoodId, title: place.name, subtitle: String(localized: "reviews.explore.reviewCount", count: place.reviewCount), rating: place.averageRating)
+          },
+          onOpen: { id in push(Route.reviewsNeighborhoodNeighborhoodId(neighborhoodId: id)) },
+        )
+      }
+      .padding(.lg)
+      .padding(.bottom, "4xl")
+    }
+    .topToolbar(TopToolbar(String(localized: "reviews.explore.neighborhoodsTitle")))
+    .scrollEdge(.soft)
+  }
+}
+
+/// `/reviews/neighborhood/<neighborhoodId>`: its reviewed buildings, a page at a time as the list ends.
+public struct ReviewExploreNeighborhoodPage: View {
+  let neighborhoodId: String
+  @PagedQuery(key: ["exploreNeighborhood", neighborhoodId], initialPage: 1, nextPage: { last, _ in last.hasMore ? last.page + 1 : none })
+  private var pages: ExploreBuildingsPage = { page, signal in
+    try await loadExploreNeighborhood(neighborhoodId, page: page, cancellation: signal)
+  }
+
+  public var body: some View {
+    let buildings = pages.pages.flatMap { $0.buildings }
+    ScrollView {
+      VStack(alignment: .leading, spacing: .md) {
+        QueryContent(
+          loading: pages.isLoading,
+          failed: pages.isFailed,
+          isEmpty: buildings.isEmpty,
+          retry: { try? await pages.refetch() },
+          skeleton: ExploreSkeleton(count: 6),
+          failure: exploreFailure({ Task { try? await pages.refetch() } }),
+          empty: HomiioEmptyState(
+            title: String(localized: "reviews.explore.emptyBuildingsTitle"),
+            description: String(localized: "reviews.explore.emptyBuildingsDescription"),
+          ),
+        ) {
+          ExploreList(
+            items: buildings.map { building in
+              ExploreItem(
+                id: building.buildingLevelId,
+                title: buildingTitle(building),
+                subtitle: String(
+                  localized: "reviews.explore.buildingMeta",
+                  count: building.reviewCount,
+                  args: ["recommend": "\(Int(building.recommendationPercentage.rounded()))"],
+                ),
+                rating: building.averageRating,
+              )
+            },
+            onOpen: { id in push(href: "/addresses/\(percentEncoded(id))?tab=reviews") },
+          )
+        }
+        if pages.hasMore {
+          ExploreSkeleton(count: 1).onVisible { visible in if visible { Task { try? await pages.loadMore() } } }
+        }
+      }
+      .padding(.lg)
+      .padding(.bottom, "4xl")
+    }
+    .topToolbar(TopToolbar(String(localized: "reviews.explore.buildingsTitle")))
+    .scrollEdge(.soft)
+  }
+}

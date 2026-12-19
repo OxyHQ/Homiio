@@ -1,0 +1,8 @@
+import ReviewsViews
+
+/// Write a review (`/reviews/write`, `?addressId=` to start at an address).
+struct ReviewsWriteScreen: View {
+  let addressId: String?
+
+  var body: some View { ReviewWritePage(addressId: addressId) }
+}

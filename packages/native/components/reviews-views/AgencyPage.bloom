@@ -1,0 +1,141 @@
+// An agency (the Expo app's `app/(pages)/agency/[slug].tsx`): its name, the summary of its reviews (the shares only above the floor,
+// "No rating yet" with none), its listings count, then Reviews (each linking to its address) and Listings, a page at a time.
+
+import HomiioApi
+import OxyClient
+import OxyHost
+import Property
+import PropertyCard
+import Reviews
+import Routes
+import Session
+import States
+
+/// An agency's listings per page.
+let AGENCY_LISTINGS_PAGE = 10
+
+/// A page of an agency's listings (`{ data, hasMore, page }`).
+struct AgencyListingsPage: Equatable {
+  let properties: [Property]
+  let page: Int
+  let hasMore: Bool
+}
+
+@MainActor
+func loadAgencyListings(_ slug: String, page: Int, cancellation: TaskSignal?) async throws -> AgencyListingsPage {
+  let body = try await HomiioApi.shared.get(
+    "/api/agencies/\(percentEncoded(slug))/properties",
+    query: ["page": "\(page)", "limit": "\(AGENCY_LISTINGS_PAGE)"],
+    cancellation: cancellation,
+  )
+  return AgencyListingsPage(properties: Property.readAll(body?["data"]), page: body?["page"]?.int ?? page, hasMore: body?["hasMore"]?.bool ?? false)
+}
+
+/// `/agency/<slug>`.
+public struct AgencyPage: View {
+  let slug: String
+  @State private var tab: String = "reviews"
+  @Query(key: ["agency", slug], staleTime: REVIEWS_STALE)
+  private var profile: AgencyProfile = { signal in try await loadAgency(slug, cancellation: signal) }
+  @PagedQuery(key: agencyReviewsKey(slug), initialPage: 1, nextPage: { last, _ in last.hasMore ? last.page + 1 : none })
+  private var reviewPages: AgencyReviewsPage = { page, signal in try await loadAgencyReviews(slug, page: page, cancellation: signal) }
+  @PagedQuery(key: ["agencyProperties", slug], initialPage: 1, nextPage: { last, _ in last.hasMore ? last.page + 1 : none })
+  private var listingPages: AgencyListingsPage = { page, signal in try await loadAgencyListings(slug, page: page, cancellation: signal) }
+  @Query private var people: UsersLookup = Session.shared.account.usersLookupQuery(reviewPages.pages.flatMap { $0.reviews.compactMap { $0.oxyUserId } })
+
+  public var body: some View {
+    ScrollView {
+      if let p = profile.value {
+        let reviews = reviewPages.pages.flatMap { $0.reviews }
+        let listings = listingPages.pages.flatMap { $0.properties }
+        VStack(alignment: .leading, spacing: .lg) {
+          HStack(alignment: .center, spacing: .md) {
+            VStack(alignment: .center, spacing: .none) { Icon(.building2).size(.xl).foregroundStyle(.primaryText) }
+              .justify(.center)
+              .frame(width: AGENCY_TILE, height: AGENCY_TILE)
+              .background(.primarySubtle)
+              .corner(.md)
+            VStack(alignment: .leading, spacing: .xs) {
+              Text(p.agency.name).font(.title1).weight(.bold).lines(2)
+              if p.stats.totalReviews == 0 { Rating(none).label(String(localized: "reviews.write.ratingNone")) }
+            }
+            .grow()
+          }
+          if p.stats.totalReviews > 0 { PlaceReviewsSummaryView(stats: agencyReviewStats(p.stats)) }
+          if let count = p.stats.listingsCount {
+            Card {
+              VStack(alignment: .leading, spacing: "2xs") {
+                Text("\(count)").font(.title2).weight(.bold)
+                Text(String(localized: "agency.stats.listings")).font(.sm).foregroundStyle(.muted)
+              }
+              .padding(.md)
+            }
+            .style(.outline)
+            .radius(.md)
+          }
+          Tabs($tab) {
+            TabItem("reviews", String(localized: "agency.tabs.reviews"))
+            TabItem("listings", String(localized: "agency.tabs.listings"))
+          }
+          if tab == "reviews" {
+            if reviewPages.isLoading {
+              ListSkeletonRows(count: 3)
+            } else if reviews.isEmpty {
+              HomiioEmptyState(title: String(localized: "agency.emptyReviewsTitle"), description: String(localized: "agency.emptyReviewsDescription"))
+            } else {
+              VStack(alignment: .leading, spacing: .md) {
+                for review in reviews {
+                  VStack(alignment: .leading, spacing: .xs) {
+                    let street = review.populatedAddress?.street ?? ""
+                    Button(Icon(.mapPin), Text(street.isEmpty ? String(localized: "agency.viewAddress") : street), Icon(.arrowRightS))
+                      .style(.subtle)
+                      .size(.compact)
+                      .onPress { push(href: "/addresses/\(percentEncoded(review.addressId))?tab=reviews") }
+                    ReviewCardView(review: review, people: people.value)
+                  }
+                  .border(.border, .hairline, .bottom)
+                  .id(review.id)
+                }
+                if reviewPages.hasMore {
+                  ListSkeletonRows(count: 1).onVisible { visible in if visible { Task { try? await reviewPages.loadMore() } } }
+                }
+              }
+            }
+          } else if listingPages.isLoading {
+            PropertyResultsGridSkeleton(count: 4)
+          } else if listings.isEmpty {
+            HomiioEmptyState(title: String(localized: "agency.emptyListingsTitle"), description: String(localized: "agency.emptyListingsDescription"))
+          } else {
+            PropertyResultsGrid(properties: listings, onPropertyPress: { property in push(href: "/properties/\(percentEncoded(property.id))") })
+            if listingPages.hasMore {
+              PropertyResultsGridSkeleton(count: 2).onVisible { visible in if visible { Task { try? await listingPages.loadMore() } } }
+            }
+          }
+        }
+        .padding(.lg)
+        .padding(.bottom, "4xl")
+      } else if profile.isLoading {
+        SkeletonGroup {
+          VStack(alignment: .leading, spacing: .lg) {
+            Skeleton("text").frame(width: "3/5").font(.title1)
+            Skeleton("box").frame(width: .full, height: AGENCY_SKELETON).corner(.md)
+          }
+        }
+        .padding(.lg)
+      } else {
+        FailedState(
+          title: String(localized: "agency.notFound"),
+          description: profile.error.map { apiErrorOf($0).status == 409 } == true ? String(localized: "agencyDirectory.unresolved") : String(localized: "agency.notFoundDescription"),
+          icon: .building2,
+          retryLabel: String(localized: "common.goBack"),
+          retry: { dismiss() },
+        )
+      }
+    }
+    .topToolbar(TopToolbar(profile.value?.agency.name ?? String(localized: "agency.title")))
+    .scrollEdge(.soft)
+  }
+}
+
+let AGENCY_TILE = 56.0
+let AGENCY_SKELETON = 80.0
