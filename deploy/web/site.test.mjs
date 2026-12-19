@@ -134,6 +134,8 @@ describe("the app's pages (main: webSeo.test.ts)", () => {
     '/properties/type/apartment',
     '/properties/recently-viewed',
     '/explore',
+    '/search',
+    '/search/flats',
     '/explore/flats',
     '/reviews',
     '/reviews/city/c1',
