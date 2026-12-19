@@ -1,0 +1,272 @@
+// The person's roommate preferences (the Expo app's `app/(pages)/roommates/preferences.tsx`): the matching switch, the budget and
+// timeline, who they would live with, and their lifestyle; Save sends them all (`PUT /api/roommates/preferences`). The form is made
+// from the server's settings once read; edits made here are kept when the settings change elsewhere, and saving then waits for the
+// person to discard theirs and reload (the original's conflict rule).
+
+import Profile
+import Roommates
+import Session
+import States
+
+let GENDERS = ["any", "male", "female"]
+let LIFESTYLE = ["yes", "no", "prefer_not"]
+let CLEANLINESS = ["very_clean", "clean", "average", "relaxed"]
+let SCHEDULES = ["early_bird", "night_owl", "flexible"]
+let LEASES = ["monthly", "3_months", "6_months", "yearly", "flexible"]
+
+/// The server's settings: the preferences and the switch, read together.
+public struct RoommateSettings: Equatable {
+  public let prefs: RoommatePrefs?
+  public let enabled: Bool
+}
+
+/// The person's preferences and whether their matching is on, read together.
+func loadRoommateSettings(cancellation: TaskSignal?) async throws -> RoommateSettings {
+  async let prefs = loadRoommatePreferences(cancellation: cancellation)
+  async let on = loadRoommateStatus(cancellation: cancellation)
+  return RoommateSettings(prefs: try await prefs, enabled: try await on)
+}
+
+/// A number field's text, or none for empty or unreadable.
+public func numberOf(_ text: String) -> Double? {
+  let t = text.trimmed()
+  return t.isEmpty ? none : Double(t)
+}
+
+/// A number as the field shows it ("700", "" for none).
+public func numberText(_ value: Double?) -> String {
+  guard let v = value else { return "" }
+  return v == v.rounded() ? "\(Int(v))" : "\(v)"
+}
+
+/// A row of choices (`ChipRow`).
+struct ChoiceChips: View {
+  let label: String
+  let value: String
+  let options: [String]
+  let keyPrefix: String
+  let disabled: Bool
+  let onChange: (String) -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      Text(label).font(.sm).weight(.medium)
+      HStack(alignment: .center, spacing: .xs) {
+        for option in options {
+          Chip(Text(String.localized("\(keyPrefix).\(option)")))
+            .style(option == value ? .solid : .outline)
+            .selected(option == value)
+            .disabled(disabled)
+            .onPress { onChange(option) }
+            .id(option)
+        }
+      }
+      .wrap()
+    }
+  }
+}
+
+/// A min and max pair (`RangeInputs`).
+struct RangeFields: View {
+  let label: String
+  @Binding var min: String
+  @Binding var max: String
+  let disabled: Bool
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      Text(label).font(.sm).weight(.medium)
+      HStack(alignment: .top, spacing: .md) {
+        TextField($min, String(localized: "roommates.preferencesPage.min")).keyboard(.numeric).disabled(disabled).grow()
+        TextField($max, String(localized: "roommates.preferencesPage.max")).keyboard(.numeric).disabled(disabled).grow()
+      }
+    }
+  }
+}
+
+/// `/roommates/preferences`.
+public struct RoommatePreferencesPage: View {
+  private let session = Session.shared
+  @Query private var profile: OwnProfile = profileQuery(Session.shared.accountId)
+  @Query(key: ["roommates", "preferences", Session.shared.accountId ?? ""], enabled: Session.shared.signedIn, refetchOnScreenFocus: true)
+  private var settings: RoommateSettings = { signal in try await loadRoommateSettings(cancellation: signal) }
+  @State private var prefs: RoommatePrefs = RoommatePrefs()
+  @State private var budgetMin: String = ""
+  @State private var budgetMax: String = ""
+  @State private var ageMin: String = ""
+  @State private var ageMax: String = ""
+  @State private var moveIn: Date? = none
+  @State private var enabled: Bool = false
+  @State private var formDirty: Bool = false
+  @State private var matchingDirty: Bool = false
+  @State private var seededFrom: RoommateSettings? = none
+  @State private var conflicted: Bool = false
+  @State private var saving: Bool = false
+
+  func seed(_ p: RoommatePrefs) {
+    prefs = p
+    budgetMin = numberText(p.budgetMin)
+    budgetMax = numberText(p.budgetMax)
+    ageMin = numberText(p.ageMin)
+    ageMax = numberText(p.ageMax)
+    moveIn = p.moveInDate.isEmpty ? none : Date.parse(iso8601: "\(p.moveInDate.prefix(10))T12:00:00Z")
+  }
+
+  /// Seeds the form from the server's settings (keeping the person's own edits); a change under an edit is a conflict.
+  func follow(_ s: RoommateSettings) {
+    if let before = seededFrom, (formDirty && s.prefs != before.prefs) || (matchingDirty && s.enabled != before.enabled) {
+      conflicted = true
+    }
+    seededFrom = s
+    if !formDirty { seed(s.prefs ?? RoommatePrefs()) }
+    if !matchingDirty { enabled = s.enabled }
+  }
+
+  func edit(_ apply: () -> Void) {
+    formDirty = true
+    apply()
+  }
+
+  func discardAndReload() {
+    formDirty = false
+    matchingDirty = false
+    conflicted = false
+    Task { try? await settings.refetch() }
+  }
+
+  func save() {
+    if conflicted || saving || settings.value == none || settings.isFetching { return }
+    var out = prefs
+    out.budgetMin = numberOf(budgetMin) ?? 0
+    out.budgetMax = numberOf(budgetMax) ?? 0
+    out.ageMin = numberOf(ageMin) ?? 0
+    out.ageMax = numberOf(ageMax) ?? 0
+    out.moveInDate = moveIn.map { reviewlessDay($0) } ?? ""
+    saving = true
+    Task {
+      do {
+        try await saveRoommatePreferences(out, enabled: enabled)
+        formDirty = false
+        matchingDirty = false
+        conflicted = false
+        QueryCache.shared.invalidate(PROFILE_PREFIX)
+        QueryCache.shared.invalidate(["roommates"])
+        toast.success(String(localized: "roommates.alert.preferencesSaved"))
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "roommates.alert.preferencesFailed")) }
+      }
+      saving = false
+    }
+  }
+
+  public var body: some View {
+    let readOnly = saving || settings.isFetching || settings.isFailed
+    ScrollView {
+      if !session.signedIn {
+        SignedOutState(title: String(localized: "roommates.preferencesPage.title"), description: String(localized: "roommates.preferencesPage.subtitle"))
+      } else if profile.isLoading || (settings.isLoading && settings.value == none) {
+        VStack(alignment: .leading, spacing: .md) { for i in 0..<3 { RoommateCardSkeleton().id(i) } }.padding(.lg)
+      } else if profile.value == none {
+        HomiioEmptyState(
+          title: String(localized: "roommates.preferencesPage.personalProfileRequired"),
+          description: String(localized: "roommates.preferencesPage.personalProfileDescription"),
+          art: .people,
+          actionLabel: String(localized: "roommates.preferencesPage.switchToPersonal"),
+          actionIcon: .accountCircle,
+          onAction: { push(href: "/profile") },
+        )
+      } else {
+        VStack(alignment: .leading, spacing: .lg) {
+          VStack(alignment: .leading, spacing: .xs) {
+            Text(String(localized: "roommates.preferencesPage.eyebrow")).font(.xs).weight(.semibold).foregroundStyle(.primaryText)
+            Text(String(localized: "roommates.preferencesPage.title")).font(.title2).weight(.bold)
+            Text(String(localized: "roommates.preferencesPage.subtitle")).font(.sm).foregroundStyle(.muted)
+          }
+          if conflicted {
+            Admonition(
+              Text(String(localized: "roommates.preferencesPage.remoteConflict")),
+              Button(String(localized: "roommates.preferencesPage.discardAndReload")).onPress { discardAndReload() },
+            )
+            .style(.warning)
+          } else if settings.isFailed {
+            Admonition(Text(String(localized: "roommates.preferencesPage.refreshToSave"))).style(.warning)
+          }
+          Card {
+            HStack(alignment: .center, spacing: .md) {
+              VStack(alignment: .leading, spacing: .xs) {
+                Text(String(localized: "roommates.preferencesPage.enableTitle")).font(.md).weight(.semibold)
+                Text(String(localized: "roommates.preferencesPage.enableDescription")).font(.sm).foregroundStyle(.muted)
+              }
+              .grow()
+              Toggle(Binding(get: enabled, set: { on in
+                matchingDirty = true
+                enabled = on
+              }))
+              .disabled(readOnly)
+              .label(String(localized: "roommates.preferencesPage.enableTitle"))
+            }
+            .padding(.lg)
+          }
+          .style(.outline)
+          .radius(.lg)
+          Card {
+            VStack(alignment: .leading, spacing: .lg) {
+              Text(String(localized: "roommates.preferencesPage.budgetTimeline")).font(.headline).weight(.bold)
+              RangeFields(label: String(localized: "roommates.preferencesPage.monthlyBudget"), min: Binding(get: budgetMin, set: { v in edit { budgetMin = v } }), max: Binding(get: budgetMax, set: { v in edit { budgetMax = v } }), disabled: readOnly)
+              VStack(alignment: .leading, spacing: .sm) {
+                Text(String(localized: "roommates.preferencesPage.moveInDate")).font(.sm).weight(.medium)
+                DatePicker(Binding(get: moveIn, set: { d in edit { moveIn = d } })).bounds(Calendar.current.startOfDay(Date()), none).disabled(readOnly).label(String(localized: "roommates.preferencesPage.moveInDate"))
+              }
+              ChoiceChips(label: String(localized: "roommates.preferencesPage.leaseLength"), value: prefs.leaseDuration, options: LEASES, keyPrefix: "roommates.preferencesPage.options.lease", disabled: readOnly, onChange: { v in edit { prefs.leaseDuration = v } })
+            }
+            .padding(.lg)
+          }
+          .style(.outline)
+          .radius(.lg)
+          Card {
+            VStack(alignment: .leading, spacing: .lg) {
+              Text(String(localized: "roommates.preferencesPage.roommateSection")).font(.headline).weight(.bold)
+              ChoiceChips(label: String(localized: "roommates.preferencesPage.preferredGender"), value: prefs.gender, options: GENDERS, keyPrefix: "roommates.preferencesPage.options.gender", disabled: readOnly, onChange: { v in edit { prefs.gender = v } })
+              RangeFields(label: String(localized: "roommates.preferencesPage.ageRange"), min: Binding(get: ageMin, set: { v in edit { ageMin = v } }), max: Binding(get: ageMax, set: { v in edit { ageMax = v } }), disabled: readOnly)
+            }
+            .padding(.lg)
+          }
+          .style(.outline)
+          .radius(.lg)
+          Card {
+            VStack(alignment: .leading, spacing: .lg) {
+              Text(String(localized: "roommates.preferencesPage.lifestyle")).font(.headline).weight(.bold)
+              ChoiceChips(label: String(localized: "roommates.preferencesPage.smoking"), value: prefs.smoking, options: LIFESTYLE, keyPrefix: "roommates.preferencesPage.options.lifestyle", disabled: readOnly, onChange: { v in edit { prefs.smoking = v } })
+              ChoiceChips(label: String(localized: "roommates.preferencesPage.pets"), value: prefs.pets, options: LIFESTYLE, keyPrefix: "roommates.preferencesPage.options.lifestyle", disabled: readOnly, onChange: { v in edit { prefs.pets = v } })
+              ChoiceChips(label: String(localized: "roommates.preferencesPage.partying"), value: prefs.partying, options: LIFESTYLE, keyPrefix: "roommates.preferencesPage.options.lifestyle", disabled: readOnly, onChange: { v in edit { prefs.partying = v } })
+              ChoiceChips(label: String(localized: "roommates.preferencesPage.cleanliness"), value: prefs.cleanliness, options: CLEANLINESS, keyPrefix: "roommates.preferencesPage.options.cleanliness", disabled: readOnly, onChange: { v in edit { prefs.cleanliness = v } })
+              ChoiceChips(label: String(localized: "roommates.preferencesPage.schedule"), value: prefs.schedule, options: SCHEDULES, keyPrefix: "roommates.preferencesPage.options.schedule", disabled: readOnly, onChange: { v in edit { prefs.schedule = v } })
+            }
+            .padding(.lg)
+          }
+          .style(.outline)
+          .radius(.lg)
+          Button(saving ? String(localized: "roommates.preferencesPage.saving") : String(localized: "roommates.preferencesPage.save"))
+            .size(.large)
+            .style(.solid)
+            .loading(saving)
+            .disabled(readOnly || conflicted)
+            .frame(width: .full)
+            .onPress { save() }
+        }
+        .padding(.lg)
+        .padding(.bottom, "4xl")
+      }
+    }
+    .topToolbar(TopToolbar(String(localized: "roommates.preferencesPage.title")))
+    .scrollEdge(.soft)
+    .onChange(of: settings.value) { _, now in if let s = now { follow(s) } }
+    .task(id: settings.value != none) { if let s = settings.value, seededFrom == none { follow(s) } }
+  }
+}
+
+/// A day as the preferences API stores it (`YYYY-MM-DD`).
+func reviewlessDay(_ date: Date) -> String {
+  let c = date.components()
+  return "\(c.year)-\(c.month < 10 ? "0" : "")\(c.month)-\(c.day < 10 ? "0" : "")\(c.day)"
+}
