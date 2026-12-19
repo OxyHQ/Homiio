@@ -1,0 +1,175 @@
+// What a person still has to turn up for, as My home draws it (the Expo app's `components/bookings/BookingTripCard.tsx` and
+// `UpcomingBookingsSection.tsx`): BloomUI's `TripCard` for a stay, a swap or a viewing (its listing, kind and place, its dates, its
+// status), the first four soonest, a partial failure said beside the rows that did arrive, and a link per kind present.
+
+import Booking
+import Bookings
+import Dates
+import Property
+import States
+
+/// Where a booking's card leads.
+public func bookingRoute(_ booking: UpcomingBooking) -> String {
+  switch booking.kind {
+  case "stay":
+    return "/reservations/\(booking.id)"
+  case "swap":
+    return "/exchange/\(booking.id)"
+  default:
+    return "/viewings"
+  }
+}
+
+/// A viewing's day and time on a 24-hour clock in the device's zone, with the zone's short name (`timeZoneName: 'short'`, as the Expo
+/// card wrote it); a stay's or swap's days, in UTC (civil days).
+public func bookingDates(_ booking: UpcomingBooking) -> String {
+  if booking.kind == "viewing" {
+    guard let at = apiDate(booking.start) else { return "" }
+    let clock = Locale(identifier: Locale.current.identifier, hourCycle: .zeroToTwentyThree)
+    return at.formatted(
+      .dateTime
+        .year()
+        .month(.abbreviated)
+        .day()
+        .hour(.twoDigits(amPM: .omitted))
+        .minute(.twoDigits)
+        .timeZone()
+        .locale(clock),
+    )
+  }
+  return dateRangeText(booking.start, booking.end)
+}
+
+/// One booking as a trip card (`BookingTripCard`): an advertisement from another site opens its own page instead of the app's.
+public struct BookingTripCard: View {
+  let booking: UpcomingBooking
+  @Query private var property: Property? = propertyQuery(booking.propertyId)
+
+  public var body: some View {
+    let listing = property.value.flatMap { $0 }
+    let swapMode = booking.kind == "swap" ? booking.mode : none
+    let kind = swapMode.map { String.localized("listing.exchange.mode.\($0)") } ??
+      String.localized("bookings.kind.\(booking.kind)")
+    let subtitle = [kind, listing.map { propertyLocationLabel($0) } ?? ""]
+      .filter { !$0.isEmpty }
+      .joined(separator: " · ")
+    let status = booking.kind == "viewing" ? String.localized(
+      "viewings.status.\(booking.status == "confirmed" ? "approved" : "pending")",
+    ) : String.localized("statusBadge.reservation.\(booking.status)")
+    let external = listing?.isExternal ?? false
+    TripCard(
+      title: listing.map { propertyTitle($0) } ??
+        String(localized: "reservations.card.propertyFallback"),
+      subtitle: subtitle.isEmpty ? none : subtitle,
+      dates: bookingDates(booking),
+      image: listing.flatMap { propertyCoverURL($0) },
+      status: booking.status == "confirmed" ? TripStatus.confirmed : TripStatus.pending,
+      statusLabel: status,
+      onPress: external ? none : { push(href: bookingRoute(booking)) },
+      actions: external ? {
+        Button(Icon(.externalLink), Text(String(localized: "listing.cta.viewOnSourceWebsite")))
+        .style(.solid)
+        .tint(.accent)
+        .onPress { openSource(listing?.raw["sourceUrl"]?.string) }
+      } : none,
+    )
+  }
+}
+
+/// An external listing's own page; a missing address is said, never guessed.
+func openSource(_ url: String?) {
+  guard let address = url.flatMap({ URL.parse($0) }) else {
+    toast.error(String(localized: "error.source.noUrl"))
+    return
+  }
+  if !Browser.open(address) { toast.error(String(localized: "error.source.openFailed")) }
+}
+
+/// At most this many cards; the links lead to the rest.
+let MAX_BOOKING_CARDS = 4
+let BOOKING_SKELETON_HEIGHT = 140.0
+
+/// My home's upcoming bookings (`UpcomingBookingsSection`).
+public struct UpcomingBookingsSection: View {
+  let state: UpcomingState
+  let failure: String?
+  let retry: () -> Void
+
+  public var body: some View {
+    let kinds = uniqued(state.items.map { $0.kind })
+    VStack(alignment: .leading, spacing: .md) {
+      Text(String(localized: "bookings.upcoming.title"))
+      .font(.title3)
+      .weight(.semibold)
+      .role(.header)
+      if state.isPending {
+        SkeletonGroup {
+          VStack(spacing: .md) {
+            for index in 0..<2 {
+              Skeleton("box")
+              .frame(width: .full, height: BOOKING_SKELETON_HEIGHT)
+              .corner(.lg)
+              .id(index)
+            }
+          }
+        }
+      } else if state.isError && state.items.isEmpty {
+        FailedState(
+          title: String(localized: "bookings.upcoming.loadError"),
+          description: failure,
+          icon: .alert,
+          retryLabel: String(localized: "common.retry"),
+          retry: retry,
+        )
+      } else if state.items.isEmpty {
+        HomiioEmptyState(
+          title: String(localized: "bookings.upcoming.emptyTitle"),
+          description: String(localized: "bookings.upcoming.emptyDescription"),
+          art: .calendar,
+        )
+      } else {
+        VStack(spacing: .md) {
+          if state.isPartial {
+            Admonition(
+              Text(String(localized: "bookings.upcoming.loadErrorPartial")),
+              Button(String(localized: "common.retry")).onPress { retry() },
+            )
+            .style(.warning)
+          }
+          for booking in state.items.prefix(MAX_BOOKING_CARDS) {
+            BookingTripCard(booking: booking).id(booking.key)
+          }
+        }
+        .frame(width: .full)
+      }
+      // One link per kind present: an "All viewings" link for somebody who never booked one leads to an empty screen.
+      if !kinds.isEmpty {
+        HStack(spacing: .sm) {
+          if kinds.contains("stay") {
+            Button(Text(String(localized: "bookings.upcoming.allStays")), Icon(.arrowRightS))
+            .style(.subtle)
+            .tint(.accent)
+            .size(.compact)
+            .onPress { push(href: "/stays") }
+          }
+          if kinds.contains("swap") {
+            Button(Text(String(localized: "bookings.upcoming.allSwaps")), Icon(.arrowRightS))
+            .style(.subtle)
+            .tint(.accent)
+            .size(.compact)
+            .onPress { push(href: "/exchange/requests") }
+          }
+          if kinds.contains("viewing") {
+            Button(Text(String(localized: "bookings.upcoming.allViewings")), Icon(.arrowRightS))
+            .style(.subtle)
+            .tint(.accent)
+            .size(.compact)
+            .onPress { push(href: "/viewings") }
+          }
+        }
+        .wrap()
+      }
+    }
+    .frame(width: .full)
+  }
+}

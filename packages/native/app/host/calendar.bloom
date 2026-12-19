@@ -1,0 +1,489 @@
+import ApplicationViews
+import Bookings
+import Calendars
+import Dates
+import HomiioApi
+import Property
+import Session
+import States
+
+/// What a span on the calendar is.
+private enum SpanKind: Equatable {
+  case confirmed
+  case pending
+  case blocked
+  case exchangeConfirmed
+  case exchangePending
+}
+
+private let SPAN_KINDS: [SpanKind] = [
+  .confirmed,
+  .pending,
+  .blocked,
+  .exchangeConfirmed,
+  .exchangePending,
+]
+
+/// A span's legend words.
+private func spanLabel(_ kind: SpanKind) -> String {
+  switch kind {
+  case .confirmed:
+    return String(localized: "host.calendar.legendConfirmed")
+  case .pending:
+    return String(localized: "host.calendar.legendPending")
+  case .blocked:
+    return String(localized: "host.calendar.legendBlocked")
+  case .exchangeConfirmed:
+    return String(localized: "host.calendar.legendExchange")
+  case .exchangePending:
+    return String(localized: "host.calendar.legendExchangePending")
+  }
+}
+
+/// A span's colour on the grid.
+private func spanColor(_ kind: SpanKind) -> CalendarViewEventColor {
+  switch kind {
+  case .confirmed:
+    return .lime
+  case .pending:
+    return .blue
+  case .blocked:
+    return .pink
+  case .exchangeConfirmed:
+    return .emerald
+  case .exchangePending:
+    return .purple
+  }
+}
+
+/// A span's legend tone: the tone the month grid paints its events in (Calendars' `calendarEventTint`), so the legend reads as the grid.
+private func spanTone(_ kind: SpanKind) -> Tone {
+  switch spanColor(kind) {
+  case .blue:
+    return .accent
+  case .purple:
+    return .support
+  case .pink:
+    return .vivid
+  case .lime:
+    return .warning
+  case .emerald:
+    return .success
+  }
+}
+
+/// A span's legend badge.
+private struct SpanChip: View {
+  let kind: SpanKind
+
+  var body: some View {
+    Badge(spanLabel(kind)).tint(spanTone(kind)).style(.subtle).size(.sm)
+  }
+}
+
+/// Nights a listing is taken, half-open `[start, end)` in local days, and where pressing them leads.
+private struct Span {
+  let kind: SpanKind
+  let key: String
+  let start: Date
+  let end: Date
+  var route: String? = none
+}
+
+/// A span of two API dates, none when they name no nights.
+private func span(
+  _ kind: SpanKind,
+  _ key: String,
+  _ start: String,
+  _ end: String,
+  route: String? = none,
+) -> Span? {
+  guard let from = apiDate(start), let to = apiDate(end) else { return none }
+  let first = calendarStartOfDay(from)
+  let last = calendarStartOfDay(to)
+  if !first.isBefore(last) { return none }
+  return Span(kind: kind, key: key, start: first, end: last, route: route)
+}
+
+/// The listing's spans (`buildSpans`): its blocks, its pending and confirmed stays, and the swaps that take it, either as the home
+/// asked for or as the home offered in return (both of the person's exchange lists).
+private func buildSpans(
+  _ windows: [AvailabilityWindow],
+  _ stays: [Reservation],
+  _ swaps: [[ExchangeRequest]],
+  _ propertyId: String,
+) -> [Span] {
+  var spans: [Span] = []
+  for (index, window) in windows.enumerated() where window.status == "blocked" {
+    if let block = span(.blocked, "blocked-\(index)", window.start, window.end) {
+      spans.append(block)
+    }
+  }
+  for stay in stays {
+    if let taken = span(
+      stay.status == "confirmed" ? .confirmed : .pending,
+      "stay-\(stay.id)",
+      stay.checkIn,
+      stay.checkOut,
+      route: "/reservations/\(stay.id)",
+    ) {
+      spans.append(taken)
+    }
+  }
+  for swap in exchangeSpansForProperty(swaps, propertyId: propertyId) {
+    let kind: SpanKind = swap.status == "confirmed" ? .exchangeConfirmed : .exchangePending
+    if let taken = span(
+      kind,
+      "swap-\(swap.key)",
+      swap.start,
+      swap.end,
+      route: "/exchange/\(swap.exchangeId)",
+    ) {
+      spans.append(taken)
+    }
+  }
+  return spans
+}
+
+/// Whether a day is inside a span.
+private func inSpan(_ day: Date, _ taken: Span) -> Bool {
+  !day.isBefore(taken.start) && day.isBefore(taken.end)
+}
+
+/// The grid's events: one per day of each span within the weeks the month's grid shows (a week before, two after).
+private func spanEvents(_ spans: [Span], month: Date) -> [CalendarViewEvent] {
+  let gridStart = calendarAddDays(calendarStartOfMonth(month), -7)
+  let gridEnd = calendarAddDays(calendarEndOfMonth(month), 14)
+  var events: [CalendarViewEvent] = []
+  for taken in spans {
+    var day = taken.start.isBefore(gridStart) ? gridStart : taken.start
+    let lastNight = calendarAddDays(taken.end, -1)
+    let last = lastNight.isAfter(gridEnd) ? gridEnd : lastNight
+    while !day.isAfter(last) {
+      events
+      .append(
+        CalendarViewEvent(
+          id: "\(taken.key)@\(calendarDayText(day))",
+          date: day,
+          title: spanLabel(taken.kind),
+          color: spanColor(taken.kind),
+        ),
+      )
+      day = calendarAddDays(day, 1)
+    }
+  }
+  return events
+}
+
+private let SKELETON_LABEL = 120.0
+private let SKELETON_FIELD = 48.0
+private let SKELETON_GRID = 320.0
+
+/// The host calendar (`/host/calendar`, `app/(pages)/host/calendar.tsx`): one of the person's listings, its month with every night
+/// taken (stays, blocks, swaps either way) and a legend; a taken night opens what took it; Block dates picks a free range with a
+/// private reason (Homiio #893). Nothing can be blocked over an incomplete calendar.
+struct HostCalendarScreen: View {
+  private let session = Session.shared
+  @State private var selected: String? = none
+  @Query private var listings: [Property] = myListingsQuery(Session.shared.accountId)
+
+  var body: some View {
+    let all = listings.value ?? []
+    let chosen = all.first(where: { $0.id == selected }) ?? all.first
+    ScrollView {
+      VStack(alignment: .leading, spacing: .xxl) {
+        if !session.resolved || listings.isLoading {
+          SkeletonGroup {
+            VStack(alignment: .leading, spacing: .sm) {
+              Skeleton("box").frame(width: SKELETON_LABEL, height: "14").corner(.xsPlus)
+              Skeleton("box").frame(width: .full, height: SKELETON_FIELD).corner(.md)
+              Skeleton("box").frame(width: .full, height: SKELETON_GRID).corner(.lg)
+            }
+            .frame(width: .full)
+          }
+        } else if !session.signedIn {
+          SignedOutState(
+            title: String(localized: "host.calendar.signInTitle"),
+            description: String(localized: "host.calendar.signInDescription"),
+            art: .calendar,
+            actionLabel: String(localized: "host.calendar.signIn"),
+          )
+        } else if listings.isFailed {
+          FailedState(
+            title: String(localized: "host.calendar.loadPropertiesError"),
+            description: String(localized: "host.calendar.tryAgain"),
+            icon: .alert,
+            retry: { Task { try? await listings.refetch() } },
+          )
+        } else if let listing = chosen {
+          Card {
+            Text(String(localized: "host.calendar.property"))
+            .font(.caption2)
+            .weight(.semibold)
+            .textCase(.uppercase)
+            .foregroundStyle(.muted)
+            Picker(Binding(get: listing.id, set: { id in selected = id })) {
+              for each in all { Option(each.id, propertyTitle(each)) }
+            }
+            .size(.lg)
+            .label(String(localized: "host.calendar.chooseProperty"))
+          }
+          .style(.outline)
+          .radius(.lg)
+          .spacing(.sm)
+          .padding(.all, .lg)
+          ListingCalendar(listing: listing).id(listing.id)
+        } else {
+          HomiioEmptyState(
+            title: String(localized: "host.calendar.emptyTitle"),
+            description: String(localized: "host.calendar.emptyDescription"),
+            art: .calendar,
+            actionLabel: String(localized: "host.calendar.createListing"),
+            actionIcon: .add,
+            onAction: { push(href: "/properties/create") },
+          )
+        }
+      }
+      .padding(.all, .lg)
+      .frame(width: .full)
+    }
+    .topToolbar(TopToolbar(String(localized: "host.calendar.title")))
+  }
+}
+
+/// One listing's month.
+private struct ListingCalendar: View {
+  let listing: Property
+  @State private var month = calendarStartOfMonth(Date.now)
+  @State private var blocking = false
+  @State private var range: DateRange? = none
+  @State private var reason = ""
+  @State private var submitting = false
+  @Query private var availability: PropertyAvailability = availabilityQuery(listing.id)
+  @Query private var stays: [Reservation] = reservationsQuery(
+    Session.shared.accountId,
+    asHost: true,
+    limit: 100,
+  )
+  @Query private var hostSwaps: [ExchangeRequest] = exchangesQuery(
+    Session.shared.accountId,
+    asHost: true,
+    limit: 100,
+  )
+  @Query private var guestSwaps: [ExchangeRequest] = exchangesQuery(
+    Session.shared.accountId,
+    asHost: false,
+    limit: 100,
+  )
+
+  var body: some View {
+    let ownStays = (stays.value ?? []).filter {
+      $0.propertyId == listing.id && ($0.status == "pending" || $0.status == "confirmed")
+    }
+    let spans = buildSpans(
+      availability.value?.windows ?? [],
+      ownStays,
+      [hostSwaps.value ?? [], guestSwaps.value ?? []],
+      listing.id,
+    )
+    let bookingsFailed = stays.isFailed || hostSwaps.isFailed || guestSwaps.isFailed
+    let bookingsLoading = stays.isLoading || hostSwaps.isLoading || guestSwaps.isLoading
+    let complete = availability.value != none &&
+      !availability.isFailed &&
+      !bookingsFailed &&
+      !bookingsLoading
+    VStack(alignment: .leading, spacing: .xxl) {
+      VStack(alignment: .leading, spacing: .xs) {
+        Text(propertyTitle(listing)).font(.title1).weight(.bold).role(.header)
+        if !propertyCityCountry(listing).isEmpty {
+          Text(propertyCityCountry(listing)).font(.body).foregroundStyle(.muted)
+        }
+      }
+      VStack(alignment: .leading, spacing: .smPlus) {
+        CalendarViewHeader(
+          month: month,
+          onPreviousMonth: { month = calendarStartOfMonth(calendarAddDays(month, -1)) },
+          onNextMonth: {
+            month = calendarStartOfMonth(calendarAddDays(calendarEndOfMonth(month), 1))
+          },
+          onSelectDate: { date in month = calendarStartOfMonth(date) },
+          actions: {
+            HStack(spacing: .xs) { for kind in SPAN_KINDS { SpanChip(kind: kind) } }.wrap()
+          },
+          // No block over an incomplete calendar: a block chosen against missing spans is how a booked night gets double-sold.
+          onNewEvent: complete ? { openBlock() } : none,
+          newEventLabel: String(localized: "host.calendar.blockDates"),
+          headingLevel: 2,
+          locale: Locale.current.identifier,
+        )
+        if availability.isLoading || (!bookingsFailed && bookingsLoading) {
+          Skeleton("box").frame(width: .full, height: SKELETON_GRID).corner(.xxl)
+        } else if availability.isFailed {
+          FailedState(
+            title: String(localized: "host.calendar.availabilityError"),
+            description: availability.error.map { apiErrorOf($0).message } ??
+              String(localized: "host.calendar.tryAgain"),
+            icon: .alert,
+            retry: { Task { try? await availability.refetch() } },
+          )
+        } else if bookingsFailed {
+          FailedState(
+            title: String(localized: "host.calendar.bookingsError"),
+            description: (stays.error ?? hostSwaps.error ?? guestSwaps.error).map {
+              apiErrorOf($0).message
+            } ??
+              String(localized: "host.calendar.tryAgain"),
+            icon: .alert,
+            retry: { refetchBookings() },
+          )
+        } else {
+          VStack(alignment: .leading, spacing: .none) {
+            CalendarViewMonthGrid(
+              month: month,
+              events: spanEvents(spans, month: month),
+              onSelectEvent: { event in open(event, spans) },
+              locale: Locale.current.identifier,
+            )
+          }
+          .padding(.all, .md)
+          .background(.surfaceFill)
+          .corner(.xxl)
+          .clipped()
+        }
+      }
+    }
+    .frame(width: .full)
+    .dialog(
+      $blocking,
+      Dialog {
+        VStack(alignment: .leading, spacing: .lg) {
+          RangeCalendar(
+            selection: Binding(get: range, set: { picked in choose(picked, spans) }),
+            minDate: calendarToday(),
+            isUnavailable: {
+              date in
+              spans.contains(where: { inSpan(calendarStartOfDay(date), $0) })
+            },
+            weekStart: .monday,
+            locale: Locale.current.identifier,
+            initialMonth: month,
+          )
+          TextField($reason, String(localized: "host.calendar.blockReasonLabel"))
+          .placeholder(String(localized: "host.calendar.blockReasonPlaceholder"))
+          .maxLength(AVAILABILITY_REASON_MAX)
+          .disabled(submitting)
+        }
+      }
+        .title(String(localized: "host.calendar.blockTitle"))
+        .message(rangeMessage())
+        .dismissOnBackdrop(!submitting)
+        .buttons(
+          [
+            {
+              label: String(localized: "host.calendar.blockConfirm"),
+              disabled: submitting || range == none,
+              loading: submitting,
+              shouldCloseOnPress: false,
+              onPress: { confirmBlock() },
+            },
+            {
+              label: String(localized: "common.cancel"),
+              color: "cancel",
+              disabled: submitting,
+              shouldCloseOnPress: false,
+              onPress: { closeBlock() },
+            },
+          ],
+        ),
+    )
+  }
+
+  func refetchBookings() {
+    Task {
+      try? await stays.refetch()
+      try? await hostSwaps.refetch()
+      try? await guestSwaps.refetch()
+    }
+  }
+
+  func openBlock() {
+    range = none
+    reason = ""
+    blocking = true
+  }
+
+  func closeBlock() {
+    if submitting { return }
+    blocking = false
+    range = none
+    reason = ""
+  }
+
+  /// A taken night opens what took it.
+  func open(_ event: CalendarViewEvent, _ spans: [Span]) {
+    let key = event.id.components(separatedBy: "@")[0]
+    if let route = spans.first(where: { $0.key == key })?.route { push(href: route) }
+  }
+
+  /// A range that would swallow a taken night collapses onto its last day, so the host starts again from there.
+  func choose(_ picked: DateRange?, _ spans: [Span]) {
+    guard let chosen = picked else {
+      range = none
+      return
+    }
+    var day = calendarStartOfDay(chosen.start)
+    var crosses = false
+    while !day.isAfter(chosen.end) {
+      if spans.contains(where: { inSpan(day, $0) }) { crosses = true }
+      day = calendarAddDays(day, 1)
+    }
+    range = crosses ? DateRange(start: chosen.end, end: chosen.end) : chosen
+  }
+
+  /// "Block Mon, Jun 1 to Sun, Jun 7, 2026?" once a range is chosen.
+  func rangeMessage() -> String {
+    guard let chosen = range else { return String(localized: "host.calendar.blockBodySingle") }
+    return String(
+      localized: "host.calendar.blockBodyRange",
+      args: [
+        "start": chosen.start.formatted(
+          .dateTime.weekday(.abbreviated).month(.abbreviated).day(),
+          locale: Locale.current.identifier,
+        ),
+        "end": weekdayDayText(chosen.end),
+      ],
+    )
+  }
+
+  /// Blocks the range, its last day included (half-open), with the private reason.
+  func confirmBlock() {
+    guard let chosen = range else { return }
+    let who = Session.shared.accountId
+    submitting = true
+    Task {
+      do {
+        try await blockDates(
+          listing.id,
+          start: calendarStartOfDay(chosen.start),
+          end: calendarAddDays(calendarStartOfDay(chosen.end), 1),
+          reason: reason,
+          owner: who,
+        )
+        QueryCache.shared.invalidate([AVAILABILITY_KEY, listing.id])
+        toast.success(String(localized: "host.calendar.toastBlocked"))
+        submitting = false
+        closeBlock()
+      } catch {
+        submitting = false
+        if !isCancelled(error) {
+          toast
+          .error(
+            apiErrorOf(error).status == none ? String(
+              localized: "host.calendar.toastBlockFailed",
+            ) : apiErrorOf(error).message,
+          )
+        }
+      }
+    }
+  }
+}

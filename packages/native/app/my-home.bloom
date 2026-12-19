@@ -1,4 +1,6 @@
 import ApplicationViews
+import BookingViews
+import Bookings
 import HomiioApi
 import Leases
 import OxyClient
@@ -13,12 +15,23 @@ private let ASIDE_WIDTH = 340.0
 private let HOME_SKELETON_HEIGHT = 180.0
 
 /// My home (`/my-home`, `app/(pages)/my-home.tsx`): the tenancy the person rents (a chip each when they rent several): the lease
-/// summary with View contract, the history, the rent ledger, the payments, the repairs and the documents; from `lg` the photo and a
-/// compact history beside them. Only active leases the person rents or co-rents are shown here; one they let is a contract.
+/// summary with View contract, the history, the upcoming bookings, the rent ledger, the payments, the repairs and the documents;
+/// from `lg` the photo and a compact history beside them. Only active leases the person rents or co-rents are shown here; one they let is a contract.
 struct MyHomeScreen: View {
   private let session = Session.shared
   @State private var selectedId: String? = none
   @Query private var leases: LeasePage = leasesQuery(Session.shared.accountId, status: "active")
+  // What the person still has to turn up for, committed only (an open request is Saved's), across every tenancy: a booking is the
+  // person's, not a lease's.
+  @Query private var stays: [Reservation] = reservationsQuery(
+    Session.shared.accountId,
+    asHost: false,
+  )
+  @Query private var swaps: [ExchangeRequest] = exchangesQuery(
+    Session.shared.accountId,
+    asHost: false,
+  )
+  @Query private var viewings: [ViewingRequest] = myViewingsQuery(Session.shared.accountId)
 
   var body: some View {
     let me = session.accountId
@@ -48,6 +61,7 @@ struct MyHomeScreen: View {
             retry: { Task { try? await leases.refetch() } },
           )
         } else if let home = lease {
+          let bookings = upcoming()
           if homes.count > 1 {
             HStack(spacing: .sm) {
               for each in homes {
@@ -59,8 +73,25 @@ struct MyHomeScreen: View {
             }
             .wrap()
           }
-          HomeTenancy(lease: home).id(home.id)
+          HomeTenancy(
+            lease: home,
+            bookings: UpcomingBookingsSection(
+              state: bookings,
+              failure: bookingsFailure(),
+              retry: { refetchBookings() },
+            ),
+          )
+          .id(home.id)
         } else {
+          // "No active tenancy" is true and stays; a confirmed stay elsewhere joins it once the bookings have something to say.
+          let bookings = upcoming()
+          if !bookings.isPending && (bookings.isError || !bookings.items.isEmpty) {
+            UpcomingBookingsSection(
+              state: bookings,
+              failure: bookingsFailure(),
+              retry: { refetchBookings() },
+            )
+          }
           HomiioEmptyState(
             title: String(localized: "myHome.emptyTitle"),
             description: String(localized: "myHome.emptyDescription"),
@@ -77,6 +108,34 @@ struct MyHomeScreen: View {
     }
     .topToolbar(TopToolbar(String(localized: "sidebar.navigation.myHome")))
   }
+
+  /// The three lists' state, committed bookings only (`useUpcomingBookings`).
+  func upcoming() -> UpcomingState {
+    upcomingState(
+      reservations: ListRead(value: stays.value, loading: stays.isLoading, failed: stays.isFailed),
+      exchanges: ListRead(value: swaps.value, loading: swaps.isLoading, failed: swaps.isFailed),
+      viewings: ListRead(
+        value: viewings.value,
+        loading: viewings.isLoading,
+        failed: viewings.isFailed,
+      ),
+      now: Date.now,
+      statuses: COMMITTED_ONLY,
+    )
+  }
+
+  /// The first failure's words.
+  func bookingsFailure() -> String? {
+    (stays.error ?? swaps.error ?? viewings.error).map { apiErrorOf($0).message }
+  }
+
+  func refetchBookings() {
+    Task {
+      try? await stays.refetch()
+      try? await swaps.refetch()
+      try? await viewings.refetch()
+    }
+  }
 }
 
 /// A home's title: its listing's, else the catalog's "Property".
@@ -87,6 +146,8 @@ private func homeTitle(_ lease: Lease) -> String {
 /// One tenancy, in full.
 private struct HomeTenancy: View {
   let lease: Lease
+  /// The upcoming bookings, above the money: a balance can be settled tomorrow, Tuesday's viewing cannot be attended on Wednesday.
+  let bookings: View
   @Query private var people: UsersLookup = peopleQuery(leasePartyIds(lease))
 
   var body: some View {
@@ -120,6 +181,7 @@ private struct HomeTenancy: View {
         }
         .frame(width: .full)
         .when(.lg) { v in v.hidden() }
+        bookings
         // The ledger above the schedule: "how much do I still owe?" is what somebody opens this screen with. Only tenancies the
         // person rents are shown here, so they are never its landlord.
         LeaseLedgerSection(lease: lease, viewerIsLandlord: false)
