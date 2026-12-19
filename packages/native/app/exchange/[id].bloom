@@ -14,7 +14,7 @@ private let DETAIL_GROUP_HEIGHT = 160.0
 
 /// One exchange request (`/exchange/<id>`, `app/(pages)/exchange/[id].tsx`): the listing, the mode and both windows, the offered home,
 /// the message; the host approves or declines a pending one, the requester cancels a pending or confirmed one, either completes a
-/// confirmed one once its stay has ended. The review form after completion waits for Bloom's `RatingInput` on the web.
+/// confirmed one once its stay has ended; each party of a completed one leaves one review.
 struct ExchangeScreen: View {
   let id: String
   @Query private var request: ExchangeRequest = exchangeQuery(Session.shared.accountId, id)
@@ -172,6 +172,9 @@ private struct ExchangeDetail: View {
           }
         }
         .wrap()
+      }
+      if request.status == "completed" && role != "" && !reviews.isLoading && !reviewed {
+        Card { ExchangeReviewForm(exchangeId: request.id) }
       }
       if request.status == "completed" && reviewed {
         Text(String(localized: "listing.exchange.review.alreadyLeft"))
