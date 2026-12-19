@@ -38,6 +38,9 @@ import Session
 import ShellKit
 import States
 
+/// The composer's widest: on a wide panel it stops at a readable bar's width, centred with the save button beside it.
+public let EXPLORE_COMPOSER_MAX = 850.0
+
 /// The category bar's key for every kind of home.
 public let ALL_TYPES_KEY = "all"
 
@@ -124,7 +127,7 @@ public struct ExploreResultsView: View {
     let saveLabel = String(localized: isSaved ? "search.actions.saved" : "search.actions.save")
     VStack(alignment: .leading, spacing: .sm) {
       HStack(alignment: .end, spacing: .sm) {
-        VStack(alignment: .leading, spacing: .none) { composer() }.grow().shrink(.normal)
+        VStack(alignment: .leading, spacing: .none) { composer() }.grow().shrink(.normal).frame(maxWidth: EXPLORE_COMPOSER_MAX)
         Button(Icon(.bookmark))
           .iconOnly()
           .size(.lg)
@@ -133,6 +136,8 @@ public struct ExploreResultsView: View {
           .label(saveLabel)
           .onPress { if session.signedIn { saving = true } else { session.signIn() } }
       }
+      .justify(.center)
+      .frame(width: .full)
       CategoryBar(
         label: String(localized: "search.filters.propertyType"),
         items: categoryItems(query.offering),
