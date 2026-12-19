@@ -1,0 +1,4 @@
+/// `/search` (`app/(pages)/search/index.tsx`): the old search address, now Explore.
+struct SearchScreen: View {
+  var body: some View { Redirect(to: "/explore") }
+}

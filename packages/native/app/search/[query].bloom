@@ -1,0 +1,9 @@
+import SearchQuery
+
+/// `/search/<words>` (`app/(pages)/search/[query].tsx`): the old search address with its words, now Explore's (`/explore/<words>`,
+/// which reads them as the legacy text).
+struct SearchQueryScreen: View {
+  let query: String
+
+  var body: some View { Redirect(to: query.isEmpty ? "/explore" : "/explore/\(percentEncoded(query))") }
+}
