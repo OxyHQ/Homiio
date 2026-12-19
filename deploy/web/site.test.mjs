@@ -109,6 +109,7 @@ describe("the app's pages (main: webSeo.test.ts)", () => {
     '/host/reservations',
     '/maintenance/new',
     '/stays',
+    '/properties/create',
     '/properties/drafts',
     '/properties/p1/viewing-availability',
     '/tips',

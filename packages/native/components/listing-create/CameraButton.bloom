@@ -1,0 +1,10 @@
+// "Take Photo" (`ImageUpload`'s camera button): off the web, the system's camera for one photo.
+
+struct CameraButton: View {
+  let disabled: Bool
+  let onPress: () -> Void
+
+  var body: some View {
+    Button(Icon(.camera), Text(t("imageUpload.takePhoto"))).style(.outline).tint(.neutral).disabled(disabled).onPress { onPress() }
+  }
+}

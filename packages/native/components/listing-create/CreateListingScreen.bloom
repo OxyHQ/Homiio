@@ -1,0 +1,279 @@
+// Create a listing, or edit one (`app/(pages)/properties/create.tsx`, `hooks/usePropertyCreateForm.ts`,
+// `hooks/useCreatePropertyWizard.ts`): the publish flow, a step at a time. The form lives in `CreateListingStore` (kept on the device,
+// per account), the rules and the body in `lib/listing-form`. Next checks the step and advances; for a new listing it saves the named
+// draft too, as "Save draft" does, and publishing deletes it. `?id=` opens a listing for editing (its own copy, unless an interrupted
+// edit of it was restored); `?ref=` is a partner's referral, captured when the host acts on the flow and sent with the listing it
+// brings.
+//
+// Two pieces of the original are not here yet: the listing preview (BloomUI's `ListingPreviewPane`, which waits for its port) and the
+// multi-select chips and switch rows (StayFilters, `ListingFilterControls`). The quality checklist is there, and sends the host to
+// the step that fixes each open row.
+
+import HomiioApi
+import ListingEditor
+import ListingForm
+import ListingKit
+import Property
+import QueryContent
+import Session
+import States
+import StepFlow
+
+public struct CreateListingScreen: View {
+  /// The listing to edit (`?id=`), none for a new one.
+  let id: String?
+  /// A partner's referral code (`?ref=`).
+  let ref: String?
+  private let session = Session.shared
+  @State private var errors: StepErrors = [:]
+  @State private var opened: Bool = false
+  @State private var loadFailed: String? = none
+  @State private var submitting: Bool = false
+
+  func store() -> CreateListingStore { CreateListingStore.shared }
+
+  func steps() -> [ListingStep] {
+    let form = store().form
+    return resolveStepFlow(form.basicInfo.propertyType.isEmpty ? DEFAULT_PROPERTY_TYPE : form.basicInfo.propertyType, form.pricing.offerings)
+  }
+
+  func index() -> Int { min(store().currentStep, steps().count - 1) }
+  func step() -> ListingStep { steps()[index()] }
+
+  /// Opens the form session: an edit seeds the form from its listing; a new listing drops a leftover edit.
+  func open() async {
+    if opened { return }
+    guard let editing = id else {
+      if store().editingPropertyId != none { store().reset() }
+      opened = true
+      return
+    }
+    do {
+      guard let home = try await fetchProperty(editing) else {
+        loadFailed = t("property.notFound")
+        return
+      }
+      store().seedEdit(editing, formFromListing(home.raw, resolve: { url in resolveBackendImageUrl(url) }))
+      opened = true
+    } catch {
+      if isCancelled(error) { return }
+      loadFailed = apiErrorOf(error).message
+    }
+  }
+
+  func captureReferral() { if id == none { ReferralStore.shared.setReferralCode(ref) } }
+
+  func persistDraft() -> Bool {
+    let draft = store().draftId ?? newDraftId()
+    saveDraft(store().store, draft, store().form, store().currentStep)
+    store().setDraftId(draft)
+    return true
+  }
+
+  func saveDraftPressed() {
+    captureReferral()
+    if persistDraft() { toast.success(t("propertyCreate.draftSaved")) } else { toast.error(t("propertyCreate.draftSaveFailed")) }
+  }
+
+  /// A new kind of home resets the flow to its first step when the host had moved on (`handlePropertyTypeChange`).
+  func typeChanged(_ next: String) {
+    let before = store().form.basicInfo.propertyType
+    edit { f in
+      var n = f
+      n.basicInfo.propertyType = next
+      return n
+    }
+    if !before.isEmpty && before != next && store().currentStep > 0 { store().setCurrentStep(0) }
+  }
+
+  /// Publish or save (`useCreatePropertyWizard`): the body of the form; a new listing carries the referral, deletes its draft and
+  /// starts the next listing blank.
+  func submit() {
+    if submitting { return }
+    submitting = true
+    store().setError(none)
+    var payload = buildPropertyPayload(store().form)
+    let editing = id
+    if editing == none {
+      if let code = ReferralStore.shared.referralCode { payload["referralCode"] = String.encode(code) }
+    }
+    Task {
+      do {
+        if let existing = editing {
+          _ = try await updateListing(existing, payload)
+          toast.success(t("property.toast.updateSuccess"))
+          QueryCache.shared.invalidate(["property", existing])
+          QueryCache.shared.invalidate(MY_LISTINGS_KEY)
+          push(href: "/properties/\(existing)")
+        } else {
+          guard let created = try await createListing(payload) else {
+            store().setError(t("property.toast.createFailed"))
+            submitting = false
+            return
+          }
+          toast.success(t("property.toast.createSuccess"))
+          ReferralStore.shared.clearReferralCode()
+          if let draft = store().draftId { _ = deleteDraft(store().store, draft) }
+          store().reset()
+          QueryCache.shared.invalidate(MY_LISTINGS_KEY)
+          push(href: "/properties/\(created.id)")
+        }
+      } catch {
+        if !isCancelled(error) {
+          let message = apiErrorOf(error).message
+          store().setError(message)
+          toast.error(message)
+        }
+      }
+      submitting = false
+    }
+  }
+
+  func next() {
+    captureReferral()
+    let all = steps()
+    if index() == all.count - 1 {
+      submit()
+      return
+    }
+    let problems = validateStep(step(), store().form)
+    errors = problems
+    if !problems.isEmpty { return }
+    store().nextStep(all.count - 1)
+    if id == none { _ = persistDraft() }
+  }
+
+  func back() {
+    errors = [:]
+    store().setCurrentStep(max(index() - 1, 0))
+  }
+
+  func qualityItems(_ form: ListingForm, _ all: [ListingStep]) -> [ListingQualityItem] {
+    draftQuality(form, all).map { row in
+      ListingQualityItem(
+        key: row.key,
+        label: row.label,
+        done: row.done,
+        weight: Double(row.weight),
+        onPress: row.step.map { target in { if let at = all.firstIndex(of: target) { store().setCurrentStep(at) } } },
+      )
+    }
+  }
+
+  func previewStep(_ form: ListingForm) -> View {
+    let all = steps()
+    let items = qualityItems(form, all)
+    let score = listingQualityScore(items)
+    return VStack(alignment: .leading, spacing: .lg) {
+      if let failure = store().error {
+        Admonition(Text(String.localized("propertyCreate.submitError", args: ["error": failure]))).style(.error)
+      }
+      ListingQualityMeter(
+        items: items,
+        score: score,
+        title: t("propertyCreate.quality.title"),
+        summary: qualitySummary(score),
+        label: t("propertyCreate.quality.title"),
+        doneLabel: t("propertyCreate.quality.done"),
+        todoLabel: t("propertyCreate.quality.todo"),
+      )
+    }
+  }
+
+  func content() -> View {
+    let form = store().form
+    let current = step()
+    let fields = fieldsToShow(form.basicInfo.propertyType.isEmpty ? DEFAULT_PROPERTY_TYPE : form.basicInfo.propertyType, current)
+    switch current {
+    case .propertyType: return PropertyTypeStep(form: form, errors: errors, onType: { v in typeChanged(v) })
+    case .basicInfo: return BasicInfoStep(form: form, errors: errors, fields: fields)
+    case .description: return DescriptionStep(form: form)
+    case .location: return LocationStep(form: form, errors: errors, fields: fields)
+    case .offering: return OfferingStep(form: form)
+    case .longTermPricing: return LongTermPricingStep(form: form, errors: errors)
+    case .nightlyPricing: return NightlyPricingStep(form: form, errors: errors)
+    case .saleDetails: return SaleDetailsStep(form: form, errors: errors)
+    case .exchangeSettings: return ExchangeStep(form: form)
+    case .amenities: return AmenitiesStep(form: form, errors: errors)
+    case .coliving: return ColivingStep(form: form)
+    case .media: return MediaStep(form: form, disabled: submitting)
+    case .preview: return previewStep(form)
+    }
+  }
+
+  func toolbar() -> View {
+    TopToolbar(t(id == none ? "propertyCreate.title.create" : "propertyCreate.title.edit")).backLabel(t("common.goBack"))
+  }
+
+  func footer() -> View {
+    let all = steps()
+    let last = index() == all.count - 1
+    return HStack(alignment: .center, spacing: .md) {
+      if index() > 0 {
+        Button(t("common.back")).style(.outline).tint(.neutral).disabled(submitting).onPress { back() }
+      }
+      if id == none && store().draftId != none {
+        Text(t("propertyCreate.draftSaved")).font(.caption1).foreground(.muted)
+      }
+      VStack(spacing: .none) {}.grow()
+      Button(last ? t(id == none ? "propertyCreate.publish" : "propertyCreate.saveChanges") : t("common.next"))
+        .style(.solid)
+        .tint(.accent)
+        .loading(last && submitting)
+        .disabled(submitting)
+        .onPress { next() }
+    }
+    .padding(.all, .md)
+    .background(.card)
+  }
+
+  func skeleton() -> View {
+    SkeletonGroup {
+      VStack(spacing: .lg) {
+        Skeleton("box").frame(width: .full, height: "44").corner(.md)
+        Skeleton("box").frame(width: .full, height: "224").corner(.lg)
+        Skeleton("box").frame(width: .full, height: "56").corner(.md)
+      }
+    }
+    .padding(.all, .lg)
+  }
+
+  func flow() -> View {
+    let all = steps()
+    let current = step()
+    return VStack(alignment: .leading, spacing: .lg) {
+      HStack(alignment: .center, spacing: .md) {
+        StepProgress(count: all.count, current: index(), label: String.localized("reviews.write.stepCounter", args: ["current": "\(index() + 1)", "total": "\(all.count)"]))
+          .grow()
+        if id == none {
+          Button(t("propertyCreate.saveDraft")).size(.sm).style(.outline).tint(.neutral).onPress { saveDraftPressed() }
+        }
+      }
+      VStack(alignment: .leading, spacing: .xs) {
+        Text(t(stepTitleKey(current))).font(.title2).weight(.bold).role(.header)
+        if let help = stepDescriptionKey(current) { Text(t(help)).foreground(.muted) }
+      }
+      content()
+    }
+    .padding(.all, .lg)
+  }
+
+  public var body: some View {
+    ScrollView {
+      VStack(spacing: .none) {
+        if let problem = loadFailed {
+          Admonition(Text(String.localized("propertyCreate.loadError", args: ["error": problem]))).style(.error).padding(.all, .lg)
+        } else if !opened {
+          skeleton()
+        } else {
+          flow()
+        }
+      }
+      .frame(width: .full, maxWidth: "720")
+      .alignSelf(.center)
+    }
+    .topToolbar(toolbar())
+    .bottomToolbar(footer())
+    .task { await open() }
+  }
+}

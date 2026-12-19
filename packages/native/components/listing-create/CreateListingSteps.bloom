@@ -1,0 +1,339 @@
+// The publish flow's steps (`components/property/create/*Step.tsx`): each draws only its own fields (`fieldsToShow`) and writes the
+// form through the store. The multi-select chips and the switch rows are `ListingFilterControls`' (StayFilters).
+
+import Dates
+import Geocoding
+import HomeSearch
+import ListingForm
+import ListingKit
+import Maps
+import Property
+import ShellKit
+import Stepper
+
+func t(_ key: String) -> String { String.localized(key) }
+
+/// A text field in its `Field`, with its error under it.
+func formField(_ label: String, _ value: String, placeholder: String = "", error: String? = none, keyboard: Keyboard? = none, _ set: (String) -> Void) -> View {
+  let text = Binding(get: value, set: { v in set(v) })
+  if let kind = keyboard {
+    return Field(label) { TextField(text, label).placeholder(placeholder).keyboard(kind).invalid(error != none) }.error(error ?? "").frame(minWidth: "160").grow()
+  }
+  return Field(label) { TextField(text, label).placeholder(placeholder).invalid(error != none) }.error(error ?? "").frame(minWidth: "160").grow()
+}
+
+/// A number field showing nothing for 0 (the original's `value ? value.toString() : ''`).
+func moneyField(_ label: String, _ value: Double, error: String? = none, _ set: (Double) -> Void) -> View {
+  formField(label, value == 0.0 ? "" : formatPlain(value), placeholder: "0", error: error, keyboard: "decimal-pad") { text in
+    set(parseLocaleNumber(text) ?? 0.0)
+  }
+}
+
+func formatPlain(_ n: Double) -> String { n == n.rounded() ? "\(Int(n))" : "\(n)" }
+
+/// Two fields side by side where they fit, stacked where they do not.
+func pair(_ first: View, _ second: View) -> View {
+  HStack(alignment: .top, spacing: .lg) {
+    first
+    second
+  }
+  .wrap()
+}
+
+/// A single choice from a list (the country, the region), its value its word.
+func listPicker(_ label: String, _ placeholder: String, _ options: [String], _ value: String, error: String? = none, _ set: (String) -> Void) -> View {
+  Field(label) {
+    Picker(Binding(get: value, set: { v in set(v) })) {
+      for option in options {
+        Option(option, option).id(option)
+      }
+    }
+    .placeholder(placeholder)
+    .label(label)
+  }
+  .error(error ?? "")
+  .frame(minWidth: "160")
+  .grow()
+}
+
+func edit(_ change: (ListingForm) -> ListingForm) { CreateListingStore.shared.edit(change) }
+
+// MARK: - Type, basics, description
+
+struct PropertyTypeStep: View {
+  let form: ListingForm
+  let errors: StepErrors
+  let onType: (String) -> Void
+
+  var body: some View {
+    let options = propertyListingTypes()
+      .filter { PUBLISHABLE_TYPES.contains($0.id) }
+      .map { PropertyTypeOption(id: $0.id, label: t("properties.titles.types.\($0.id)"), icon: $0.icon) }
+    PropertyTypeSelector(
+      value: Binding(get: PUBLISHABLE_TYPES.contains(form.basicInfo.propertyType) ? form.basicInfo.propertyType : none, set: { v in
+        if let next = v { onType(next) }
+      }),
+      options: options,
+      label: t("propertyCreate.basicInfo.propertyType"),
+      error: errors["propertyType"],
+    )
+  }
+}
+
+struct BasicInfoStep: View {
+  let form: ListingForm
+  let errors: StepErrors
+  let fields: [String]
+
+  var body: some View {
+    let b = form.basicInfo
+    VStack(alignment: .leading, spacing: .lg) {
+      if fields.contains("bedrooms") {
+        Field(t("property.bedrooms")) {
+          StepperRow(value: Binding(get: b.bedrooms, set: { v in edit { f in
+            var n = f
+            n.basicInfo.bedrooms = v
+            return n
+          } }), title: t("property.bedrooms"), divider: fields.contains("bathrooms"), maxValue: 99)
+        }
+        .error(errors["bedrooms"] ?? "")
+      }
+      if fields.contains("bathrooms") {
+        Field(t("property.bathrooms")) {
+          StepperRow(value: Binding(get: b.bathrooms, set: { v in edit { f in
+            var n = f
+            n.basicInfo.bathrooms = v
+            return n
+          } }), title: t("property.bathrooms"), maxValue: 99)
+        }
+        .error(errors["bathrooms"] ?? "")
+      }
+      if fields.contains("squareFootage") {
+        formField(t("propertyCreate.basicInfo.area"), b.squareFootage == 0 ? "" : "\(b.squareFootage)", placeholder: "0", error: errors["squareFootage"], keyboard: "number-pad") { text in
+          edit { f in
+            var n = f
+            n.basicInfo.squareFootage = parseWhole(text) ?? 0
+            return n
+          }
+        }
+      }
+      if fields.contains("yearBuilt") {
+        formField(t("propertyCreate.basicInfo.yearBuilt"), b.yearBuilt.map { "\($0)" } ?? "", placeholder: "2023", keyboard: "number-pad") { text in
+          edit { f in
+            var n = f
+            n.basicInfo.yearBuilt = parseWhole(text)
+            return n
+          }
+        }
+      }
+    }
+  }
+}
+
+struct DescriptionStep: View {
+  let form: ListingForm
+
+  var body: some View {
+    TextEditor(Binding(get: form.basicInfo.description, set: { v in edit { f in
+      var n = f
+      n.basicInfo.description = v
+      return n
+    } }), t("propertyCreate.basicInfo.description"))
+      .placeholder(t("propertyCreate.basicInfo.descriptionPlaceholder"))
+      .rows(5)
+      .autoResize()
+  }
+}
+
+// MARK: - Location
+
+func point(_ location: ListingLocation) -> GeoCoordinate? {
+  guard hasPoint(location), let lat = location.latitude, let lng = location.longitude else { return none }
+  return GeoCoordinate(latitude: lat, longitude: lng)
+}
+
+func picked(_ address: GeocodedAddress, _ at: GeoCoordinate) {
+  edit { f in applyingAddress(f, address, latitude: at.latitude, longitude: at.longitude) }
+}
+
+func setLocation(_ change: (ListingLocation) -> ListingLocation) {
+  edit { f in
+    var n = f
+    n.location = change(f.location)
+    return n
+  }
+}
+
+func optionalText(_ text: String) -> String? { text.isEmpty ? none : text }
+
+struct LocationStep: View {
+  let form: ListingForm
+  let errors: StepErrors
+  let fields: [String]
+  @State private var fullMap: Bool = false
+  @State private var floorError: String? = none
+
+  func floorChanged(_ text: String) {
+    let floor = parseWhole(text)
+    floorError = validateFloor(floor)
+    setLocation { l in
+      var n = l
+      n.floor = floor
+      return n
+    }
+  }
+
+  var body: some View {
+    let l = form.location
+    let unitDetail = l.floor != none || l.unit != none || l.subunit != none
+    VStack(alignment: .leading, spacing: .lg) {
+      Field(t("propertyCreate.steps.location.title")) {
+        VStack(alignment: .trailing, spacing: .sm) {
+          AddressPickerMap(value: point(l), onAddressSelect: { address, at in picked(address, at) }).frame(width: .full, height: "400")
+          Button(Icon(.expandDiagonalS))
+            .iconOnly()
+            .style(.outline)
+            .tint(.neutral)
+            .label(t("propertyCreate.location.openFullscreenMap"))
+            .onPress { fullMap = true }
+        }
+      }
+      .error(errors["coordinates"] ?? "")
+      listPicker(t("propertyCreate.location.country"), t("propertyCreate.location.selectCountry"), COUNTRY_OPTIONS, l.country) { v in setLocation { x in
+        var n = x
+        n.country = v
+        return n
+      } }
+      formField(t("propertyCreate.location.street"), l.address, placeholder: t("propertyCreate.location.streetPlaceholder"), error: errors["address"]) { v in setLocation { x in
+        var n = x
+        n.address = v
+        return n
+      } }
+      formField(t("propertyCreate.location.unitOptional"), l.unit ?? "", placeholder: t("propertyCreate.location.unitPlaceholder")) { v in setLocation { x in
+        var n = x
+        n.unit = optionalText(v)
+        return n
+      } }
+      pair(
+        formField(t("propertyCreate.location.buildingNameOptional"), l.buildingName ?? "", placeholder: t("propertyCreate.location.buildingNamePlaceholder")) { v in setLocation { x in
+          var n = x
+          n.buildingName = optionalText(v)
+          return n
+        } },
+        formField(t("propertyCreate.location.blockOptional"), l.block ?? "", placeholder: t("propertyCreate.location.blockPlaceholder")) { v in setLocation { x in
+          var n = x
+          n.block = optionalText(v)
+          return n
+        } },
+      )
+      pair(
+        formField(t("propertyCreate.location.entranceOptional"), l.entrance ?? "", placeholder: t("propertyCreate.location.entrancePlaceholder")) { v in setLocation { x in
+          var n = x
+          n.entrance = optionalText(v)
+          return n
+        } },
+        formField(t("propertyCreate.location.subunitOptional"), l.subunit ?? "", placeholder: t("propertyCreate.location.subunitPlaceholder")) { v in setLocation { x in
+          var n = x
+          n.subunit = optionalText(v)
+          return n
+        } },
+      )
+      pair(
+        formField(t("propertyCreate.location.number"), l.number ?? "", placeholder: t("propertyCreate.location.numberPlaceholder"), error: errors["number"], keyboard: "number-pad") { v in setLocation { x in
+          var n = x
+          n.number = optionalText(v)
+          return n
+        } },
+        VStack(alignment: .leading, spacing: .xs) {
+          formField(t("propertyCreate.location.floor"), l.floor.map { "\($0)" } ?? "", placeholder: t("propertyCreate.location.floorPlaceholder"), error: floorError, keyboard: "numeric") { v in floorChanged(v) }
+          if unitDetail && !l.showFloor {
+            Text(t("propertyCreate.location.floorPrivacyHint")).font(.caption1).foreground(.muted)
+          }
+        }
+        .frame(minWidth: "160")
+        .grow(),
+      )
+      Chip(Text(l.showFloor ? t("propertyCreate.location.floorPublic") : t("propertyCreate.location.floorPrivate")))
+        .selected(l.showFloor)
+        .label(l.showFloor ? t("propertyCreate.location.floorPublic") : t("propertyCreate.location.floorPrivate"))
+        .onPress { setLocation { x in
+          var n = x
+          n.showFloor = !x.showFloor
+          return n
+        } }
+      formField(t("propertyCreate.location.neighborhoodOptional"), l.neighborhood ?? "", placeholder: t("propertyCreate.location.neighborhoodPlaceholder")) { v in setLocation { x in
+        var n = x
+        n.neighborhood = optionalText(v)
+        return n
+      } }
+      formField(t("propertyCreate.location.districtOptional"), l.district ?? "", placeholder: t("propertyCreate.location.districtPlaceholder")) { v in setLocation { x in
+        var n = x
+        n.district = optionalText(v)
+        return n
+      } }
+      pair(
+        formField(t("propertyCreate.location.poBoxOptional"), l.poBox ?? "", placeholder: t("propertyCreate.location.poBoxPlaceholder")) { v in setLocation { x in
+          var n = x
+          n.poBox = optionalText(v)
+          return n
+        } },
+        formField(t("propertyCreate.location.referenceOptional"), l.reference ?? "", placeholder: t("propertyCreate.location.referencePlaceholder")) { v in setLocation { x in
+          var n = x
+          n.reference = optionalText(v)
+          return n
+        } },
+      )
+      pair(
+        formField(t("propertyCreate.location.cityDistrict"), l.city, placeholder: t("propertyCreate.location.cityDistrictPlaceholder"), error: errors["city"]) { v in setLocation { x in
+          var n = x
+          n.city = v
+          return n
+        } },
+        listPicker(t("propertyCreate.location.state"), t("propertyCreate.location.selectState"), STATE_OPTIONS, l.state, error: errors["state"]) { v in setLocation { x in
+          var n = x
+          n.state = v
+          return n
+        } },
+      )
+      formField(t("propertyCreate.location.zipPostalCode"), l.postalCode, placeholder: t("propertyCreate.location.zipPlaceholder"), error: errors["postal_code"]) { v in setLocation { x in
+        var n = x
+        n.postalCode = v
+        return n
+      } }
+      if fields.contains("availableFrom") {
+        pair(
+          Field(t("propertyCreate.location.availableFrom")) {
+            DatePicker(Binding(get: parseCalendarDate(l.availableFrom), set: { d in setLocation { x in
+              var n = x
+              n.availableFrom = calendarDayText(d)
+              return n
+            } }))
+            .placeholder(t("propertyCreate.location.availableFromPlaceholder"))
+            .label(t("propertyCreate.location.availableFrom"))
+          }
+          .frame(minWidth: "160")
+          .grow(),
+          formField(t("propertyCreate.location.leaseTerm"), l.leaseTerm, placeholder: t("propertyCreate.location.leaseTermPlaceholder")) { v in setLocation { x in
+            var n = x
+            n.leaseTerm = v
+            return n
+          } },
+        )
+      }
+      Dialog(
+        VStack(alignment: .leading, spacing: .md) {
+          AddressPickerMap(value: point(l), onAddressSelect: { address, at in
+            picked(address, at)
+            fullMap = false
+          })
+          .frame(width: .full, height: "640")
+          Button(t("common.confirm")).size(.sm).onPress { fullMap = false }
+        }
+        .padding(.all, .lg),
+      )
+      .title(t("propertyCreate.location.mapPickerTitle"))
+      .label(t("propertyCreate.location.mapPickerTitle"))
+      .presented(Binding(get: fullMap, set: { on in fullMap = on }))
+    }
+  }
+}

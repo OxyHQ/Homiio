@@ -1,0 +1,459 @@
+// The steps of how the home is offered (`OfferingSelector`, `LongTermPricingStep`, `NightlyPricingStep`, `SaleDetailsStep`,
+// `ExchangeSettingsStep`), the amenities and rules (`AmenitiesStep`), coliving (`ColivingFeaturesStep`) and their recommendation
+// (`EthicalPricingRecommendation`).
+
+import Booking
+import Calendars
+import ListingForm
+import ListingKit
+import Property
+import ShellKit
+import Stepper
+
+func setPricing(_ change: (ListingPricing) -> ListingPricing) {
+  edit { f in
+    var n = f
+    n.pricing = change(f.pricing)
+    return n
+  }
+}
+
+func setOffering(_ change: (OfferingDetails) -> OfferingDetails) {
+  edit { f in
+    var n = f
+    n.offering = change(f.offering)
+    return n
+  }
+}
+
+func setRules(_ change: (HouseRules) -> HouseRules) {
+  edit { f in
+    var n = f
+    n.rules = change(f.rules)
+    return n
+  }
+}
+
+func currencySegments(_ label: String, _ value: String, _ set: (String) -> Void) -> View {
+  Field(label) {
+    Segmented(Binding(get: value, set: { v in set(v) })) {
+      for code in CURRENCY_OPTIONS {
+        Option(code, code).id(code)
+      }
+    }
+    .label(label)
+  }
+}
+
+struct OfferingStep: View {
+  let form: ListingForm
+
+  var body: some View {
+    let p = form.pricing
+    VStack(alignment: .leading, spacing: .lg) {
+      VStack(alignment: .leading, spacing: .sm) {
+        for offering in Offering.allCases {
+          Checkbox(Binding(get: p.offerings.contains(offering), set: { _ in setPricing { x in
+            var n = x
+            n.offerings = toggledOffering(x.offerings, offering)
+            return n
+          } }), t(offeringTitleKey(offering)))
+          .description(t(offeringHelpKey(offering)))
+          .id(offering.rawValue)
+        }
+      }
+      currencySegments(t("listing.offering.currency"), p.currency) { v in setPricing { x in
+        var n = x
+        n.currency = v
+        return n
+      } }
+    }
+  }
+}
+
+/// The recommendation for the monthly rent (`EthicalPricingRecommendation`): the suggested and the most ethical rent, a bar placing
+/// the rent against the most, the publish note above it, and every warning; the reasoning stays on screen (ADR 0004).
+struct EthicalRecommendation: View {
+  let form: ListingForm
+
+  var body: some View {
+    let rent = form.pricing.monthlyRent
+    let currency = form.pricing.currency.isEmpty ? "EUR" : form.pricing.currency
+    let r = validateEthicalPricing(rent, pricingInputs(form))
+    let maxRent = max(r.maxRent, 1.0)
+    let maxText = formatMoney(r.maxRent, currency, maximumFractionDigits: 0)
+    Admonition(
+      Text(t(r.isWithinEthicalRange ? "property.ethicalPricing" : "property.pricingReviewNeeded")).weight(.semibold),
+      VStack(alignment: .leading, spacing: .sm) {
+        StatBar(String.localized("property.suggestedRent", args: ["amount": formatMoney(r.suggestedRent, currency, maximumFractionDigits: 0)]), min(rent, maxRent), maxRent)
+          .trailing(Text(String.localized("property.maxEthicalRent", args: ["amount": maxText])))
+          .tint(r.isWithinEthicalRange ? .success : .warning)
+        if !r.isWithinEthicalRange {
+          Text(t("property.ethicalPricingWarning"))
+          Text(t("property.ethicalPricingPublishWarning"))
+        }
+        for warning in r.warnings {
+          Text(ethicalWarningText(warning, maxRent: maxText)).id(warning)
+        }
+      },
+    )
+    .style(r.isWithinEthicalRange ? .tip : .warning)
+  }
+}
+
+struct LongTermPricingStep: View {
+  let form: ListingForm
+  let errors: StepErrors
+
+  var body: some View {
+    let p = form.pricing
+    VStack(alignment: .leading, spacing: .lg) {
+      moneyField(t("listing.pricing.monthlyRent"), p.monthlyRent, error: errors["monthlyRent"]) { v in setPricing { x in
+        var n = x
+        n.monthlyRent = v
+        return n
+      } }
+      if p.monthlyRent > 0.0 { EthicalRecommendation(form: form) }
+      moneyField(t("listing.pricing.securityDeposit"), p.securityDeposit) { v in setPricing { x in
+        var n = x
+        n.securityDeposit = v
+        return n
+      } }
+      pair(
+        moneyField(t("listing.pricing.applicationFee"), p.applicationFee) { v in setPricing { x in
+          var n = x
+          n.applicationFee = v
+          return n
+        } },
+        moneyField(t("listing.pricing.lateFee"), p.lateFee) { v in setPricing { x in
+          var n = x
+          n.lateFee = v
+          return n
+        } },
+      )
+    }
+  }
+}
+
+/// Nights of the booking-quote preview (`PREVIEW_NIGHTS`).
+let PREVIEW_NIGHTS = 3
+
+/// The sample quote's rows: nights × rate, cleaning, service, taxes on the subtotal, and the total.
+func previewQuote(_ p: ListingPricing) -> ([PriceBreakdownRow], String) {
+  let currency = (p.currency.isEmpty ? "EUR" : p.currency).uppercased()
+  let nights = Double(PREVIEW_NIGHTS)
+  let stay = p.nightlyRate * nights
+  let subtotal = stay + p.cleaningFee + p.serviceFee
+  let taxes = subtotal * p.taxesPercent / 100.0
+  var rows = [PriceBreakdownRow(label: "\(formatMoney(p.nightlyRate, currency)) × \(PREVIEW_NIGHTS)", amount: formatMoney(stay, currency))]
+  if p.cleaningFee > 0.0 { rows.append(PriceBreakdownRow(label: t("listing.nightly.cleaningFee"), amount: formatMoney(p.cleaningFee, currency))) }
+  if p.serviceFee > 0.0 { rows.append(PriceBreakdownRow(label: t("listing.nightly.serviceFee"), amount: formatMoney(p.serviceFee, currency))) }
+  if taxes > 0.0 { rows.append(PriceBreakdownRow(label: t("listing.nightly.taxesPercent"), amount: formatMoney(taxes, currency))) }
+  return (rows, formatMoney(subtotal + taxes, currency))
+}
+
+struct NightlyPricingStep: View {
+  let form: ListingForm
+  let errors: StepErrors
+
+  func nights(_ text: String) -> Int? {
+    let digits = text.characters.filter { "0123456789".contains($0) }.joined(separator: "")
+    return digits.isEmpty ? none : Int(digits)
+  }
+
+  var body: some View {
+    let p = form.pricing
+    let quote = previewQuote(p)
+    VStack(alignment: .leading, spacing: .lg) {
+      moneyField(t("listing.nightly.nightlyRate"), p.nightlyRate, error: errors["nightlyRate"]) { v in setPricing { x in
+        var n = x
+        n.nightlyRate = v
+        return n
+      } }
+      pair(
+        moneyField(t("listing.nightly.cleaningFee"), p.cleaningFee) { v in setPricing { x in
+          var n = x
+          n.cleaningFee = v
+          return n
+        } },
+        moneyField(t("listing.nightly.serviceFee"), p.serviceFee) { v in setPricing { x in
+          var n = x
+          n.serviceFee = v
+          return n
+        } },
+      )
+      moneyField(t("listing.nightly.taxesPercent"), p.taxesPercent, error: errors["taxesPercent"]) { v in setPricing { x in
+        var n = x
+        n.taxesPercent = v
+        return n
+      } }
+      VStack(alignment: .leading, spacing: .xs) {
+        pair(
+          formField(t("listing.nightly.minNights"), p.minNights.map { "\($0)" } ?? "", placeholder: "1", keyboard: "number-pad") { v in setPricing { x in
+            var n = x
+            n.minNights = nights(v)
+            return n
+          } },
+          formField(t("listing.nightly.maxNights"), p.maxNights.map { "\($0)" } ?? "", placeholder: t("listing.nightly.noMax"), keyboard: "number-pad") { v in setPricing { x in
+            var n = x
+            n.maxNights = nights(v)
+            return n
+          } },
+        )
+        if let problem = errors["minNights"] { Text(problem).font(.body2).foreground(.errorText) }
+      }
+      switchRow(t("listing.nightly.instantBook"), p.instantBook) { on in setPricing { x in
+        var n = x
+        n.instantBook = on
+        return n
+      } }
+      if p.nightlyRate > 0.0 {
+        Field(String.localized("listing.nightly.previewTitle", count: Double(PREVIEW_NIGHTS))) {
+          PriceBreakdown(rows: quote.0, total: quote.1)
+        }
+      }
+    }
+  }
+}
+
+struct SaleDetailsStep: View {
+  let form: ListingForm
+  let errors: StepErrors
+
+  var body: some View {
+    let o = form.offering
+    VStack(alignment: .leading, spacing: .lg) {
+      formField(t("listing.sale.askingPrice"), o.salePrice.map { formatPlain($0) } ?? "", placeholder: "0", error: errors["salePrice"], keyboard: "decimal-pad") { v in
+        setOffering { x in
+          var n = x
+          n.salePrice = parseLocaleNumber(v)
+          return n
+        }
+      }
+      currencySegments(t("listing.sale.currency"), o.saleCurrency ?? "") { v in setOffering { x in
+        var n = x
+        n.saleCurrency = v
+        return n
+      } }
+      Field(t("listing.sale.chainStatus.label")) {
+        Segmented(Binding(get: o.chainStatus ?? "", set: { v in setOffering { x in
+          var n = x
+          n.chainStatus = v.isEmpty ? none : v
+          return n
+        } })) {
+          for status in CHAIN_STATUSES {
+            Option(status, t(chainStatusKey(status))).id(status)
+          }
+        }
+        .label(t("listing.sale.chainStatus.label"))
+      }
+      switchRow(t("listing.sale.priceReduced"), o.isPriceReduced ?? false) { on in setOffering { x in
+        var n = x
+        n.isPriceReduced = on
+        return n
+      } }
+    }
+  }
+}
+
+func windowLabel(_ w: AvailabilityWindow) -> String {
+  guard let start = Date.parse(iso8601: w.start), let end = Date.parse(iso8601: w.end) else { return "" }
+  return "\(start.formatted(date: .abbreviated)) → \(end.formatted(date: .abbreviated))"
+}
+
+struct ExchangeStep: View {
+  let form: ListingForm
+  @State private var adding: Bool = false
+  @State private var range: DateRange? = none
+
+  func addWindow() {
+    adding = false
+    guard let r = range else { return }
+    let next = AvailabilityWindow(start: r.start.iso8601, end: r.end.iso8601)
+    range = none
+    setOffering { x in
+      var n = x
+      if !x.exchangeAvailabilityWindows.contains(where: { $0.start == next.start && $0.end == next.end }) {
+        n.exchangeAvailabilityWindows = x.exchangeAvailabilityWindows + [next]
+      }
+      return n
+    }
+  }
+
+  var body: some View {
+    let o = form.offering
+    VStack(alignment: .leading, spacing: .lg) {
+      Field(t("listing.exchange.modeLabel")) {
+        RadioGroup(Binding(get: o.exchangeMode.rawValue, set: { v in setOffering { x in
+          var n = x
+          n.exchangeMode = ExchangeMode(rawValue: v) ?? x.exchangeMode
+          return n
+        } })) {
+          for mode in ExchangeMode.allCases {
+            Option(mode.rawValue, t("listing.exchange.mode.\(mode.rawValue)")).description(t("listing.exchange.mode.\(mode.rawValue)Help")).id(mode.rawValue)
+          }
+        }
+        .style(.card)
+        .label(t("listing.exchange.modeLabel"))
+      }
+      Field(t("listing.exchange.availabilityLabel")) {
+        VStack(alignment: .leading, spacing: .sm) {
+          if o.exchangeAvailabilityWindows.isEmpty {
+            Text(t("listing.exchange.noWindows")).foreground(.muted)
+          }
+          for w in o.exchangeAvailabilityWindows {
+            HStack(alignment: .center, spacing: .sm) {
+              Icon(.calendar).size(.sm).foreground(.muted)
+              Text(windowLabel(w)).grow()
+              Button(Icon(.close)).iconOnly().size(.xs).style(.subtle).label(t("listing.exchange.removeWindow")).onPress {
+                setOffering { x in
+                  var n = x
+                  n.exchangeAvailabilityWindows = x.exchangeAvailabilityWindows.filter { !($0.start == w.start && $0.end == w.end) }
+                  return n
+                }
+              }
+            }
+            .padding(.all, .sm)
+            .background(.tertiarySubtle)
+            .corner(.md)
+            .id("\(w.start)_\(w.end)")
+          }
+          Button(Icon(.add), Text(t("listing.exchange.addWindow"))).style(.outline).tint(.neutral).onPress { adding = true }
+        }
+      }
+      TextEditor(Binding(get: o.exchangeWelcomeNote ?? "", set: { v in setOffering { x in
+        var n = x
+        n.exchangeWelcomeNote = v
+        return n
+      } }), t("listing.exchange.welcomeNote"))
+        .placeholder(t("listing.exchange.welcomeNotePlaceholder"))
+        .rows(4)
+        .autoResize()
+      chipGroup(t("listing.exchange.languages"), EXCHANGE_LANGUAGES.map { ChipChoice(value: $0, label: $0) }, o.exchangeLanguages) { language in
+        setOffering { x in
+          var n = x
+          n.exchangeLanguages = toggled(x.exchangeLanguages, language)
+          return n
+        }
+      }
+      switchRow(t("listing.exchange.mealsIncluded"), o.exchangeMealsIncluded) { on in setOffering { x in
+        var n = x
+        n.exchangeMealsIncluded = on
+        return n
+      } }
+      switchRow(t("listing.exchange.requiresReciprocity"), o.exchangeRequiresReciprocity, description: t("listing.exchange.requiresReciprocityHelp")) { on in setOffering { x in
+        var n = x
+        n.exchangeRequiresReciprocity = on
+        return n
+      } }
+      Dialog(
+        VStack(alignment: .leading, spacing: .md) {
+          RangeCalendar($range)
+          Button(t("common.confirm")).disabled(range == none).onPress { addWindow() }
+        }
+        .padding(.all, .lg),
+      )
+      .title(t("listing.exchange.addWindow"))
+      .label(t("listing.exchange.addWindow"))
+      .presented(Binding(get: adding, set: { on in adding = on }))
+    }
+  }
+}
+
+/// The rules the Amenities step switches (`RULES`).
+let RULE_FIELDS: [String] = ["petsAllowed", "smokingAllowed", "partiesAllowed", "guestsAllowed"]
+
+func ruleOn(_ r: HouseRules, _ rule: String) -> Bool {
+  switch rule {
+  case "petsAllowed": return r.petsAllowed
+  case "smokingAllowed": return r.smokingAllowed
+  case "partiesAllowed": return r.partiesAllowed
+  default: return r.guestsAllowed
+  }
+}
+
+func withRule(_ r: HouseRules, _ rule: String, _ on: Bool) -> HouseRules {
+  var n = r
+  switch rule {
+  case "petsAllowed": n.petsAllowed = on
+  case "smokingAllowed": n.smokingAllowed = on
+  case "partiesAllowed": n.partiesAllowed = on
+  default: n.guestsAllowed = on
+  }
+  return n
+}
+
+/// The amenities a kind of home offers, by the shared amenity catalog (`getAmenitiesByPropertyType`): a gap until `lib/amenities`
+/// (detail's) is on bloom; the chips are StayFilters' anyway.
+func amenityChoices(_ propertyType: String) -> [ChipChoice] { [] }
+
+struct AmenitiesStep: View {
+  let form: ListingForm
+  let errors: StepErrors
+
+  var body: some View {
+    let r = form.rules
+    VStack(alignment: .leading, spacing: .lg) {
+      chipGroup(t("propertyCreate.amenities.title"), amenityChoices(form.basicInfo.propertyType), form.selectedAmenities) { id in
+        edit { f in
+          var n = f
+          n.selectedAmenities = toggled(f.selectedAmenities, id)
+          return n
+        }
+      }
+      Text(t("propertyCreate.amenities.houseRules")).font(.headline).weight(.semibold)
+      for rule in RULE_FIELDS {
+        switchRow(t("propertyCreate.amenities.\(rule)"), ruleOn(r, rule)) { on in setRules { x in withRule(x, rule, on) } }.id(rule)
+      }
+      if r.guestsAllowed {
+        Field(t("propertyCreate.amenities.maxGuests")) {
+          StepperRow(
+            value: Binding(get: r.maxGuests ?? 0, set: { v in setRules { x in
+              var n = x
+              n.maxGuests = v == 0 ? none : v
+              return n
+            } }),
+            title: t("propertyCreate.amenities.maxGuests"),
+            maxValue: 99,
+            valueFormat: { v in v == 0 ? "—" : "\(v)" },
+          )
+        }
+        .error(errors["maxGuests"] ?? "")
+      }
+    }
+  }
+}
+
+struct ColivingStep: View {
+  let form: ListingForm
+
+  var body: some View {
+    let c = form.coliving
+    VStack(alignment: .leading, spacing: .lg) {
+      switchRow(t("propertyCreate.coliving.sharedSpaces"), c.sharedSpaces) { on in edit { f in
+        var n = f
+        n.coliving.sharedSpaces = on
+        return n
+      } }
+      switchRow(t("propertyCreate.coliving.communityEvents"), c.communityEvents) { on in edit { f in
+        var n = f
+        n.coliving.communityEvents = on
+        return n
+      } }
+      if c.sharedSpaces {
+        chipGroup(t("propertyCreate.coliving.whichSharedSpaces"), SHARED_SPACES.map { ChipChoice(value: $0, label: $0) }, c.sharedSpacesList) { space in
+          edit { f in
+            var n = f
+            n.coliving.sharedSpacesList = toggled(f.coliving.sharedSpacesList, space)
+            return n
+          }
+        }
+        formField(t("propertyCreate.coliving.otherFeatures"), c.otherFeatures, placeholder: t("propertyCreate.coliving.otherFeaturesPlaceholder")) { v in edit { f in
+          var n = f
+          n.coliving.otherFeatures = v
+          return n
+        } }
+      }
+    }
+  }
+}
