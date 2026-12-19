@@ -1,0 +1,9 @@
+import ListingCreate
+
+/// Create a listing, or edit one (`/properties/create`, `?id=` to edit, `?ref=` a partner's referral).
+struct PropertiesCreateScreen: View {
+  let id: String?
+  let ref: String?
+
+  var body: some View { CreateListingScreen(id: id, ref: ref) }
+}

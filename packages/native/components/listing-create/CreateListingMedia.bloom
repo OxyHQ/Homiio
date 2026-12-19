@@ -1,0 +1,187 @@
+// The Photos step (`MediaStep`, `components/ImageUpload.tsx`): the listing's photos on BloomUI's `SortablePhotoGrid`, the first the
+// cover, a tile per upload in flight or failed (Retry), the add tile. A set picked together goes up in as many `upload-multiple`
+// requests as the byte budget needs (`planUploadBatches`), each landing as it answers, and a photo joins the form only once the API
+// returned it. A reorder makes the new first photo the cover; removing one asks first and leaves the file in the person's Oxy account.
+
+import ListingForm
+import ListingKit
+import SortableMedia
+
+/// A picked photo whose upload runs or failed; not in the form yet.
+struct PendingPhoto: Equatable {
+  let id: String
+  let file: URL
+  let size: Int?
+  var failed: Bool = false
+}
+
+/// The photos the form holds, cover first, as the grid draws them, then the uploads not landed yet.
+func gridPhotos(_ images: [UploadedImage], _ pending: [PendingPhoto]) -> [SortablePhoto] {
+  coverFirst(images).map { SortablePhoto(id: $0.imageId, uri: $0.url("small"), alt: $0.caption.isEmpty ? none : $0.caption) }
+    + pending.map { SortablePhoto(id: $0.id, uri: $0.file.absoluteString, status: $0.failed ? .error : .uploading) }
+}
+
+/// The form's photos in the grid's new order, the first the cover; uploads in flight keep their place after them.
+public func reorderedImages(_ images: [UploadedImage], _ ids: [String]) -> [UploadedImage] {
+  var out: [UploadedImage] = []
+  for id in ids {
+    if let image = images.first(where: { $0.imageId == id }) {
+      var next = image
+      next.isPrimary = out.isEmpty
+      out.append(next)
+    }
+  }
+  return out
+}
+
+/// The photos without `id`; a removed cover hands the cover to the next one.
+public func removingImage(_ images: [UploadedImage], _ id: String) -> [UploadedImage] {
+  let wasCover = images.first(where: { $0.imageId == id })?.isPrimary ?? false
+  var rest = coverFirst(images).filter { $0.imageId != id }
+  if wasCover && !rest.isEmpty { rest[0].isPrimary = true }
+  return rest
+}
+
+func setImages(_ change: ([UploadedImage]) -> [UploadedImage]) {
+  edit { f in
+    var n = f
+    n.images = change(f.images)
+    return n
+  }
+}
+
+struct MediaStep: View {
+  let form: ListingForm
+  let disabled: Bool
+  @State private var pending: [PendingPhoto] = []
+  @State private var counter: Int = 0
+
+  func labels() -> SortablePhotoGridLabels {
+    var l = SortablePhotoGridLabels()
+    l.photo = { p, total in String.localized("imageUpload.grid.photo", args: ["position": "\(p)", "total": "\(total)"]) }
+    l.cover = t("imageUpload.grid.cover")
+    l.moveEarlier = { p in String.localized("imageUpload.grid.moveEarlier", args: ["position": "\(p)"]) }
+    l.moveLater = { p in String.localized("imageUpload.grid.moveLater", args: ["position": "\(p)"]) }
+    l.remove = { p in String.localized("imageUpload.grid.remove", args: ["position": "\(p)"]) }
+    l.retry = { p in String.localized("imageUpload.grid.retry", args: ["position": "\(p)"]) }
+    l.retryAction = t("imageUpload.grid.retryAction")
+    l.uploading = { p in String.localized("imageUpload.grid.uploading", args: ["position": "\(p)"]) }
+    l.failed = t("imageUpload.grid.failed")
+    l.add = t("imageUpload.grid.add")
+    l.moved = { p, total in String.localized("imageUpload.grid.moved", args: ["position": "\(p)", "total": "\(total)"]) }
+    return l
+  }
+
+  func room() -> Int { MAX_PROPERTY_IMAGES - form.images.count - pending.count }
+
+  func queue(_ batch: [PendingPhoto]) {
+    let ids = batch.map { $0.id }
+    let fresh = batch.map { p in
+      var n = p
+      n.failed = false
+      return n
+    }
+    pending = pending.filter { !ids.contains($0.id) } + fresh
+  }
+
+  func landed(_ ids: [String]) {
+    let left = pending.filter { !ids.contains($0.id) }
+    pending = left
+  }
+
+  func failedUpload(_ ids: [String]) {
+    let marked = pending.map { p in
+      var n = p
+      if ids.contains(p.id) { n.failed = true }
+      return n
+    }
+    pending = marked
+  }
+
+  /// Every picked photo, request after request; one that fails marks only its own photos for Retry, and the person hears it once.
+  func upload(_ batch: [PendingPhoto]) {
+    queue(batch)
+    Task {
+      var failed = false
+      for request in planUploadBatches(batch.map { $0.size }) {
+        let photos = request.map { batch[$0] }
+        let ids = photos.map { $0.id }
+        do {
+          let cover = CreateListingStore.shared.form.images.isEmpty
+          let arrived = try await uploadPhotoBatch(photos.map { $0.file }, folder: PROPERTY_IMAGE_FOLDER, coverFirst: cover)
+          landed(ids)
+          setImages { current in current + arrived }
+        } catch {
+          if isCancelled(error) { return }
+          failed = true
+          failedUpload(ids)
+        }
+      }
+      if failed { toast.error(t("imageUpload.uploadFailed")) }
+    }
+  }
+
+  func take(_ picked: [PickedDocument]) {
+    var batch: [PendingPhoto] = []
+    for doc in picked.prefix(max(0, room())) {
+      let next = counter + 1
+      counter = next
+      batch.append(PendingPhoto(id: "pending-\(next)", file: doc.url, size: doc.size))
+    }
+    if !batch.isEmpty { upload(batch) }
+  }
+
+  func pick() {
+    if disabled { return }
+    if room() <= 0 {
+      toast.warning(t("imageUpload.maxImagesTitle"), description: String.localized("imageUpload.maxImagesMessage", args: ["max": "\(MAX_PROPERTY_IMAGES)"]))
+      return
+    }
+    Task { take(await PhotoPicker.pick(limit: room())) }
+  }
+
+  func shoot() {
+    if disabled || room() <= 0 { return }
+    Task { take(await PhotoPicker.pick(limit: 1, source: .camera)) }
+  }
+
+  func remove(_ id: String) {
+    if pending.contains(where: { $0.id == id }) {
+      pending = pending.filter { $0.id != id }
+      return
+    }
+    Task {
+      let ok = await confirm(
+        title: t("imageUpload.deleteTitle"),
+        message: t("imageUpload.deleteMessage"),
+        confirmLabel: t("common.delete"),
+        cancelLabel: t("common.cancel"),
+        destructive: true,
+      )
+      if ok { setImages { current in removingImage(current, id) } }
+    }
+  }
+
+  func retry(_ id: String) {
+    if let p = pending.first(where: { $0.id == id }) { upload([p]) }
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .md) {
+      SortablePhotoGrid(
+        photos: gridPhotos(form.images, pending),
+        onReorder: { next in setImages { current in reorderedImages(current, next.map { $0.id }) } },
+        onRemove: { id in remove(id) },
+        onRetry: { id in retry(id) },
+        onAdd: { pick() },
+        maxPhotos: MAX_PROPERTY_IMAGES,
+        addHint: String.localized("imageUpload.imageCount", args: ["current": "\(form.images.count)", "max": "\(MAX_PROPERTY_IMAGES)"]),
+        disabled: disabled,
+        labels: labels(),
+        label: t("imageUpload.grid.label"),
+      )
+      CameraButton(disabled: disabled || room() <= 0, onPress: { shoot() })
+      Text(t("imageUpload.helperText")).font(.caption1).foreground(.muted)
+    }
+  }
+}

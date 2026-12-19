@@ -1,0 +1,8 @@
+// On the web the picker is the only way in, as the original drew it (no camera button).
+
+struct CameraButton: View {
+  let disabled: Bool
+  let onPress: () -> Void
+
+  var body: some View { VStack(spacing: .none) {} }
+}

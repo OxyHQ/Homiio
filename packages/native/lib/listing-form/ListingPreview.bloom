@@ -105,8 +105,8 @@ public func draftQuality(_ form: ListingForm, _ steps: [ListingStep]) -> [Qualit
   let descriptionDone = b.description.trimmed().count >= QUALITY_MIN_DESCRIPTION
   let areaDone = b.squareFootage > 0
   var rows: [QualityRow] = [
-    QualityRow(key: "type", label: String.localized("propertyCreate.quality.type"), done: typeDone, step: link(typeDone, .propertyType)),
-    QualityRow(key: "location", label: String.localized("propertyCreate.quality.location"), done: locationDone, step: link(locationDone, .location)),
+    QualityRow(key: "type", label: String.localized("propertyCreate.quality.type"), done: typeDone, weight: 1, step: link(typeDone, .propertyType)),
+    QualityRow(key: "location", label: String.localized("propertyCreate.quality.location"), done: locationDone, weight: 1, step: link(locationDone, .location)),
     QualityRow(key: "pricing", label: String.localized("propertyCreate.quality.pricing"), done: pricing == none, weight: 2, step: link(pricing == none, pricing)),
     QualityRow(
       key: "photos",
@@ -119,13 +119,14 @@ public func draftQuality(_ form: ListingForm, _ steps: [ListingStep]) -> [Qualit
       key: "description",
       label: String.localized("propertyCreate.quality.description", count: Double(QUALITY_MIN_DESCRIPTION)),
       done: descriptionDone,
+      weight: 1,
       step: link(descriptionDone, .description),
     ),
-    QualityRow(key: "area", label: String.localized("propertyCreate.quality.area"), done: areaDone, step: link(areaDone, .basicInfo)),
+    QualityRow(key: "area", label: String.localized("propertyCreate.quality.area"), done: areaDone, weight: 1, step: link(areaDone, .basicInfo)),
   ]
   if steps.contains(.amenities) {
     let amenitiesDone = !form.selectedAmenities.isEmpty
-    rows.append(QualityRow(key: "amenities", label: String.localized("propertyCreate.quality.amenities"), done: amenitiesDone, step: link(amenitiesDone, .amenities)))
+    rows.append(QualityRow(key: "amenities", label: String.localized("propertyCreate.quality.amenities"), done: amenitiesDone, weight: 1, step: link(amenitiesDone, .amenities)))
   }
   return rows
 }

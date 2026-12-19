@@ -1,0 +1,21 @@
+// The flow's multi-select chips and switch rows: BloomUI StayFilters' `ToggleChipGroup` and `SwitchFilterRow`, which are not in this
+// app's Bloom pin yet. Until they are, these are named gaps: they draw nothing and change nothing (the form keeps its defaults:
+// no amenity, every rule off, no shared space, no language, instant book and a reduced price off). The commit that wires them waits
+// for StayFilters in the pin.
+
+/// One chip of a multi-select group: the value kept, its words, its glyph.
+public struct ChipChoice: Equatable {
+  public let value: String
+  public let label: String
+  public var icon: Glyph? = none
+}
+
+/// A multi-select group of chips (gap until `ToggleChipGroup`).
+func chipGroup(_ label: String, _ options: [ChipChoice], _ selected: [String], _ toggle: (String) -> Void) -> View {
+  VStack(spacing: .none) {}
+}
+
+/// A labelled switch row (gap until `SwitchFilterRow`).
+func switchRow(_ title: String, _ on: Bool, description: String? = none, _ set: (Bool) -> Void) -> View {
+  VStack(spacing: .none) {}
+}
