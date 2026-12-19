@@ -4,6 +4,7 @@
 import Calendars
 import HomeSearch
 import Property
+import RangeSlider
 import SearchQuery
 import ShellKit
 
@@ -62,16 +63,56 @@ public struct GuestsStep: View {
   }
 }
 
-/// The price range (`PriceStep`): the unit the offering's prices are in (none for a sale), then the range itself.
+/// The range's thumbs said with their unit, the top reading "and up".
+func priceThumbLabel(_ price: Double, _ track: PriceTrack, _ currency: String) -> String { trackPriceLabel(price, track, currency: currency) }
+
+/// The price range (`PriceStep`): the unit the offering's prices are in (none for a sale), the range on the offering's track, then
+/// the currency the area's homes are priced in (a choice when they are priced in several) and how many are priced in another.
 public struct PriceStep: View {
-  public let offering: Offering
+  /// The draft search: its offering's track, its bounds, and the area the histogram counts.
+  public let query: SearchQuery
+  public let onPrice: (PriceBounds) -> Void
+  @Query private var histogram: SearchPriceHistogram? = priceHistogramQuery(query)
 
   public var body: some View {
+    let track = priceTrackFor(query.offering)
+    let found: SearchPriceHistogram? = histogram.value.flatMap { $0 }
+    let currency = found?.currency ?? query.priceCurrency ?? SEARCH_PRICE_CURRENCY
+    let range = priceRangeValue(query.priceMin, query.priceMax, track)
     VStack(alignment: .leading, spacing: .md) {
-      if let unit = priceUnitKey(offering) {
+      if let unit = priceUnitKey(query.offering) {
         Text(String(localized: unit)).font(.sm).foreground(.muted)
       }
-      // Gap: PriceRangeFilter (BloomUI StayFilters/RangeSlider, the search helper's)
+      // Gap: the histogram's bars and the typed minimum and maximum (BloomUI StayFilters' PriceRangeFilter, the search helper's);
+      // the range itself is BloomUI's RangeSlider.
+      RangeSlider(
+        value: Binding(
+          get: SliderRange(lower: range.lower, upper: range.upper),
+          set: { next in onPrice(priceBounds(next.lower, next.upper, track, currency: found?.currency)) },
+        ),
+        min: 0,
+        max: track.max,
+        step: track.step,
+        label: String(localized: "search.step.price.title"),
+        lowerLabel: String(localized: "search.step.price.min"),
+        upperLabel: String(localized: "search.step.price.max"),
+        formatValue: { price, _ in priceThumbLabel(price, track, currency) },
+      )
+      if let h = found {
+        if h.currencies.count > 1 {
+          Segmented(Binding(get: h.currency, set: { c in onPrice(PriceBounds(priceMin: query.priceMin, priceMax: query.priceMax, priceCurrency: c)) })) {
+            for c in h.currencies { Option(c, c) }
+          }
+          .size(.lg)
+          .label(String(localized: "search.step.price.currencyChoice"))
+        }
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(String(localized: "search.step.price.inCurrency", args: ["currency": h.currency])).font(.xs).foreground(.muted)
+          if h.otherCurrencyCount > 0 {
+            Text(String(localized: "search.step.price.otherCurrency", count: h.otherCurrencyCount)).font(.xs).foreground(.muted)
+          }
+        }
+      }
     }
     .frame(width: .full)
   }

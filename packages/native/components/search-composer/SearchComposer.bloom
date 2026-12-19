@@ -188,6 +188,15 @@ public struct SearchComposer: View {
     edit(next)
   }
 
+  /// The price bounds and their unit (`handlePrice`).
+  func setPrice(_ bounds: PriceBounds) {
+    var next = draft()
+    next.priceMin = bounds.priceMin
+    next.priceMax = bounds.priceMax
+    next.priceCurrency = bounds.priceCurrency
+    edit(next)
+  }
+
   func setDates(_ dates: SearchDateRange?) {
     var next = draft()
     next.dates = dates
@@ -311,7 +320,7 @@ public struct SearchComposer: View {
     case .guests:
       return GuestsStep(guests: d.guests, petFriendly: d.petFriendly, counts: guestCounts, onCounts: { counts in setGuests(counts) })
     case .price:
-      return PriceStep(offering: d.offering)
+      return PriceStep(query: d, onPrice: { bounds in setPrice(bounds) })
     }
   }
 
