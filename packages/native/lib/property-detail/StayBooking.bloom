@@ -1,0 +1,226 @@
+// Booking a short stay on a listing (the Expo app's `hooks/useStayBooking.tsx`, `components/PriceBreakdown.tsx`'s quote and
+// `components/AvailabilityCalendar.tsx`'s rules): whether the listing is bookable here, its quote, the nights its calendar holds, a
+// range's nights and whether the listing takes them, and the reservation sent. The views hold the selection; this holds the rules.
+import Bookings
+import Calendars
+import Dates
+import HomiioApi
+import Property
+
+/// A short stay's amounts (`computeStayQuote`): negative inputs count as zero; the taxes and the total round to cents.
+public struct StayQuote: Equatable {
+  public let nights: Int
+  public let nightlyRate: Double
+  public let subtotal: Double
+  public let cleaningFee: Double
+  public let serviceFee: Double
+  public let taxes: Double
+  public let total: Double
+}
+
+/// The quote for `nights` at the listing's rate, with its fees and its taxes (a percentage of the nights and the fees).
+public func computeStayQuote(nights: Int, nightlyRate: Double, cleaningFee: Double = 0.0, serviceFee: Double = 0.0, taxesPercent: Double = 0.0) -> StayQuote {
+  let safeNights = max(0, nights)
+  let rate = max(0.0, nightlyRate)
+  let subtotal = Double(safeNights) * rate
+  let cleaning = max(0.0, cleaningFee)
+  let service = max(0.0, serviceFee)
+  let base = subtotal + cleaning + service
+  let taxes = (base * (max(0.0, taxesPercent) / 100.0) * 100.0).rounded() / 100.0
+  let total = ((base + taxes) * 100.0).rounded() / 100.0
+  return StayQuote(nights: safeNights, nightlyRate: rate, subtotal: subtotal, cleaningFee: cleaning, serviceFee: service, taxes: taxes, total: total)
+}
+
+/// The listing's quote for `nights`, none while no night is chosen (there is nothing to itemise).
+public func stayQuote(_ property: Property, nights: Int) -> StayQuote? {
+  guard let short = property.shortTermRent, nights > 0 else { return none }
+  return computeStayQuote(
+    nights: nights,
+    nightlyRate: short.nightlyRate,
+    cleaningFee: short.cleaningFee ?? 0.0,
+    serviceFee: short.serviceFee ?? 0.0,
+    taxesPercent: short.taxesPercent ?? 0.0,
+  )
+}
+
+/// The listing's currency for a stay, EUR when it names none.
+public func stayCurrency(_ property: Property) -> String {
+  let code = property.shortTermRent?.currency ?? ""
+  return code.isEmpty ? "EUR" : code.uppercased()
+}
+
+/// Whether the listing is booked here: it carries the short-term offering with a nightly rate and is NOT external (an external
+/// listing is booked on its source website, never in Homiio).
+public func stayBookable(_ property: Property) -> Bool {
+  !property.isExternal && isShortTermRentable(property) && (property.shortTermRent?.nightlyRate ?? 0.0) > 0.0
+}
+
+/// A taken span of the calendar, by day: from its first night up to, not including, `end`.
+public struct StaySpan: Equatable {
+  public let start: Date
+  public let end: Date
+}
+
+/// The spans the calendar cannot sell (`toBlockedSpans`): every window and booking that is not `available`, by day; a window whose
+/// dates do not read is dropped.
+public func stayBlockedSpans(_ availability: PropertyAvailability?) -> [StaySpan] {
+  guard let held = availability else { return [] }
+  var spans: [StaySpan] = []
+  for window in held.windows + held.booked where window.status != "available" {
+    if let from = apiDate(window.start), let to = apiDate(window.end) {
+      spans.append(StaySpan(start: calendarStartOfDay(from), end: calendarStartOfDay(to)))
+    }
+  }
+  return spans
+}
+
+/// Whether a day is a night the calendar has already given or closed.
+public func stayDayTaken(_ day: Date, _ spans: [StaySpan]) -> Bool {
+  let d = calendarStartOfDay(day)
+  return spans.contains(where: { !d.isBefore($0.start) && d.isBefore($0.end) })
+}
+
+/// The nights between check-in and checkout.
+public func stayNights(_ range: DateRange?) -> Int {
+  guard let r = range, calendarCompareDays(r.start, r.end) < 0 else { return 0 }
+  // The days the range holds, both ends counted, less one: its nights.
+  return calendarRangeDays(r) - 1
+}
+
+/// What a range picked on the calendar becomes (`AvailabilityCalendar.handleRange`): a stay outside the listing's minimum or maximum
+/// keeps the selection as it was; one that crosses a taken night starts again from the later day; otherwise the range.
+public enum StayPick: Equatable {
+  case keep
+  case restart(Date)
+  case range(DateRange)
+}
+
+public func stayPick(_ picked: DateRange, spans: [StaySpan], minNights: Int?, maxNights: Int?) -> StayPick {
+  let start = calendarStartOfDay(picked.start)
+  let end = calendarStartOfDay(picked.end)
+  let nights = stayNights(DateRange(start: start, end: end))
+  if nights <= 0 { return .restart(start) }
+  if let least = minNights, least > 0, nights < least { return .keep }
+  if let most = maxNights, most > 0, nights > most { return .keep }
+  var day = start
+  while !day.isAfter(end) {
+    if stayDayTaken(day, spans) { return .restart(end) }
+    day = calendarAddDays(day, 1)
+  }
+  return .range(DateRange(start: start, end: end))
+}
+
+/// The sentence a stay too short or too long is refused with, none when the listing takes it.
+public func stayLengthError(nights: Int, minNights: Int?, maxNights: Int?) -> String? {
+  if let least = minNights, least > 0, nights < least {
+    return String(localized: "booking.toast.minStay", args: ["count": "\(least)", "unit": stayNightWord(least)])
+  }
+  if let most = maxNights, most > 0, nights > most {
+    return String(localized: "booking.toast.maxStay", args: ["count": "\(most)", "unit": stayNightWord(most)])
+  }
+  return none
+}
+
+/// "night" or "nights".
+public func stayNightWord(_ count: Int) -> String {
+  count == 1 ? String(localized: "booking.toast.night") : String(localized: "booking.toast.nights")
+}
+
+/// "2 guests, 1 infant": infants are listed apart and do not count as guests.
+public func stayGuestsSummary(adults: Int, children: Int, infants: Int) -> String {
+  let guests = String(localized: "booking.guests.count", count: Double(adults + children))
+  if infants == 0 { return guests }
+  return "\(guests), \(String(localized: "booking.guests.infantCount", count: Double(infants)))"
+}
+
+/// The reservation (`POST /api/reservations`), sent as the account that pressed: its id.
+public func sendReservation(propertyId: String, checkIn: Date, checkOut: Date, guestCount: Int, as account: String?) async throws -> String {
+  let body = try await HomiioApi.shared.post(
+    "/api/reservations",
+    json: jsonObject([
+      "propertyId": String.encode(propertyId),
+      "checkIn": String.encode(calendarStartOfDay(checkIn).iso8601),
+      "checkOut": String.encode(calendarStartOfDay(checkOut).iso8601),
+      "guestCount": Int.encode(guestCount),
+    ]),
+    requireAuth: true,
+    as: account,
+  )
+  guard let id = dataOf(body)?["id"]?.string ?? dataOf(body)?["_id"]?.string, !id.isEmpty else {
+    throw ApiError(message: "Empty reservation response", status: 500, body: body)
+  }
+  return id
+}
+
+// MARK: Requesting a home exchange (`ExchangeRequestBottomSheet`)
+
+/// The mode a request proposes: a swap or a hosted stay, never "both".
+public enum ExchangeRequestMode: String, Equatable {
+  case swap
+  case host
+}
+
+/// The mode the listing leaves the request: its own when it takes one, the person's choice when it takes both.
+public func exchangeRequestMode(_ listing: ExchangeOfferMode?, chosen: ExchangeRequestMode) -> ExchangeRequestMode {
+  switch listing ?? .both {
+  case .host: return .host
+  case .swap: return .swap
+  case .both: return chosen
+  }
+}
+
+/// The guest-points key of a request (`guestPointsIdempotencyKeyFor`): what the request is about, its dates reduced to their day, so a
+/// double tap or a retry carries the same key and resolves to the same reservation.
+public func guestPointsIdempotencyKey(_ propertyId: String, _ start: String, _ end: String) -> String {
+  let day: (String) -> String = { value in String(value.prefix(10)).replacingOccurrences(of: "-", with: "") }
+  let raw = "gp-\(propertyId)-\(day(start))-\(day(end))"
+  guard let outside = try? Regex("[^A-Za-z0-9_-]") else { return String(raw.prefix(64)) }
+  return String(raw.replacing(outside, with: "").prefix(64))
+}
+
+/// Why a request cannot be sent yet, none when it can: the dates to stay, then for a swap the home and the dates offered.
+public func exchangeRequestError(mode: ExchangeRequestMode, requested: DateRange?, offeredPropertyId: String, offered: DateRange?) -> String? {
+  if stayNights(requested) == 0 { return String(localized: "listing.exchange.errors.pickDates") }
+  if mode == .swap && offeredPropertyId.isEmpty { return String(localized: "listing.exchange.errors.pickProperty") }
+  if mode == .swap && stayNights(offered) == 0 { return String(localized: "listing.exchange.errors.pickOfferedDates") }
+  return none
+}
+
+/// The request (`POST /api/exchanges`), sent as the account that pressed: its id. Points pay only a hosted stay, and only
+/// when the person said so.
+public func sendExchangeRequest(
+  propertyId: String,
+  mode: ExchangeRequestMode,
+  requested: DateRange,
+  offeredPropertyId: String,
+  offered: DateRange?,
+  message: String,
+  usePoints: Bool,
+  as account: String?,
+) async throws -> String {
+  let start = calendarStartOfDay(requested.start).iso8601
+  let end = calendarStartOfDay(requested.end).iso8601
+  var json: [String: JSONValue] = [
+    "propertyId": String.encode(propertyId),
+    "mode": String.encode(mode.rawValue),
+    "requestedWindow": jsonObject(["start": String.encode(start), "end": String.encode(end)]),
+  ]
+  let note = message.trimmed()
+  if !note.isEmpty { json["message"] = String.encode(note) }
+  if mode == .host && usePoints {
+    json["usesGuestPoints"] = Bool.encode(true)
+    json["guestPointsIdempotencyKey"] = String.encode(guestPointsIdempotencyKey(propertyId, start, end))
+  }
+  if mode == .swap, let window = offered {
+    json["offeredPropertyId"] = String.encode(offeredPropertyId)
+    json["offeredWindow"] = jsonObject([
+      "start": String.encode(calendarStartOfDay(window.start).iso8601),
+      "end": String.encode(calendarStartOfDay(window.end).iso8601),
+    ])
+  }
+  let body = try await HomiioApi.shared.post("/api/exchanges", json: jsonObject(json), requireAuth: true, as: account)
+  guard let id = dataOf(body)?["id"]?.string ?? dataOf(body)?["_id"]?.string, !id.isEmpty else {
+    throw ApiError(message: "Empty exchange response", status: 500, body: body)
+  }
+  return id
+}

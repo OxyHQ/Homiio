@@ -2,10 +2,8 @@
 // day is within the next six months, the lease 1 to 60 months, the income a number of at least 0, one to three references each with
 // a name, a phone and an email; up to ten documents of at most 10 MB, each with its kind.
 //
-// The send is `POST /api/applications` (the server takes JSON, or a multipart with the documents) and, for the documents,
-// `POST /api/applications/:id/documents`, the route the server keeps for "the rest of a submission whose documents do not fit one
-// request". Each document goes as one part with its kind until Bloom's `HTTPClient.uploadFiles` (several files in one multipart)
-// lands; then they go in the one request the Expo app sent.
+// The send is `POST /api/applications`: JSON with nothing to attach, else one multipart with every document as a `documents` part
+// and their kinds in `documentTypes` (`HomiioApi.uploadFiles`), as the Expo app sent it.
 
 import HomiioApi
 
@@ -37,6 +35,17 @@ public struct ReferenceDraft: Equatable {
   public var phone: String = ""
   public var phoneCountry: String = "ES"
   public var email: String = ""
+
+  /// This reference with the fields given changed.
+  public func with(name: String? = none, relationship: String? = none, phone: String? = none, phoneCountry: String? = none, email: String? = none) -> ReferenceDraft {
+    ReferenceDraft(
+      name: name ?? self.name,
+      relationship: relationship ?? self.relationship,
+      phone: phone ?? self.phone,
+      phoneCountry: phoneCountry ?? self.phoneCountry,
+      email: email ?? self.email,
+    )
+  }
 }
 
 /// One document on the form.
@@ -115,7 +124,8 @@ public func applicationErrorWords(_ error: ApiError) -> String {
   }
 }
 
-/// The application, sent: its id. The documents follow it, each with its kind.
+/// The application, sent as the one request the Expo app sent (`applicationService.create`): its fields, the references and the
+/// documents' kinds as JSON, and each document as a `documents` part, in one multipart; its id.
 public func sendApplication(
   propertyId: String,
   moveInISO: String,
@@ -126,29 +136,35 @@ public func sendApplication(
   notes: String,
   documents: [DocumentDraft],
 ) async throws -> String {
-  var fields: [String: JSONValue] = [
-    "propertyId": String.encode(propertyId),
-    "moveInDate": String.encode(moveInISO),
-    "leaseTermMonths": Int.encode(leaseMonths),
-    "monthlyIncome": Double.encode(income),
-    "employmentStatus": String.encode(employment),
-    "referenceContacts": Array.encode(references.map { r in
-      jsonObject(["name": String.encode(r.0), "relationship": String.encode(r.1), "phone": String.encode(r.2), "email": String.encode(r.3)])
-    }, { $0 }),
+  let contacts = Array.encode(references.map { r in
+    jsonObject(["name": String.encode(r.0), "relationship": String.encode(r.1), "phone": String.encode(r.2), "email": String.encode(r.3)])
+  }, { $0 })
+  var fields: [String: String] = [
+    "propertyId": propertyId,
+    "moveInDate": moveInISO,
+    "leaseTermMonths": "\(leaseMonths)",
+    "monthlyIncome": "\(income)",
+    "employmentStatus": employment,
+    "referenceContacts": JSON.stringify(contacts),
   ]
   let note = notes.trimmed()
-  if !note.isEmpty { fields["notes"] = String.encode(note) }
-  let body = try await HomiioApi.shared.post("/api/applications", json: jsonObject(fields), requireAuth: true)
-  guard let id = dataOf(body)?["id"]?.string ?? dataOf(body)?["_id"]?.string else { throw ApiError(message: "Empty application response", status: 500, body: body) }
-  for document in documents {
-    _ = try await HomiioApi.shared.upload(
-      "/api/applications/\(percentEncoded(id))/documents",
-      file: document.url,
-      field: "documents",
-      name: document.filename,
-      mimeType: document.mimeType,
-      fields: ["documentTypes": "[\"\(document.type)\"]"],
-    )
+  if !note.isEmpty { fields["notes"] = note }
+  var answer: JSONValue? = none
+  if documents.isEmpty {
+    // The server takes JSON when there is nothing to attach.
+    var json: [String: JSONValue] = [:]
+    for (key, value) in fields { json[key] = String.encode(value) }
+    json["leaseTermMonths"] = Int.encode(leaseMonths)
+    json["monthlyIncome"] = Double.encode(income)
+    json["referenceContacts"] = contacts
+    answer = try await HomiioApi.shared.post("/api/applications", json: jsonObject(json), requireAuth: true)
+  } else {
+    fields["documentTypes"] = JSON.stringify(Array.encode(documents.map { $0.type }, String.encode))
+    let files = documents.map { d in HTTPUploadFile(file: d.url, name: d.filename, fieldName: "documents", mimeType: d.mimeType) }
+    answer = try await HomiioApi.shared.uploadFiles("/api/applications", files: files, fields: fields)
+  }
+  guard let id = dataOf(answer)?["id"]?.string ?? dataOf(answer)?["_id"]?.string else {
+    throw ApiError(message: "Empty application response", status: 500, body: answer)
   }
   return id
 }

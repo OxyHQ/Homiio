@@ -3,7 +3,6 @@
 // request when they modify one, and the request sent. Times are the HOME's civil day and clock time in its zone, never the device's.
 
 import HomiioApi
-import Session
 
 /// How a viewing happens (`VIEWING_MODALITIES`).
 public let VIEWING_MODALITIES: [String] = ["in_person", "video"]
@@ -88,8 +87,8 @@ public func fetchExistingViewing(_ id: String, cancellation: TaskSignal? = none)
   return none
 }
 
-public func existingViewingQuery(_ id: String?) -> QuerySpec<ExistingViewing?> {
-  QuerySpec(key: ["viewings", "me", "one", id ?? ""], enabled: id != none && Session.shared.signedIn) { signal in
+public func existingViewingQuery(_ id: String?, signedIn: Bool) -> QuerySpec<ExistingViewing?> {
+  QuerySpec(key: ["viewings", "me", "one", id ?? ""], enabled: id != none && signedIn) { signal in
     try await fetchExistingViewing(id ?? "", cancellation: signal)
   }
 }

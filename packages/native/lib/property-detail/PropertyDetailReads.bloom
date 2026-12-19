@@ -5,6 +5,7 @@
 
 import HomiioApi
 import OxyClient
+import OxyHost
 import Property
 import Session
 
@@ -236,14 +237,9 @@ public struct HostAndListings: Equatable {
   public var user: OxyUser? = none
 }
 
-/// An Oxy account's public profile (`POST /users/by-ids`, which answers signed in or not), none when Oxy has none.
-public func fetchOxyUser(_ id: String, cancellation: TaskSignal? = none) async throws -> OxyUser? {
-  let client = HTTPClient(baseURL: URL.parse(oxyAPIBase) ?? fatal("no Oxy API base URL"))
-  let body = jsonObject(["ids": Array.encode([id], String.encode)])
-  let response = try await client.send(.post, "/users/by-ids", json: body, cancellation: cancellation)
-  let json = try JSON.parse(response.text)
-  let users = json["data"]?.array ?? json.array ?? []
-  return users.compactMap { readUser($0) }.first { $0.id == id }
+/// An Oxy account's public profile (`OxyAccount.lookupUsers`, which answers signed in or not), none when Oxy has none to show.
+public func fetchOxyUser(_ id: String) async -> OxyUser? {
+  await Session.shared.account.lookupUsers([id]).user(id)
 }
 
 /// The host's name: the Oxy account's display name, else its handle; never a bio or a raw account id.
@@ -260,7 +256,7 @@ public func fetchHostAndListings(_ oxyUserId: String, excluding propertyId: Stri
     cancellation: cancellation,
   )
   let rows = dataOf(listings) ?? listings?["results"] ?? listings?["properties"]
-  let user = try await fetchOxyUser(oxyUserId, cancellation: cancellation)
+  let user = await fetchOxyUser(oxyUserId)
   return HostAndListings(profile: readHostProfile(dataOf(profile)), listings: Property.readAll(rows), user: user)
 }
 

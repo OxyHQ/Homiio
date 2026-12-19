@@ -95,7 +95,7 @@ test("the detail parts read from the listing, leniently") {
   #expect(p.rules?.petsAllowed == false)
   #expect(p.rules?.smokingAllowed == none)
   #expect(p.utilities == UtilitiesIncluded.partial)
-  #expect(p.exchange?.mode == ExchangeMode.swap)
+  #expect(p.exchange?.mode == ExchangeOfferMode.swap)
   #expect(p.exchange?.availabilityWindows.count == 1)
   #expect(p.saleDetails?.isPriceReduced == true)
   #expect(detailListing("{\"id\":\"x\",\"exchange\":{\"mode\":\"bogus\"}}").exchange == none)

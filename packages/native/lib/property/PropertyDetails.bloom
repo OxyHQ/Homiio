@@ -29,15 +29,15 @@ public struct PropertyRules: Equatable {
   public var maxGuests: Int? = none
 }
 
-/// A calendar window (`AvailabilityWindow`): its first and last day (civil dates, `YYYY-MM-DD`) and whether it is open or blocked.
-public struct AvailabilityWindow: Equatable {
+/// A calendar window (`OfferWindow`): its first and last day (civil dates, `YYYY-MM-DD`) and whether it is open or blocked.
+public struct OfferWindow: Equatable {
   public let start: String
   public let end: String
   public var status: String = "available"
 }
 
-/// How a home exchange is offered (`ExchangeMode`).
-public enum ExchangeMode: String, Equatable {
+/// How a home exchange is offered (`ExchangeOfferMode`).
+public enum ExchangeOfferMode: String, Equatable {
   case swap
   case host
   case both
@@ -45,8 +45,8 @@ public enum ExchangeMode: String, Equatable {
 
 /// The home-exchange offer (`PropertyExchange`): present iff the listing carries the exchange offering.
 public struct PropertyExchange: Equatable {
-  public let mode: ExchangeMode
-  public var availabilityWindows: [AvailabilityWindow] = []
+  public let mode: ExchangeOfferMode
+  public var availabilityWindows: [OfferWindow] = []
   public var minStay: Int? = none
   public var maxStay: Int? = none
   public var welcomeNote: String? = none
@@ -73,11 +73,11 @@ func stringsOf(_ value: JSONValue?) -> [String] {
   return out
 }
 
-func windowsOf(_ value: JSONValue?) -> [AvailabilityWindow] {
-  var out: [AvailabilityWindow] = []
+func windowsOf(_ value: JSONValue?) -> [OfferWindow] {
+  var out: [OfferWindow] = []
   for entry in value?.array ?? [] {
     guard let start = textOf(entry["start"] ?? entry["startDate"]), let end = textOf(entry["end"] ?? entry["endDate"]) else { continue }
-    out.append(AvailabilityWindow(start: start, end: end, status: entry["status"]?.string ?? "available"))
+    out.append(OfferWindow(start: start, end: end, status: entry["status"]?.string ?? "available"))
   }
   return out
 }
@@ -134,10 +134,10 @@ extension Property {
   /// `flexible`, `moderate` or `strict`.
   public var cancellationPolicy: String? { textOf(raw["cancellationPolicy"]) }
   /// The short-stay calendar; empty is always available.
-  public var availabilityWindows: [AvailabilityWindow] { windowsOf(raw["availabilityWindows"]) }
+  public var availabilityWindows: [OfferWindow] { windowsOf(raw["availabilityWindows"]) }
   public var exchange: PropertyExchange? {
     let e = raw["exchange"]
-    guard e?.object != none, let mode = ExchangeMode(rawValue: e?["mode"]?.string ?? "") else { return none }
+    guard e?.object != none, let mode = ExchangeOfferMode(rawValue: e?["mode"]?.string ?? "") else { return none }
     return PropertyExchange(
       mode: mode,
       availabilityWindows: windowsOf(e?["availabilityWindows"]),
