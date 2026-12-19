@@ -1,11 +1,12 @@
 // A swap or a hosted stay as the lists and the detail draw it (the Expo app's `components/exchange/ExchangeRequestCard.tsx`,
-// `ExchangeStatusBadge.tsx`, and `GuestPointsSummary.tsx`). The review form (`ExchangeReviewForm.tsx`) waits for Bloom's `RatingInput`
-// to be drawn on the web (B0960 at the pin).
+// `ExchangeStatusBadge.tsx`, `GuestPointsSummary.tsx`, and `ExchangeReviewForm.tsx`).
 
 import ApplicationViews
 import Bookings
 import Dates
+import HomiioApi
 import Property
+import Ratings
 import Session
 import States
 
@@ -178,6 +179,88 @@ public struct GuestPointsSummary: View {
       }
       .padding(.all, .md)
       .frame(width: .full)
+    }
+  }
+}
+
+/// The longest comment a review takes (`MAX_COMMENT`).
+public let EXCHANGE_REVIEW_COMMENT_MAX = 2000
+
+/// The review a party leaves of a completed exchange (`ExchangeReviewForm`): an overall rating of 1 to 5, required, on Bloom's
+/// `RatingInput`, and an optional comment. The server reviews the other party. Sent as the account that pressed; once it lands, the
+/// exchange's reviews are read again, so the form gives way to "You've already reviewed this exchange".
+public struct ExchangeReviewForm: View {
+  let exchangeId: String
+  /// None until a star is chosen: the submit refuses it.
+  @State private var rating: Int? = none
+  @State private var comment = ""
+  @State private var sending = false
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .md) {
+      Text(String(localized: "listing.exchange.review.title")).font(.headline).weight(.bold)
+      Text(String(localized: "listing.exchange.review.subtitle")).font(.sm).foregroundStyle(.muted)
+      RatingInput(
+        value: rating,
+        onChange: { stars in rating = stars },
+        label: String(localized: "listing.exchange.review.ratingLabel"),
+        size: .lg,
+        disabled: sending,
+        starLabel: {
+          star in
+          String(
+            localized: "listing.exchange.review.starLabel",
+            args: ["count": "\(star)"],
+            count: star,
+          )
+        },
+      )
+      TextEditor($comment, String(localized: "listing.exchange.review.placeholder"))
+      .placeholder(String(localized: "listing.exchange.review.placeholder"))
+      .rows(4)
+      .autoResize()
+      .maxLength(EXCHANGE_REVIEW_COMMENT_MAX)
+      .disabled(sending)
+      Button(Text(String(localized: "listing.exchange.review.submit")))
+      .style(.solid)
+      .tint(.accent)
+      .loading(sending)
+      .disabled(sending)
+      .onPress { submit() }
+    }
+    .frame(width: .full)
+  }
+
+  func submit() {
+    guard let stars = rating, stars >= 1 else {
+      toast.error(String(localized: "listing.exchange.review.pickRating"))
+      return
+    }
+    let who = Session.shared.accountId
+    let text = comment.trimmed()
+    sending = true
+    Task {
+      do {
+        _ = try await reviewExchange(
+          exchangeId,
+          rating: stars,
+          comment: text.isEmpty ? none : text,
+          categories: none,
+          owner: who,
+        )
+        QueryCache.shared.invalidate([EXCHANGE_REVIEWS_KEY])
+        toast.success(String(localized: "listing.exchange.review.thanks"))
+      } catch {
+        if !isCancelled(error) {
+          toast
+          .error(
+            apiErrorOf(error).status == none ? String(
+              localized: "listing.exchange.review.failed",
+            ) : apiErrorOf(error).message,
+          )
+        }
+      }
+      sending = false
     }
   }
 }

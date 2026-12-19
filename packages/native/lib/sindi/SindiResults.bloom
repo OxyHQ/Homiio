@@ -1,0 +1,36 @@
+// What Homiio draws of a catalogue tool's result in Sindi's thread (the Expo app's `components/sindi/sindiToolRenderers.tsx`): the place
+// a search could not resolve said out loud, and the listings a search returned. Pure readers; the views are components/sindi-views'.
+
+/// How many homes a result shows before it says how many more matched.
+public let SINDI_LISTING_PREVIEW_MAX = 4
+
+/// Why a place did not resolve, and the name asked for (`placeClarificationOf`): none when it resolved or nothing was named.
+public struct PlaceClarification: Equatable {
+  public let requested: String
+  /// `ambiguous` or `not_found`.
+  public let reason: String
+}
+
+public func placeClarificationOf(input: JSONValue?, output: JSONValue?) -> PlaceClarification? {
+  guard let status = output?.object?["status"]?.string, status == "ambiguous" || status == "not_found" else { return none }
+  let requested = (input?.object?["city"]?.string ?? "").trimmed()
+  if requested.isEmpty { return none }
+  return PlaceClarification(requested: requested, reason: status)
+}
+
+/// The sentence a clarification is.
+public func placeClarificationText(_ c: PlaceClarification) -> String {
+  String(localized: c.reason == "ambiguous" ? "sindi.place.ambiguous" : "sindi.place.notFound", args: ["place": c.requested])
+}
+
+/// The listings a search returned and how many matched (`listingsOfOutput`): entries without an id are skipped (no card nobody can open);
+/// the total is never less than what was returned.
+public func listingsOfOutput(_ output: JSONValue?) -> (listings: [JSONValue], total: Int) {
+  guard let rows = output?.object?["data"]?.array else { return (listings: [], total: 0) }
+  let listings = rows.filter { row in
+    guard let id = row.object?["id"]?.string else { return false }
+    return !id.isEmpty
+  }
+  let declared = output?.object?["total"]?.int ?? listings.count
+  return (listings: listings, total: max(declared, listings.count))
+}

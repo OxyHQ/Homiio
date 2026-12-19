@@ -1,0 +1,129 @@
+// The notes on a saved home (the Expo app's `utils/notes.ts`): a saved home's `notes` field holds a JSON list of notes (text, pin,
+// archive, colour, times); an older plain-text note reads as one note. Pure: the Saved store writes the field back.
+
+/// One note.
+public struct PropertyNote: Equatable, Identifiable {
+  public let id: String
+  public var text: String
+  public var createdAt: String
+  public var updatedAt: String
+  public var isArchived: Bool = false
+  public var isPinned: Bool = false
+  public var color: String? = none
+}
+
+/// A fresh note id (`generateId`): the time and a random tail.
+public func newNoteId(now: Date = Date()) -> String {
+  "\(Int(now.millisecondsSince1970))-\(SecureRandom.string(length: 6, alphabet: "abcdefghijklmnopqrstuvwxyz0123456789"))"
+}
+
+func iso(_ now: Date) -> String { now.iso8601 }
+
+/// The notes a field holds (`parseNotesString`): its JSON list (entries without text dropped), else its text as one note.
+public func parseNotes(_ raw: String?, now: Date = Date()) -> [PropertyNote] {
+  guard let text = raw?.trimmed(), !text.isEmpty else { return [] }
+  if let parsed = try? JSON.parse(text), let list = parsed.array {
+    return list.compactMap { item in
+      guard let o = item.object, let body = o["text"]?.string else { return none }
+      let id = o["id"]?.string ?? ""
+      let created = o["createdAt"]?.string ?? ""
+      let updated = o["updatedAt"]?.string ?? ""
+      let color = o["color"]?.string ?? ""
+      return PropertyNote(
+        id: id.isEmpty ? newNoteId(now: now) : id,
+        text: body,
+        createdAt: created.isEmpty ? iso(now) : created,
+        updatedAt: updated.isEmpty ? iso(now) : updated,
+        isArchived: o["isArchived"]?.bool ?? false,
+        isPinned: o["isPinned"]?.bool ?? false,
+        color: color.isEmpty ? none : color,
+      )
+    }
+  }
+  return [PropertyNote(id: newNoteId(now: now), text: text, createdAt: iso(now), updatedAt: iso(now))]
+}
+
+/// The field a list of notes is written as (`serializeNotesArray`).
+public func serializeNotes(_ notes: [PropertyNote]) -> String {
+  JSON.stringify(Array.encode(notes, { n in
+    var o: [String: JSONValue] = [
+      "id": String.encode(n.id),
+      "text": String.encode(n.text),
+      "createdAt": String.encode(n.createdAt),
+      "updatedAt": String.encode(n.updatedAt),
+      "isArchived": Bool.encode(n.isArchived),
+      "isPinned": Bool.encode(n.isPinned),
+    ]
+    if let c = n.color { o["color"] = String.encode(c) }
+    return jsonObject(o)
+  }))
+}
+
+/// A note's text changed (`upsertNote` with an id), or a new note added at the end (without one).
+public func upsertNote(_ notes: [PropertyNote], id: String?, text: String, now: Date = Date()) -> [PropertyNote] {
+  guard let noteId = id else {
+    return notes + [PropertyNote(id: newNoteId(now: now), text: text, createdAt: iso(now), updatedAt: iso(now))]
+  }
+  return notes.map { n in
+    if n.id != noteId { return n }
+    var next = n
+    next.text = text
+    next.updatedAt = iso(now)
+    return next
+  }
+}
+
+public func deleteNote(_ notes: [PropertyNote], _ id: String) -> [PropertyNote] { notes.filter { $0.id != id } }
+
+public func toggleArchive(_ notes: [PropertyNote], _ id: String, now: Date = Date()) -> [PropertyNote] {
+  notes.map { n in
+    if n.id != id { return n }
+    var next = n
+    next.isArchived = !n.isArchived
+    next.updatedAt = iso(now)
+    return next
+  }
+}
+
+public func togglePin(_ notes: [PropertyNote], _ id: String, now: Date = Date()) -> [PropertyNote] {
+  notes.map { n in
+    if n.id != id { return n }
+    var next = n
+    next.isPinned = !n.isPinned
+    next.updatedAt = iso(now)
+    return next
+  }
+}
+
+/// The Notes screen's filter.
+public enum NotesFilter: String, CaseIterable {
+  case all
+  case active
+  case pinned
+  case archived
+}
+
+/// Whether a note shows under a filter: archived ones only under Archived (and All), pinned ones that are not archived under
+/// Pinned.
+public func noteShows(_ note: PropertyNote, _ filter: NotesFilter) -> Bool {
+  switch filter {
+  case .archived: return note.isArchived
+  case .pinned: return note.isPinned && !note.isArchived
+  case .active: return !note.isArchived
+  case .all: return true
+  }
+}
+
+func noteTime(_ note: PropertyNote) -> Double {
+  (Date.parse(iso8601: note.updatedAt.isEmpty ? note.createdAt : note.updatedAt)?.millisecondsSince1970) ?? 0.0
+}
+
+/// The order notes are listed in: pinned first, then the most recently changed.
+public func notesInOrder<T>(_ items: [T], _ note: (T) -> PropertyNote) -> [T] {
+  items.sorted { a, b in
+    let pa = note(a).isPinned
+    let pb = note(b).isPinned
+    if pa != pb { return pa }
+    return noteTime(note(a)) > noteTime(note(b))
+  }
+}

@@ -8,6 +8,7 @@ import OxyClient
 import Session
 import ShellKit
 import Sidebar
+import SindiViews
 
 /// The logo's side (`LogoIcon size={26}`).
 let LOGO_SIZE: Double = 26.0
@@ -129,6 +130,18 @@ public struct HomiioSidebar: View {
       let href = destinationHref(id)
       return navRow(id, destinationLabel(id), destinationGlyph(id), href: href, onPress: { go(href) })
     }
+    // An action row after the destinations: Sindi's sheet (the drawer closes first); signed out, the sign-in.
+    rows.append(
+      SidebarNavItem(
+        id: "sindi",
+        label: String(localized: "sidebar.navigation.sindi"),
+        icon: { _, _ in SindiAvatar(size: 20.0) },
+        onPress: {
+          sidebarState.hide()
+          askSindi()
+        },
+      ),
+    )
     // Signed out, the account is a "Sign in" row above the legal links; nothing while the session resolves, so a returning person
     // never sees "Sign in" flash first.
     if session.resolved && !session.signedIn {

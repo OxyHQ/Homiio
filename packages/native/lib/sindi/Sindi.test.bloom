@@ -1,0 +1,154 @@
+import LocationScope
+import Property
+import SearchQuery
+import ShellKit
+import Sindi
+
+func patchOf(_ text: String) throws -> SindiSearchPatch? { sindiSearchPatchOf(try JSON.parse(text)) }
+
+func madridQuery() throws -> SearchQuery {
+  var q = SearchQuery()
+  q.queryText = "loft"
+  q.priceMax = 1500.0
+  q.bedrooms = 1.0
+  q.location = LocationSelection(json: try JSON.parse("{\"kind\":\"place\",\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"city-madrid\"},\"placeType\":\"city\",\"label\":{\"primary\":\"Madrid\",\"kind\":\"place\"},\"admin\":{\"countryCode\":\"ES\",\"cityName\":\"Madrid\"},\"precision\":\"centroid\",\"center\":{\"longitude\":-3.7038,\"latitude\":40.4168}}"))
+  return q
+}
+
+test("the declaration is exactly the five intents, and none of them writes") {
+  let names = sindiToolDefinitions().map { $0.name }
+  #expect(names == ["apply_search", "show_saved", "open_listing", "set_results_view", "navigate"])
+  for definition in sindiToolDefinitions() {
+    let lower = "\(definition.name) \(definition.description)".lowercased()
+    #expect(!lower.contains("payment") && !lower.contains("sign the") && !lower.contains("delete"))
+    #expect(definition.inputSchema.object?["type"]?.string == "object")
+  }
+}
+
+test("navigate offers only the enumerated destinations, never a free string") {
+  let navigate = sindiToolDefinitions().first { $0.name == "navigate" }
+  let values = navigate?.inputSchema.object?["properties"]?.object?["destination"]?.object?["enum"]?.array?.compactMap { $0.string }
+  #expect(values == ["explore", "saved", "home", "my_home", "evictions"])
+  #expect(sindiActionOf(name: "navigate", input: try JSON.parse("{\"destination\":\"/admin\"}")) == none)
+}
+
+test("apply_search's schema names exactly the fields the parser reads") {
+  let apply = sindiToolDefinitions().first { $0.name == "apply_search" }
+  let keys = Set(jsonKeysOf(apply?.inputSchema.object?["properties"] ?? jsonObject([:])))
+  #expect(keys == Set(["offering", "location", "queryText", "propertyTypes", "priceMin", "priceMax", "bedrooms", "bathrooms", "amenities", "petFriendly"]))
+}
+
+test("each of the five intents becomes one action of the closed union") {
+  #expect(sindiActionOf(name: "show_saved", input: try JSON.parse("{}")) == SindiAction.showSaved(folderId: none))
+  #expect(sindiActionOf(name: "show_saved", input: try JSON.parse("{\"folderId\":\"f_1\"}")) == SindiAction.showSaved(folderId: "f_1"))
+  #expect(sindiActionOf(name: "open_listing", input: try JSON.parse("{\"propertyId\":\"p-9\"}")) == SindiAction.openListing(propertyId: "p-9"))
+  #expect(sindiActionOf(name: "set_results_view", input: try JSON.parse("{\"view\":\"map\"}")) == SindiAction.setResultsView(.map))
+  #expect(sindiActionOf(name: "navigate", input: try JSON.parse("{\"destination\":\"my_home\"}")) == SindiAction.navigate(.myHome))
+  #expect(sindiActionOf(name: "open_listing", input: try JSON.parse("{\"propertyId\":\"../etc\"}")) == none)
+  #expect(sindiActionOf(name: "open_listing", input: try JSON.parse("{}")) == none)
+  #expect(sindiActionOf(name: "pay_rent", input: try JSON.parse("{}")) == none)
+  #expect(sindiActionOf(name: "apply_search", input: try JSON.parse("{}")) == none)
+}
+
+test("the patch keeps the fields it knows and drops the rest, never coercing") {
+  let kept = try patchOf("{\"offering\":\"short_term_rent\",\"priceMax\":1200,\"bedrooms\":2,\"petFriendly\":true,\"amenities\":[\"parking\",\"balcony\"],\"queryText\":\"loft\"}")
+  #expect(kept?.offering == Offering.shortTermRent)
+  #expect(kept?.priceMax == 1200.0)
+  #expect(kept?.bedrooms == 2.0)
+  #expect(kept?.petFriendly == true)
+  #expect(kept?.amenities == ["parking", "balcony"])
+  #expect(kept?.queryText == "loft")
+  let dropped = try patchOf("{\"priceMax\":-5,\"bedrooms\":1.5,\"priceMin\":400}")
+  #expect(dropped?.priceMin == 400.0)
+  #expect(dropped?.priceMax == none)
+  #expect(dropped?.bedrooms == none)
+  let outside = try patchOf("{\"offering\":\"timeshare\",\"propertyTypes\":[\"castle\"],\"priceMax\":1}")
+  #expect(outside?.offering == none)
+  #expect(outside?.propertyTypes == none)
+  #expect(outside?.priceMax == 1.0)
+  #expect(try patchOf("{\"queryText\":null}")?.clearQueryText == true)
+}
+
+test("the model reads back each outcome as itself, and never that a refused action happened") {
+  for outcome in [SindiActionOutcome.applied, .rejected, .stale, .failed] {
+    let detail = sindiOutcomeDetail(outcome)
+    #expect(!detail.isEmpty && detail.count <= 500)
+    if outcome != .applied { #expect(!detail.hasPrefix("Done")) }
+  }
+}
+
+test("an action applies only to the search the turn was sent from") {
+  #expect(turnRefusal(turnRevision: "7", currentRevision: "7") == none)
+  #expect(turnRefusal(turnRevision: "7", currentRevision: "8") == SindiActionOutcome.stale)
+  #expect(turnRefusal(turnRevision: none, currentRevision: "8") == none)
+  let q = try madridQuery()
+  var changed = q
+  changed.bedrooms = 3.0
+  #expect(searchRevision(q) == searchRevision(q))
+  #expect(searchRevision(q) != searchRevision(changed))
+}
+
+test("a patch keeps what it does not mention, replaces the area, and orders the offering first") {
+  let madrid = try madridQuery()
+  var pets = SindiSearchPatch()
+  pets.bedrooms = 2.0
+  pets.petFriendly = true
+  let next = applySearchPatch(madrid, pets)
+  #expect(next.bedrooms == 2.0)
+  #expect(next.petFriendly == true)
+  #expect(next.location == madrid.location)
+  #expect(next.priceMax == 1500.0)
+  #expect(next.queryText == "loft")
+
+  var move = SindiSearchPatch()
+  move.location = LocationSelection(json: try JSON.parse("{\"kind\":\"place\",\"label\":{\"primary\":\"Barcelona\",\"kind\":\"place\"},\"precision\":\"centroid\"}"))
+  #expect(!JSON.stringify(applySearchPatch(madrid, move).location!.json).contains("Madrid"))
+
+  var stay = SindiSearchPatch()
+  stay.offering = .shortTermRent
+  stay.priceMax = 90.0
+  let stayed = applySearchPatch(madrid, stay)
+  #expect(stayed.offering == Offering.shortTermRent)
+  #expect(stayed.priceMax == 90.0)
+
+  var sale = SindiSearchPatch()
+  sale.offering = .sale
+  #expect(applySearchPatch(madrid, sale).priceMax == none)
+  #expect(applySearchPatch(madrid, SindiSearchPatch()) == madrid)
+}
+
+test("every destination opens one of the app's own addresses") {
+  #expect(SindiDestination.allCases.map { destinationHref($0) } == ["/explore", "/saved", "/", "/my-home", "/evictions"])
+}
+
+test("the context names the screen and the listing open, never the path") {
+  #expect(destinationOfPath("/") == SindiDestination.home)
+  #expect(destinationOfPath("/saved/f1") == SindiDestination.saved)
+  #expect(destinationOfPath("/profile") == none)
+  #expect(listingOfPath("/properties/abc_1") == "abc_1")
+  #expect(listingOfPath("/properties/abc_1/apply") == none)
+  let lines = serializeSindiAppContext("Intro.", sindiAppContext(pathname: "/properties/abc_1", query: try madridQuery()))
+  #expect(lines.hasPrefix("Intro.\nPresentation:"))
+  #expect(lines.contains("Screen: a listing."))
+  #expect(lines.contains("Listing open on screen: abc_1."))
+  #expect(lines.contains("Search area: Madrid."))
+  #expect(lines.contains("Search price: any to 1500."))
+  #expect(!lines.contains("/properties"))
+  #expect(!lines.contains("40.4168"))
+}
+
+test("a place that did not resolve is said out loud; one that resolved draws nothing") {
+  let input = try JSON.parse("{\"city\":\" Hamburg \"}")
+  #expect(placeClarificationOf(input: input, output: try JSON.parse("{\"status\":\"not_found\"}")) == PlaceClarification(requested: "Hamburg", reason: "not_found"))
+  #expect(placeClarificationOf(input: input, output: try JSON.parse("{\"status\":\"ambiguous\"}"))?.reason == "ambiguous")
+  #expect(placeClarificationOf(input: input, output: try JSON.parse("{\"status\":\"resolved\"}")) == none)
+  #expect(placeClarificationOf(input: try JSON.parse("{}"), output: try JSON.parse("{\"status\":\"not_found\"}")) == none)
+}
+
+test("a search's homes skip an entry without an id, and the total is never less than what came") {
+  let read = listingsOfOutput(try JSON.parse("{\"data\":[{\"id\":\"a\"},{\"title\":\"no id\"},{\"id\":\"b\"}],\"total\":11}"))
+  #expect(read.listings.count == 2)
+  #expect(read.total == 11)
+  #expect(listingsOfOutput(try JSON.parse("{\"data\":[{\"id\":\"a\"}],\"total\":0}")).total == 1)
+  #expect(listingsOfOutput(none).listings.isEmpty)
+}

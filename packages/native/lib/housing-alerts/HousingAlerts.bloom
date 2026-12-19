@@ -1,0 +1,186 @@
+// The person's alert history (the Expo app's `hooks/useHousingAlerts.ts` and `components/watches/AlertExplanationText.tsx`): every
+// alert a watch produced, delivered or held back, 20 a page, and one alert's "why did I get this?" with the rule version that decided
+// it. The explanation is shown as it was stored, never re-derived from today's rules.
+
+import HomiioApi
+import Property
+
+let ALERTS_PATH = "/api/profiles/me/alerts"
+public let ALERTS_PAGE_SIZE = 20
+
+/// What changed, as the alert stored it (`AlertExplanationDetail`).
+public struct AlertDetail: Equatable {
+  /// `new_listing`, `price_change`, `cost_terms_changed`, `listing_removed`, `listing_reappeared`, `new_review`,
+  /// `eviction_nearby` or `source_conflict`.
+  public let kind: String
+  public let raw: JSONValue
+}
+
+public struct HousingAlert: Equatable, Identifiable {
+  public let id: String
+  public let watchId: String
+  public let ruleType: String
+  public let ruleVersion: Int
+  public let watchName: String
+  public let detail: AlertDetail
+  /// `pending`, `delivered`, `suppressed` or `failed`.
+  public let deliveryState: String
+  /// Why a suppressed alert was held back: `muted`, `cadence_off`, `channel_unavailable`, `rate_limited`.
+  public let suppressionReason: String?
+  public let createdAt: String
+}
+
+public func housingAlertOf(_ value: JSONValue?) -> HousingAlert? {
+  guard let o = value?.object, let id = o["id"]?.string else { return none }
+  let explanation = o["explanation"]
+  let detail = explanation?.object?["detail"] ?? jsonObject([:])
+  return HousingAlert(
+    id: id,
+    watchId: o["watchId"]?.string ?? "",
+    ruleType: o["ruleType"]?.string ?? explanation?.object?["ruleType"]?.string ?? "",
+    ruleVersion: o["ruleVersion"]?.int ?? explanation?.object?["ruleVersion"]?.int ?? 1,
+    watchName: explanation?.object?["watchName"]?.string ?? "",
+    detail: AlertDetail(kind: detail.object?["kind"]?.string ?? "", raw: detail),
+    deliveryState: o["deliveryState"]?.string ?? "pending",
+    suppressionReason: o["suppressionReason"]?.string,
+    createdAt: o["createdAt"]?.string ?? "",
+  )
+}
+
+/// One page of the history.
+public struct AlertPage: Equatable {
+  public let alerts: [HousingAlert]
+  public let offset: Int
+  public let hasMore: Bool
+}
+
+public func alertPageOf(_ body: JSONValue?, requestedOffset: Int) -> AlertPage {
+  let rows = body?.object?["data"]?.array ?? []
+  let meta = body?.object?["meta"]?.object
+  return AlertPage(alerts: rows.compactMap { housingAlertOf($0) }, offset: meta?["offset"]?.int ?? requestedOffset, hasMore: meta?["hasMore"]?.bool ?? false)
+}
+
+/// The offset of the page after `page`, while there is one.
+public func nextAlertOffset(_ page: AlertPage) -> Int? { page.hasMore ? page.offset + ALERTS_PAGE_SIZE : none }
+
+public func housingAlertsKey(_ accountId: String?, watchId: String?) -> QueryKey {
+  ["housingAlerts", accountId.map { String.encode($0) } ?? JSONValue.null, String.encode(watchId ?? "all")]
+}
+
+@MainActor
+public func loadAlertPage(offset: Int, watchId: String?, cancellation: TaskSignal? = none) async throws -> AlertPage {
+  var query = ["limit": "\(ALERTS_PAGE_SIZE)", "offset": "\(offset)"]
+  if let w = watchId { query["watchId"] = w }
+  return alertPageOf(try await HomiioApi.shared.get(ALERTS_PATH, query: query, requireAuth: true, cancellation: cancellation), requestedOffset: offset)
+}
+
+/// One alert's reason: the alert, its watch (with the area's token when the grammar can express it) and the event, when its
+/// evidence is still kept.
+public struct AlertReason: Equatable {
+  public let alert: HousingAlert
+  public let watchId: String?
+  public let watchName: String?
+  public let locToken: String?
+  public let occurredAt: String?
+}
+
+public func alertReasonOf(_ body: JSONValue?) -> AlertReason? {
+  let data = body?.object?["data"]?.object
+  guard let alert = housingAlertOf(data?["alert"]) else { return none }
+  let watch = data?["watch"]?.object
+  return AlertReason(
+    alert: alert,
+    watchId: watch?["id"]?.string,
+    watchName: watch?["name"]?.string,
+    locToken: watch?["locToken"]?.string,
+    occurredAt: data?["event"]?.object?["occurredAt"]?.string,
+  )
+}
+
+public func alertReasonKey(_ accountId: String?, alertId: String) -> QueryKey {
+  ["housingAlerts", accountId.map { String.encode($0) } ?? JSONValue.null, "reason", String.encode(alertId)]
+}
+
+/// The alert's reason; a missing one throws, as the screen then says it is gone.
+@MainActor
+public func loadAlertReason(_ alertId: String, cancellation: TaskSignal? = none) async throws -> AlertReason {
+  guard let reason = alertReasonOf(try await HomiioApi.shared.get("\(ALERTS_PATH)/\(percentEncoded(alertId))", requireAuth: true, cancellation: cancellation)) else {
+    throw ApiError(message: "Alert not found", status: 404, body: none)
+  }
+  return reason
+}
+
+/// The days of the history, newest first as the alerts come, each with its alerts (grouped by the local day).
+public struct AlertDay: Equatable, Identifiable {
+  public let id: String
+  public let date: Date
+  public let alerts: [HousingAlert]
+}
+
+public func alertDays(_ alerts: [HousingAlert]) -> [AlertDay] {
+  var order: [String] = []
+  var groups: [String: [HousingAlert]] = [:]
+  var dates: [String: Date] = [:]
+  for alert in alerts {
+    guard let at = Date.parse(iso8601: alert.createdAt) else { continue }
+    let day = Calendar.current.startOfDay(at)
+    let key = "\(day.millisecondsSince1970)"
+    if groups[key] == none {
+      order.append(key)
+      groups[key] = []
+      dates[key] = day
+    }
+    groups[key] = (groups[key] ?? []) + [alert]
+  }
+  return order.map { key in AlertDay(id: key, date: dates[key] ?? Date(), alerts: groups[key] ?? []) }
+}
+
+/// The held-back line of a row (`heldReason`): why it was suppressed, or that it is pending; none when it was delivered.
+public func heldReasonKey(_ alert: HousingAlert) -> String? {
+  if alert.deliveryState == "suppressed", let reason = alert.suppressionReason { return "alerts.history.suppressed.\(reason)" }
+  if alert.deliveryState == "pending" { return "alerts.history.pending" }
+  return none
+}
+
+func detailText(_ d: AlertDetail, _ key: String) -> String { d.raw.object?[key]?.string ?? "" }
+
+func detailNumber(_ d: AlertDetail, _ key: String) -> Double { d.raw.object?[key]?.number ?? 0.0 }
+
+/// What changed, in the reader's words (`AlertExplanationText`), inside "… matched your watch".
+public func alertSentence(_ alert: HousingAlert, locale: String = formatLocale()) -> String {
+  let d = alert.detail
+  var change = ""
+  switch d.kind {
+  case "new_listing":
+    change = String(localized: "alerts.explanation.newListing", args: ["title": detailText(d, "listingTitle")])
+  case "price_change":
+    let currency = detailText(d, "currency")
+    change = String(
+      localized: detailText(d, "direction") == "decrease" ? "alerts.explanation.priceDecrease" : "alerts.explanation.priceIncrease",
+      args: [
+        "title": detailText(d, "listingTitle"),
+        "from": formatMoney(detailNumber(d, "fromAmount"), currency, locale: locale),
+        "to": formatMoney(detailNumber(d, "toAmount"), currency, locale: locale),
+      ],
+    )
+  case "cost_terms_changed":
+    let terms = (d.raw.object?["terms"]?.array ?? []).compactMap { $0.string }.joined(separator: ", ")
+    change = String(localized: "alerts.explanation.costTermsChanged", args: ["title": detailText(d, "listingTitle"), "terms": terms])
+  case "listing_removed":
+    change = String(localized: "alerts.explanation.listingRemoved", args: ["title": detailText(d, "listingTitle")])
+  case "listing_reappeared":
+    change = String(localized: "alerts.explanation.listingReappeared", args: ["title": detailText(d, "listingTitle"), "source": detailText(d, "sourceName")])
+  case "new_review":
+    change = String(localized: "alerts.explanation.newReview", args: ["building": detailText(d, "buildingLabel")])
+  case "eviction_nearby":
+    change = String(
+      localized: "alerts.explanation.evictionNearby",
+      args: ["radius": "\(Int(detailNumber(d, "approximateRadiusMeters")))", "area": detailText(d, "areaLabel")],
+    )
+  case "source_conflict":
+    change = String(localized: "alerts.explanation.sourceConflict", count: detailNumber(d, "sourceCount"), args: ["title": detailText(d, "listingTitle")])
+  default:
+    change = ""
+  }
+  return String(localized: "alerts.explanation.matched", args: ["change": change, "watchName": alert.watchName])
+}
