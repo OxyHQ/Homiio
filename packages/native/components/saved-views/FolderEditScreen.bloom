@@ -70,9 +70,6 @@ public struct FolderEditScreen: View {
     }
   }
 
-  /// The colour row (`FolderColorSwatches`): Bloom's `ColorSwatchPicker(label, color:, colors: FOLDER_COLORS)`, which core is
-  /// bringing to the DOM. Until it lands there is no row and the stored colour is saved unchanged.
-  func colorRow(_ locked: Bool) -> View? { none }
 
   func form(_ f: SavedFolder) -> View {
     let locked = f.isDefault || saving || deleting
@@ -85,7 +82,8 @@ public struct FolderEditScreen: View {
           .placeholder(String(localized: "saved.folderNamePlaceholder"))
           .disabled(f.isDefault)
       }
-      if let row = colorRow(locked) { row }
+      // The default folder keeps its colour, as its name.
+      FolderColorField(value: color, onChange: { hex in color = hex }, disabled: locked)
       Button(String(localized: "common.save"))
         .size(.lg)
         .loading(saving)

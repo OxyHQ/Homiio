@@ -1,0 +1,27 @@
+// One section of the Saved page (`SavedSection`): a level-2 heading, an optional line under it, an optional action at its end, then
+// its content.
+
+/// A Saved page section.
+public struct SavedSection: View {
+  let title: String
+  var description: String? = none
+  var action: View? = none
+  let content: View
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .lg) {
+      HStack(alignment: .center, spacing: .md) {
+        VStack(alignment: .leading, spacing: "2xs") {
+          Text(title).font("title-3").weight(.semibold).headingLevel(2)
+          if let line = description, !line.isEmpty { Text(line).font("body-2").foreground(.muted) }
+        }
+        .grow()
+        .shrink(.normal)
+        if let action { action }
+      }
+      .frame(width: .full)
+      content
+    }
+    .frame(width: .full)
+  }
+}

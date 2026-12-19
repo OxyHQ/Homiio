@@ -1,0 +1,86 @@
+// The Saved page's upcoming stays and swaps (`UpcomingTripsSection`): what the person is still considering, so pending requests too
+// (`OPEN_STATUSES`; My home shows the committed ones). Viewings are not trips and stay on their own screen. Nothing upcoming and
+// nothing failing: the section is left out. A failed read says so, keeping the rows that did arrive.
+
+import BookingViews
+import HomiioApi
+import Bookings
+import Session
+import States
+
+/// At most this many trips; the links lead to the rest.
+let SAVED_MAX_TRIPS = 4
+
+public struct UpcomingTripsSection: View {
+  @Query private var stays: [Reservation] = reservationsQuery(Session.shared.accountId, asHost: false)
+  @Query private var swaps: [ExchangeRequest] = exchangesQuery(Session.shared.accountId, asHost: false)
+
+  func state() -> UpcomingState {
+    upcomingState(
+      reservations: ListRead(value: stays.value, loading: stays.isLoading, failed: stays.isFailed),
+      exchanges: ListRead(value: swaps.value, loading: swaps.isLoading, failed: swaps.isFailed),
+      viewings: none,
+      now: Date.now,
+      statuses: OPEN_STATUSES,
+    )
+  }
+
+  func failure() -> String? { (stays.error ?? swaps.error).map { apiErrorOf($0).message } }
+
+  func retry() {
+    Task {
+      try? await stays.refetch()
+      try? await swaps.refetch()
+    }
+  }
+
+  public var body: some View {
+    let s = state()
+    let kinds = s.items.map { $0.kind }
+    if s.isPending || s.isError || !s.items.isEmpty {
+      SavedSection(title: String(localized: "saved.sections.trips")) {
+        VStack(alignment: .leading, spacing: .md) {
+          if s.isPending {
+            VStack(spacing: .md) {
+              for index in 0..<2 {
+                Skeleton("box").frame(width: .full, height: "140").corner(.lg).id(index)
+              }
+            }
+          } else if s.isError && s.items.isEmpty {
+            FailedState(
+              title: String(localized: "bookings.upcoming.loadError"),
+              description: failure(),
+              icon: .alert,
+              retryLabel: String(localized: "common.retry"),
+              retry: { retry() },
+            )
+          }
+          if !s.items.isEmpty {
+            if s.isPartial {
+              Admonition(
+                Text(String(localized: "bookings.upcoming.loadErrorPartial")),
+                Button(String(localized: "common.retry")).onPress { retry() },
+              )
+              .style(.warning)
+            }
+            for booking in s.items.prefix(SAVED_MAX_TRIPS) {
+              BookingTripCard(booking: booking).id(booking.key)
+            }
+          }
+          if kinds.contains("stay") || kinds.contains("swap") {
+            HStack(spacing: .sm) {
+              if kinds.contains("stay") {
+                Button(Text(String(localized: "saved.trips.allStays")), Icon(.arrowRightS)).size(.sm).style(.subtle).onPress { push(href: "/stays") }
+              }
+              if kinds.contains("swap") {
+                Button(Text(String(localized: "saved.trips.allSwaps")), Icon(.arrowRightS)).size(.sm).style(.subtle).onPress { push(href: "/exchange/requests") }
+              }
+            }
+            .wrap()
+          }
+        }
+        .frame(width: .full)
+      }
+    }
+  }
+}

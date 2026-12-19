@@ -1,0 +1,106 @@
+// Saved → a folder (`app/(pages)/(tabs)/saved/[folderId]/index.tsx`): the homes saved in it as the app's grid of cards, each with
+// its note under it (two lines); Edit in the toolbar unless it is the default folder. Signed out it shows the sign-in (the Expo screen
+// showed a skeleton for ever); a folder that is not there says so; a failed read offers a retry.
+
+import Property
+import PropertyCard
+import QueryContent
+import Saved
+import SavedKit
+import Session
+import SettingsDialog
+import States
+
+public struct SavedFolderScreen: View {
+  let folderId: String
+  private let session = Session.shared
+  // The screen is drawn for one account (`PerAccount`), so the store it holds is that account's.
+  private let store = SavedStore.shared
+
+  func folder() -> SavedFolder? { store.folder(folderId) }
+
+  func open(_ home: Property) { push(href: "/properties/\(percentEncoded(home.id))") }
+
+  func title() -> String {
+    guard session.signedIn, let f = folder() else { return String(localized: "saved.title") }
+    return "\(f.icon.isEmpty ? "📁" : f.icon) \(f.name)"
+  }
+
+  /// Edit, for a folder of the person's own making (the default one keeps its name and colour).
+  func canEdit() -> Bool { session.signedIn && !(folder()?.isDefault ?? true) }
+
+  func toolbar() -> View {
+    TopToolbar(title()).backLabel(String(localized: "common.goBack")).toolbar {
+      if canEdit() {
+        Button(Icon(.edit), Text(String(localized: "common.edit")))
+          .size(.sm)
+          .style(.subtle)
+          .onPress { push(href: "/saved/\(percentEncoded(folderId))/edit") }
+      }
+    }
+  }
+
+  /// A home's note under its card, two lines; none without one.
+  func note(_ notes: [String: String], _ home: Property) -> View? {
+    guard let text = notes[home.id] else { return none }
+    return Text(text).font(.sm).foreground(.muted).lines(2).padding(.top, .xs)
+  }
+
+  func homes(_ saves: [SavedProperty]) -> View {
+    let notes = savedNotesById(saves)
+    return PropertyResultsGrid(
+      properties: saves.map { $0.property },
+      onPropertyPress: { home in open(home) },
+      footer: { home in note(notes, home) ?? VStack(spacing: .none) {} },
+    )
+  }
+
+  func content(_ f: SavedFolder) -> View {
+    let saves = propertiesInFolder(store.saved, f.id)
+    if saves.isEmpty {
+      return HomiioEmptyState(
+        title: String(localized: "saved.noFolderItems"),
+        description: String(localized: "saved.noFolderItemsDescription"),
+        art: .saved,
+        actionLabel: String(localized: "saved.exploreCta"),
+        actionIcon: .search,
+        onAction: { push(href: "/explore") },
+      )
+    }
+    return homes(saves)
+  }
+
+  public var body: some View {
+    let current = folder()
+    ScrollView {
+      VStack(spacing: .lg) {
+        if !session.resolved {
+          ListSkeleton(count: 4)
+        } else if !session.signedIn {
+          SavedSignedOut()
+        } else {
+          QueryContent(
+            loading: !store.loaded,
+            failed: store.error != none && current == none,
+            isEmpty: current == none,
+            retry: { await store.sync(force: true) },
+            skeleton: PropertyResultsGridSkeleton(count: 4),
+            empty: HomiioEmptyState(
+              title: String(localized: "saved.noFolder"),
+              description: String(localized: "saved.noFolderDescription"),
+              art: .saved,
+            ),
+          ) {
+            if let f = current { content(f) }
+          }
+        }
+      }
+      .padding(.horizontal, .lg)
+      .padding(.top, .lg)
+      .padding(.bottom, "4xl")
+      .frame(width: .full)
+    }
+    .topToolbar(toolbar())
+    .task { await store.sync() }
+  }
+}

@@ -1,0 +1,43 @@
+// A folder's colour and emoji fields (`FolderColorSwatches`, `FolderEmojiChips`), shared by the new-folder dialog and a folder's edit.
+
+import ColorSwatchPicker
+import Saved
+
+/// The folder colours as BloomUI's ColorSwatchPicker: one keyboard stop, the arrows between swatches, each read by its colour.
+public struct FolderColorField: View {
+  let value: String
+  let onChange: (String) -> Void
+  var disabled: Bool = false
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      Text(String(localized: "saved.folder.chooseColor")).font(.sm).weight(.medium)
+      ColorSwatchPicker(
+        label: String(localized: "saved.folder.chooseColor"),
+        value: value,
+        colors: FOLDER_COLORS,
+        onValueChange: { hex in onChange(hex) },
+        size: 32.0,
+        disabled: disabled,
+      )
+    }
+  }
+}
+
+/// The folder emojis as chips, one chosen.
+public struct FolderEmojiField: View {
+  let value: String
+  let onChange: (String) -> Void
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      Text(String(localized: "saved.folder.chooseEmoji")).font(.sm).weight(.medium)
+      HStack(spacing: .sm) {
+        for mark in FOLDER_EMOJIS {
+          Chip(Text(mark)).size(.lg).style(value == mark ? .subtle : .outline).selected(value == mark).label(mark).onPress { onChange(mark) }.id(mark)
+        }
+      }
+      .wrap()
+    }
+  }
+}

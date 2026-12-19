@@ -1,0 +1,81 @@
+// The Saved page's saved searches (`SavedSearchesSection`, `SavedSearchCards`): each as BloomUI's SavedSearchCard, what it looks for
+// and how it alerts; a press runs it again (`openSavedSearch`, which refuses a search that cannot say its place), Edit opens its
+// watch's settings, Delete asks first. Loading, a failed read and none each say their own thing.
+
+import HomeSearch
+import Property
+import SavedSearches
+import Session
+import ShellKit
+import States
+
+/// A saved search's glyph, by its offering (`OFFERING_ICONS`).
+public func savedSearchGlyph(_ offering: Offering) -> Glyph {
+  switch offering {
+  case .longTermRent: return .building2
+  case .shortTermRent: return .briefcase4
+  case .sale: return .home4
+  case .exchange: return .homeHeart
+  }
+}
+
+public struct SavedSearchesSection: View {
+  private let session = Session.shared
+  @Query(key: savedSearchesKey(session.accountId), enabled: session.signedIn, staleTime: .seconds(30))
+  private var searches: [SavedSearch] = { signal in try await loadSavedSearches(cancellation: signal) }
+
+  func card(_ search: SavedSearch) -> View {
+    let line = alertLine(search, now: Date.now)
+    let frequency = line.cadenceKey.map { key in String(localized: "saved.search.alertsCadence", args: ["cadence": String(localized: key)]) }
+    return SavedSearchCard(
+      title: search.name,
+      criteria: savedSearchCriteria(search),
+      alertFrequency: frequency,
+      alertsOffLabel: String(localized: line.offKey),
+      icon: savedSearchGlyph(savedSearchQuery(search).offering),
+      onPress: { openSavedSearch(search) },
+      onEdit: { push(href: "/saved/watches/\(percentEncoded(search.id))") },
+      onDelete: { removeSavedSearch(search) },
+      editLabel: String(localized: "common.edit"),
+      deleteLabel: String(localized: "common.delete"),
+    )
+    .id(search.id)
+  }
+
+  public var body: some View {
+    let list = searches.value ?? []
+    SavedSection(
+      title: String(localized: "saved.sections.searches"),
+      description: list.isEmpty ? none : String(localized: "saved.sections.searchesDescription"),
+    ) {
+      if searches.isLoading && list.isEmpty {
+        VStack(spacing: .md) {
+          for index in 0..<2 {
+            Skeleton("box").frame(width: .full, height: "140").corner(.lg).id(index)
+          }
+        }
+      } else if list.isEmpty && searches.isFailed {
+        HomiioEmptyState(
+          title: String(localized: "search.widgets.savedSearches.loadError"),
+          art: .saved,
+          compact: true,
+          actionLabel: String(localized: "common.retry"),
+          onAction: { QueryCache.shared.invalidate(exactly: savedSearchesKey(session.accountId)) },
+        )
+      } else if list.isEmpty {
+        HomiioEmptyState(
+          title: String(localized: "search.widgets.savedSearches.emptyHelper"),
+          art: .saved,
+          compact: true,
+          actionLabel: String(localized: "saved.exploreCta"),
+          actionIcon: .search,
+          onAction: { push(href: "/explore") },
+        )
+      } else {
+        VStack(spacing: .md) {
+          for search in list { card(search) }
+        }
+      }
+    }
+  }
+}

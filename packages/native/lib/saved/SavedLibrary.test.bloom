@@ -1,0 +1,57 @@
+// The Saved screens' readers (the Expo app's `savedFolders` test and SavedHomesSection's rules): a folder's homes, its cover, the
+// search and recency chips, and the groups by offering.
+
+import Property
+import Saved
+import ShellKit
+
+func savedHome(_ json: String) -> SavedProperty { SavedProperty.read(try! JSON.parse(json))! }
+
+test("a folder is its own saves; no folder is every save") {
+  let list = [savedHome("{\"id\":\"a\",\"folderId\":\"f\"}"), savedHome("{\"id\":\"b\"}"), savedHome("{\"id\":\"c\",\"folderId\":\"g\"}")]
+  #expect(propertiesInFolder(list, "f").map { $0.id } == ["a"])
+  #expect(propertiesInFolder(list, none).map { $0.id } == ["a", "b", "c"])
+  #expect(propertiesInFolder(list, "z").isEmpty)
+}
+
+test("a folder's cover is up to four photos of its homes, and an unfiled home is no folder's") {
+  var list: [SavedProperty] = []
+  for i in 0..<6 {
+    list.append(savedHome("{\"id\":\"p\(i)\",\"folderId\":\"f\",\"images\":[{\"url\":\"https://img/\(i).jpg\"}]}"))
+  }
+  list.append(savedHome("{\"id\":\"u\",\"images\":[{\"url\":\"https://img/u.jpg\"}]}"))
+  let covers = folderCovers(list)
+  #expect(covers["f"]?.count == 4)
+  #expect(covers.keys.count == 1)
+}
+
+test("the search matches the title or the city, and the chips narrow by recency and notes") {
+  let now = Date.parse(iso8601: "2026-12-20T12:00:00Z")!
+  let list = [
+    savedHome("{\"id\":\"a\",\"title\":\"Sunny loft\",\"address\":{\"cityName\":\"Barcelona\"},\"savedAt\":\"2026-12-18T10:00:00Z\",\"notes\":\"call\"}"),
+    savedHome("{\"id\":\"b\",\"title\":\"Quiet flat\",\"address\":{\"cityName\":\"Girona\"},\"savedAt\":\"2026-11-01T10:00:00Z\"}"),
+  ]
+  #expect(filterSavedHomes(list, query: "barcel", recency: .all, now: now).map { $0.id } == ["a"])
+  #expect(filterSavedHomes(list, query: "GIRONA", recency: .all, now: now).map { $0.id } == ["b"])
+  #expect(filterSavedHomes(list, query: propertyTitle(list[1].property).uppercased(), recency: .all, now: now).map { $0.id }.contains("b"))
+  #expect(filterSavedHomes(list, query: "", recency: .recent, now: now).map { $0.id } == ["a"])
+  #expect(filterSavedHomes(list, query: "", recency: .noted, now: now).map { $0.id } == ["a"])
+  #expect(filterSavedHomes(list, query: " ", recency: .all, now: now).count == 2)
+}
+
+test("homes group by the offering their card prices, the browse mode's group first") {
+  let rent = Property.read(try! JSON.parse("{\"id\":\"r\",\"offerings\":[\"long_term_rent\"],\"longTermRent\":{\"monthlyAmount\":900,\"currency\":\"EUR\"}}"))!
+  let sale = Property.read(try! JSON.parse("{\"id\":\"s\",\"offerings\":[\"sale\"],\"sale\":{\"price\":200000,\"currency\":\"EUR\"}}"))!
+  let byRent = groupSavedHomes([sale, rent], mode: .longTerm, freeLabel: "Free")
+  #expect(byRent.map { $0.kind } == [OfferingKind.longTerm, OfferingKind.sale])
+  #expect(byRent[0].homes.map { $0.id } == ["r"])
+  let byBuy = groupSavedHomes([sale, rent], mode: .buy, freeLabel: "Free")
+  #expect(byBuy.first?.kind == OfferingKind.sale)
+  #expect(groupSavedHomes([], mode: .buy, freeLabel: "Free").isEmpty)
+  #expect(savedGroupKey(.shortTerm) == "saved.groups.short_term")
+}
+
+test("a home's note is shown trimmed, and a blank one is none") {
+  let notes = savedNotesById([savedHome("{\"id\":\"a\",\"notes\":\"  call  \"}"), savedHome("{\"id\":\"b\",\"notes\":\" \"}"), savedHome("{\"id\":\"c\"}")])
+  #expect(notes == ["a": "call"])
+}
