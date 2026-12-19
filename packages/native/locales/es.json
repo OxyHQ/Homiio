@@ -659,6 +659,20 @@
       "heating": "Calefacción",
       "accessible": "Acceso sin escalones",
       "storage": "Trastero"
+    },
+    "map": {
+      "dismissPreview": "Ocultar la vista previa"
+    },
+    "location": {
+      "unshareable": {
+        "title": "Esta zona no se puede abrir con un enlace",
+        "description": "Prueba a elegir un lugar o a dibujar una zona más pequeña."
+      },
+      "chooseAnother": "Elige un lugar",
+      "failed": {
+        "title": "No hemos encontrado ese lugar",
+        "generic": "Prueba a elegir otro lugar."
+      }
     }
   },
   "profile": {

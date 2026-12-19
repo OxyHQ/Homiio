@@ -677,6 +677,20 @@
       "heating": "暖气",
       "accessible": "无台阶通行",
       "storage": "储藏室"
+    },
+    "map": {
+      "dismissPreview": "Dismiss preview"
+    },
+    "location": {
+      "unshareable": {
+        "title": "This area cannot be opened by link",
+        "description": "Try choosing a place or drawing a smaller area."
+      },
+      "chooseAnother": "Choose a place",
+      "failed": {
+        "title": "We could not find that place",
+        "generic": "Try choosing a different place."
+      }
     }
   },
   "profile": {

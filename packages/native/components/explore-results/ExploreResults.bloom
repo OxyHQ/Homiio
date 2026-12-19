@@ -1,0 +1,257 @@
+// Explore's results surface (`components/search/SearchResultsView.tsx`): the list of homes beside the map of the same search, from
+// one paged read keyed by the committed query, so the two can never show different searches.
+//
+//   wide     the list (its width the person's to drag, 520 to 1200) beside the map (at least 380): BloomUI's `AppShellPanels`.
+//   narrow   one at a time: the list, or the map full size, switched by the screen's primary action (Map / List), whose choice is
+//            `ExploreViewStore`'s so Sindi's `set_results_view` reaches it too.
+//
+// The top bar is the composer the route gives, then the sort. The heading states the COMMITTED query, never the pending viewport:
+// its count comes from the same page as the cards and the pins, and "we could not find that place" (the server's echo) is told apart
+// from "no homes here". The map frames the committed area (`selectionCamera`); a person's pan away from it offers "Search this
+// area", which replaces the whole area (`mapBoundsSelection`), and says which area the results still describe, with a way back.
+//
+// Not here yet, each waiting on its BloomUI piece rather than copied: the property-type category bar (`CategoryBar`), the Filters
+// trigger and dialog (StayFilters' `FilterTriggerButton`, `SearchFiltersDialog`), and the save-search button (lib/saved-searches).
+
+import AppShell
+import ExploreKit
+import ExploreMap
+import HomiioApi
+import LocationScope
+import Maps
+import Property
+import PropertyCard
+import SearchControls
+import SearchKit
+import SearchQuery
+import ShellKit
+import States
+
+/// Cards drawn while the first page loads.
+let SKELETON_COUNT = 6
+/// Cards appended while the next page loads.
+let NEXT_PAGE_SKELETON_COUNT = 2
+
+/// The results heading (`resultsHeading`): searching, the place not found, nothing found, or the count.
+public func resultsHeading(loading: Bool, echo: SearchLocationEcho?, total: Int) -> String {
+  if loading { return String(localized: "search.header.loading") }
+  if echo?.status == "unresolved" { return String(localized: "search.header.unresolvedLocation") }
+  if total == 0 { return String(localized: "search.header.noResults") }
+  return String(localized: "search.header.count", count: total)
+}
+
+/// The list beside the map of one search.
+public struct ExploreResultsView: View {
+  /// The committed query: what the list, the map and the heading describe.
+  public let query: SearchQuery
+  /// The composer over the results.
+  public let composer: () -> View
+  /// A filter or the sort changed: the whole next query.
+  public let onQueryChange: (SearchQuery) -> Void
+  /// A new area, replacing the previous one whole.
+  public let onCommitLocation: (LocationSelection) -> Void
+  /// Opens the composer on Where (the empty state's "Edit search").
+  public let onEditSearch: () -> Void
+
+  @PagedQuery(key: searchQueryKey(query), initialPage: 1, nextPage: { last, _ in last.hasMore ? last.page + 1 : none }, enabled: !isUnscopeableLocation(query.location), staleTime: .minutes(1), gcTime: .minutes(10))
+  private var search: PropertySearchPage = { page, signal in try await fetchSearchPage(query, page: page, cancellation: signal) }
+
+  /// The pin pressed last, whose card is outlined and previewed over the map.
+  @State private var highlightedId: String? = none
+  /// The viewport the app itself framed last: where "Back to searched area" returns.
+  @State private var anchor: Bounds? = none
+  @State private var map = MapController()
+  private let view = ExploreViewStore.shared
+  private let store = SearchQueryStore.shared
+
+  func sort(_ by: SearchSortBy, _ order: SearchSortOrder) {
+    var next = query
+    next.sortBy = by
+    next.sortOrder = order
+    onQueryChange(next)
+  }
+
+  /// The composer, then the sort.
+  func topBar() -> View {
+    VStack(alignment: .leading, spacing: .sm) {
+      composer()
+      HStack(alignment: .center, spacing: .sm) {
+        SortMenu(sortBy: query.sortBy, sortOrder: query.sortOrder, onChange: { by, order in sort(by, order) }, iconOnly: true)
+          .when(.sm) { v in v.hidden() }
+        SortMenu(sortBy: query.sortBy, sortOrder: query.sortOrder, onChange: { by, order in sort(by, order) })
+          .hidden()
+          .when(.sm) { v in v.hidden(false) }
+      }
+      .justify(.end)
+      .frame(width: .full)
+    }
+    .padding(.horizontal, .md)
+    .padding(.top, .md)
+    .padding(.bottom, .sm)
+    .background(.card)
+  }
+
+  func listBody(_ homes: [Property]) -> View {
+    VStack(alignment: .leading, spacing: .md) {
+      if search.isLoading && homes.isEmpty {
+        PropertyResultsGridSkeleton(count: SKELETON_COUNT)
+      } else if search.isFailed {
+        FailedState(
+          title: String(localized: "search.error.title"),
+          description: search.error.map { apiErrorOf($0).message },
+          retryLabel: String(localized: "common.tryAgain"),
+          retry: { Task { try? await search.refetch() } },
+        )
+      } else if homes.isEmpty {
+        HomiioEmptyState(
+          title: String(localized: "search.empty.title"),
+          description: String(localized: "search.empty.description"),
+          art: .search,
+          actionLabel: String(localized: "search.empty.action"),
+          actionIcon: .search,
+          onAction: { onEditSearch() },
+        )
+      } else {
+        PropertyResultsGrid(
+          properties: homes,
+          highlightedId: highlightedId,
+          onPropertyHoverIn: { id in view.setHoveredResultId(id) },
+          onPropertyHoverOut: { view.setHoveredResultId(none) },
+        )
+        if search.hasMore {
+          // The next page is read as its placeholder comes into view.
+          PropertyResultsGridSkeleton(count: NEXT_PAGE_SKELETON_COUNT).onVisible { visible in if visible { Task { try? await search.loadMore() } } }
+        }
+      }
+    }
+    .padding(.horizontal, .md)
+    .padding(.bottom, .md)
+  }
+
+  /// The heading, the cards a page at a time, and the switch to the map.
+  func resultsPane(_ homes: [Property]) -> View {
+    let markers = toMarkers(homes, offering: query.offering)
+    let unmapped = unmappableCount(homes, markers)
+    let total = search.pages.first?.total ?? 0
+    VStack(alignment: .leading, spacing: .none) {
+      topBar()
+      ScrollView {
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(resultsHeading(loading: search.isLoading, echo: search.pages.first?.location, total: total)).font(.title2).weight(.bold).role(.header)
+          if unmapped > 0 {
+            Text(String(localized: "search.header.withoutMapLocation", count: unmapped)).font(.caption1).foregroundStyle(.muted)
+          }
+        }
+        // Committing a new area replaces the heading and the count in place, with nothing focused: said out loud.
+        .liveRegion(.polite)
+        .padding(.horizontal, .md)
+        .padding(.top, .md)
+        .padding(.bottom, .sm)
+        .id("search-list-\(searchQueryId(query))")
+        listBody(homes)
+      }
+      ScreenPrimaryAction(icon: .mapPin, label: String(localized: "search.fab.map"), onPress: { view.toggleResultsView() })
+    }
+  }
+
+  /// A camera movement folded into the "Search this area" state (`reduceMapMovement`).
+  func moved(_ change: MapCameraChange) {
+    let previous = SearchAreaState(anchor: anchor, pending: store.pendingViewport)
+    let next = reduceMapMovement(previous, movementOf(change))
+    if next == previous { return }
+    anchor = next.anchor
+    if next.pending != previous.pending { store.setPendingViewport(next.pending) }
+  }
+
+  /// "Search this area", and which area the results still describe, while a viewport is pending.
+  func searchAreaControls() -> View {
+    VStack(alignment: .center, spacing: .sm) {
+      if let pending = store.pendingViewport {
+        Button(Icon(.refresh), Text(String(localized: "search.actions.searchArea")))
+          .size(.sm)
+          .tint(.accent)
+          .onPress { onCommitLocation(mapBoundsSelection(pending)) }
+        HStack(alignment: .center, spacing: .sm) {
+          Text(String(localized: "search.area.stillShowing", args: ["place": locationDisplayLabel(query.location)])).font(.caption1).shrink(.normal)
+          if let back = anchor ?? committedScopeBounds(query.location) {
+            Button(String(localized: "search.actions.backToSearchedArea")).size(.sm).style(.outline).tint(.neutral).onPress {
+              map.fitBounds(geoBounds(back))
+            }
+          }
+        }
+        .padding(.horizontal, .md)
+        .padding(.vertical, .sm)
+        .background(.card)
+        .corner(.full)
+        .frame(maxWidth: "420")
+        .liveRegion(.polite)
+      }
+    }
+    .padding(.top, .md)
+    .padding(.horizontal, .md)
+  }
+
+  /// The pressed pin's home, over the map's foot, with a close.
+  func preview(_ home: Property?) -> View {
+    VStack(alignment: .center, spacing: .none) {
+      if let home {
+        VStack(alignment: .trailing, spacing: .xs) {
+          Button(Icon(.close)).iconOnly().size(.sm).style(.subtle).tint(.accent).label(String(localized: "search.map.dismissPreview")).onPress { highlightedId = none }
+          PropertyCard(property: home, variant: .compact, horizontal: true)
+        }
+        .padding(.sm)
+        .background(.card)
+        .corner(.xl)
+        .frame(width: .full, maxWidth: "420")
+      }
+    }
+    .padding(.horizontal, .md)
+    .padding(.bottom, .lg)
+  }
+
+  /// The map of the same search, its "Search this area" over it, and the pressed pin's card under it.
+  func mapPane(_ homes: [Property]) -> View {
+    let pins = mapMarkers(toMarkers(homes, offering: query.offering))
+    let chosen = highlightedId.flatMap { id in homes.first(where: { $0.id == id }) }
+    VStack(alignment: .leading, spacing: .none) {
+      // Drawn alone (narrow), the map keeps the composer over it.
+      topBar().when(.lg) { v in v.hidden() }
+      HomiioMap(
+        camera: selectionCamera(query.location),
+        controller: map,
+        markers: pins,
+        selectedId: view.hoveredResultId ?? highlightedId,
+        clustering: MapClustering(),
+        onCameraChanged: { change in moved(change) },
+        onMarkerPress: { marker in highlightedId = marker.id },
+      )
+      .frame(width: .full)
+      .grow()
+      .overlay(searchAreaControls(), .top)
+      .overlay(preview(chosen), .bottom)
+      .id("search-map-\(searchQueryId(query))")
+      ScreenPrimaryAction(icon: .listUnordered, label: String(localized: "search.fab.list"), onPress: { view.toggleResultsView() })
+    }
+    .frame(width: .full)
+    .grow()
+  }
+
+  public var body: some View {
+    let homes = search.pages.flatMap { $0.properties }
+    AppShellPanels(
+      id: "explore",
+      width: 900.0,
+      minWidth: 520.0,
+      maxWidth: 1200.0,
+      detailMinWidth: 380.0,
+      show: view.resultsView == .map ? .detail : .list,
+      list: { resultsPane(homes) },
+      detail: { mapPane(homes) },
+    )
+    // A pending viewport is a box over THIS map: leaving the screen discards it, and a hovered card is not hovered on the next visit.
+    .onDisappear {
+      store.setPendingViewport(none)
+      view.setHoveredResultId(none)
+    }
+  }
+}
