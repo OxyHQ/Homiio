@@ -2,6 +2,7 @@
 // it and whose line is its count, tinted in its colour; an empty folder shows its emoji large in its colour. "New folder" opens a
 // dialog with the name, the colour and the emoji.
 
+import FolderFields
 import Listing
 import Saved
 import SavedKit

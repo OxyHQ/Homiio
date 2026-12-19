@@ -7,6 +7,7 @@
 // The colour row waits on BloomUI's `ColorSwatchPicker` (a Bloom PR in flight): until it lands the new folder takes the first colour,
 // as the original's default did.
 
+import FolderFields
 import Property
 import Saved
 import SavedKit
@@ -115,15 +116,8 @@ public struct SaveToFolderSheet: View {
         VStack(alignment: .leading, spacing: .lg) {
           Text(String(localized: "saved.folder.createNew")).font(.title3).weight(.bold)
           TextField($name, String(localized: "saved.folder.folderNamePlaceholder")).maxLength(100)
-          VStack(alignment: .leading, spacing: .sm) {
-            Text(String(localized: "saved.folder.chooseEmoji")).font(.sm).weight(.medium)
-            HStack(spacing: .sm) {
-              for mark in FOLDER_EMOJIS {
-                Chip(Text(mark)).size(.lg).style(emoji == mark ? .subtle : .outline).selected(emoji == mark).label(mark).onPress { emoji = mark }
-              }
-            }
-            .wrap()
-          }
+          FolderColorField(value: color, onChange: { hex in color = hex }, disabled: busy)
+          FolderEmojiField(value: emoji, onChange: { mark in emoji = mark })
           HStack(spacing: .md) {
             Button(String.common(.cancel)).style(.outline).tint(.neutral).onPress { state.creating = false }.flex("1")
             Button(String(localized: "saved.folder.createAndSave")).loading(busy).disabled(busy || name.trimmed().isEmpty).onPress { create() }.flex("1")

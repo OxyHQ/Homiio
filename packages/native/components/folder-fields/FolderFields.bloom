@@ -1,4 +1,5 @@
-// A folder's colour and emoji fields (`FolderColorSwatches`, `FolderEmojiChips`), shared by the new-folder dialog and a folder's edit.
+// A folder's colour and emoji fields (`FolderColorSwatches`, `FolderEmojiChips`), shared by the new-folder dialog, a folder's edit and
+// the save-to-folder sheet's new folder: a module of their own, so the sheet (which the property card opens) reaches them.
 
 import ColorSwatchPicker
 import Saved
