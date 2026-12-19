@@ -225,7 +225,7 @@ struct RoommateRelationshipCard: View {
         }
         HStack(alignment: .center, spacing: .md) {
           Avatar(roommateAvatar(other, people), { name: name }).size(40)
-          Text(name).font(.md).weight(.semibold).grow()
+          Text(name).font(.md).weight(.semibold).lines(1).grow()
           Text(String(localized: "roommates.relationship.percentMatch", args: ["score": "\(relationship.matchScore)"])).font(.xs).foregroundStyle(.muted)
         }
         if let ended = relationship.endDate.flatMap({ Date.parse(iso8601: $0) }) {
