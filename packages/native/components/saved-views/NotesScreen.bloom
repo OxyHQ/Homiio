@@ -1,0 +1,238 @@
+// Saved → Notes (`app/(pages)/(tabs)/saved/notes.tsx`): every note on every saved home, pinned first then the newest, under All,
+// Active, Pinned and Archived; each note with the home it is on (which opens it), and pin, archive and delete. A press edits the
+// note in a dialog. The notes are the saved homes' (core's Saved store), written back through it.
+//
+// A note's stored colour is not painted: Homiio has no control that sets one, and a stored colour drawn as written is a literal
+// colour outside the theme.
+
+import Property
+import QueryContent
+import Saved
+import SavedKit
+import SavedNotes
+import Session
+import SettingsDialog
+import ShellKit
+import States
+
+/// A note with the home it is on.
+public struct FlatNote: Equatable, Identifiable {
+  public let propertyId: String
+  public let note: PropertyNote
+  public let title: String
+  public let image: String?
+  public let meta: String
+
+  public var id: String { "\(propertyId)-\(note.id)" }
+}
+
+/// Every note of every saved home, with what the card shows of its home (`flatNotes`).
+@MainActor
+public func flatNotes(_ saved: [SavedProperty], mode: BrowseMode) -> [FlatNote] {
+  var out: [FlatNote] = []
+  for item in saved {
+    let p = item.property
+    let title = propertyTitle(p).isEmpty ? String(localized: "reservations.card.propertyFallback") : propertyTitle(p)
+    let offering = resolvePrimaryOffering(p, mode, freeLabel: String(localized: "listing.exchange.free"))
+    var price = ""
+    if offering.kind == .exchange {
+      price = offering.label
+    } else if offering.amount > 0.0 && !offering.currency.isEmpty {
+      let amount = formatMoney(offering.amount, offering.currency)
+      price = offering.unit.map { "\(amount) / \(priceUnitShort($0))" } ?? amount
+    }
+    var meta: [String] = []
+    if !price.isEmpty { meta.append(price) }
+    if let beds = p.bedrooms, beds > 0.0 { meta.append(String(localized: "listing.card.beds", count: beds)) }
+    if let baths = p.bathrooms, baths > 0.0 { meta.append(String(localized: "listing.card.baths", count: baths)) }
+    let place = propertyLocationLabel(p)
+    if !place.isEmpty { meta.append(place) }
+    for note in parseNotes(item.notes) {
+      out.append(FlatNote(propertyId: item.id, note: note, title: title, image: propertyCoverURL(p, variant: .small), meta: meta.joined(separator: " • ")))
+    }
+  }
+  return out
+}
+
+public struct NotesScreen: View {
+  private let session = Session.shared
+  // The screen is drawn for one account (`PerAccount`), so the store it holds is that account's.
+  private let store = SavedStore.shared
+  private let rental = RentalModeStore.shared
+  @State private var filter: NotesFilter = .all
+  @State private var editing: FlatNote? = none
+  @State private var text: String = ""
+  @State private var saving: Bool = false
+
+  /// Writes a home's notes changed by `change` (`persistNotes`); false when it did not go through.
+  func persist(_ propertyId: String, _ change: ([PropertyNote]) -> [PropertyNote]) async -> Bool {
+    guard let item = store.saved.first(where: { $0.id == propertyId }) else { return false }
+    let outcome = await store.updateNotes(propertyId, serializeNotes(change(parseNotes(item.notes))))
+    if outcome == SaveOutcome.failed { toast.error(String(localized: "saved.errors.updateNotesFailed")) }
+    return outcome == SaveOutcome.done
+  }
+
+  func closeEditor() {
+    editing = none
+    text = ""
+  }
+
+  func saveNote() {
+    guard let item = editing else { return }
+    saving = true
+    let body = text
+    Task {
+      let ok = await persist(item.propertyId) { notes in upsertNote(notes, id: item.note.id, text: body) }
+      saving = false
+      if ok {
+        closeEditor()
+        toast.success(String(localized: "saved.notes.saved"))
+      }
+    }
+  }
+
+  func remove(_ item: FlatNote) {
+    Task {
+      let ok = await confirm(
+        title: String(localized: "saved.notes.deleteTitle"),
+        message: String(localized: "saved.notes.deleteMessage"),
+        confirmLabel: String(localized: "common.delete"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !ok { return }
+      if await persist(item.propertyId, { notes in deleteNote(notes, item.note.id) }) {
+        toast.success(String(localized: "saved.notes.deleted"))
+      }
+    }
+  }
+
+  func toggle(_ item: FlatNote, pin: Bool) {
+    Task {
+      _ = await persist(item.propertyId) { notes in pin ? togglePin(notes, item.note.id) : toggleArchive(notes, item.note.id) }
+    }
+  }
+
+  func noteCard(_ item: FlatNote) -> View {
+    let note = item.note
+    let editLabel = String(localized: "saved.actions.editNotes")
+    return Card {
+      VStack(alignment: .leading, spacing: .sm) {
+        Text(note.text).font(.sm).lines(6)
+        ListItem(item.title)
+          .supporting(item.meta)
+          .supportingLines(1)
+          .density(.compact)
+          .prefix(Image(item.image ?? "").frame(width: "44", height: "44").corner(.sm).contentFit(.cover))
+          .trailing(Icon(.arrowRightS).size(.sm).foreground(.textTertiary))
+          .role(.link)
+          .onPress { push(href: "/properties/\(percentEncoded(item.propertyId))") }
+        HStack(spacing: .xs) {
+          Button(Icon(note.isPinned ? .pushpinFill : .pushpin))
+            .size(.sm).style(.subtle).tint(.accent).iconOnly().stopPropagation()
+            .label(note.isPinned ? String(localized: "saved.notes.unpin") : String(localized: "saved.notes.pin"))
+            .onPress { toggle(item, pin: true) }
+          Button(Icon(.archive))
+            .size(.sm).style(.subtle).tint(.accent).iconOnly().stopPropagation()
+            .label(note.isArchived ? String(localized: "saved.notes.unarchive") : String(localized: "saved.notes.archive"))
+            .onPress { toggle(item, pin: false) }
+          Button(Icon(.deleteBin))
+            .size(.sm).style(.subtle).tint(.accent).iconOnly().stopPropagation()
+            .label(String(localized: "common.delete"))
+            .onPress { remove(item) }
+        }
+      }
+      .padding(.all, .md)
+    }
+    .style(.outline)
+    .radius(.lg)
+    .opacity(note.isArchived ? "60" : "opaque")
+    .label("\(editLabel): \(item.title)")
+    .onPress {
+      editing = item
+      text = note.text
+    }
+    .frame(minWidth: "280")
+    .grow()
+  }
+
+  func editor() -> View {
+    Dialog(
+      VStack(alignment: .leading, spacing: .lg) {
+        TextEditor($text, String(localized: "saved.notes.title"))
+          .placeholder(String(localized: "saved.notes.placeholder"))
+          .rows(5)
+          .autoResize()
+          .disabled(saving)
+        HStack(spacing: .sm) {
+          Button(String(localized: "common.cancel")).style(.subtle).tint(.neutral).disabled(saving).onPress { closeEditor() }
+          Button(String(localized: "common.save")).loading(saving).disabled(saving || text.trimmed().isEmpty).onPress { saveNote() }
+        }
+        .justify(.end)
+        .frame(width: .full)
+      }
+      .padding(.horizontal, .xl)
+      .padding(.bottom, .xl),
+    )
+    .title(String(localized: "saved.actions.editNotes"))
+    .label(String(localized: "saved.actions.editNotes"))
+    .frame(maxWidth: "480")
+    .presented(Binding(get: editing != none, set: { on in if !on && !saving { closeEditor() } }))
+  }
+
+  func list() -> View {
+    let visible = notesInOrder(flatNotes(store.saved, mode: rental.browseMode).filter { noteShows($0.note, filter) }, { $0.note })
+    return VStack(alignment: .leading, spacing: .md) {
+      if visible.isEmpty {
+        HomiioEmptyState(
+          title: String(localized: "saved.notes.emptyTitle"),
+          description: String(localized: "saved.notes.emptyDescription"),
+          art: .saved,
+        )
+      } else {
+        HStack(alignment: .top, spacing: .md) {
+          for item in visible {
+            noteCard(item).id(item.id)
+          }
+        }
+        .wrap()
+      }
+    }
+  }
+
+  public var body: some View {
+    ZStack {
+      ScrollView {
+        VStack(spacing: .none) {
+          if !session.resolved {
+            ListSkeleton(count: 4).padding(.all, .lg)
+          } else if !session.signedIn {
+            SavedSignedOut().padding(.all, .lg)
+          } else {
+            Tabs($filter) {
+              TabItem(NotesFilter.all, String(localized: "common.all"))
+              TabItem(NotesFilter.active, String(localized: "saved.notes.filters.active"))
+              TabItem(NotesFilter.pinned, String(localized: "saved.notes.filters.pinned"))
+              TabItem(NotesFilter.archived, String(localized: "saved.notes.filters.archived"))
+            }
+            .style(.underline)
+            .padding(.horizontal, .lg)
+            QueryContent(
+              loading: !store.loaded,
+              failed: store.error != none && store.saved.isEmpty,
+              retry: { await store.sync(force: true) },
+              skeleton: ListSkeleton(count: 4),
+            ) {
+              list()
+            }
+            .padding(.all, .lg)
+            .padding(.bottom, "5xl")
+          }
+        }
+      }
+      editor()
+    }
+    .topToolbar(TopToolbar(String(localized: "saved.notes.title")).backLabel(String(localized: "common.goBack")))
+    .task { await store.sync() }
+  }
+}
