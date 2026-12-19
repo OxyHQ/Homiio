@@ -1,0 +1,231 @@
+// Book a viewing (`/properties/<id>/book-viewing`, `?modifyViewingId=` to change one; `app/(pages)/properties/[id]/book-viewing.tsx`):
+// the listing, which clock the times are on (never an unqualified "10:00"), how the visit happens when the owner offers more than
+// one way, the day, then the owner's slots of that day, or a proposed time when the owner published none (no invented slots), the
+// notes, the policy, and the request. A slot somebody else takes stops being offered: the availability is read again after a send.
+
+import Calendars
+import HomiioApi
+import Property
+import PropertyDetail
+import Session
+import States
+
+/// The form's widest.
+let VIEWING_FORM_WIDTH = 880
+
+/// A time slot chip's narrowest.
+let SLOT_CHIP_MIN_WIDTH = 88
+
+public struct BookViewingScreen: View {
+  public let id: String
+  public var modifyViewingId: String? = none
+  @Query private var listing: Property? = propertyQuery(id)
+  @Query private var availability: ViewingAvailability? = viewingAvailabilityQuery(id)
+  @Query private var existing: ExistingViewing? = existingViewingQuery(modifyViewingId, signedIn: Session.shared.signedIn)
+  // What the visitor entered; none is untouched (the field shows the request being modified, else its empty default).
+  @State private var dateInput: String? = none
+  @State private var timeInput: String? = none
+  @State private var modalityInput: String? = none
+  @State private var messageInput: String? = none
+  @State private var submitting = false
+
+
+  func held() -> ExistingViewing? { existing.value.flatMap { $0 } }
+  func available() -> ViewingAvailability? { availability.value.flatMap { $0 } }
+  func selectedDate() -> String { dateInput ?? held()?.date ?? "" }
+  func modality() -> String { modalityInput ?? held()?.modality ?? "in_person" }
+  func message() -> String { messageInput ?? held()?.message ?? "" }
+  func daySlots() -> [ViewingSlot] { slotsByDate(available()?.slots ?? [], modality: modality())[selectedDate()] ?? [] }
+  func activeTime() -> String {
+    activeViewingTime(timeInput ?? held()?.time ?? "", published: available()?.published ?? false, daySlots: daySlots())
+  }
+
+  func submit(_ property: Property) {
+    let date = selectedDate()
+    let time = activeTime()
+    if date.isEmpty || time.isEmpty {
+      toast.error(String(localized: "viewings.validation.selectDateTime"))
+      return
+    }
+    if !(available()?.published ?? false) && parseMinuteOfDay(time) == none {
+      toast.error(String(localized: "viewings.validation.timeFormat"))
+      return
+    }
+    if !Session.shared.signedIn {
+      toast.error(String(localized: "viewings.error.authRequired"))
+      Session.shared.signIn()
+      return
+    }
+    submitting = true
+    Task {
+      do {
+        if let changing = modifyViewingId {
+          try await sendViewingUpdate(changing, date: date, time: time, modality: modality(), message: message())
+          toast.success(String(localized: "viewings.success.modified"))
+        } else {
+          try await sendViewingRequest(property.id, date: date, time: time, modality: modality(), message: message())
+          toast.success(String(localized: "viewings.success.created"))
+        }
+        QueryCache.shared.invalidate(["viewings", "me"])
+        QueryCache.shared.invalidate(["viewings", "availability", property.id])
+        submitting = false
+        dismiss()
+      } catch {
+        submitting = false
+        if isCancelled(error) { return }
+        toast.error(viewingErrorWords(apiErrorOf(error)))
+      }
+    }
+  }
+
+  func form(_ property: Property, modifying: Bool) -> View {
+    let av = available()
+    let published = av?.published ?? false
+    let byDate = slotsByDate(av?.slots ?? [], modality: modality())
+    let range = bookableRange(published: published, dates: Array(byDate.keys), now: Date.now)
+    let date = selectedDate()
+    let time = activeTime()
+    let place = [property.address.cityName, property.address.regionName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+    return ScrollView {
+      VStack(alignment: .leading, spacing: .xl) {
+        Card {
+          VStack(alignment: .leading, spacing: .xs) {
+            Text(propertyTitle(property)).font(.headline).weight(.semibold).foreground(.foreground)
+            if !place.isEmpty {
+              HStack(alignment: .center, spacing: .xs) {
+                Icon(.mapPin).size("14").foreground(.muted).accessibilityHidden(true)
+                Text(place).font("body-2").foreground(.muted)
+              }
+            }
+          }
+          .padding(.all, .lg)
+          .frame(width: .full)
+        }
+        .style(.outline)
+        .radius(.lg)
+        .elevation(.none)
+        if existing.error != none {
+          Admonition(Text(String(localized: "viewings.error.generic"))).style(.error)
+        }
+        if availability.isLoading {
+          Skeleton("box").frame(width: .full, height: "4xl")
+        }
+        if let zone = av?.timeZone {
+          if av?.timeZoneSource == "fallback" {
+            Admonition(Text(String(localized: "viewings.timezoneUnknown", args: ["zone": zone]))).style(.warning)
+          } else {
+            Admonition(Text(String(localized: "viewings.timezoneNotice", args: ["zone": zone]))).style(.info)
+          }
+        }
+        if !availability.isLoading && !published {
+          Admonition(Text(String(localized: "viewings.noPublishedSlots"))).style(.info)
+        }
+        if offeredModalities(av).count > 1 {
+          VStack(alignment: .leading, spacing: .md) {
+            Text(String(localized: "viewings.modality.title")).font("title-3").weight(.bold).foreground(.foreground)
+            HStack(alignment: .center, spacing: .sm) {
+              for value in offeredModalities(av) {
+                Chip(Text(String.localized("viewings.modality.\(value)")))
+                  .size(.lg)
+                  .selected(modality() == value)
+                  .role(.radio)
+                  .onPress { modalityInput = value }
+                  .id(value)
+              }
+            }
+            .wrap()
+            .role(.radiogroup)
+          }
+        }
+        HStack(alignment: .top, spacing: .xl) {
+          VStack(alignment: .leading, spacing: .md) {
+            Text(String(localized: "viewings.selectDate")).font("title-3").weight(.bold).foreground(.foreground)
+            DayCalendar(
+              selection: Binding(get: civilToLocalDate(date), set: { d in dateInput = d.map { localDateToCivil($0) } }),
+              minDate: range.0,
+              maxDate: range.1,
+              weekStart: .monday,
+              locale: Locale.current.identifier,
+            )
+          }
+          VStack(alignment: .leading, spacing: .md) {
+            Text("\(published ? String(localized: "viewings.availableTimeSlots") : String(localized: "viewings.proposeTime"))\(date.isEmpty ? "" : " - \(civilDateText(date))")")
+              .font("title-3")
+              .weight(.bold)
+              .foreground(.foreground)
+            if published {
+              if !(byDate[date] ?? []).isEmpty {
+                HStack(alignment: .center, spacing: .sm) {
+                  for slot in byDate[date] ?? [] {
+                    Chip(Text(slot.time))
+                      .size(.lg)
+                      .selected(time == slot.time)
+                      .role(.radio)
+                      .label(String(localized: "viewings.slotLabel", args: ["time": slot.time, "minutes": "\(slot.durationMinutes)"]))
+                      .onPress { timeInput = slot.time }
+                      .frame(minWidth: SLOT_CHIP_MIN_WIDTH)
+                      .id(slot.startsAt)
+                  }
+                }
+                .wrap()
+                .role(.radiogroup)
+              } else if !date.isEmpty {
+                HomiioEmptyState(title: "", description: String(localized: "viewings.noSlotsThatDay"), art: .calendar, compact: true)
+              } else {
+                Text(String(localized: "viewings.pickADay")).foreground(.muted)
+              }
+            } else {
+              // A clock time the visitor proposes: never a list of times nobody chose.
+              TextField(Binding(get: time, set: { t in timeInput = t }), String(localized: "viewings.proposeTime"))
+                .placeholder("17:30")
+                .maxLength(5)
+                .keyboard(.numeric)
+            }
+          }
+          .basis("280")
+          .grow()
+        }
+        .wrap()
+        .frame(width: .full)
+        Field(String(localized: "viewings.additionalNotes")) {
+          TextEditor(Binding(get: message(), set: { m in messageInput = m }))
+            .placeholder(String(localized: "viewings.notesPlaceholder"))
+            .rows(4)
+        }
+        Admonition(Text(String(localized: "viewings.policy"))).style(.info)
+        Button(Icon(.calendar), Text(modifying ? String(localized: "viewings.actions.modify") : String(localized: "properties.bookViewing")))
+          .style(.solid)
+          .tint(.accent)
+          .size(.lg)
+          .loading(submitting)
+          .disabled(date.isEmpty || time.isEmpty || submitting)
+          .onPress { submit(property) }
+      }
+      .padding(.all, .lg)
+      .padding(.bottom, "3xl")
+      .frame(width: .full, maxWidth: VIEWING_FORM_WIDTH)
+    }
+  }
+
+  public var body: some View {
+    let modifying = modifyViewingId != none
+    let title = modifying ? String(localized: "viewings.actions.modify") : String(localized: "properties.bookViewing")
+    Group {
+      if let held = listing.value, let property = held {
+        form(property, modifying: modifying).topToolbar(TopToolbar(title)).scrollEdge(.soft)
+      } else if let held = listing.value, held == none {
+        FailedState(title: String(localized: "property.notFound"), description: String(localized: "property.notFoundHelp"), icon: .home, retryLabel: String(localized: "common.goBack")) {
+          if canDismiss() { dismiss() } else { replace(href: "/") }
+        }
+        .topToolbar(TopToolbar(title))
+      } else if listing.error != none {
+        FailedState(title: String(localized: "property.error"), icon: .home, retryLabel: String(localized: "common.tryAgain")) {
+          Task { try? await listing.refetch() }
+        }
+        .topToolbar(TopToolbar(title))
+      } else {
+        PropertyDetailSkeleton().topToolbar(TopToolbar(title))
+      }
+    }
+  }
+}

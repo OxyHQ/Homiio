@@ -1,0 +1,9 @@
+import DetailViews
+
+/// Book a viewing (`/properties/<id>/book-viewing`, `?modifyViewingId=<id>` to change one; `app/(pages)/properties/[id]/book-viewing.tsx`).
+struct BookViewingRoute: View {
+  let id: String
+  var modifyViewingId: String? = none
+
+  var body: some View { BookViewingScreen(id: id, modifyViewingId: modifyViewingId) }
+}

@@ -1,0 +1,8 @@
+import DetailViews
+
+/// A listing's page (`/properties/<id>`, `app/(pages)/properties/[id]/index.tsx`).
+struct PropertyScreen: View {
+  let id: String
+
+  var body: some View { PropertyDetailScreen(id: id) }
+}
