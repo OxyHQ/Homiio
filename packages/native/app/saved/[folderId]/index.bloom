@@ -1,0 +1,8 @@
+import SavedViews
+
+/// A saved folder (`app/(pages)/(tabs)/saved/[folderId]/index.tsx`).
+struct SavedFolderRoute: View {
+  let folderId: String
+
+  var body: some View { SavedFolderScreen(folderId: folderId) }
+}

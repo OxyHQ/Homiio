@@ -322,3 +322,31 @@ public func alertLine(_ search: SavedSearch, now: Date) -> AlertLine {
   if search.cadence == "off" { return AlertLine(cadenceKey: none, offKey: "saved.search.alertsOff") }
   return AlertLine(cadenceKey: "alerts.cadence.\(search.cadence)", offKey: "saved.search.alertsOff")
 }
+
+/// An offering's label key (`OFFERING_LABEL_KEYS`).
+public func savedSearchOfferingKey(_ offering: Offering) -> String {
+  switch offering {
+  case .longTermRent: return "search.mode.longTerm"
+  case .shortTermRent: return "search.mode.vacation"
+  case .sale: return "search.mode.buy"
+  case .exchange: return "search.mode.exchange"
+  }
+}
+
+/// What a saved search looks for, as a card's lines (`savedSearchCriteria`): the place (its words when it stored none, else
+/// "Anywhere"), the offering, then the price, the kinds, bedrooms, bathrooms, the stay's dates and the guests it sets, and its words
+/// in quotes when a place is also stored.
+public func savedSearchCriteria(_ search: SavedSearch, locale: String = formatLocale()) -> [String] {
+  let query = savedSearchQuery(search)
+  let words = search.query.trimmed()
+  let place = search.location != none ? locationDisplayLabel(search.location) : (words.isEmpty ? String(localized: "search.summary.anywhere") : words)
+  var lines = [place, String(localized: savedSearchOfferingKey(query.offering))]
+  if let price = priceLabel(query, locale: locale) { lines.append(price) }
+  if let types = typeLabel(query) { lines.append(types) }
+  if let beds = query.bedrooms, beds > 0 { lines.append(String(localized: "listing.card.beds", count: beds)) }
+  if let baths = query.bathrooms, baths > 0 { lines.append(String(localized: "listing.card.baths", count: baths)) }
+  if let dates = datesLabel(query, locale: locale) { lines.append(dates) }
+  if let guests = guestsLabel(query) { lines.append(guests) }
+  if search.location != none, let text = query.queryText, !text.isEmpty { lines.append("“\(text)”") }
+  return lines
+}

@@ -1,0 +1,121 @@
+// The Saved page's saved homes (`SavedHomesSection`): a search over their titles and cities and the recency chips narrow them, then
+// they are grouped by how each is offered, the browse mode's group first. Saved has no paged endpoint, so the groups show the list a
+// window at a time: the next window when the end of the page comes into sight.
+
+import Property
+import PropertyCard
+import Saved
+import SavedKit
+import ShellKit
+import States
+
+public struct SavedHomesSection: View {
+  private let store = SavedStore.shared
+  private let rental = RentalModeStore.shared
+  @State private var query: String = ""
+  @State private var recency: SavedRecency = .all
+  @State private var shown: Int = SAVED_HOMES_WINDOW
+
+  func choose(_ chip: SavedRecency) {
+    recency = chip
+    shown = SAVED_HOMES_WINDOW
+  }
+
+  func clear() {
+    query = ""
+    recency = .all
+    shown = SAVED_HOMES_WINDOW
+  }
+
+  func open(_ home: Property) { push(href: "/properties/\(percentEncoded(home.id))") }
+
+  func controls() -> View {
+    VStack(alignment: .leading, spacing: .md) {
+      Search($query)
+        .placeholder(String(localized: "saved.searchPlaceholder"))
+        .label(String(localized: "saved.searchPlaceholder"))
+      HStack(spacing: .sm) {
+        for chip in SavedRecency.allCases {
+          Chip(Text(String(localized: savedRecencyKey(chip))))
+            .size(.md)
+            .style(recency == chip ? .solid : .outline)
+            .tint(recency == chip ? .accent : .neutral)
+            .selected(recency == chip)
+            .onPress { choose(chip) }
+            .id(chip.rawValue)
+        }
+      }
+      .wrap()
+    }
+    .frame(width: .full)
+  }
+
+  func groups(_ filtered: [SavedProperty]) -> View {
+    let window = Array(filtered.prefix(shown)).map { $0.property }
+    let grouped = groupSavedHomes(window, mode: rental.browseMode, freeLabel: String(localized: "listing.exchange.free"))
+    return VStack(alignment: .leading, spacing: "4xl") {
+      for group in grouped {
+        VStack(alignment: .leading, spacing: .lg) {
+          Text(String(localized: savedGroupKey(group.kind))).font(.body).weight(.semibold).headingLevel(3)
+          PropertyResultsGrid(properties: group.homes, onPropertyPress: { home in open(home) })
+        }
+        .frame(width: .full)
+        .id(savedGroupKey(group.kind))
+      }
+      if shown < filtered.count {
+        PropertyResultsGridSkeleton(count: 2).onVisible { visible in
+          if visible { shown = min(shown + SAVED_HOMES_WINDOW, filtered.count) }
+        }
+      }
+    }
+    .frame(width: .full)
+  }
+
+  public var body: some View {
+    let saved = store.saved
+    let filtered = filterSavedHomes(saved, query: query, recency: recency, now: Date.now)
+    SavedSection(
+      title: String(localized: "saved.sections.homes"),
+      description: saved.isEmpty ? none : String(localized: "saved.folder.propertyCount", count: Double(saved.count)),
+    ) {
+      if !store.loaded && saved.isEmpty {
+        PropertyResultsGridSkeleton(count: 4)
+      } else if store.error != none && saved.isEmpty {
+        FailedState(
+          title: String(localized: "saved.loadFailed"),
+          description: store.error,
+          retryLabel: String(localized: "common.retry"),
+          retry: { Task { await store.sync(force: true) } },
+        )
+      } else if saved.isEmpty {
+        HomiioEmptyState(
+          title: String(localized: "emptyStates.noSavedHomes"),
+          description: String(localized: "saved.noPropertiesDescription"),
+          art: .saved,
+          actionLabel: String(localized: "saved.exploreCta"),
+          actionIcon: .search,
+          onAction: { push(href: "/explore") },
+        )
+      } else {
+        VStack(alignment: .leading, spacing: .xl) {
+          controls()
+          if filtered.isEmpty {
+            HomiioEmptyState(
+              title: String(localized: "emptyStates.noMatchingHomes"),
+              description: String(localized: "saved.adjustFilters"),
+              art: .search,
+              compact: true,
+              actionLabel: String(localized: "search.actions.clearAll"),
+              onAction: { clear() },
+            )
+          } else {
+            groups(filtered)
+          }
+        }
+        .frame(width: .full)
+      }
+    }
+    // A new search starts the window again.
+    .onChange(of: query) { _, _ in shown = SAVED_HOMES_WINDOW }
+  }
+}

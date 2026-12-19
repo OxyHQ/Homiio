@@ -1,0 +1,6 @@
+import SavedViews
+
+/// Saved (`app/(pages)/(tabs)/saved/index.tsx`).
+struct SavedRoute: View {
+  var body: some View { SavedScreen() }
+}

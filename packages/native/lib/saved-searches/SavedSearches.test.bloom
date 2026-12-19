@@ -109,3 +109,12 @@ test("a settings write sends only what changed, a cleared mute as null") {
   #expect(fields?["name"] == none)
   #expect(fields?["isPrimaryArea"] == none)
 }
+
+test("a card's criteria: the place, the offering, then only what the search sets") {
+  let lines = savedSearchCriteria(try saved("\"filters\":{\"offering\":\"sale\",\"bedrooms\":2}"), locale: "en")
+  #expect(lines.count == 3)
+  #expect(lines[1] == String(localized: "search.mode.buy"))
+  #expect(lines[2] == String(localized: "listing.card.beds", count: 2.0))
+  let bare = savedSearchCriteria(try saved(location: "null"), locale: "en")
+  #expect(bare == [String(localized: "search.summary.anywhere"), String(localized: "search.mode.longTerm")])
+}

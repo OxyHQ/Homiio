@@ -1,0 +1,102 @@
+// The Saved page's folders (`SavedFoldersSection`): each a BloomUI WishlistCard whose cover is up to four photos of the homes saved in
+// it and whose line is its count, tinted in its colour; an empty folder shows its emoji large in its colour. "New folder" opens a
+// dialog with the name, the colour and the emoji.
+
+import Listing
+import Saved
+import SavedKit
+import States
+
+public struct SavedFoldersSection: View {
+  // Drawn inside a screen made for one account (`PerAccount`).
+  private let store = SavedStore.shared
+  @State private var creating: Bool = false
+  @State private var name: String = ""
+  @State private var color: String = FOLDER_COLORS[0]
+  @State private var emoji: String = FOLDER_EMOJIS[0]
+  @State private var saving: Bool = false
+
+  func close() {
+    creating = false
+    name = ""
+    color = FOLDER_COLORS[0]
+    emoji = FOLDER_EMOJIS[0]
+  }
+
+  func create() {
+    let trimmed = name.trimmed()
+    if trimmed.isEmpty {
+      toast.error(String(localized: "saved.folder.alertFolderNameRequired"))
+      return
+    }
+    saving = true
+    Task {
+      // The store says how it went.
+      let made = await store.createFolder(FolderDraft(name: trimmed, color: color, icon: emoji))
+      saving = false
+      if made != none { close() }
+    }
+  }
+
+  func dialog() -> View {
+    Dialog(
+      VStack(alignment: .leading, spacing: .lg) {
+        Field(String(localized: "saved.folder.folderNamePlaceholder")) {
+          TextField($name, String(localized: "saved.folder.folderNamePlaceholder")).maxLength(100).disabled(saving)
+        }
+        FolderColorField(value: color, onChange: { hex in color = hex }, disabled: saving)
+        FolderEmojiField(value: emoji, onChange: { mark in emoji = mark })
+        HStack(spacing: .sm) {
+          Button(String(localized: "common.cancel")).style(.subtle).tint(.neutral).disabled(saving).onPress { close() }
+          Button(String(localized: "common.create")).loading(saving).disabled(saving || name.trimmed().isEmpty).onPress { create() }
+        }
+        .justify(.end)
+        .frame(width: .full)
+      }
+      .padding(.horizontal, .xl)
+      .padding(.bottom, .xl),
+    )
+    .title(String(localized: "saved.folder.createNew"))
+    .label(String(localized: "saved.folder.createNew"))
+    .frame(maxWidth: "440")
+    .presented(Binding(get: creating, set: { on in if !on && !saving { close() } }))
+  }
+
+  func card(_ folder: SavedFolder, _ covers: [String: [String]]) -> View {
+    let tint: Color? = folder.color.isEmpty ? none : Color(hex: folder.color)
+    let mark = folder.icon.isEmpty ? "📁" : folder.icon
+    return WishlistCard(
+      name: "\(mark) \(folder.name)",
+      photos: covers[folder.id] ?? [],
+      description: String(localized: "saved.folder.propertyCount", count: Double(folder.propertyCount)),
+      tint: tint,
+      empty: Text(mark).font("title-1"),
+      href: "/saved/\(percentEncoded(folder.id))",
+      label: String(localized: "saved.openFolder", args: ["name": folder.name]),
+    )
+    .id(folder.id)
+  }
+
+  public var body: some View {
+    let folders = store.folders
+    let covers = folderCovers(store.saved)
+    SavedSection(
+      title: String(localized: "saved.sections.folders"),
+      action: Button(Icon(.add), Text(String(localized: "saved.createFolder"))).size(.sm).style(.outline).tint(.neutral).onPress { creating = true },
+    ) {
+      VStack(alignment: .leading, spacing: .none) {
+        if store.loading && folders.isEmpty {
+          ListingCardGridSkeleton(count: 2, density: .compact)
+        } else if folders.isEmpty {
+          HomiioEmptyState(title: String(localized: "saved.noFoldersDescription"), art: .collections, compact: true)
+        } else {
+          ListingCardGrid(density: .compact) {
+            for folder in folders { card(folder, covers) }
+          }
+        }
+      }
+      .frame(width: .full)
+      dialog()
+    }
+  }
+}

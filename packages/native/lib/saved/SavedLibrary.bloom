@@ -1,0 +1,122 @@
+// What the Saved screens show of the person's saves (the Expo app's `utils/savedFolders.ts` and `SavedHomesSection`, `SavedFoldersSection`):
+// a folder's homes, its cover photos, and the saved homes narrowed by a search and a recency chip, then grouped by how each home is
+// offered. Pure readers; the screens are components/saved-views'.
+
+import Property
+import ShellKit
+
+/// The saves in one folder (`propertiesInFolder`): none is every save, not the unfiled ones.
+public func propertiesInFolder(_ saved: [SavedProperty], _ folderId: String?) -> [SavedProperty] {
+  guard let id = folderId, !id.isEmpty else { return saved }
+  return saved.filter { $0.folderId == id }
+}
+
+/// Each saved home's note, trimmed, by the home's id (`notesById`): a home with no note has none.
+public func savedNotesById(_ saved: [SavedProperty]) -> [String: String] {
+  var notes: [String: String] = [:]
+  for save in saved {
+    let text = (save.notes ?? "").trimmed()
+    if !text.isEmpty { notes[save.id] = text }
+  }
+  return notes
+}
+
+/// How many photos a folder's cover shows.
+public let FOLDER_COVER_PHOTOS = 4
+
+/// Each folder's cover (`coversByFolder`): the first photos of the homes saved in it, at most four, in the list's order.
+public func folderCovers(_ saved: [SavedProperty], max: Int = FOLDER_COVER_PHOTOS) -> [String: [String]] {
+  var covers: [String: [String]] = [:]
+  for save in saved {
+    guard let folder = save.folderId, !folder.isEmpty else { continue }
+    var list = covers[folder] ?? []
+    if list.count >= max { continue }
+    if let url = propertyCoverURL(save.property, variant: .small) { list.append(url) }
+    covers[folder] = list
+  }
+  return covers
+}
+
+/// The saved homes' recency chips (`RECENCY_CHIPS`).
+public enum SavedRecency: String, Equatable, CaseIterable {
+  case all = "all"
+  case recent = "recent"
+  case noted = "noted"
+}
+
+/// A chip's label key.
+public func savedRecencyKey(_ recency: SavedRecency) -> String {
+  switch recency {
+  case .all: return "common.all"
+  case .recent: return "saved.filters.thisWeek"
+  case .noted: return "saved.filters.withNotes"
+  }
+}
+
+let SAVED_WEEK_SECONDS = 604800.0
+
+/// The saves a search and a chip leave (`filtered`): the search matches the title or the city; "This week" is saved within seven days
+/// of `now` (a save with no date counts as now); "With notes" has a note.
+public func filterSavedHomes(_ saved: [SavedProperty], query: String, recency: SavedRecency, now: Date) -> [SavedProperty] {
+  let q = query.trimmed().lowercased()
+  return saved.filter { save in
+    if !q.isEmpty {
+      let title = propertyTitle(save.property).lowercased()
+      let city = (save.property.address.cityName ?? "").lowercased()
+      if !title.contains(q) && !city.contains(q) { return false }
+    }
+    switch recency {
+    case .recent:
+      let at = save.savedAt ?? now
+      return now.timeIntervalSince(at) <= SAVED_WEEK_SECONDS
+    case .noted:
+      return !(save.notes ?? "").trimmed().isEmpty
+    case .all:
+      return true
+    }
+  }
+}
+
+/// How many saved homes the page shows at first, and how many more each time its end comes into sight.
+public let SAVED_HOMES_WINDOW = 24
+
+/// One group of saved homes: how they are offered, and the homes.
+public struct SavedHomesGroup: Equatable {
+  public let kind: OfferingKind
+  public let homes: [Property]
+}
+
+/// A kind's locale key under `saved.groups`.
+public func savedGroupKey(_ kind: OfferingKind) -> String {
+  switch kind {
+  case .longTerm: return "saved.groups.long_term"
+  case .shortTerm: return "saved.groups.short_term"
+  case .sale: return "saved.groups.sale"
+  case .exchange: return "saved.groups.exchange"
+  }
+}
+
+func browseModeKind(_ mode: BrowseMode) -> OfferingKind {
+  switch mode {
+  case .longTerm: return .longTerm
+  case .vacation: return .shortTerm
+  case .buy: return .sale
+  case .exchange: return .exchange
+  }
+}
+
+/// The homes grouped by the offering each card prices (`resolvePrimaryOffering`, so "For sale" never shows a rent), the browse mode's
+/// group first, then rent, stays, sale and swaps; empty groups left out.
+public func groupSavedHomes(_ homes: [Property], mode: BrowseMode, freeLabel: String) -> [SavedHomesGroup] {
+  let first = browseModeKind(mode)
+  var order: [OfferingKind] = [first]
+  for kind in [OfferingKind.longTerm, OfferingKind.shortTerm, OfferingKind.sale, OfferingKind.exchange] {
+    if kind != first { order.append(kind) }
+  }
+  var groups: [SavedHomesGroup] = []
+  for kind in order {
+    let inKind = homes.filter { resolvePrimaryOffering($0, mode, freeLabel: freeLabel).kind == kind }
+    if !inKind.isEmpty { groups.append(SavedHomesGroup(kind: kind, homes: inKind)) }
+  }
+  return groups
+}

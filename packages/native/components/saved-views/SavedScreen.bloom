@@ -1,0 +1,75 @@
+// Saved (`app/(pages)/(tabs)/saved/index.tsx`, `SavedPageBody`): the saved searches beside the upcoming stays and swaps on a wide
+// page (one under the other on a narrow one), then the folders, then every saved home. The toolbar leads to Notes and to the alert
+// history. Signed out: the sign-in.
+
+import Saved
+import SavedKit
+import Session
+import SavedSearches
+import SettingsDialog
+
+/// The page's column: 1120 at most, with its 16 gutters inside it.
+let SAVED_COLUMN_MAX_WIDTH: Double = 1152.0
+
+public struct SavedScreen: View {
+  private let session = Session.shared
+  // The screen is drawn for one account (`PerAccount`), so the store it holds is that account's.
+  private let store = SavedStore.shared
+  @State private var refreshing: Bool = false
+
+  public init() {}
+
+  /// A pull reads the saves, the folders and the saved searches again.
+  func refresh() {
+    refreshing = true
+    QueryCache.shared.invalidate(SAVED_SEARCHES_PREFIX)
+    Task {
+      await store.sync(force: true)
+      refreshing = false
+    }
+  }
+
+  func toolbar() -> View {
+    TopToolbar(String(localized: "saved.header")).toolbar {
+      if session.signedIn {
+        Button(Icon(.fileText)).iconOnly().style(.subtle).label(String(localized: "saved.notes.title")).onPress { push(href: "/saved/notes") }
+        Button(Icon(.bell)).iconOnly().style(.subtle).label(String(localized: "alerts.history.title")).onPress { push(href: "/saved/alerts") }
+      }
+    }
+  }
+
+  func page() -> View {
+    VStack(alignment: .leading, spacing: "4xlPlus") {
+      // Two columns from `lg`, one under the other below it.
+      VStack(alignment: .leading, spacing: "4xl") {
+        SavedSearchesSection().grow().shrink(.normal)
+        UpcomingTripsSection().grow().shrink(.normal)
+      }
+      .frame(width: .full)
+      .axis(.vertical)
+      .when(.lg) { v in v.axis(.horizontal) }
+      SavedFoldersSection()
+      SavedHomesSection()
+    }
+    .padding(.horizontal, .lg)
+    .padding(.top, "2xl")
+    .padding(.bottom, "5xl")
+    .frame(width: .full, maxWidth: SAVED_COLUMN_MAX_WIDTH)
+    .alignSelf(.center)
+  }
+
+  public var body: some View {
+    ScrollView {
+      if !session.resolved {
+        ListSkeleton(count: 4).padding(.all, .lg)
+      } else if !session.signedIn {
+        SavedSignedOut()
+      } else {
+        page()
+      }
+    }
+    .refreshable({ refreshing: refreshing, onRefresh: { refresh() } })
+    .topToolbar(toolbar())
+    .task { await store.sync() }
+  }
+}
