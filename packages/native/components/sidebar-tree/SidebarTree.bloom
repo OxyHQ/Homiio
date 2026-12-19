@@ -1,0 +1,75 @@
+// The sidebar's tree (`components/SideBar`'s `tree`): what the person was looking at and the folders they made, under the
+// destinations. "Recently viewed" lists their latest homes, each with Today, Yesterday or Earlier; "Saved folders" the folders they
+// made that hold homes (never the default one), each with its count. A section with nothing in it is not drawn.
+
+import Property
+import Recent
+import Saved
+import SavedKit
+import Session
+import Sidebar
+
+/// How many folders and recent homes the tree lists (`MAX_FOLDERS`, `MAX_RECENT`).
+public let SIDEBAR_MAX_FOLDERS = 5
+public let SIDEBAR_MAX_RECENT = 10
+
+/// Today, Yesterday or Earlier, as a recent row's chip (`dayBucket`); a home with no time is today's.
+public func recentDayBucket(_ seen: Date?, now: Date = Date.now) -> String {
+  guard let at = seen else { return String(localized: "sidebar.recent.today") }
+  let calendar = Calendar.current
+  if calendar.isSameDay(at, now) { return String(localized: "sidebar.recent.today") }
+  if calendar.isSameDay(at, now - 86400.0) { return String(localized: "sidebar.recent.yesterday") }
+  return String(localized: "sidebar.recent.earlier")
+}
+
+/// The recent rows: newest first (a home with no time first), at most ten, each a link to the home.
+public func recentTreeItems(_ homes: [Property], now: Date = Date.now) -> [TreeItem] {
+  let dated = homes.filter { !$0.id.isEmpty }.map { h in (home: h, at: h.updatedAt ?? h.createdAt) }
+  let ordered = dated.sorted { a, b in
+    let x = a.at?.timeIntervalSince1970 ?? Double.infinity
+    let y = b.at?.timeIntervalSince1970 ?? Double.infinity
+    return x > y
+  }
+  return ordered.prefix(SIDEBAR_MAX_RECENT).map { e in
+    TreeItem(id: "recent:\(e.home.id)", label: propertyTitle(e.home, format: .short), meta: recentDayBucket(e.at, now: now), href: "/properties/\(e.home.id)")
+  }
+}
+
+/// The folder rows: the person's own folders that hold homes, at most five, each with its count.
+public func folderTreeItems(_ folders: [SavedFolder]) -> [TreeItem] {
+  folders.filter { !$0.isDefault && $0.propertyCount > 0 }.prefix(SIDEBAR_MAX_FOLDERS).map { f in
+    TreeItem(id: "folder:\(f.id)", label: f.name, meta: "\(f.propertyCount)", href: "/saved/\(f.id)")
+  }
+}
+
+/// The row of the page in front (`selectedTreeItem`): a saved folder's, else a home's.
+public func selectedTreeItem(_ pathname: String) -> String? {
+  let parts = pathname.components(separatedBy: "?")[0].components(separatedBy: "/").filter { !$0.isEmpty }
+  if parts.count >= 2 && parts[0] == "saved" { return "folder:\(parts[1])" }
+  if parts.count >= 2 && parts[0] == "properties" { return "recent:\(parts[1])" }
+  return none
+}
+
+/// The tree under the sidebar's destinations.
+public struct HomiioSidebarTree: View {
+  @Environment(\.pathname) private var pathname
+  private let saved = SavedStore.shared
+  @Query private var recent: [Property] = recentlyViewedQuery(Session.shared.accountId)
+
+  public init() {}
+
+  public var body: some View {
+    let recentRows = recentTreeItems(recent.value ?? [])
+    let folderRows = folderTreeItems(saved.folders)
+    let selected = selectedTreeItem(pathname)
+    VStack(alignment: .leading, spacing: .md) {
+      if !recentRows.isEmpty {
+        TreeSection(label: String(localized: "sidebar.recent.title"), items: recentRows, selected: selected, size: .md)
+      }
+      if !folderRows.isEmpty {
+        TreeSection(label: String(localized: "sidebar.savedProperties.title"), items: folderRows, selected: selected, size: .md)
+      }
+    }
+    .task { await saved.sync() }
+  }
+}

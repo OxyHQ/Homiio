@@ -1,0 +1,27 @@
+// The sidebar's tree (`components/SideBar`'s `tree`, `dayBucket`, `selectedTreeItem`).
+
+import Property
+import Saved
+import SidebarTree
+
+test("a recent home reads Today, Yesterday or Earlier, a home with no time Today") {
+  let now = Date(timeIntervalSince1970: 1_800_000_000)
+  #expect(recentDayBucket(now, now: now) == String(localized: "sidebar.recent.today"))
+  #expect(recentDayBucket(now - 86400.0, now: now) == String(localized: "sidebar.recent.yesterday"))
+  #expect(recentDayBucket(now - 5.0 * 86400.0, now: now) == String(localized: "sidebar.recent.earlier"))
+  #expect(recentDayBucket(none, now: now) == String(localized: "sidebar.recent.today"))
+}
+
+test("the folders listed are the person's own with homes, at most five, each with its count") {
+  let folders = [SavedFolder(id: "d", name: "Default", isDefault: true, propertyCount: 3), SavedFolder(id: "e", name: "Empty")]
+    + (1...6).map { SavedFolder(id: "f\($0)", name: "F\($0)", propertyCount: $0) }
+  let rows = folderTreeItems(folders)
+  #expect(rows.count == SIDEBAR_MAX_FOLDERS)
+  #expect(rows[0].id == "folder:f1" && rows[0].meta == "1" && rows[0].href == "/saved/f1")
+}
+
+test("the row in front is a saved folder's, else a home's, else none") {
+  #expect(selectedTreeItem("/saved/f1") == "folder:f1")
+  #expect(selectedTreeItem("/properties/p1?x=1") == "recent:p1")
+  #expect(selectedTreeItem("/explore") == none)
+}

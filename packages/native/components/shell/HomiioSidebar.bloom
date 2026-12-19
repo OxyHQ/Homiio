@@ -8,6 +8,7 @@ import OxyClient
 import Session
 import ShellKit
 import Sidebar
+import SidebarTree
 import SindiViews
 
 /// The logo's side (`LogoIcon size={26}`).
@@ -189,6 +190,8 @@ public struct HomiioSidebar: View {
       mode: rental.browseMode.rawValue,
       onModeChange: { id in if let next = BrowseMode(rawValue: id) { rental.setBrowseMode(next) } },
       primaryAction: SidebarAction(icon: { GemieAvatarIcon() }, label: String(localized: "sidebar.navigation.askAlia"), onPress: { askAlia() }),
+      // Under the destinations: the person's recent homes and their folders (components/sidebar-tree).
+      content: { HomiioSidebarTree() },
       onClose: { sidebarState.hide() },
       messages: SidebarMessages(sidebar: "Homiio", close: String.common(.close)),
       form: form,

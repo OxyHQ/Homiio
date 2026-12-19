@@ -122,6 +122,7 @@ public struct Property: Equatable {
   /// The server's hint that the person saved it, before the saved store has read their folders.
   public var isSaved: Bool? = none
   public var createdAt: Date? = none
+  public var updatedAt: Date? = none
   /// The object as the API sent it.
   public var raw: JSONValue = JSONValue.null
 }
@@ -247,6 +248,7 @@ extension Property {
       maxGuests: intOf(json["maxGuests"]),
       isSaved: json["isSaved"]?.bool,
       createdAt: dateOf(json["createdAt"]),
+      updatedAt: dateOf(json["updatedAt"]),
       raw: json,
     )
   }
