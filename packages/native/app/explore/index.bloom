@@ -133,7 +133,7 @@ private struct ExploreRoute: View {
   /// A failure in one panel: the composer, then the reason and "Choose a place".
   func failure(title: String, description: String) -> View {
     VStack(alignment: .leading, spacing: .lg) {
-      composer(unresolved: true)
+      composer(unresolved: true).frame(width: .full, maxWidth: EXPLORE_COMPOSER_MAX).alignSelf(.center)
       FailedState(
         title: title,
         description: description,

@@ -1,0 +1,109 @@
+import AppShell
+import HomeSearch
+import HomiioApi
+import Property
+import PropertyCard
+import SearchControls
+import SearchQuery
+import States
+
+/// Every home (`app/(pages)/properties/index.tsx`): the default search's results, a page at a time, under a bar with the search's
+/// summary (it opens Explore), the sort and Recently viewed; "Add property" is the screen's action.
+///
+/// Gap: the Filters trigger and dialog (StayFilters' `FilterTriggerButton`, `SearchFiltersDialog`, the search helper's), and with
+/// them the empty state's way to them.
+struct PropertiesScreen: View {
+  var body: some View { PropertiesList() }
+}
+
+/// Cards drawn while the first page loads, and while the next one does.
+let PROPERTIES_SKELETON_COUNT = 6
+let PROPERTIES_NEXT_PAGE_COUNT = 2
+
+/// The heading (`resultsHeading`): loading, nothing, or the count.
+func propertiesHeading(loading: Bool, total: Int) -> String {
+  if loading { return String(localized: "properties.header.loading") }
+  if total == 0 { return String(localized: "properties.header.empty") }
+  return String(localized: "search.header.count", count: total)
+}
+
+private struct PropertiesList: View {
+  @State private var query = SearchQuery()
+  @PagedQuery(key: searchQueryKey(query), initialPage: 1, nextPage: { last, _ in last.hasMore ? last.page + 1 : none }, staleTime: .minutes(1), gcTime: .minutes(10))
+  private var search: PropertySearchPage = { page, signal in try await fetchSearchPage(query, page: page, cancellation: signal) }
+
+  func sort(_ by: SearchSortBy, _ order: SearchSortOrder) {
+    var next = query
+    next.sortBy = by
+    next.sortOrder = order
+    query = next
+  }
+
+  /// The search's summary (it opens Explore), the sort and Recently viewed; on a phone the last two as glyphs.
+  func bar() -> View {
+    let recent = String(localized: "properties.actions.recent")
+    HStack(alignment: .center, spacing: .sm) {
+      StaySearchCompact(
+        onPress: { push(href: "/explore") },
+        title: locationDisplayLabel(query.location),
+        summary: summaryLine(query),
+        label: String(localized: "search.summary.edit"),
+      )
+      .grow()
+      .shrink(.normal)
+      .frame(maxWidth: "520")
+      SortMenu(sortBy: query.sortBy, sortOrder: query.sortOrder, onChange: { by, order in sort(by, order) }, iconOnly: true)
+        .when(.sm) { v in v.hidden() }
+      SortMenu(sortBy: query.sortBy, sortOrder: query.sortOrder, onChange: { by, order in sort(by, order) })
+        .hidden()
+        .when(.sm) { v in v.hidden(false) }
+      Button(Icon(.time)).iconOnly().style(.outline).tint(.neutral).label(recent).onPress { push(href: "/properties/recently-viewed") }
+        .when(.sm) { v in v.hidden() }
+      Button(Icon(.time), Text(recent)).style(.outline).tint(.neutral).label(recent).onPress { push(href: "/properties/recently-viewed") }
+        .hidden()
+        .when(.sm) { v in v.hidden(false) }
+    }
+    .padding(.horizontal, .lg)
+    .padding(.vertical, .md)
+    .background(.card)
+    .border(.border, .hairline, .bottom)
+    .frame(width: .full)
+    .sticky()
+  }
+
+  func list(_ homes: [Property]) -> View {
+    VStack(alignment: .leading, spacing: .md) {
+      if search.isLoading && homes.isEmpty {
+        PropertyResultsGridSkeleton(count: PROPERTIES_SKELETON_COUNT)
+      } else if search.isFailed {
+        FailedState(
+          title: String(localized: "properties.error.title"),
+          description: search.error.map { apiErrorOf($0).message },
+          retryLabel: String(localized: "common.tryAgain"),
+          retry: { Task { try? await search.refetch() } },
+        )
+      } else if homes.isEmpty {
+        HomiioEmptyState(title: String(localized: "properties.empty.title"), description: String(localized: "properties.empty.description"), art: .search)
+      } else {
+        PropertyResultsGrid(properties: homes)
+        if search.hasMore {
+          PropertyResultsGridSkeleton(count: PROPERTIES_NEXT_PAGE_COUNT).onVisible { visible in if visible { Task { try? await search.loadMore() } } }
+        }
+      }
+    }
+    .padding(.horizontal, .lg)
+    .padding(.bottom, .lg)
+  }
+
+  var body: some View {
+    let homes = search.pages.flatMap { $0.properties }
+    VStack(alignment: .leading, spacing: .none) {
+      bar()
+      Text(propertiesHeading(loading: search.isLoading, total: search.pages.first?.total ?? 0)).font(.title3).weight(.bold).role(.header)
+        .padding(.lg)
+      list(homes)
+      ScreenPrimaryAction(icon: .add, label: String(localized: "properties.actions.create"), onPress: { push(href: "/properties/create") })
+    }
+    .padding(.bottom, "4xl")
+  }
+}
