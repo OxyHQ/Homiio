@@ -1,3 +1,4 @@
+import Applications
 import Profile
 
 let SAMPLE = "{\"data\":{\"id\":\"p1\",\"oxyUserId\":\"A\",\"personalProfile\":{\"personalInfo\":{\"bio\":\"Hi\",\"annualIncome\":42000,\"employmentStatus\":\"student\",\"moveInDate\":\"2026-03-04T00:00:00.000Z\",\"leaseDuration\":\"weird\"},\"preferences\":{\"propertyTypes\":[\"house\"],\"maxRent\":1200,\"priceUnit\":\"week\",\"preferredAmenities\":[\"gym\"],\"petFriendly\":true},\"references\":[{\"name\":\"Ana\",\"relationship\":\"landlord\",\"phone\":\"+34 600 111 222\"}],\"rentalHistory\":[{\"address\":\"Carrer 1\",\"startDate\":\"2024-01-01T00:00:00.000Z\",\"reasonForLeaving\":\"upgrade\",\"landlordContact\":{\"phone\":\"600\"}}],\"settings\":{\"notifications\":{\"push\":false,\"leaseUpdates\":null},\"privacy\":{\"showIncome\":true},\"language\":\"es\",\"timezone\":null,\"currency\":\"EUR\"}}}}"
@@ -89,14 +90,6 @@ test("the editor reopens on the tab it was left on, while it is still a tab") {
   #expect(restoredTab(none) == "personal")
 }
 
-test("Profile counts the applications, the approved ones and the stays") {
-  let apps = applicationCountsOf(try JSON.parse("{\"data\":[{\"status\":\"approved\"},{\"status\":\"submitted\"},{\"status\":\"approved\"}]}"))
-  #expect(apps.total == 3)
-  #expect(apps.approved == 2)
-  #expect(applicationCountsOf(none).total == 0)
-  #expect(stayCountOf(try JSON.parse("{\"data\":[{},{}]}")) == 2)
-}
-
 test("only the true verifications become badges, in order") {
   let personal = try JSON.parse("{\"verification\":{\"identity\":true,\"income\":false,\"references\":true,\"background\":null}}")
   #expect(verifiedBadgeKeys(personal) == ["profile.verified.identity", "profile.verified.references"])
@@ -108,4 +101,13 @@ test("a form date round-trips through the picker's local day") {
   #expect(parseDateInput("2026-3-4") == none)
   #expect(parseDateInput("") == none)
   #expect(formatDateInput(none) == "")
+}
+
+test("Profile counts the applications and the approved ones") {
+  var approved = TenantApplication(id: "a", propertyId: "p")
+  approved.status = ApplicationStatus.approved
+  let counts = applicationCounts([approved, TenantApplication(id: "b", propertyId: "p"), approved])
+  #expect(counts.total == 3)
+  #expect(counts.approved == 2)
+  #expect(applicationCounts([]).total == 0)
 }

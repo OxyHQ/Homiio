@@ -1,4 +1,0 @@
-// Whether presses can vibrate here: on a phone they can. `Haptics.web.bloom` is the web's.
-
-/// Presses can vibrate on this platform.
-func hapticsAvailable() -> Bool { true }

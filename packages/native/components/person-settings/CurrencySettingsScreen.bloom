@@ -65,8 +65,8 @@ public struct CurrencySettingsScreen: View {
   }
 }
 
-/// A currency's name in the reader's language. Bloom cannot name a currency yet (`Locale.localizedString(forCurrencyCode:)`,
-/// pending): until it can, the catalogue's own name, else the code.
+/// A currency's name in the reader's language (`currencyName` of `@oxy.so/utils`): the platform's, the catalogue's own for a code
+/// the platform cannot name (the Palestinian pound), else the code.
 public func currencyDisplayName(_ currency: Currency) -> String {
-  currency.name ?? currency.code
+  currency.name ?? Locale.current.localizedString(forCurrencyCode: currency.code) ?? currency.code
 }
