@@ -1,0 +1,292 @@
+// What Sindi may do to Homiio's screen (the Expo app's `shared-types/sindiAction.ts`, `components/sindi/sindiHostTools.ts` and
+// `components/sindi/sindiAgent.ts`): five host tools, each declared to the model and read back from one field table, so what the
+// model is told it may send and what the app accepts cannot drift. The union is closed, and nothing here writes: a write is a
+// catalogue tool Oxy authorises for the person present; a host tool only moves the screen. `navigate` takes a destination from an
+// enumeration, never a path.
+
+import LocationScope
+import Property
+import ShellKit
+
+/// Sindi's gemie id: an ordinary public gemie owned by the Homiio project account (its prompt and gates are edited in Gemies).
+public let SINDI_AGENT_ID = "01a0646a-078f-7514-9800-9f43ceed7df8"
+
+/// Homiio's app slug: the model sees its tools as `host_homiio__<name>`, and the conversations its turns start are Homiio's.
+public let SINDI_HOST_APP = "homiio"
+
+/// The screens `navigate` may open, in the contract's order.
+public enum SindiDestination: String, CaseIterable {
+  case explore
+  case saved
+  case home
+  case myHome = "my_home"
+  case evictions
+}
+
+/// How Explore shows its results.
+public enum SindiResultsView: String, CaseIterable {
+  case list
+  case map
+}
+
+/// A search patch over the search on screen: a field left none keeps its value. `clearQueryText` is the model's explicit
+/// `queryText: null`.
+public struct SindiSearchPatch: Equatable {
+  public var offering: Offering? = none
+  public var location: LocationSelection? = none
+  public var queryText: String? = none
+  public var clearQueryText: Bool = false
+  public var propertyTypes: [PropertyType]? = none
+  public var priceMin: Double? = none
+  public var priceMax: Double? = none
+  public var bedrooms: Double? = none
+  public var bathrooms: Double? = none
+  public var amenities: [String]? = none
+  public var petFriendly: Bool? = none
+
+  /// Whether it names nothing.
+  public var isEmpty: Bool {
+    offering == none && location == none && queryText == none && !clearQueryText && propertyTypes == none && priceMin == none
+      && priceMax == none && bedrooms == none && bathrooms == none && amenities == none && petFriendly == none
+  }
+}
+
+/// One action of the closed union.
+public enum SindiAction: Equatable {
+  case applySearch(SindiSearchPatch)
+  case showSaved(folderId: String?)
+  case openListing(propertyId: String)
+  case setResultsView(SindiResultsView)
+  case navigate(SindiDestination)
+}
+
+/// What came of an action.
+public enum SindiActionOutcome: String {
+  /// The page under the sheet now shows it.
+  case applied
+  /// The input is outside the contract.
+  case rejected
+  /// The person changed the search themselves during the turn; their change wins.
+  case stale
+  /// It cannot be done in the app (an area Explore cannot carry).
+  case failed
+}
+
+// MARK: - The field table
+
+let MAX_QUERY_TEXT = 200
+let MAX_PROPERTY_TYPES = 8
+let MAX_AMENITIES = 12
+let MAX_AMENITY = 64
+
+func isIdText(_ value: String) -> Bool {
+  if value.isEmpty || value.count > 64 { return false }
+  for character in value {
+    if !"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-".contains(character) { return false }
+  }
+  return true
+}
+
+func schema(_ fields: [String: JSONValue]) -> JSONValue { jsonObject(fields) }
+
+func stringEnum(_ values: [String], _ description: String) -> JSONValue {
+  schema(["type": String.encode("string"), "enum": Array.encode(values, { String.encode($0) }), "description": String.encode(description)])
+}
+
+func amountSchema(_ description: String) -> JSONValue {
+  schema(["type": String.encode("number"), "minimum": Int.encode(0), "description": String.encode(description)])
+}
+
+func countSchema(_ description: String) -> JSONValue {
+  schema(["type": String.encode("integer"), "minimum": Int.encode(0), "description": String.encode(description)])
+}
+
+func listSchema(_ item: JSONValue, _ maxItems: Int, _ description: String) -> JSONValue {
+  schema(["type": String.encode("array"), "items": item, "maxItems": Int.encode(maxItems), "description": String.encode(description)])
+}
+
+func idSchema(_ description: String) -> JSONValue {
+  schema(["type": String.encode("string"), "pattern": String.encode("^[A-Za-z0-9_-]{1,64}$"), "description": String.encode(description)])
+}
+
+/// `apply_search`'s fields, as the model is told them.
+func searchPatchSchema() -> [String: JSONValue] {
+  [
+    "offering": stringEnum(
+      Offering.allCases.map { $0.rawValue },
+      "What the person is looking for: long_term_rent (monthly rent), short_term_rent (by the night), sale or exchange. Changing it clears the price range.",
+    ),
+    "location": schema([
+      "type": String.encode("object"),
+      "description": String.encode(
+        "Replaces the whole area. A LocationSelection: for a city, the `location` that resolvePlace answered with `status: 'resolved'`. Never guess one — when resolvePlace answers ambiguous or not_found, ask the person instead.",
+      ),
+    ]),
+    "queryText": schema([
+      "type": Array.encode(["string", "null"], { String.encode($0) }),
+      "maxLength": Int.encode(MAX_QUERY_TEXT),
+      "description": String.encode("Free text the person asked to search for (not a place name). null clears it."),
+    ]),
+    "propertyTypes": listSchema(
+      stringEnum(PropertyType.allCases.map { $0.rawValue }, "A property type."),
+      MAX_PROPERTY_TYPES,
+      "Only these property types.",
+    ),
+    "priceMin": amountSchema("The lowest price, in the currency of the area searched. No currency field."),
+    "priceMax": amountSchema("The highest price, in the currency of the area searched. No currency field."),
+    "bedrooms": countSchema("At least this many bedrooms."),
+    "bathrooms": countSchema("At least this many bathrooms."),
+    "amenities": listSchema(
+      schema(["type": String.encode("string"), "minLength": Int.encode(1), "maxLength": Int.encode(MAX_AMENITY), "description": String.encode("An amenity key.")]),
+      MAX_AMENITIES,
+      "Required amenities.",
+    ),
+    "petFriendly": schema(["type": String.encode("boolean"), "description": String.encode("Only homes that accept pets.")]),
+  ]
+}
+
+func objectSchema(_ properties: [String: JSONValue], required: [String]) -> JSONValue {
+  schema([
+    "type": String.encode("object"),
+    "properties": jsonObject(properties),
+    "required": Array.encode(required, { String.encode($0) }),
+    "additionalProperties": Bool.encode(false),
+  ])
+}
+
+/// One host tool as the model is told it.
+public struct SindiToolDefinition: Equatable {
+  public let name: String
+  public let description: String
+  public let inputSchema: JSONValue
+}
+
+/// The five tools, in the contract's order.
+public func sindiToolDefinitions() -> [SindiToolDefinition] {
+  [
+    SindiToolDefinition(
+      name: "apply_search",
+      description:
+        "Open Homiio's Explore screen with these search filters, as a PATCH over the search on screen: omitted fields keep their current value. Use it when the person wants the app to show them homes (\"show me\", \"open\", \"filter\"); to answer a question about homes, call searchListings instead. For a place name, call resolvePlace first and pass its `location`.",
+      inputSchema: schema(["type": String.encode("object"), "properties": jsonObject(searchPatchSchema()), "additionalProperties": Bool.encode(false)]),
+    ),
+    SindiToolDefinition(
+      name: "show_saved",
+      description: "Open the person's saved homes, or one of their saved collections.",
+      inputSchema: objectSchema(["folderId": idSchema("A collection id from listSavedFolders. Omitted: everything saved.")], required: []),
+    ),
+    SindiToolDefinition(
+      name: "open_listing",
+      description: "Open one listing's page in the app.",
+      inputSchema: objectSchema(["propertyId": idSchema("The listing id, as searchListings or getListing returned it.")], required: ["propertyId"]),
+    ),
+    SindiToolDefinition(
+      name: "set_results_view",
+      description: "Show the Explore results as a list or on the map. Filters are untouched.",
+      inputSchema: objectSchema(["view": stringEnum(SindiResultsView.allCases.map { $0.rawValue }, "list or map.")], required: ["view"]),
+    ),
+    SindiToolDefinition(
+      name: "navigate",
+      description: "Go to one of these screens of the app.",
+      inputSchema: objectSchema(
+        [
+          "destination": stringEnum(
+            SindiDestination.allCases.map { $0.rawValue },
+            "explore (search), saved (saved homes), home, my_home (the home the person lives in), evictions (the eviction board).",
+          ),
+        ],
+        required: ["destination"],
+      ),
+    ),
+  ]
+}
+
+// MARK: - Reading a call
+
+func nonNegative(_ value: JSONValue?) -> Double? {
+  guard let n = value?.number, n.isFinite, n >= 0.0 else { return none }
+  return n
+}
+
+func wholeCount(_ value: JSONValue?) -> Double? {
+  guard let n = nonNegative(value), n == n.rounded() else { return none }
+  return n
+}
+
+func amenityKey(_ item: JSONValue) -> String? {
+  guard let key = item.string, !key.isEmpty, key.count <= MAX_AMENITY else { return none }
+  return key
+}
+
+/// A search patch from what the model sent (`parseSindiSearchPatch`): each field it knows, read by its own rule; a field it sent
+/// wrongly is dropped, never coerced. None when nothing is left.
+public func sindiSearchPatchOf(_ value: JSONValue?) -> SindiSearchPatch? {
+  guard let o = value?.object else { return none }
+  var patch = SindiSearchPatch()
+  if let raw = o["offering"]?.string, let offering = Offering(rawValue: raw) { patch.offering = offering }
+  if let raw = o["location"], raw.object != none { patch.location = LocationSelection(json: raw) }
+  // A key sent as null is the model clearing the words; a key it did not send leaves them.
+  if let sent = value, jsonKeysOf(sent).contains("queryText") {
+    let raw = o["queryText"]
+    if raw == none || jsonIsAbsentOrNull(raw!) {
+      patch.clearQueryText = true
+    } else if let text = raw?.string, !text.isEmpty, text.count <= MAX_QUERY_TEXT {
+      patch.queryText = text
+    }
+  }
+  if let list = o["propertyTypes"]?.array {
+    let types = list.compactMap { $0.string.flatMap { PropertyType(rawValue: $0) } }
+    if !types.isEmpty { patch.propertyTypes = Array(types.prefix(MAX_PROPERTY_TYPES)) }
+  }
+  patch.priceMin = nonNegative(o["priceMin"])
+  patch.priceMax = nonNegative(o["priceMax"])
+  patch.bedrooms = wholeCount(o["bedrooms"])
+  patch.bathrooms = wholeCount(o["bathrooms"])
+  if let list = o["amenities"]?.array {
+    let keys = list.compactMap { item in amenityKey(item) }
+    if !keys.isEmpty { patch.amenities = Array(keys.prefix(MAX_AMENITIES)) }
+  }
+  patch.petFriendly = o["petFriendly"]?.bool
+  return patch.isEmpty ? none : patch
+}
+
+/// The action a call to `name` with `input` asks for (`parseSindiHostCall`); none when it is outside the contract: an unknown tool, a
+/// missing required field, or a field read wrongly.
+public func sindiActionOf(name: String, input: JSONValue?) -> SindiAction? {
+  let o = input?.object
+  switch name {
+  case "apply_search":
+    return sindiSearchPatchOf(input).map { SindiAction.applySearch($0) }
+  case "show_saved":
+    guard let fields = o else { return none }
+    guard let raw = fields["folderId"] else { return .showSaved(folderId: none) }
+    guard let id = raw.string, isIdText(id) else { return none }
+    return .showSaved(folderId: id)
+  case "open_listing":
+    guard let id = o?["propertyId"]?.string, isIdText(id) else { return none }
+    return .openListing(propertyId: id)
+  case "set_results_view":
+    guard let view = o?["view"]?.string.flatMap({ SindiResultsView(rawValue: $0) }) else { return none }
+    return .setResultsView(view)
+  case "navigate":
+    guard let destination = o?["destination"]?.string.flatMap({ SindiDestination(rawValue: $0) }) else { return none }
+    return .navigate(destination)
+  default:
+    return none
+  }
+}
+
+/// What the model reads back, in its own language (English: the model reads it, the person never does). Each says what is now true, so
+/// the reply cannot claim a change the app did not make.
+public func sindiOutcomeDetail(_ outcome: SindiActionOutcome) -> String {
+  switch outcome {
+  case .applied:
+    return "Done: the page under this chat now shows it, and the chat closes once your answer is written."
+  case .rejected:
+    return "Refused: the input is outside the tool’s contract. Nothing changed."
+  case .stale:
+    return "Not performed: the person changed the search themselves during this turn, and their change wins. Nothing was overridden."
+  case .failed:
+    return "Could not be done in the app (the area cannot be shown on Explore). Nothing changed."
+  }
+}

@@ -1,5 +1,5 @@
-// Homiio's Alia (the Expo app's `AskAgentProvider`: the Gemies SDK's ask sheet on the person's Oxy account): one sheet for the
-// whole app, opened by the sidebar's "Ask Alia" and the bottom bar's action. The calls to the Gemies API carry the account's bearer
+// Homiio's Alia and Sindi (the Expo app's `AskAgentProvider`: the Gemies SDK's ask sheet on the person's Oxy account): one sheet for
+// the whole app, opened by the sidebar's "Ask Alia" and "Sindi" rows and the bottom bar's action (components/sindi-views). The calls to the Gemies API carry the account's bearer
 // (`client(_:)` refreshes it and answers a 401 once), Alia is told she is in Homiio, and asking signed out opens the sign-in.
 
 import Api
@@ -11,6 +11,7 @@ import Session
 import SettingsDialog
 import ShellKit
 import Sidebar
+import SindiViews
 
 import lazy { AskAliaSheet } from "AskAlia"
 
@@ -30,7 +31,8 @@ public func homiioAlia() -> AskAliaHost {
       )
     },
     locale: { Locale.current.identifier },
-    context: { "Homiio" },
+    // What the screen shows, told with every turn (`clientContext`): Homiio's introduction and the screen's facts.
+    context: { sindiClientContext() },
   )
 }
 
@@ -40,7 +42,11 @@ public struct HomiioAliaHost: View {
   public var body: some View {
     VStack {}
       .sheet(AskAlia.shared.presented, { Deferred { AskAliaSheet() } placeholder: { ListSkeleton() } }, { onDismiss: { AskAlia.shared.dismiss() } })
-      .task { AskAlia.shared.configure(homiioAlia()) }
+      .task {
+        AskAlia.shared.configure(homiioAlia())
+        // Homiio as the SDK's host app: Sindi's tools, the turn hooks, the share and the result drawings.
+        configureSindi()
+      }
   }
 }
 
