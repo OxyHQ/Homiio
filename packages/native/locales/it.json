@@ -4147,6 +4147,11 @@
       "permission": "Homiio ha bisogno di accedere alle tue foto per allegarne una.",
       "uploadFailed": "Non è stato possibile allegare quella foto. Riprova.",
       "openFailed": "Non è stato possibile aprire quella foto."
+    },
+    "schedule": {
+      "title": "Scegli un giorno",
+      "message": "Il giorno in cui è fissata la riparazione. L'inquilino lo vedrà nella richiesta.",
+      "confirm": "Programma"
     }
   },
   "ledger": {

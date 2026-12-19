@@ -4141,6 +4141,11 @@
       "permission": "Homiio 需要访问你的照片才能添加。",
       "uploadFailed": "这张照片未能添加，请重试。",
       "openFailed": "这张照片未能打开。"
+    },
+    "schedule": {
+      "title": "选择日期",
+      "message": "安排维修的日期。租客会在请求中看到它。",
+      "confirm": "安排"
     }
   },
   "ledger": {

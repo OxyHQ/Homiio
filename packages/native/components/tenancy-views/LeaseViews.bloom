@@ -1,0 +1,334 @@
+// A lease as the contract screens and My home draw it (the Expo app's `components/ContractCard.tsx`, `ContractStatusBadge.tsx`,
+// `components/tenancy/LeaseSections.tsx` and `useLeaseFormatContext.ts`): the status chip, the contract card (BloomUI's
+// `LeaseSummaryCard`), and the history, payments and documents sections (BloomUI's `TenancyTimeline`, `RentPaymentList` and
+// `DocumentList`) over the plain readings of lib/leases.
+
+import Leases
+import People
+import PrivateDocument
+import Tenancy
+
+/// The lease's status as Bloom's small subtle Badge in its tone: draft and an unknown status neutral, pending signatures warning,
+/// active success, terminated danger, expired and cancelled neutral (the Expo chip's soft, yellow, lime, rose and neutral hues).
+public struct ContractStatusBadge: View {
+  let status: LeaseStatus
+
+  public var body: some View {
+    Badge(String.localized(contractStatusKey(status)))
+    .tint(contractStatusTone(status))
+    .style(.subtle)
+    .size(.sm)
+  }
+}
+
+/// A lease status's words.
+public func contractStatusKey(_ status: LeaseStatus) -> String {
+  switch status {
+  case .draft:
+    return "statusBadge.draft"
+  case .pendingSignatures:
+    return "statusBadge.pendingSignatures"
+  case .active:
+    return "statusBadge.active"
+  case .expired:
+    return "statusBadge.expired"
+  case .terminated:
+    return "statusBadge.terminated"
+  case .cancelled:
+    return "statusBadge.cancelled"
+  case .other:
+    return "statusBadge.unknown"
+  }
+}
+
+/// A lease status's tone.
+public func contractStatusTone(_ status: LeaseStatus) -> Tone {
+  switch status {
+  case .pendingSignatures:
+    return .warning
+  case .active:
+    return .success
+  case .terminated:
+    return .danger
+  default:
+    return .neutral
+  }
+}
+
+/// A lease's reading with its parties as Oxy names them (`useLeaseFormatContext`).
+public func leaseFormat(_ people: [String: Person]) -> LeaseFormat {
+  LeaseFormat(
+    words: catalogWords,
+    party: { id in people[id].map { PartyIdentity(name: $0.name, avatar: $0.avatarURL) } },
+  )
+}
+
+/// The next payment's state, as the card draws it.
+func nextPaymentStatus(_ status: String) -> LeasePaymentStatus {
+  switch status {
+  case "overdue":
+    return .overdue
+  case "due":
+    return .due
+  default:
+    return .upcoming
+  }
+}
+
+/// The lease summary card (`LeaseSummaryCard` of `leaseSummaryProps`), with the screen's actions in its foot.
+public struct LeaseSummary: View {
+  let facts: LeaseSummaryFacts
+  var subtitle: String? = none
+  var actions: (() -> View)? = none
+
+  public var body: some View {
+    LeaseSummaryCard(
+      title: facts.title,
+      subtitle: subtitle,
+      parties: facts.parties.map { LeaseParty(name: $0.name, role: $0.role, avatar: $0.avatar) },
+      startDate: facts.startDate,
+      endDate: facts.endDate,
+      periodLabel: facts.periodLabel,
+      remainingLabel: facts.remainingLabel,
+      progress: facts.progress,
+      rent: facts.rent,
+      rentLabel: facts.rentLabel,
+      deposit: facts.deposit,
+      depositLabel: facts.depositLabel,
+      nextPayment: facts.nextPayment.map {
+        LeaseNextPayment(
+          amount: $0.amount,
+          date: $0.date,
+          status: nextPaymentStatus($0.status),
+          statusLabel: $0.statusLabel,
+        )
+      },
+      nextPaymentLabel: facts.nextPaymentLabel,
+      actions: actions,
+    )
+  }
+}
+
+/// One contract in the list (`ContractCard`): the summary, its status and View.
+public struct ContractCard: View {
+  let lease: Lease
+  let title: String
+  let format: LeaseFormat
+  let onPress: () -> Void
+
+  public var body: some View {
+    LeaseSummary(
+      facts: leaseSummary(lease, title: title, format),
+      actions: {
+        HStack(spacing: .sm) {
+          ContractStatusBadge(status: lease.status)
+          Button(Text(String(localized: "contracts.actions.view")), Icon(.arrowRightS))
+          .style(.outline)
+          .tint(.neutral)
+          .size(.compact)
+          .label(String(localized: "contracts.card.accessibility", args: ["title": title]))
+          .onPress { onPress() }
+        }
+        .align(.center)
+        .justify(.between)
+        .grow()
+      },
+    )
+  }
+}
+
+/// A section's heading, with an action at its end (`LeaseSectionTitle`).
+public struct LeaseSectionTitle: View {
+  let title: String
+  var action: View? = none
+
+  public var body: some View {
+    HStack(spacing: .md) {
+      Text(title).font(.title3).weight(.semibold).role(.header).shrink(.normal)
+      if let trailing = action { trailing }
+    }
+    .align(.center)
+    .justify(.between)
+    .padding(.top, .sm)
+    .frame(width: .full)
+  }
+}
+
+/// A history entry's tone.
+func timelineTone(_ tone: String?) -> TenancyTone {
+  switch tone {
+  case "success":
+    return .success
+  case "warning":
+    return .warning
+  case "error":
+    return .error
+  default:
+    return .primary
+  }
+}
+
+/// A history entry's state.
+func timelineState(_ state: String?) -> TenancyTimelineState {
+  switch state {
+  case "current":
+    return .current
+  case "upcoming":
+    return .upcoming
+  default:
+    return .complete
+  }
+}
+
+/// The lease's history (`LeaseHistorySection`), compact in the wide layout's side column.
+public struct LeaseHistorySection: View {
+  let lease: Lease
+  let format: LeaseFormat
+  var compact: Bool = false
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .md) {
+      LeaseSectionTitle(title: String(localized: "contracts.tenancy.history"))
+      TenancyTimeline(
+        events: leaseTimeline(lease, format).map {
+          entry in
+          TenancyTimelineEvent(
+            id: entry.id,
+            title: entry.title,
+            date: entry.date,
+            actor: entry.actor,
+            description: entry.description,
+            state: timelineState(entry.state),
+            tone: timelineTone(entry.tone),
+          )
+        },
+        density: compact ? .compact : .comfortable,
+        label: String(localized: "contracts.tenancy.history"),
+        currentLabel: String(localized: "contracts.tenancy.stateCurrent"),
+        upcomingLabel: String(localized: "contracts.tenancy.stateUpcoming"),
+      )
+    }
+    .frame(width: .full)
+  }
+}
+
+/// A payment row's status.
+func paymentStatus(_ status: String) -> RentPaymentStatus {
+  switch status {
+  case "paid":
+    return .paid
+  case "overdue":
+    return .overdue
+  case "partial":
+    return .partial
+  default:
+    return .pending
+  }
+}
+
+/// The lease's payments with this year's total and what is overdue (`LeasePaymentsSection`); nothing when it has none.
+public struct LeasePaymentsSection: View {
+  let lease: Lease
+  let format: LeaseFormat
+
+  public var body: some View {
+    let payments = rentPaymentRows(lease, format)
+    if !payments.isEmpty {
+      let totals = rentTotals(lease, format)
+      VStack(alignment: .leading, spacing: .md) {
+        LeaseSectionTitle(title: String(localized: "contracts.detail.payments"))
+        RentPaymentList(
+          payments: payments.map {
+            row in
+            RentPayment(
+              id: row.id,
+              month: row.month,
+              dueDate: row.dueDate,
+              amount: row.amount,
+              method: row.method,
+              status: paymentStatus(row.status),
+            )
+          },
+          paidThisYear: totals.paidThisYear,
+          paidThisYearLabel: String(localized: "contracts.tenancy.paidThisYear"),
+          outstanding: totals.hasOutstanding ? totals.outstanding : none,
+          outstandingLabel: String(localized: "contracts.tenancy.outstanding"),
+          outstandingTone: totals.hasOutstanding ? .error : .normal,
+          statusLabels: RentPaymentStatusLabels(
+            paid: String(localized: "payments.status.paid"),
+            pending: String(localized: "statusBadge.pending"),
+            overdue: String(localized: "payments.status.overdue"),
+            partial: String(localized: "contracts.tenancy.paymentStatus.partial"),
+          ),
+          columnLabels: RentPaymentColumns(
+            month: String(localized: "contracts.tenancy.column.payment"),
+            dueDate: String(localized: "payments.dueDate"),
+            method: String(localized: "contracts.tenancy.column.method"),
+            amount: String(localized: "payments.amount"),
+            status: String(localized: "contracts.list.columnStatus"),
+          ),
+          dueLabel: { date in String(localized: "contracts.tenancy.dueOn", args: ["date": date]) },
+        )
+      }
+      .frame(width: .full)
+    }
+  }
+}
+
+/// A document row's kind.
+func documentType(_ kind: String) -> TenancyDocumentType {
+  switch kind {
+  case "pdf":
+    return .pdf
+  case "image":
+    return .image
+  case "document":
+    return .document
+  default:
+    return .other
+  }
+}
+
+/// Opens a lease document through the session; a failure says so.
+func openLeaseDocument(_ downloadPath: String) {
+  Task {
+    do { try await openPrivateDocument(downloadPath) } catch {
+      if !isCancelled(error) {
+        toast.error(String(localized: "contracts.detail.toastOpenDocumentFailed"))
+      }
+    }
+  }
+}
+
+/// The lease's documents, each opened through the session, with the screen's action at the heading (`LeaseDocumentsSection`).
+public struct LeaseDocumentsSection: View {
+  let lease: Lease
+  let format: LeaseFormat
+  var action: View? = none
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .md) {
+      LeaseSectionTitle(title: String(localized: "contracts.detail.documents"), action: action)
+      DocumentList(
+        documents: leaseDocumentRows(lease, format).map {
+          row in
+          TenancyDocument(
+            id: row.id,
+            name: row.name,
+            type: documentType(row.type),
+            date: row.date,
+            status: row.status == "signed" ? TenancyDocumentStatus.signed : none,
+            statusLabel: row.statusLabel,
+            onView: { openLeaseDocument(row.downloadPath) },
+          )
+        },
+        viewLabel: {
+          document in
+          String(localized: "contracts.detail.openDocument", args: ["name": document.name])
+        },
+        emptyLabel: String(localized: "contracts.detail.emptyDocuments"),
+      )
+    }
+    .frame(width: .full)
+  }
+}

@@ -4147,6 +4147,11 @@
       "permission": "Homiio necessita accés a les teves fotos per adjuntar-ne una.",
       "uploadFailed": "No s’ha pogut adjuntar aquesta foto. Torna-ho a provar.",
       "openFailed": "No s’ha pogut obrir aquesta foto."
+    },
+    "schedule": {
+      "title": "Tria un dia",
+      "message": "El dia per al qual es programa la reparació. L'inquilí el veurà a la sol·licitud.",
+      "confirm": "Programar"
     }
   },
   "ledger": {

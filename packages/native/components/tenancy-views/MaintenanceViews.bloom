@@ -1,0 +1,224 @@
+// A repair request as My home and its own screen draw it (the Expo app's `components/tenancy/MaintenanceSection.tsx` and the card's
+// reading in `maintenanceTenancy.ts`): BloomUI's `MaintenanceRequestCard` with the request's category, urgency and stage (the current
+// stage named by the request's own status word, so a declined request does not read as merely acknowledged), and the moves the server
+// says the viewer may make.
+
+import HomiioApi
+import Maintenance
+import Session
+import Tenancy
+
+/// The card's category.
+func cardCategoryOf(_ category: String) -> MaintenanceCategory {
+  switch cardCategory(category) {
+  case "plumbing":
+    return .plumbing
+  case "electrical":
+    return .electrical
+  case "appliances":
+    return .appliances
+  case "heating":
+    return .heating
+  default:
+    return .other
+  }
+}
+
+/// The card's priority.
+func cardPriorityOf(_ urgency: String) -> MaintenancePriority {
+  switch cardPriority(urgency) {
+  case "low":
+    return .low
+  case "high":
+    return .high
+  case "urgent":
+    return .urgent
+  default:
+    return .medium
+  }
+}
+
+/// The card's stage.
+func cardStageOf(_ status: String) -> MaintenanceStage {
+  switch cardStage(status) {
+  case "acknowledged":
+    return .acknowledged
+  case "scheduled":
+    return .scheduled
+  case "resolved":
+    return .resolved
+  default:
+    return .reported
+  }
+}
+
+/// When each stage was reached.
+func stageEntriesOf(_ request: MaintenanceRequest) -> MaintenanceStageEntries {
+  let dates = stageDates(request)
+  return MaintenanceStageEntries(
+    reported: dates["reported"].map { MaintenanceStageEntry(date: $0) },
+    acknowledged: dates["acknowledged"].map { MaintenanceStageEntry(date: $0) },
+    scheduled: dates["scheduled"].map { MaintenanceStageEntry(date: $0) },
+    resolved: dates["resolved"].map { MaintenanceStageEntry(date: $0) },
+  )
+}
+
+/// Only the current stage's word is the request's own status word: the one a reader takes as its state.
+func stageLabelsOf(_ request: MaintenanceRequest) -> MaintenanceStageLabels {
+  let word = String.localized(maintenanceStatusKey(request.status))
+  switch cardStageOf(request.status) {
+  case .reported:
+    return MaintenanceStageLabels(reported: word)
+  case .acknowledged:
+    return MaintenanceStageLabels(acknowledged: word)
+  case .scheduled:
+    return MaintenanceStageLabels(scheduled: word)
+  case .resolved:
+    return MaintenanceStageLabels(resolved: word)
+  }
+}
+
+/// The request as BloomUI's card (`maintenanceCardProps`), with the screen's actions and comments link.
+public struct RepairCard: View {
+  let request: MaintenanceRequest
+  var onPressComments: (() -> Void)? = none
+  var actions: (() -> View)? = none
+
+  public var body: some View {
+    MaintenanceRequestCard(
+      title: request.title,
+      category: cardCategoryOf(request.category),
+      categoryLabel: String.localized(maintenanceCategoryKey(request.category)),
+      description: request.description,
+      priority: cardPriorityOf(request.urgency),
+      priorityLabel: String.localized(maintenanceUrgencyKey(request.urgency)),
+      stage: cardStageOf(request.status),
+      stages: stageEntriesOf(request),
+      stageLabels: stageLabelsOf(request),
+      commentCount: request.comments.map { $0.count },
+      commentsLabel: { count in String(localized: "maintenance.comments.count", count: count) },
+      onPressComments: onPressComments,
+      actions: actions,
+    )
+  }
+}
+
+/// A move on a request: the request moved on since it was read (409) is said as such and the screen reads it again; another failure
+/// is a failure; a cancellation says nothing.
+@MainActor
+public func moveRepair(
+  _ id: String,
+  to status: String,
+  scheduledFor: Date? = none,
+  onBusy: (Bool) -> Void,
+) async {
+  let who = Session.shared.accountId
+  onBusy(true)
+  do {
+    _ = try await transitionRepair(id, to: status, scheduledFor: scheduledFor, owner: who)
+  } catch {
+    if !isCancelled(error) {
+      if isTransitionConflict(error) {
+        toast.info(String(localized: "maintenance.errors.conflict"))
+      } else {
+        toast.error(String(localized: "maintenance.errors.transitionFailed"))
+      }
+    }
+  }
+  maintenanceChanged()
+  onBusy(false)
+}
+
+/// The skeleton rows' height.
+let REPAIR_SKELETON_HEIGHT = 120.0
+
+/// A tenancy's repairs (`MaintenanceSection`): Report, then each request's card with its moves (Schedule is the request's own screen's,
+/// where its day is chosen) and Open; a failed read says so, never "nothing is broken".
+public struct MaintenanceSection: View {
+  let leaseId: String
+  @Query private var page: MaintenancePage = maintenanceListQuery(
+    Session.shared.accountId,
+    leaseId: leaseId,
+  )
+  @State private var pendingId: String? = none
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .md) {
+      HStack(spacing: .md) {
+        Text(String(localized: "maintenance.section.title"))
+        .font(.title3)
+        .weight(.semibold)
+        .role(.header)
+        .shrink(.normal)
+        Button(Icon(.add), Text(String(localized: "maintenance.action.report")))
+        .style(.outline)
+        .tint(.neutral)
+        .size(.compact)
+        .label(String(localized: "maintenance.action.reportAccessible"))
+        .onPress { push(href: "/maintenance/new?lease=\(leaseId)") }
+      }
+      .align(.center)
+      .justify(.between)
+      .padding(.top, .sm)
+      .frame(width: .full)
+      if page.isLoading {
+        SkeletonGroup {
+          VStack(spacing: .md) {
+            for index in 0..<2 {
+              Skeleton("box")
+              .frame(width: .full, height: REPAIR_SKELETON_HEIGHT)
+              .corner(.lg)
+              .id(index)
+            }
+          }
+        }
+      } else if page.isFailed {
+        Text(String(localized: "maintenance.errors.loadFailed")).font(.sm).foregroundStyle(.muted)
+      } else if (page.value?.requests ?? []).isEmpty {
+        EmptyState(String(localized: "maintenance.empty.title"))
+        .description(String(localized: "maintenance.empty.body"))
+        .action(
+          Button(String(localized: "maintenance.action.report")).onPress {
+            push(href: "/maintenance/new?lease=\(leaseId)")
+          },
+        )
+      } else {
+        VStack(spacing: .md) {
+          for request in page.value?.requests ?? [] {
+            RepairCard(
+              request: request,
+              onPressComments: { push(href: "/maintenance/\(request.id)") },
+              actions: {
+                HStack(spacing: .sm) {
+                  for status in request.availableTransitions.filter({ $0 != "scheduled" }) {
+                    Button(String.localized(maintenanceActionKey(status)))
+                    .style(.outline)
+                    .tint(.neutral)
+                    .size(.compact)
+                    .disabled(pendingId == request.id)
+                    .onPress { move(request.id, status) }
+                    .id(status)
+                  }
+                  Button(String(localized: "maintenance.action.open"))
+                  .style(.subtle)
+                  .tint(.accent)
+                  .size(.compact)
+                  .label(String(localized: "maintenance.action.openAccessible"))
+                  .onPress { push(href: "/maintenance/\(request.id)") }
+                }
+                .wrap()
+              },
+            )
+            .id(request.id)
+          }
+        }
+        .frame(width: .full)
+      }
+    }
+    .frame(width: .full)
+  }
+
+  func move(_ id: String, _ status: String) {
+    Task { await moveRepair(id, to: status, onBusy: { busy in pendingId = busy ? id : none }) }
+  }
+}
