@@ -1,3 +1,5 @@
+import Property
+
 // What Homiio draws of a catalogue tool's result in Sindi's thread (the Expo app's `components/sindi/sindiToolRenderers.tsx`): the place
 // a search could not resolve said out loud, and the listings a search returned. Pure readers; the views are components/sindi-views'.
 
@@ -33,4 +35,25 @@ public func listingsOfOutput(_ output: JSONValue?) -> (listings: [JSONValue], to
   }
   let declared = output?.object?["total"]?.int ?? listings.count
   return (listings: listings, total: max(declared, listings.count))
+}
+
+/// The homes a search returned (`listingsOfOutput`), read as listings, and how many matched.
+public func sindiHomesOf(_ output: JSONValue?) -> (homes: [Property], total: Int) {
+  let read = listingsOfOutput(output)
+  let homes = read.listings.compactMap { Property.read($0) }
+  return (homes: homes, total: max(read.total, homes.count))
+}
+
+/// The one listing of `getListing`'s output (`{ data: Property }`, `listingOfOutput`), or none.
+public func listingOfOutput(_ output: JSONValue?) -> Property? {
+  guard let data = output?.object?["data"], data.object != none else { return none }
+  guard let id = data.object?["id"]?.string, !id.isEmpty else { return none }
+  return Property.read(data)
+}
+
+/// The homes a result shows (at most `SINDI_LISTING_PREVIEW_MAX`) and how many more it says matched: never hidden, four cards of
+/// eleven answer a different question.
+public func sindiPreview(_ homes: [Property], total: Int) -> (shown: [Property], more: Int) {
+  let shown = Array(homes.prefix(SINDI_LISTING_PREVIEW_MAX))
+  return (shown: shown, more: max(0, max(total, homes.count) - shown.count))
 }

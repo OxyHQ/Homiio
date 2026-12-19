@@ -1,0 +1,71 @@
+// Homes in Sindi's thread (the Expo app's `sindiToolRenderers.tsx` and `SindiSavedHomes`): what a search, a nearby search or a listing
+// returned, and the person's saved homes, as compact horizontal PropertyCards with no save button. The homes come from the tool's own
+// output (or the person's saves), so a card only ever shows a home the catalogue returned.
+
+import Property
+import PropertyCard
+import SavedKit
+import Sindi
+import States
+
+/// Up to four homes, then how many more matched, said and not hidden.
+struct SindiHomeCards: View {
+  let homes: [Property]
+  let total: Int
+
+  var body: some View {
+    let preview = sindiPreview(homes, total: total)
+    if !preview.shown.isEmpty {
+      VStack(alignment: .leading, spacing: .sm) {
+        for home in preview.shown {
+          PropertyCard(property: home, variant: .compact, horizontal: true, showSaveButton: false).id(home.id)
+        }
+        if preview.more > 0 {
+          Text(String(localized: "sindi.saved.more", args: ["count": "\(preview.more)"])).font(.sm).foreground(.muted)
+        }
+      }
+      .padding(.bottom, .sm)
+    }
+  }
+}
+
+/// `searchListings` and `findNearbyListings`: the homes the search returned.
+public struct SindiSearchResults: View {
+  let output: JSONValue?
+
+  public var body: some View {
+    let read = sindiHomesOf(output)
+    SindiHomeCards(homes: read.homes, total: read.total)
+  }
+}
+
+/// `getListing`: the one home.
+public struct SindiListingResult: View {
+  let output: JSONValue?
+
+  public var body: some View {
+    if let home = listingOfOutput(output) {
+      SindiHomeCards(homes: [home], total: 1)
+    }
+  }
+}
+
+/// `listSavedHomes`: the person's saved homes now, from their own session. Loading, a failed read and an empty list each say their own
+/// sentence: a failure is never "you have saved nothing".
+public struct SindiSavedHomes: View {
+  public var body: some View {
+    let store = SavedStore.shared
+    VStack(alignment: .leading, spacing: .none) {
+      if store.error != none {
+        Text(String(localized: "sindi.saved.failed")).font(.sm).foreground(.muted).padding(.bottom, .sm)
+      } else if !store.loaded {
+        Text(String(localized: "sindi.saved.loading")).font(.sm).foreground(.muted).padding(.bottom, .sm)
+      } else if store.saved.isEmpty {
+        HomiioEmptyState(title: String(localized: "sindi.saved.empty"), art: .saved, compact: true)
+      } else {
+        SindiHomeCards(homes: store.saved.map { $0.property }, total: store.saved.count)
+      }
+    }
+    .task { await SavedStore.shared.sync() }
+  }
+}

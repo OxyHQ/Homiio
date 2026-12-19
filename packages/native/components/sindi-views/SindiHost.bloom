@@ -10,6 +10,7 @@
 import Api
 import AskAlia
 import ChatKit
+import ExploreKit
 import GemieMark
 import SearchQuery
 import SearchKit
@@ -38,10 +39,11 @@ func performSindiAction(_ action: SindiAction) -> SindiActionOutcome {
   case let .openListing(propertyId):
     push(href: "/properties/\(percentEncoded(propertyId))")
     return .applied
-  case .setResultsView:
-    // The list/map switch is Explore's store (core's `ExploreKit.ExploreViewStore`, with /explore), not on bloom yet: until it is, the
-    // tool says it could not show it, and nothing moves.
-    return .failed
+  case let .setResultsView(view):
+    // Explore's list/map switch, and Explore with it: the sheet covers the page, so a store write nobody can see is no action.
+    ExploreViewStore.shared.setResultsView(view == .map ? ResultsView.map : ResultsView.list)
+    push(href: "/explore")
+    return .applied
   case let .navigate(destination):
     push(href: destinationHref(destination))
     return .applied
@@ -93,8 +95,8 @@ func shareSindiConversation(_ link: GemieConversationShare) {
 }
 
 /// Homiio as the SDK's host app, once at the root: its tools, its turn hooks, its share and the empty chat's suggestions; and its
-/// drawing of `homiio:resolvePlace`. The four listing renderers (`searchListings`, `findNearbyListings`, `getListing`,
-/// `listSavedHomes`) draw core's PropertyCard and join once it is on bloom.
+/// drawings of its catalogue tools' results: the homes a search, a nearby search or a listing returned, the person's saved homes, and a
+/// place that did not resolve.
 @MainActor
 public func configureSindi() {
   GemieHost.shared.configure(
@@ -114,6 +116,11 @@ public func configureSindi() {
       ],
     ),
   )
+  GemieToolRenderers.shared.register("homiio:searchListings") { result in SindiSearchResults(output: result.output) }
+  GemieToolRenderers.shared.register("homiio:findNearbyListings") { result in SindiSearchResults(output: result.output) }
+  GemieToolRenderers.shared.register("homiio:getListing") { result in SindiListingResult(output: result.output) }
+  // The saves come from the person's own session, as on every other surface: what is saved now, not when the tool ran.
+  GemieToolRenderers.shared.register("homiio:listSavedHomes") { _ in SindiSavedHomes() }
   GemieToolRenderers.shared.register("homiio:resolvePlace") { result in SindiPlaceClarificationView(input: result.input, output: result.output) }
 }
 
