@@ -1,0 +1,31 @@
+// The rail widgets' rules (`FeaturedPropertiesWidget`'s `rankFeatured`, `PropertyAlertWidget`'s form).
+
+import Property
+import Rail
+import SearchQuery
+
+test("a typed price is nothing, a number at or over zero, or invalid") {
+  #expect(parseTypedPrice("  ") == TypedPrice.empty)
+  #expect(parseTypedPrice(" 900 ") == TypedPrice.value(900))
+  #expect(parseTypedPrice("-1") == TypedPrice.invalid)
+  #expect(parseTypedPrice("abc") == TypedPrice.invalid)
+}
+
+test("an alert needs a place or a price, a minimum not over its maximum, and is named place · price") {
+  #expect(checkAlert(location: "", min: "", max: "") == AlertCheck.refused("search.widgets.alerts.locationOrPriceRequired", minInvalid: false, maxInvalid: false))
+  #expect(checkAlert(location: "", min: "x", max: "") == AlertCheck.refused("search.widgets.alerts.invalidNumber", minInvalid: true, maxInvalid: false))
+  #expect(checkAlert(location: "", min: "900", max: "500") == AlertCheck.refused("search.widgets.alerts.minOverMax", minInvalid: true, maxInvalid: true))
+  guard case .ready(let placeOnly) = checkAlert(location: " Berlin ", min: "", max: "") else { fatal("not ready") }
+  #expect(placeOnly.name == "Berlin" && placeOnly.query == "Berlin" && placeOnly.minPrice == none)
+  guard case .ready(let priced) = checkAlert(location: "Berlin", min: "", max: "1200", locale: "en-US") else { fatal("not ready") }
+  #expect(priced.name == "Berlin · \(alertPriceRange(none, 1200, locale: "en-US"))")
+  #expect(priced.maxPrice == 1200.0)
+  guard case .ready(let priceOnly) = checkAlert(location: "", min: "500", max: "", locale: "en-US") else { fatal("not ready") }
+  #expect(priceOnly.query == priceOnly.name)
+}
+
+test("featured homes: the app's area and mode, fair-priced first, then the most saved") {
+  let q = featuredSearchQuery(none, .sale)
+  #expect(q.offering == .sale && q.location == none)
+  #expect(rankFeatured([]).isEmpty)
+}

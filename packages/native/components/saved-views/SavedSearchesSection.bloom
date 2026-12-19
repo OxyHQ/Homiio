@@ -19,15 +19,14 @@ public func savedSearchGlyph(_ offering: Offering) -> Glyph {
   }
 }
 
-public struct SavedSearchesSection: View {
-  private let session = Session.shared
-  @Query(key: savedSearchesKey(session.accountId), enabled: session.signedIn, staleTime: .seconds(30))
-  private var searches: [SavedSearch] = { signal in try await loadSavedSearches(cancellation: signal) }
+/// One saved search as BloomUI's SavedSearchCard: what it looks for, its alerts, and Edit and Delete (Saved's list, the rail's).
+public struct SavedSearchItem: View {
+  public let search: SavedSearch
 
-  func card(_ search: SavedSearch) -> View {
+  public var body: some View {
     let line = alertLine(search, now: Date.now)
     let frequency = line.cadenceKey.map { key in String(localized: "saved.search.alertsCadence", args: ["cadence": String(localized: key)]) }
-    return SavedSearchCard(
+    SavedSearchCard(
       title: search.name,
       criteria: savedSearchCriteria(search),
       alertFrequency: frequency,
@@ -39,8 +38,13 @@ public struct SavedSearchesSection: View {
       editLabel: String(localized: "common.edit"),
       deleteLabel: String(localized: "common.delete"),
     )
-    .id(search.id)
   }
+}
+
+public struct SavedSearchesSection: View {
+  private let session = Session.shared
+  @Query(key: savedSearchesKey(session.accountId), enabled: session.signedIn, staleTime: .seconds(30))
+  private var searches: [SavedSearch] = { signal in try await loadSavedSearches(cancellation: signal) }
 
   public var body: some View {
     let list = searches.value ?? []
@@ -73,7 +77,7 @@ public struct SavedSearchesSection: View {
         )
       } else {
         VStack(spacing: .md) {
-          for search in list { card(search) }
+          for search in list { SavedSearchItem(search: search).id(search.id) }
         }
       }
     }

@@ -22,11 +22,11 @@ public func evictionRelative(_ iso: String) -> String? {
 public func attendeesText(_ count: Int) -> String { String(localized: "evictions.attendeesCount", count: count) }
 
 /// A case on the board (`EvictionCard`): its report card, the title as its description (two lines), the whole card pressable.
-struct EvictionBoardCard: View {
-  let eviction: EvictionCase
-  let onPress: () -> Void
+public struct EvictionBoardCard: View {
+  public let eviction: EvictionCase
+  public let onPress: () -> Void
 
-  var body: some View {
+  public var body: some View {
     let day = evictionDay(eviction.scheduledAt)
     let time = evictionTime(eviction.scheduledAt)
     let area = evictionArea(eviction.location)
