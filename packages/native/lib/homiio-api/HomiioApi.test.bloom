@@ -37,3 +37,11 @@ test("several files are refused before they leave when nobody is signed in") {
   }
   #expect(refused?.status == 401)
 }
+
+test("a failed read is tried again twice, only when another attempt can change the answer") {
+  let noAnswer = ApiError(message: "offline", status: none, body: none)
+  #expect(shouldRetryQuery(0, noAnswer) && shouldRetryQuery(1, noAnswer))
+  #expect(!shouldRetryQuery(2, noAnswer))
+  for status in [408, 425, 429, 500, 503] { #expect(shouldRetryQuery(0, ApiError(message: "", status: status, body: none))) }
+  for status in [400, 401, 403, 404, 409, 422] { #expect(!shouldRetryQuery(0, ApiError(message: "", status: status, body: none))) }
+}

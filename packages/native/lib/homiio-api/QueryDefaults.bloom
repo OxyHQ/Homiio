@@ -1,0 +1,26 @@
+// The app's query defaults (the Expo root's one `QueryClient`): fresh five minutes, kept thirty, not read again on focus, and a
+// failed read retried twice only when another attempt can change the answer (`isRetriable`: no answer, 408, 425, 429 or a 5xx); a
+// 404 or a 401 answers the same the third time. A key's own options still win.
+
+/// How many times a read that can change is tried again.
+public let QUERY_RETRIES = 2
+
+/// Whether a read that failed `failures` times so far with `error` is tried again.
+public func shouldRetryQuery(_ failures: Int, _ error: Error) -> Bool {
+  failures < QUERY_RETRIES && isRetriable(error)
+}
+
+/// Set once, as the root is made (`RootLayout` holds it), before any screen reads.
+@MainActor
+public final class HomiioQueryDefaults {
+  public static let shared = HomiioQueryDefaults()
+
+  public init() {
+    QueryCache.shared.configure(
+      staleTime: .minutes(5),
+      gcTime: .minutes(30),
+      retryIf: { failures, error in shouldRetryQuery(failures, error) },
+      refetchOnFocus: false,
+    )
+  }
+}
