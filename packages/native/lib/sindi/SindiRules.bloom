@@ -1,0 +1,135 @@
+// How Sindi's actions meet the screen (the Expo app's `hooks/sindiActionRules.ts` and `hooks/useSindiAppContext.ts`): a search patch
+// applied over the live search, the check that a turn's action still applies to the search it was sent from, what travels with every
+// turn (the screen, the listing open, the search's offering, area and price: never a pathname, a coordinate or anyone's data), and
+// where each destination opens.
+
+import LocationScope
+import SearchQuery
+import ShellKit
+
+/// The search with `patch` laid over it (`applySearchPatch`). The offering goes first, because switching it clears the price (a monthly
+/// rent is not a nightly rate) and, out of stays, the dates and guests. The area replaces rather than merges (a selection is atomic).
+/// A price carries no currency: a patch that names one, or a new area, clears the currency in play, so the server answers in the
+/// unit of the listings searched.
+public func applySearchPatch(_ query: SearchQuery, _ patch: SindiSearchPatch) -> SearchQuery {
+  var next = query
+  if let offering = patch.offering, offering != query.offering {
+    next.offering = offering
+    next.priceMin = none
+    next.priceMax = none
+    next.priceCurrency = none
+    if offering != .shortTermRent {
+      next.dates = none
+      next.guests = none
+    }
+  }
+  if let location = patch.location {
+    next.location = location
+    next.priceCurrency = none
+  }
+  if patch.clearQueryText { next.queryText = none }
+  if let text = patch.queryText { next.queryText = text }
+  if let types = patch.propertyTypes { next.propertyTypes = types }
+  if let low = patch.priceMin { next.priceMin = low }
+  if let high = patch.priceMax { next.priceMax = high }
+  if patch.priceMin != none || patch.priceMax != none { next.priceCurrency = none }
+  if let beds = patch.bedrooms { next.bedrooms = beds }
+  if let baths = patch.bathrooms { next.bathrooms = baths }
+  if let amenities = patch.amenities { next.amenities = amenities }
+  if let pets = patch.petFriendly { next.petFriendly = pets }
+  return next
+}
+
+/// The search's revision: changes whenever anything the search asks for changes (`revisionOf`). Compared, never sent.
+public func searchRevision(_ query: SearchQuery) -> String {
+  let serialized = buildSearchParamsForUrl(query)
+  let place = query.location.map { JSON.stringify($0.json) } ?? ""
+  return digest16("\(formEncoded(serialized.params))\u{0000}\(place)")
+}
+
+/// Whether an action may still be applied (`turnRefusal`): `stale` when the person changed the search after the turn was sent; nothing to
+/// compare before a turn was seen.
+public func turnRefusal(turnRevision: String?, currentRevision: String) -> SindiActionOutcome? {
+  guard let sent = turnRevision else { return none }
+  return sent == currentRevision ? none : SindiActionOutcome.stale
+}
+
+/// Where each destination opens (`DESTINATION_ROUTES`): the router's own addresses, never a model's.
+public func destinationHref(_ destination: SindiDestination) -> String {
+  switch destination {
+  case .explore: return "/explore"
+  case .saved: return "/saved"
+  case .home: return "/"
+  case .myHome: return "/my-home"
+  case .evictions: return "/evictions"
+  }
+}
+
+/// The screen an address is (`destinationOfPath`), none for one the contract does not name.
+public func destinationOfPath(_ pathname: String) -> SindiDestination? {
+  if pathname == "/" || pathname == "/index" { return .home }
+  if pathname.hasPrefix("/explore") { return .explore }
+  if pathname.hasPrefix("/saved") { return .saved }
+  if pathname.hasPrefix("/my-home") { return .myHome }
+  if pathname.hasPrefix("/evictions") { return .evictions }
+  return none
+}
+
+/// The listing open on screen (`listingOfPath`): `/properties/<id>` and nothing below it.
+public func listingOfPath(_ pathname: String) -> String? {
+  let path = pathname.hasSuffix("/") ? String(pathname.dropLast(1)) : pathname
+  let parts = path.components(separatedBy: "/")
+  guard parts.count == 3, parts[0].isEmpty, parts[1] == "properties", isIdText(parts[2]) else { return none }
+  return parts[2]
+}
+
+/// What travels with a turn (`SindiAppContext`). The interface is the policy: there is nowhere in it for anything else.
+public struct SindiAppContext: Equatable {
+  public let destination: SindiDestination?
+  public var listingId: String? = none
+  public var offering: Offering? = none
+  /// The `loc` token (ADR 0002 §8.2: no coordinate at any precision).
+  public var locationToken: String? = none
+  /// The area's name, already on screen.
+  public var scopeLabel: String? = none
+  public var priceMin: Double? = none
+  public var priceMax: Double? = none
+  public var priceCurrency: String? = none
+}
+
+/// The context of the screen at `pathname` with `query` on it (`useSindiAppContext`).
+public func sindiAppContext(pathname: String, query: SearchQuery) -> SindiAppContext {
+  var context = SindiAppContext(destination: destinationOfPath(pathname))
+  context.listingId = listingOfPath(pathname)
+  context.offering = query.offering
+  if let location = query.location {
+    if case let .success(token) = serializeLocationToken(location) { context.locationToken = token }
+    context.scopeLabel = locationDisplayLabel(location)
+  }
+  context.priceMin = query.priceMin
+  context.priceMax = query.priceMax
+  if query.priceMin != none || query.priceMax != none { context.priceCurrency = query.priceCurrency }
+  return context
+}
+
+func amountText(_ value: Double?) -> String {
+  guard let n = value else { return "any" }
+  return n == n.rounded() ? "\(Int(n))" : "\(n)"
+}
+
+/// The context as the turn's lines (`serializeSindiAppContext`): Homiio's introduction, then the fixed line on the sheet, then the facts.
+public func serializeSindiAppContext(_ intro: String, _ context: SindiAppContext) -> String {
+  var facts: [String] = [
+    "Presentation: the chat is a sheet over the app; an action changes the page under it, and the sheet closes once your answer is written.",
+    "Screen: \(context.destination?.rawValue ?? (context.listingId != none ? "a listing" : "another screen")).",
+  ]
+  if let id = context.listingId { facts.append("Listing open on screen: \(id).") }
+  if let offering = context.offering { facts.append("Search offering: \(offering.rawValue).") }
+  if let label = context.scopeLabel { facts.append("Search area: \(label).") }
+  if let token = context.locationToken { facts.append("Search area token (loc): \(token).") }
+  if context.priceMin != none || context.priceMax != none {
+    let unit = context.priceCurrency.map { " \($0)" } ?? ""
+    facts.append("Search price: \(amountText(context.priceMin)) to \(amountText(context.priceMax))\(unit).")
+  }
+  return ([intro] + facts).joined(separator: "\n")
+}

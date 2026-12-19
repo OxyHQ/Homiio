@@ -1,0 +1,164 @@
+// Sindi in Homiio (the Expo app's `context/AskAgentProvider.tsx`, `hooks/useSindiChat.ts` and `hooks/useSindiActions.ts`): Homiio is
+// the Gemies SDK's host app `homiio`, so every turn of Alia's one sheet, Alia's or Sindi's, declares Homiio's five tools, carries what
+// the screen shows, and draws Homiio's catalogue results its own way. "Ask Sindi" opens the same sheet with Sindi's character, name
+// and greeting (`AskAlia.ask(gemie:)`).
+//
+// A tool changes the page UNDER the sheet as soon as the call arrives; the sheet steps aside only once the turn that acted has been
+// written (`onTurnEnd` with `acted`), after Stop or a failure as much as after the last word. Homiio+'s upsell (`onFeatureLocked`) is
+// not carried over: billing is on hold.
+
+import Api
+import AskAlia
+import ChatKit
+import GemieMark
+import SearchQuery
+import SearchKit
+import Sindi
+
+/// The search's revision when the turn in flight was sent: an action that arrives after the person changed the search is `stale`.
+@MainActor
+final class SindiTurn {
+  static let shared = SindiTurn()
+  var revision: String? = none
+}
+
+/// What an action did to the screen (`applyAction`).
+@MainActor
+func performSindiAction(_ action: SindiAction) -> SindiActionOutcome {
+  switch action {
+  case let .applySearch(patch):
+    let next = applySearchPatch(SearchQueryStore.shared.query, patch)
+    guard let href = exploreHref(next) else { return .failed }
+    SearchQueryStore.shared.replaceSearch(next)
+    push(href: href)
+    return .applied
+  case let .showSaved(folderId):
+    push(href: folderId.map { "/saved/\(percentEncoded($0))" } ?? "/saved")
+    return .applied
+  case let .openListing(propertyId):
+    push(href: "/properties/\(percentEncoded(propertyId))")
+    return .applied
+  case .setResultsView:
+    // The list/map switch is Explore's store (core's `ExploreKit.ExploreViewStore`, with /explore), not on bloom yet: until it is, the
+    // tool says it could not show it, and nothing moves.
+    return .failed
+  case let .navigate(destination):
+    push(href: destinationHref(destination))
+    return .applied
+  }
+}
+
+/// One host call, by the contract's rules: outside it, `rejected`; after the person changed the search, `stale`; else what it did.
+@MainActor
+public func executeSindiCall(_ call: GemieHostAction) -> SindiActionOutcome {
+  guard call.app == SINDI_HOST_APP, let action = sindiActionOf(name: call.name, input: call.input) else { return .rejected }
+  if let refusal = turnRefusal(turnRevision: SindiTurn.shared.revision, currentRevision: searchRevision(SearchQueryStore.shared.query)) {
+    return refusal
+  }
+  return performSindiAction(action)
+}
+
+func gemieOutcome(_ outcome: SindiActionOutcome) -> GemieHostOutcomeKind {
+  switch outcome {
+  case .applied: return .applied
+  case .rejected: return .rejected
+  case .stale: return .stale
+  case .failed: return .failed
+  }
+}
+
+/// Homiio's tools, as the SDK declares and performs them.
+@MainActor
+func sindiHostTools() -> [GemieHostTool] {
+  sindiToolDefinitions().map { definition in
+    GemieHostTool(name: definition.name, description: definition.description, inputSchema: definition.inputSchema, perform: { call in
+      let outcome = await executeSindiCall(call)
+      return GemieHostOutcome(outcome: gemieOutcome(outcome), detail: sindiOutcomeDetail(outcome))
+    })
+  }
+}
+
+/// Hands a minted share to the platform's share sheet, else the clipboard (`shareSindiConversation`), and says how it went.
+@MainActor
+func shareSindiConversation(_ link: GemieConversationShare) {
+  Task {
+    let text = String(localized: "sindi.share.text")
+    let outcome = await share(url: link.url, title: none, text: text)
+    if outcome == ShareOutcome.copied {
+      toast.success(String(localized: "sindi.share.success.copied"))
+    } else if outcome == ShareOutcome.failed {
+      toast.error(String(localized: "sindi.share.error.failed"))
+    }
+  }
+}
+
+/// Homiio as the SDK's host app, once at the root: its tools, its turn hooks, its share and the empty chat's suggestions; and its
+/// drawing of `homiio:resolvePlace`. The four listing renderers (`searchListings`, `findNearbyListings`, `getListing`,
+/// `listSavedHomes`) draw core's PropertyCard and join once it is on bloom.
+@MainActor
+public func configureSindi() {
+  GemieHost.shared.configure(
+    GemieHostApp(
+      app: SINDI_HOST_APP,
+      tools: sindiHostTools(),
+      onTurnStart: { _ in SindiTurn.shared.revision = searchRevision(SearchQueryStore.shared.query) },
+      onTurnEnd: { turn in
+        SindiTurn.shared.revision = none
+        if turn.acted { AskAlia.shared.dismiss() }
+      },
+      onShare: { link in shareSindiConversation(link) },
+      suggestions: [
+        GemieSuggestion(id: "find", text: String(localized: "alia.suggestion.find")),
+        GemieSuggestion(id: "costs", text: String(localized: "alia.suggestion.costs")),
+        GemieSuggestion(id: "rights", text: String(localized: "alia.suggestion.rights")),
+      ],
+    ),
+  )
+  GemieToolRenderers.shared.register("homiio:resolvePlace") { result in SindiPlaceClarificationView(input: result.input, output: result.output) }
+}
+
+/// What a turn tells Alia or Sindi of the screen (`clientContext`): Homiio's introduction and the facts of the screen in front.
+@MainActor
+public func sindiClientContext() -> String {
+  let history = navigationHistory()
+  let path = history.entries.element(at: history.index)?.path ?? ""
+  return serializeSindiAppContext(String(localized: "alia.clientContext"), sindiAppContext(pathname: path, query: SearchQueryStore.shared.query))
+}
+
+/// Opens Sindi's sheet (`ask('sindi', turn?)`): the same sheet as Alia's, with Sindi's character, name and greeting; signed out, the
+/// sign-in. `prompt` sends a first turn (a listing's "Ask Sindi about this home").
+@MainActor
+public func askSindi(prompt: String? = none) {
+  AskAlia.shared.ask(gemie: SINDI_AGENT_ID, prompt: prompt)
+}
+
+/// The sentence a place that did not resolve is (`SindiPlaceClarification`), whatever the model writes; nothing when it resolved.
+public struct SindiPlaceClarificationView: View {
+  let input: JSONValue?
+  let output: JSONValue?
+
+  public var body: some View {
+    if let clarification = placeClarificationOf(input: input, output: output) {
+      Text(placeClarificationText(clarification)).font(.sm).foreground(.muted).padding(.bottom, .sm)
+    }
+  }
+}
+
+/// Sindi's face outside the sheet (`SindiAvatar`): her character from her Gemies profile, the one the sheet draws; until it is read,
+/// or signed out, a neutral glyph.
+public struct SindiAvatar: View {
+  var size: Double = 20.0
+  @State private var agent: ApiAgent? = none
+
+  public var body: some View {
+    VStack(spacing: .none) {
+      if let gemie = agent {
+        GemieMark(agent: gemie, size: size)
+      } else {
+        Icon(.sparkling2).frame(width: size, height: size)
+      }
+    }
+    .accessibilityHidden(true)
+    .task { agent = await AskAlia.shared.loadGemie(SINDI_AGENT_ID) }
+  }
+}
