@@ -28,6 +28,8 @@ struct HomeScreen: View {
 /// The width each card in a row is laid out at, and the page's gutter the rows bleed through.
 let CARD_WIDTH = 240.0
 let GUTTER = 16.0
+/// The hero's composer at its widest, centred.
+let HOME_COMPOSER_MAX = 880.0
 
 private struct HomeView: View {
   private let session = Session.shared
@@ -85,8 +87,8 @@ private struct HomeView: View {
           scoped: true,
         )
       }
-      // Gap: Expo capped the composer at 880; Bloom's length scale has no 880 yet, so it takes the hero's width.
-      .frame(width: .full)
+      .frame(width: .full, maxWidth: HOME_COMPOSER_MAX)
+      .alignSelf(.center)
     }
   }
 
