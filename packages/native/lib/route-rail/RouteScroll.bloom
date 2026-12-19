@@ -1,0 +1,12 @@
+// Who scrolls on each route (the Expo screens' `AppShellPanels`): the page, as every screen of one panel, or each panel its own, as
+// Explore's list beside its full-height map. Decided by the route, from the first frame, like the rail (`ROUTE_RAIL`).
+
+import AppShell
+
+/// The routes whose panels scroll each on its own (`ShellScroll.bounded`), in the Expo router's addresses.
+public let BOUNDED_SCROLL_ROUTES: [String] = ["/explore", "/explore/[query]"]
+
+/// Who scrolls for a pathname: its own panels on a bounded route, else the page.
+public func scrollMode(_ pathname: String) -> ShellScroll {
+  BOUNDED_SCROLL_ROUTES.contains(where: { matchesRoute(pathname, $0) }) ? .bounded : .document
+}
