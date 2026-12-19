@@ -1,0 +1,29 @@
+// Explore's presentation store (`store/exploreViewStore.ts`).
+
+import ExploreKit
+
+test("the results start as the list; set and toggle switch between the list and the map") {
+  let store = ExploreViewStore()
+  #expect(await store.resultsView == .list)
+  await store.setResultsView(.map)
+  #expect(await store.resultsView == .map)
+  await store.toggleResultsView()
+  #expect(await store.resultsView == .list)
+  await store.toggleResultsView()
+  #expect(await store.resultsView == .map)
+}
+
+test("the view's raw values are Sindi's `list` and `map`") {
+  #expect(ResultsView(rawValue: "map") == ResultsView.map)
+  #expect(ResultsView(rawValue: "list") == ResultsView.list)
+  #expect(ResultsView(rawValue: "grid") == none)
+}
+
+test("the hovered result is set and cleared") {
+  let store = ExploreViewStore()
+  #expect(await store.hoveredResultId == none)
+  await store.setHoveredResultId("p1")
+  #expect(await store.hoveredResultId == "p1")
+  await store.setHoveredResultId(none)
+  #expect(await store.hoveredResultId == none)
+}

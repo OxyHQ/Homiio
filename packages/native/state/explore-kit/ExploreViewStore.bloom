@@ -1,0 +1,37 @@
+// How Explore presents its results, a list or a map (the Expo app's `store/exploreViewStore.ts`). A store rather than the results
+// view's own state because Sindi's `set_results_view` action has to reach it from outside that view. Presentation only, never part
+// of the search: it stays out of the address, saved searches and the query key, so switching to the map is not a new search. On a
+// wide screen the list and the map sit side by side, so only the narrow layout reads `resultsView`; an action that "switches" there
+// says both were already showing.
+
+/// What the narrow layout shows (`SindiResultsView`: `list` | `map`).
+public enum ResultsView: String {
+  case list
+  case map
+}
+
+@Observable
+@MainActor
+public final class ExploreViewStore {
+  /// One for the app, like the search it presents.
+  public static let shared = ExploreViewStore()
+
+  /// The list on every fresh start: never persisted, a map opened last week is no preference about today's search.
+  public private(set) var resultsView: ResultsView = .list
+  /// The result card under the pointer (web), which the map draws active.
+  public private(set) var hoveredResultId: String? = none
+
+  public init() {}
+
+  public func setResultsView(_ view: ResultsView) {
+    resultsView = view
+  }
+
+  public func toggleResultsView() {
+    resultsView = resultsView == .map ? .list : .map
+  }
+
+  public func setHoveredResultId(_ id: String?) {
+    hoveredResultId = id
+  }
+}
