@@ -1,7 +1,8 @@
-// The flow's multi-select chips and switch rows: BloomUI StayFilters' `ToggleChipGroup` and `SwitchFilterRow`, which are not in this
-// app's Bloom pin yet. Until they are, these are named gaps: they draw nothing and change nothing (the form keeps its defaults:
-// no amenity, every rule off, no shared space, no language, instant book and a reduced price off). The commit that wires them waits
-// for StayFilters in the pin.
+// The flow's multi-select chips and switch rows, on BloomUI StayFilters (`ToggleChipGroup`, `SwitchFilterRow`): the amenities, the
+// house rules, coliving's spaces and switches, the exchange's languages and switches, instant book and a reduced price. The group
+// reports the whole next selection; the form keeps the order the host picked in, so only the one value that changed is toggled.
+
+import StayFilters
 
 /// One chip of a multi-select group: the value kept, its words, its glyph.
 public struct ChipChoice: Equatable {
@@ -10,12 +11,20 @@ public struct ChipChoice: Equatable {
   public var icon: Glyph? = none
 }
 
-/// A multi-select group of chips (gap until `ToggleChipGroup`).
-func chipGroup(_ label: String, _ options: [ChipChoice], _ selected: [String], _ toggle: (String) -> Void) -> View {
-  VStack(spacing: .none) {}
+/// The one value that changed between two selections, none when none did.
+public func changedChoice(_ before: [String], _ after: [String]) -> String? {
+  after.first(where: { !before.contains($0) }) ?? before.first(where: { !after.contains($0) })
 }
 
-/// A labelled switch row (gap until `SwitchFilterRow`).
+func chipGroup(_ label: String, _ options: [ChipChoice], _ selected: [String], _ toggle: (String) -> Void) -> View {
+  ToggleChipGroup(
+    options: options.map { FilterChipOption(value: $0.value, label: $0.label, icon: $0.icon) },
+    value: Binding(get: selected, set: { next in if let changed = changedChoice(selected, next) { toggle(changed) } }),
+    label: label,
+    disabled: false,
+  )
+}
+
 func switchRow(_ title: String, _ on: Bool, description: String? = none, _ set: (Bool) -> Void) -> View {
-  VStack(spacing: .none) {}
+  SwitchFilterRow(title: title, description: description, value: Binding(get: on, set: { v in set(v) }), disabled: false, label: title)
 }
