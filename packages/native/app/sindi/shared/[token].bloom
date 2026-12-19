@@ -10,14 +10,9 @@ struct SharedConversationRedirect: View {
   var body: some View {
     VStack {}
       .task {
-        let target = URL.parse(sharedConversationAddress(token))
+        let target = URL.parse(gemiesSharedConversationUrl(token))
         replace(href: "/")
         if let url = target { _ = Browser.open(url, target: .sameTab) }
       }
   }
-}
-
-/// The conversation's public page on gemies.ai (`gemiesSharedConversationUrl` of `@gemies/sdk`).
-func sharedConversationAddress(_ token: String) -> String {
-  "\(GEMIES_WEB_URL)/shared/\(percentEncoded(token))"
 }

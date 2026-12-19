@@ -1,8 +1,7 @@
-// What the Profile screen counts (`app/(pages)/(tabs)/profile/index.tsx`): the person's applications (and how many were approved)
-// and their stays. The lists themselves are the tenancy screens'; Profile reads only their first page to count it, as the original
-// did (`useMyApplications`, 50; `useReservationsQuery({ limit: 200 })`).
+// What the Profile screen counts (`app/(pages)/(tabs)/profile/index.tsx`): the person's applications and how many were approved.
+// The lists are the tenancy screens' reads (lib/applications, lib/bookings); Profile only counts what they hold.
 
-import HomiioApi
+import Applications
 
 /// The applications the person sent, counted: all of them, and the approved ones.
 public struct ApplicationCounts: Equatable {
@@ -10,36 +9,9 @@ public struct ApplicationCounts: Equatable {
   public let approved: Int
 }
 
-/// The counts in `GET /api/applications`'s answer (`{ data: [...] }`).
-public func applicationCountsOf(_ body: JSONValue?) -> ApplicationCounts {
-  let rows = body?.object?["data"]?.array ?? []
-  let approved = rows.filter { $0.object?["status"]?.string == "approved" }.count
-  return ApplicationCounts(total: rows.count, approved: approved)
-}
-
-/// The stays in `GET /api/reservations`'s answer (`{ data: [...] }`).
-public func stayCountOf(_ body: JSONValue?) -> Int {
-  body?.object?["data"]?.array?.count ?? 0
-}
-
-public func applicationCountsKey(_ accountId: String?) -> QueryKey {
-  ["profile", "stats", "applications", accountId.map { String.encode($0) } ?? JSONValue.null]
-}
-
-public func stayCountKey(_ accountId: String?) -> QueryKey {
-  ["profile", "stats", "stays", accountId.map { String.encode($0) } ?? JSONValue.null]
-}
-
-/// The person's applications as an applicant, first page of 50, counted.
-@MainActor
-public func loadApplicationCounts(cancellation: TaskSignal? = none) async throws -> ApplicationCounts {
-  applicationCountsOf(try await HomiioApi.shared.get("/api/applications", query: ["limit": "50"], requireAuth: true, cancellation: cancellation))
-}
-
-/// The person's stays as a guest, first page of 200, counted.
-@MainActor
-public func loadStayCount(cancellation: TaskSignal? = none) async throws -> Int {
-  stayCountOf(try await HomiioApi.shared.get("/api/reservations", query: ["limit": "200"], requireAuth: true, cancellation: cancellation))
+/// The counts of the applicant's applications (`TenantApplicationStatus.APPROVED`).
+public func applicationCounts(_ applications: [TenantApplication]) -> ApplicationCounts {
+  ApplicationCounts(total: applications.count, approved: applications.filter { $0.status == ApplicationStatus.approved }.count)
 }
 
 /// The verifications a profile shows as badges, in order (`verification.identity`, `income`, `references`, `background`): the

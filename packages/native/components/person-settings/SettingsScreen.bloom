@@ -14,7 +14,7 @@ public struct SettingsScreen: View {
   private let session = Session.shared
   private let appearance = Appearance.shared
   private let currency = CurrencyPreference.shared
-  @State private var haptics: Bool = Haptics.isEnabled
+  private let haptics = HapticsPreference.shared
 
   public init() {}
 
@@ -63,18 +63,16 @@ public struct SettingsScreen: View {
             .size(.sm)
             .label(String(localized: "settings.appearance.title")),
           )
-        // Presses vibrate on a phone only: on the web the row says where it works, its switch off (`useHapticsSettingRow`).
+        // Presses vibrate on a phone only: on the web the row says where it works, its switch off (`useHapticsSettingRow`). The
+        // choice is Bloom's `HapticsPreference`, kept across launches.
         GroupedSectionItem(String(localized: "settings.haptics.title"))
           .leadingView(rowIcon(.smartphone))
-          .description(hapticsAvailable() ? String(localized: "settings.haptics.description") : String(localized: "settings.haptics.unavailable"))
+          .description(Haptics.isAvailable ? String(localized: "settings.haptics.description") : String(localized: "settings.haptics.unavailable"))
           .wrapControl()
           .trailing(
-            Toggle(Binding(get: haptics && hapticsAvailable(), set: { on in
-              haptics = on
-              Haptics.setEnabled(on)
-            }))
-            .label(String(localized: "settings.haptics.title"))
-            .disabled(!hapticsAvailable()),
+            Toggle(Binding(get: haptics.enabled && Haptics.isAvailable, set: { on in haptics.setEnabled(on) }))
+              .label(String(localized: "settings.haptics.title"))
+              .disabled(!Haptics.isAvailable),
           )
       }
     }

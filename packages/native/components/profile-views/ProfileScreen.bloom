@@ -4,27 +4,33 @@
 //
 // Signed out there is no profile to read: the sign-in state, in the place of the original's "account unavailable" error.
 
+import Applications
+import Bookings
 import OxyClient
 import Person
 import Profile
 import QueryContent
+import SavedKit
 import SettingsDialog
 import Session
 import States
 
 public struct ProfileScreen: View {
   private let session = Session.shared
+  // The screen is drawn for one account (`PerAccount`), so the saved store it holds is that account's.
+  private let saved = SavedStore.shared
 
   @Query(key: profileKey(session.accountId), enabled: session.signedIn)
   private var profile: OwnProfile = { signal in try await loadSessionProfile(cancellation: signal) }
 
-  @Query(key: applicationCountsKey(session.accountId), enabled: session.signedIn, staleTime: .seconds(60))
-  private var applications: ApplicationCounts = { signal in try await loadApplicationCounts(cancellation: signal) }
-
-  @Query(key: stayCountKey(session.accountId), enabled: session.signedIn, staleTime: .seconds(60))
-  private var stays: Int = { signal in try await loadStayCount(cancellation: signal) }
+  // The lists are the tenancy screens' reads (`useMyApplications`, `useReservationsQuery({ limit: 200 })`); Profile counts them.
+  @Query private var applicationList: [TenantApplication] = myApplicationsQuery(session.accountId)
+  @Query private var reservations: [Reservation] = reservationsQuery(session.accountId, asHost: false, limit: 200)
 
   public init() {}
+
+  /// The saved homes (`useSavedPropertiesContext().savedProperties.length`), once the saved store has read them.
+  func savedCount() -> String { saved.loaded ? "\(saved.count)" : "—" }
 
   func displayName() -> String {
     guard let user = session.user else { return String(localized: "profile.yourProfile") }
@@ -70,12 +76,12 @@ public struct ProfileScreen: View {
   }
 
   func stats() -> View {
-    let apps = applications.value
+    let apps = applicationList.value.map { applicationCounts($0) }
     let approved = apps?.approved ?? 0
     return HStack(alignment: .top, spacing: .md) {
       StatTile(
         label: String(localized: "profile.stats.saved"),
-        value: savedHomesCount().map { "\($0)" } ?? "—",
+        value: savedCount(),
         link: String(localized: "profile.stats.viewSaved"),
         href: "/saved",
       )
@@ -88,7 +94,7 @@ public struct ProfileScreen: View {
       )
       StatTile(
         label: String(localized: "profile.stats.stays"),
-        value: stays.value.map { "\($0)" } ?? "—",
+        value: reservations.value.map { "\($0.count)" } ?? "—",
         link: String(localized: "profile.stats.viewStays"),
         href: "/stays",
       )
@@ -98,15 +104,15 @@ public struct ProfileScreen: View {
   }
 
   func groups() -> View {
-    let saved = savedHomesCount().map { "\($0)" } ?? "—"
-    let apps = "\(applications.value?.total ?? 0)"
-    let stayCount = stays.value.map { "\($0)" } ?? "—"
+    let savedText = savedCount()
+    let apps = "\(applicationList.value?.count ?? 0)"
+    let stayCount = reservations.value.map { "\($0.count)" } ?? "—"
     return VStack(spacing: .lg) {
       SettingsSection(String(localized: "profile.sections.activity")) {
         GroupedSection {
           GroupedSectionItem(String(localized: "saved.header"))
             .leadingView(rowIcon(.bookmark))
-            .value(saved)
+            .value(savedText)
             .onPress { push(href: "/saved") }
           GroupedSectionItem(String(localized: "profile.applications"))
             .leadingView(rowIcon(.fileText))
@@ -204,6 +210,7 @@ public struct ProfileScreen: View {
       .padding(.bottom, "4xl")
     }
     .topToolbar(TopToolbar(String(localized: "profile.title")))
+    .task { await saved.sync() }
   }
 }
 
@@ -240,7 +247,3 @@ struct StatTile: View {
     .grow()
   }
 }
-
-/// The saved homes Profile counts. They are the saved store's (F4's `/saved`, built on the shared property core); until it lands,
-/// none, and the tile and row show "—".
-func savedHomesCount() -> Int? { none }
