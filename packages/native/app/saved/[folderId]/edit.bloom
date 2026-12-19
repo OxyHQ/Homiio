@@ -1,0 +1,8 @@
+import SavedViews
+
+/// A saved folder's edit (`app/(pages)/(tabs)/saved/[folderId]/edit.tsx`).
+struct FolderEditRoute: View {
+  let folderId: String
+
+  var body: some View { FolderEditScreen(folderId: folderId) }
+}

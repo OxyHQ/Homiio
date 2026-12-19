@@ -1,0 +1,6 @@
+import SavedViews
+
+/// Saved → Notes (`app/(pages)/(tabs)/saved/notes.tsx`).
+struct NotesRoute: View {
+  var body: some View { NotesScreen() }
+}

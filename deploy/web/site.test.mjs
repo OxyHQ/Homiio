@@ -96,6 +96,8 @@ describe("the app's pages (main: webSeo.test.ts)", () => {
     '/sindi/shared/abc123',
     '/saved/alerts',
     '/saved/alerts/al1',
+    '/saved/f1/edit',
+    '/saved/notes',
     '/saved/watches/w1',
     '/applications',
     '/applications/a1',

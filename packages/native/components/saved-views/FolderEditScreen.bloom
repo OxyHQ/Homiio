@@ -1,0 +1,148 @@
+// Saved → a folder's edit (`app/(pages)/(tabs)/saved/[folderId]/edit.tsx`): its emoji, name and colour, Save, and Delete after a
+// confirm. The default folder keeps its name and colour and cannot be deleted.
+
+import QueryContent
+import Saved
+import SavedKit
+import Session
+import SettingsDialog
+import States
+
+public struct FolderEditScreen: View {
+  let folderId: String
+  private let session = Session.shared
+  // The screen is drawn for one account (`PerAccount`), so the store it holds is that account's.
+  private let store = SavedStore.shared
+  @State private var name: String = ""
+  @State private var emoji: String = "📁"
+  @State private var color: String = FOLDER_COLORS[0]
+  @State private var seeded: Bool = false
+  @State private var saving: Bool = false
+  @State private var deleting: Bool = false
+
+  func folder() -> SavedFolder? { store.folder(folderId) }
+
+  func seed() {
+    guard let f = folder(), !seeded else { return }
+    name = f.name
+    emoji = f.icon.isEmpty ? "📁" : f.icon
+    color = f.color.isEmpty ? FOLDER_COLORS[0] : f.color
+    seeded = true
+  }
+
+  /// Save (`handleSave`): the default folder's name never changes; a name is required.
+  func save(_ f: SavedFolder) {
+    if f.isDefault {
+      toast.error(String(localized: "saved.folder.alertDefaultFolderRename"))
+      return
+    }
+    let trimmed = name.trimmed()
+    if trimmed.isEmpty {
+      toast.error(String(localized: "saved.folder.alertFolderNameRequired"))
+      return
+    }
+    saving = true
+    Task {
+      let updated = await store.updateFolder(f.id, FolderDraft(name: trimmed, icon: emoji, color: color))
+      saving = false
+      if updated != none && canDismiss() { dismiss() }
+    }
+  }
+
+  /// Delete (`handleDelete`), after the confirm; Saved takes the screen's place.
+  func remove(_ f: SavedFolder) {
+    Task {
+      let ok = await confirm(
+        title: String(localized: "saved.folders.deleteTitle"),
+        message: String(localized: "saved.folders.deleteMessage", args: ["name": f.name]),
+        confirmLabel: String(localized: "common.delete"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !ok { return }
+      deleting = true
+      let gone = await store.deleteFolder(f.id)
+      deleting = false
+      if gone {
+        Task { await store.sync(force: true) }
+        replace(href: "/saved")
+      }
+    }
+  }
+
+  /// The colour row (`FolderColorSwatches`): Bloom's `ColorSwatchPicker(label, color:, colors: FOLDER_COLORS)`, which core is
+  /// bringing to the DOM. Until it lands there is no row and the stored colour is saved unchanged.
+  func colorRow(_ locked: Bool) -> View? { none }
+
+  func form(_ f: SavedFolder) -> View {
+    let locked = f.isDefault || saving || deleting
+    return VStack(alignment: .leading, spacing: .lg) {
+      Field(String(localized: "common.emoji")) {
+        TextField($emoji, String(localized: "common.emoji")).maxLength(2)
+      }
+      Field(String(localized: "common.name")) {
+        TextField($name, String(localized: "common.name"))
+          .placeholder(String(localized: "saved.folderNamePlaceholder"))
+          .disabled(f.isDefault)
+      }
+      if let row = colorRow(locked) { row }
+      Button(String(localized: "common.save"))
+        .size(.lg)
+        .loading(saving)
+        .disabled(saving || deleting)
+        .onPress { save(f) }
+      if !f.isDefault {
+        Button {
+          Icon(.deleteBin)
+          Text(String(localized: "saved.folders.deleteTitle"))
+        }
+        .size(.lg)
+        .style(.solid)
+        .tint(.danger)
+        .loading(deleting)
+        .disabled(locked)
+        .onPress { remove(f) }
+      }
+    }
+  }
+
+  func title() -> String {
+    guard let f = folder() else { return String(localized: "saved.title") }
+    return "\(emoji) \(f.isDefault ? String(localized: "saved.defaultFolder") : String(localized: "saved.editFolder"))"
+  }
+
+  public var body: some View {
+    let current = folder()
+    ScrollView {
+      VStack(spacing: .lg) {
+        if !session.resolved {
+          ListSkeleton(count: 3)
+        } else if !session.signedIn {
+          SavedSignedOut()
+        } else {
+          QueryContent(
+            loading: !store.loaded,
+            failed: false,
+            isEmpty: current == none,
+            retry: { await store.sync(force: true) },
+            skeleton: ListSkeleton(count: 3),
+            empty: HomiioEmptyState(
+              title: String(localized: "saved.noFolder"),
+              description: String(localized: "saved.noFolderDescription"),
+              art: .saved,
+            ),
+          ) {
+            if let f = current { form(f) }
+          }
+        }
+      }
+      .padding(.all, .lg)
+      .padding(.bottom, "4xl")
+      .frame(width: .full, maxWidth: "720")
+      .alignSelf(.center)
+    }
+    .topToolbar(TopToolbar(title()).backLabel(String(localized: "common.goBack")))
+    .task { await store.sync() }
+    .task(id: current?.id ?? "") { seed() }
+  }
+}
