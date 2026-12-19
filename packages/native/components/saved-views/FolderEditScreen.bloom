@@ -1,6 +1,7 @@
 // Saved → a folder's edit (`app/(pages)/(tabs)/saved/[folderId]/edit.tsx`): its emoji, name and colour, Save, and Delete after a
 // confirm. The default folder keeps its name and colour and cannot be deleted.
 
+import FolderFields
 import QueryContent
 import Saved
 import SavedKit
