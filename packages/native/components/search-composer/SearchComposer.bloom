@@ -1,0 +1,448 @@
+// The search composer (the Expo app's `components/search/HomeSearch.tsx`), on BloomUI's HomeSearch family. Explore and Home mount it.
+//
+//   wide     `HomeSearchBar` with the offering's own segments (Where · When · Who for a stay, Where · Price · Type for every other
+//            offering), the open segment's `StaySearchPanel` dropping under it; the segment keys ARE the steps
+//   narrow   the `StaySearchCompact` pill, opening a bottom sheet of `StaySearchStep` cards (one open at a time) over "Clear all"
+//            and "Search", the sheet's own offering switch on top
+//
+// Which one shows is the 640 the Expo app's container query asked of its own width; Bloom's variants answer it from the window
+// (`.when(.sm)`). `modeTabs` adds the page-level switch above the composer: it changes what the SCREEN browses (`onModeChange`),
+// while the sheet's switch only edits the unsent draft. The open step is the caller's (`openStep`), so a screen opens the composer on
+// a step from anywhere ("Choose a place" opens Where).
+//
+// Where states the area the screen queries (ADR 0002). Bound to the draft (Explore): its place, "Everywhere" for a location-less
+// query, "Choose an area" when the address asked for a place that did not resolve. `scoped` (Home): the app-wide scope, a pick
+// committed to it at once, and a submit with no area opens Where instead of running a worldwide search nobody asked for.
+//
+// Both presentations edit a draft; the query stays still while the person composes. Search submits it (`onSubmit`) and keeps it as
+// a recent search. Closing the wide bar with a changed draft applies it (`onApply`), since the bar still shows the edited values;
+// dismissing the sheet discards it, since nothing edited there was shown elsewhere. The draft re-seeds whenever the query changes by
+// value.
+
+import Geo
+import HomeSearch
+import LocationKit
+import LocationScope
+import Property
+import SearchKit
+import SearchQuery
+import ShellKit
+import WherePanel
+
+/// The wide bar's panel widths per step.
+let WHERE_PANEL_WIDTH = 440.0
+let PRICE_PANEL_WIDTH = 440.0
+let GUESTS_PANEL_WIDTH = 400.0
+let TYPE_PANEL_WIDTH = 440.0
+/// The segmented mode switch stops at a readable width and centres.
+let SEGMENTED_TABS_MAX_WIDTH = 520.0
+/// The sheet's height share of the window, fixed so it never jumps between steps; its toolbar takes the rest of the Expo sheet's 88.
+let SHEET_CONTENT_HEIGHT = 0.8
+
+/// The search composer.
+public struct SearchComposer: View {
+  /// The query the composer describes and seeds its draft from.
+  public let query: SearchQuery
+  /// The open step, none at rest.
+  @Binding public var openStep: SearchStep?
+  /// Search: the composed query, to run.
+  public let onSubmit: (SearchQuery) -> Void
+  /// The wide bar closed with a changed draft; none runs `onSubmit`.
+  public var onApply: ((SearchQuery) -> Void)? = none
+  /// The page-level mode switch above the composer: `tabs` show only on a wide screen, `segmented` at every width; none for none.
+  public var modeTabs: SearchModeTabsStyle? = none
+  public var onModeChange: ((BrowseMode) -> Void)? = none
+  /// Where is the app-wide scope (Home), not the draft's place (Explore).
+  public var scoped: Bool = false
+  /// The address asked for a place that did not resolve: with no place in the draft, Where reads "Choose an area".
+  public var locationUnresolved: Bool = false
+
+  /// The draft; none while it is the query itself.
+  @State private var edited: SearchQuery? = none
+  /// The Where text; none while it is the query's own text (never the place's label).
+  @State private var whereText: String? = none
+  /// The adults and children split while the guests picker is open.
+  @State private var guestCounts: GuestCounts? = none
+  /// The open step is the bar's own panel, not the sheet's.
+  @State private var fromBar: Bool = false
+  /// Explore pressed "Use my location" and waits for the app-wide fix.
+  @State private var awaitingDevice: Bool = false
+  /// The lookup behind the wide bar's Where field.
+  @State private var whereSearch = AddressSearch()
+  private let location = LocationScopeStore.shared
+  private let recents = RecentSearches.shared
+
+  func draft() -> SearchQuery { edited ?? query }
+
+  func typed() -> String { whereText ?? query.queryText ?? "" }
+
+  func edit(_ next: SearchQuery) { edited = next }
+
+  func reseed() {
+    edited = none
+    whereText = none
+    guestCounts = none
+  }
+
+  /// The bar walks its own segments; the sheet walks every step.
+  func moveOn(_ step: SearchStep) {
+    let order = fromBar ? composerSegments(draft()) : composerSteps(draft())
+    openStep = nextComposerStep(step, in: order)
+  }
+
+  func statement() -> ScopeStatement? {
+    scoped ? scopeWhere(location, current: location.scope.selection).statement : none
+  }
+
+  func whereValue(_ place: LocationSelection?) -> String? {
+    whereValueOf(place, scoped: scoped, statement: statement(), unresolved: locationUnresolved)
+  }
+
+  func wherePlaceholder() -> String { wherePlaceholderOf(scoped: scoped, statement: statement(), unresolved: locationUnresolved) }
+
+  func chooseLocation(_ place: LocationSelection) {
+    awaitingDevice = false
+    // Home: the pick IS the scope, committed now, so the page below follows it.
+    if scoped { location.choose(place) }
+    edit(draftWithPlace(draft(), place))
+    whereText = ""
+    moveOn(.where_)
+  }
+
+  /// The fix the app-wide scope took lands in the draft; a failure ends the wait. A pick made meanwhile already ended it.
+  func settleDevice() {
+    if !awaitingDevice { return }
+    let s = location.scope
+    if s.source == .device, let fix = s.selection {
+      awaitingDevice = false
+      edit(draftWithPlace(draft(), fix))
+      whereText = ""
+    } else if s.deviceIssue != none && s.resolution != .resolving {
+      awaitingDevice = false
+    }
+  }
+
+  func pressDevice(_ fix: LocationSelection?) {
+    if let ready = fix {
+      chooseLocation(ready)
+      return
+    }
+    awaitingDevice = true
+    Task {
+      await location.useCurrentLocation()
+      settleDevice()
+    }
+  }
+
+  func everywhere() {
+    var next = draft()
+    next.location = none
+    edit(next)
+    whereText = ""
+    moveOn(.where_)
+  }
+
+  func scopeEverywhere() {
+    location.exploreGlobal()
+    var next = draft()
+    next.location = none
+    edit(next)
+    moveOn(.where_)
+  }
+
+  func scopeDevice() {
+    Task { await location.useCurrentLocation() }
+    moveOn(.where_)
+  }
+
+  /// The rows Where offers before anything is typed: the scope's own on Home, the draft's on Explore.
+  func whereOptions() -> WhereOptions {
+    let s = location.scope
+    if scoped {
+      let model = scopeWhere(location, current: s.selection)
+      return WhereOptions(
+        device: WhereDevice(state: model.device, description: model.deviceDescription, onPress: { scopeDevice() }),
+        lastArea: model.lastArea,
+        onEverywhere: s.isGlobal ? none : { scopeEverywhere() },
+      )
+    }
+    let d = draft()
+    let model = scopeWhere(location, current: d.location)
+    let fix: LocationSelection? = s.source == .device ? s.selection : none
+    let state = exploreDeviceOption(s, draftLocation: d.location, awaiting: awaitingDevice, geolocationSupported: model.geolocationSupported)
+    return WhereOptions(
+      device: WhereDevice(state: state, description: deviceOptionDescription(state, radius: model.radius), onPress: { pressDevice(fix) }),
+      lastArea: model.lastArea,
+      onEverywhere: d.location == none && !locationUnresolved ? none : { everywhere() },
+    )
+  }
+
+  func selectRecent(_ recent: RecentSearch) {
+    openStep = none
+    onSubmit(recentReplay(recent))
+  }
+
+  func setTypes(_ kinds: [PropertyType]) {
+    var next = draft()
+    next.propertyTypes = kinds
+    edit(next)
+  }
+
+  func setDates(_ dates: SearchDateRange?) {
+    var next = draft()
+    next.dates = dates
+    edit(next)
+  }
+
+  func setGuests(_ counts: GuestCounts) {
+    guestCounts = counts
+    let value = guestsValueFor(counts)
+    var next = draft()
+    next.guests = value.guests
+    next.petFriendly = value.petFriendly
+    edit(next)
+  }
+
+  func switchDraftMode(_ mode: BrowseMode) {
+    edit(draftForMode(draft(), mode))
+    let after = stepAfterModeSwitch(openStep, mode)
+    if after != openStep { openStep = after }
+  }
+
+  /// The page's offering changes under the composer, and with it the segments: an open panel would be orphaned.
+  func switchPageMode(_ mode: BrowseMode) {
+    openStep = none
+    onModeChange?(mode)
+  }
+
+  func clearAll() {
+    edit(clearedDraft(draft()))
+    whereText = ""
+    guestCounts = none
+    openStep = .where_
+  }
+
+  func submit() {
+    switch composerSubmit(draft(), scoped: scoped, scope: location.scope) {
+    case .openWhere:
+      // Ask, rather than run the world under a bar that says "Choose an area".
+      openStep = .where_
+    case let .run(next):
+      let words = recentLabelOf(next)
+      recents.add(next, label: words.label, sublabel: words.sublabel)
+      openStep = none
+      onSubmit(next)
+    }
+  }
+
+  func closeSheet() {
+    openStep = none
+    reseed()
+  }
+
+  func activeStep() -> SearchStep? {
+    guard fromBar, let open = openStep, composerSegments(draft()).contains(open) else { return none }
+    return open
+  }
+
+  /// A segment pressed opens its panel; the bar closing (a press outside, Escape) applies a changed draft.
+  func pressSegment(_ key: String?) {
+    if let pressed = key, let step = SearchStep(rawValue: pressed) {
+      fromBar = true
+      openStep = step
+      return
+    }
+    // Already closed by the composer itself (a submit, a recent search): nothing is left to apply.
+    if openStep == none { return }
+    openStep = none
+    let d = draft()
+    if d == query { return }
+    if case let .run(next) = composerSubmit(d, scoped: scoped, scope: location.scope) { (onApply ?? onSubmit)(next) }
+  }
+
+  func typeWhere(_ text: String) {
+    whereText = text
+    Task { await whereSearch.search(text) }
+  }
+
+  func modeLabels() -> [String: String] {
+    var labels: [String: String] = [:]
+    for mode in COMPOSER_MODES { labels[mode.rawValue] = String(localized: modeLabelKey(mode)) }
+    return labels
+  }
+
+  func modeSwitch(_ value: BrowseMode, _ style: SearchModeTabsStyle, _ onPick: (BrowseMode) -> Void) -> View {
+    SearchModeTabs(
+      value: Binding(get: value.rawValue, set: { id in if let mode = BrowseMode(rawValue: id) { onPick(mode) } }),
+      modes: COMPOSER_MODES.map { $0.rawValue },
+      labels: modeLabels(),
+      style: style,
+      label: String(localized: "search.mode.label"),
+    )
+  }
+
+  /// A step's content: in the wide bar's panel, or in the sheet's open card.
+  func stepContent(_ step: SearchStep, wide: Bool) -> View {
+    let d = draft()
+    switch step {
+    case .where_:
+      if wide {
+        return WhereSuggestions(
+          text: typed(),
+          search: whereSearch,
+          onSelectLocation: { place in chooseLocation(place) },
+          onSelectRecent: { recent in selectRecent(recent) },
+          emptyHint: String(localized: "search.input.placeholder"),
+          options: whereOptions(),
+        )
+      }
+      return WherePanel(
+        current: scoped ? location.scope.selection : d.location,
+        onChosen: { place in chooseLocation(place) },
+        options: whereOptions(),
+        onSelectRecent: { recent in selectRecent(recent) },
+        text: typed(),
+        onTextChange: { text in whereText = text },
+      )
+    case .type_:
+      return TypeStep(offering: d.offering, selected: d.propertyTypes, onTypes: { kinds in setTypes(kinds) })
+    case .dates:
+      return DatesStep(value: d.dates, onDates: { dates in setDates(dates) }, months: wide ? 2 : 1)
+    case .guests:
+      return GuestsStep(guests: d.guests, petFriendly: d.petFriendly, counts: guestCounts, onCounts: { counts in setGuests(counts) })
+    case .price:
+      return PriceStep(offering: d.offering)
+    }
+  }
+
+  /// The open segment's panel under the bar.
+  func barPanel() -> View {
+    guard let step = activeStep() else { return VStack(alignment: .leading, spacing: .none) {} }
+    let name = String(localized: stepLabelKey(step))
+    switch step {
+    case .where_:
+      return StaySearchPanel(width: WHERE_PANEL_WIDTH, padding: .lg, label: name) { stepContent(.where_, wide: true) }
+    case .dates:
+      return StaySearchPanel(padding: .xxl, label: name) { stepContent(.dates, wide: true) }
+    case .guests:
+      return StaySearchPanel(width: GUESTS_PANEL_WIDTH, padding: .sm, label: name) {
+        VStack(alignment: .leading, spacing: .none) { stepContent(.guests, wide: true) }.padding(.horizontal, .lg)
+      }
+    case .price:
+      return StaySearchPanel(width: PRICE_PANEL_WIDTH, padding: .xxl, label: name) { stepContent(.price, wide: true) }
+    case .type_:
+      return StaySearchPanel(width: TYPE_PANEL_WIDTH, padding: .xl, label: name) { stepContent(.type_, wide: true) }
+    }
+  }
+
+  func bar() -> View {
+    let d = draft()
+    HomeSearchBar(
+      segments: composerSegmentsOf(d, whereValue: whereValue(d.location), wherePlaceholder: wherePlaceholder()),
+      activeSegment: Binding(get: activeStep()?.rawValue, set: { key in pressSegment(key) }),
+      onSearch: { submit() },
+      searchLabel: String(localized: "search.actions.search"),
+      query: typed(),
+      onQueryChange: { text in typeWhere(text) },
+      panel: { barPanel() },
+    )
+  }
+
+  /// The wide composer: the page's mode switch, then the bar.
+  func wide() -> View {
+    let page = browseModeOf(query.offering)
+    VStack(alignment: .leading, spacing: .md) {
+      if modeTabs == .segmented {
+        modeSwitch(page, .segmented, { mode in switchPageMode(mode) })
+          .frame(width: .full, maxWidth: SEGMENTED_TABS_MAX_WIDTH)
+          .alignSelf(.center)
+      } else if modeTabs == .tabs {
+        modeSwitch(page, .tabs, { mode in switchPageMode(mode) }).alignSelf(.center)
+      }
+      bar()
+    }
+    .frame(width: .full)
+  }
+
+  /// The narrow composer: the segmented mode switch (a phone switches modes in the sheet otherwise), then the pill.
+  func narrow() -> View {
+    let title = whereValue(query.location) ?? wherePlaceholder()
+    let summary = summaryLine(query)
+    VStack(alignment: .leading, spacing: .md) {
+      if modeTabs == .segmented {
+        modeSwitch(browseModeOf(query.offering), .segmented, { mode in switchPageMode(mode) })
+      }
+      StaySearchCompact(
+        onPress: { openStep = .where_ },
+        title: title,
+        summary: summary,
+        label: "\(String(localized: "search.summary.edit")): \(title), \(summary)",
+      )
+    }
+    .frame(width: .full)
+  }
+
+  /// The sheet's cards, one open at a time.
+  func sheetCards() -> View {
+    let d = draft()
+    VStack(alignment: .leading, spacing: .md) {
+      for step in composerSteps(d) {
+        StaySearchStep(
+          label: String(localized: stepLabelKey(step)),
+          summary: step == .where_
+            ? (whereValue(d.location) ?? wherePlaceholder())
+            : (stepValueOf(step, d, whereValue: none) ?? String(localized: stepEmptyKey(step))),
+          title: String(localized: stepTitleKey(step)),
+          expanded: openStep == step,
+          onPress: { openStep = step },
+        ) { stepContent(step, wide: false) }
+        .id(step.rawValue)
+      }
+    }
+    .padding(.all, .md)
+    .frame(width: .full)
+  }
+
+  /// The sheet: the draft's mode switch, the cards, "Clear all" and "Search".
+  func sheetBody() -> View {
+    let clear = String(localized: "search.actions.clearAll")
+    let search = String(localized: "search.actions.search")
+    VStack(alignment: .leading, spacing: .none) {
+      modeSwitch(browseModeOf(draft().offering), .segmented, { mode in switchDraftMode(mode) })
+        .padding(.horizontal, .lg)
+        .padding(.bottom, .md)
+      ScrollArea { sheetCards() }.grow().background(.surface)
+      HStack(alignment: .center, spacing: .md) {
+        Button(Text(clear)).style(.plain).linkTone(.primary).label(clear).onPress { clearAll() }
+        Button(Icon(.search), Text(search)).size(.lg).style(.solid).tint(.accent).label(search).onPress { submit() }
+      }
+      .justify(.between)
+      .padding(.horizontal, .lg)
+      .padding(.vertical, .md)
+      .border(.border, .thin, .top)
+      .frame(width: .full)
+    }
+    .frame(width: .full, height: .window(SHEET_CONTENT_HEIGHT))
+  }
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .none) {
+      wide().hidden().when(.sm) { v in v.hidden(false) }
+      narrow().when(.sm) { v in v.hidden() }
+    }
+    .frame(width: .full)
+    .dialog(
+      Binding(get: openStep != none && !fromBar, set: { shown in if !shown { closeSheet() } }),
+      Dialog { sheetBody() }
+        .topToolbar(TopToolbar(String(localized: "search.panel.title")))
+        .label(String(localized: "search.panel.title"))
+        .presentAt(.bottom, md: .center)
+        .padding(.none)
+        .scrollable(false)
+        .maxHeightRatio(0.95),
+    )
+    .onChange(of: query) { _, _ in reseed() }
+    .onChange(of: openStep) { _, next in if next == none { fromBar = false } }
+    .onChange(of: location.scope) { _, _ in settleDevice() }
+  }
+}

@@ -1,0 +1,78 @@
+// The composer's steps (the Expo app's `components/search/steps/`): the kinds of home, a stay's dates and guests, and the price,
+// each on its BloomUI piece. Where is the `WherePanel` module's.
+
+import Calendars
+import HomeSearch
+import Property
+import SearchQuery
+import ShellKit
+
+/// The kinds of home, several or none (any type), on BloomUI's `PropertyTypePicker` (`TypeStep`).
+public struct TypeStep: View {
+  public let offering: Offering
+  public let selected: [PropertyType]
+  public let onTypes: ([PropertyType]) -> Void
+
+  public var body: some View {
+    PropertyTypePicker(
+      value: Binding(get: selected.map { $0.rawValue }, set: { ids in onTypes(propertyTypesOf(ids)) }),
+      options: searchTypeOptions(offering),
+      label: String(localized: "search.filters.propertyType"),
+    )
+  }
+}
+
+/// A stay's check-in and check-out on BloomUI's `RangeCalendar` (`DatesStep`): past days take no press, the week starts on Monday,
+/// two months in the wide bar's panel and one in the sheet. There are no "± 2 days" chips: the search matches the exact range.
+public struct DatesStep: View {
+  public let value: SearchDateRange?
+  public let onDates: (SearchDateRange?) -> Void
+  public var months: Int = 1
+
+  public var body: some View {
+    VStack(alignment: .center, spacing: .none) {
+      RangeCalendar(
+        selection: Binding(get: calendarSelectionOf(value), set: { span in onDates(searchDatesOf(span)) }),
+        minDate: calendarToday(),
+        weekStart: .monday,
+        locale: formatLocale(),
+        months: months,
+      )
+    }
+    .frame(width: .full)
+    .label(String(localized: "search.step.dates.title"))
+  }
+}
+
+/// Who is coming, on BloomUI's `GuestPicker` (`GuestsStep`): adults and children add up to the guests a home must sleep, pets is
+/// the pet-friendly flag; infants are not offered because nothing reads them.
+public struct GuestsStep: View {
+  public let guests: Double?
+  public let petFriendly: Bool?
+  /// The adults and children split the composer holds while the picker is open.
+  public let counts: GuestCounts?
+  public let onCounts: (GuestCounts) -> Void
+
+  public var body: some View {
+    GuestPicker(
+      value: Binding(get: shownGuestCounts(counts, guests: guests, petFriendly: petFriendly), set: { next in onCounts(next) }),
+      kinds: COMPOSER_GUEST_KINDS,
+      maxGuests: COMPOSER_MAX_GUESTS,
+    )
+  }
+}
+
+/// The price range (`PriceStep`): the unit the offering's prices are in (none for a sale), then the range itself.
+public struct PriceStep: View {
+  public let offering: Offering
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .md) {
+      if let unit = priceUnitKey(offering) {
+        Text(String(localized: unit)).font(.sm).foreground(.muted)
+      }
+      // Gap: PriceRangeFilter (BloomUI StayFilters/RangeSlider, the search helper's)
+    }
+    .frame(width: .full)
+  }
+}

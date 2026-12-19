@@ -1,0 +1,311 @@
+// The search composer's rules (the Expo app's `components/search/HomeSearch.tsx` and its steps), pure so they are tested: which steps
+// an offering has and in what order, what each step reads, how a draft changes when the offering switches or everything is cleared,
+// what a submit runs (on Home, the scope's area, or Where opened when there is none), and the words a recent search is kept under.
+
+import Calendars
+import Dates
+import HomeSearch
+import LocationScope
+import Property
+import SearchKit
+import SearchQuery
+import ShellKit
+
+/// The four browse modes, in display order, for the mode tabs (`BROWSE_MODE_ORDER`).
+public let COMPOSER_MODES: [BrowseMode] = [.longTerm, .vacation, .buy, .exchange]
+
+/// A mode's tab label (`BROWSE_MODE_LABELS`).
+public func modeLabelKey(_ mode: BrowseMode) -> String {
+  switch mode {
+  case .longTerm: return "search.mode.longTerm"
+  case .vacation: return "search.mode.vacation"
+  case .buy: return "search.mode.buy"
+  case .exchange: return "search.mode.exchange"
+  }
+}
+
+/// The steps of the narrow sheet, in order (`STAY_STEPS`, `OTHER_STEPS`): only a stay has dates and guests.
+public func composerSteps(_ query: SearchQuery) -> [SearchStep] {
+  isStayQuery(query) ? [.where_, .dates, .guests, .type_, .price] : [.where_, .type_, .price]
+}
+
+/// The wide bar's segments, leading to trailing (`STAY_SEGMENTS`, `OTHER_SEGMENTS`); each segment's key is the step it opens.
+public func composerSegments(_ query: SearchQuery) -> [SearchStep] {
+  isStayQuery(query) ? [.where_, .dates, .guests] : [.where_, .price, .type_]
+}
+
+/// The step after `step` in `order`, none after the last (`nextStepAfter`): the bar walks its segments, the sheet every step.
+public func nextComposerStep(_ step: SearchStep, in order: [SearchStep]) -> SearchStep? {
+  guard let index = order.firstIndex(where: { $0 == step }), index < order.count - 1 else { return none }
+  return order[index + 1]
+}
+
+/// A step's short label: the bar's segment label and the collapsed card's (`STEP_LABEL_KEYS`).
+public func stepLabelKey(_ step: SearchStep) -> String {
+  switch step {
+  case .where_: return "searchBar.long.where"
+  case .type_: return "searchBar.long.propertyType"
+  case .dates: return "searchBar.vacation.when"
+  case .guests: return "searchBar.vacation.who"
+  case .price: return "search.step.price.title"
+  }
+}
+
+/// The expanded card's heading (`STEP_TITLE_KEYS`).
+public func stepTitleKey(_ step: SearchStep) -> String {
+  switch step {
+  case .where_: return "location.scope.pickerTitle"
+  case .type_: return "search.step.type.title"
+  case .dates: return "search.step.dates.title"
+  case .guests: return "search.step.guests.title"
+  case .price: return "search.step.price.title"
+  }
+}
+
+/// What a step reads while it holds nothing: the bar's placeholder and the card's summary (`STEP_EMPTY_KEYS`).
+public func stepEmptyKey(_ step: SearchStep) -> String {
+  switch step {
+  case .where_: return "search.summary.anywhere"
+  case .type_: return "search.summary.anyType"
+  case .dates: return "search.summary.anyWeek"
+  case .guests: return "search.summary.addGuests"
+  case .price: return "search.summary.anyPrice"
+  }
+}
+
+/// The room the last segment adds for the search button it holds, so its label does not truncate (`LAST_SEGMENT_BUTTON_FLEX`).
+let LAST_SEGMENT_BUTTON_FLEX = 0.9
+
+/// A segment's share of the bar (`SEGMENT_FLEX`): the place gets the most room.
+public func segmentFlex(_ step: SearchStep, last: Bool) -> Double {
+  var share = 1.2
+  switch step {
+  case .where_: share = 1.5
+  case .type_: share = 1.3
+  case .dates: share = 1.2
+  case .guests: share = 1.3
+  case .price: share = 1.2
+  }
+  return last ? share + LAST_SEGMENT_BUTTON_FLEX : share
+}
+
+/// What Where reads (`whereValue`): on Home the scope's statement; else the draft's place, "Everywhere" for a location-less query,
+/// or none when the address asked for a place that did not resolve (the search that failed was not a global one).
+public func whereValueOf(_ location: LocationSelection?, scoped: Bool, statement: ScopeStatement?, unresolved: Bool) -> String? {
+  if scoped { return statement?.value }
+  if let place = location { return locationDisplayLabel(place) }
+  return unresolved ? none : String(localized: "location.scope.everywhere")
+}
+
+/// What Where reads while it has no value (`wherePlaceholder`).
+public func wherePlaceholderOf(scoped: Bool, statement: ScopeStatement?, unresolved: Bool) -> String {
+  if scoped, let said = statement { return said.placeholder }
+  return String(localized: unresolved ? "location.scope.chooseArea" : stepEmptyKey(.where_))
+}
+
+/// A step's value in the draft, none while it holds nothing (`stepValue`).
+public func stepValueOf(_ step: SearchStep, _ draft: SearchQuery, whereValue: String?, locale: String = formatLocale()) -> String? {
+  switch step {
+  case .where_: return whereValue
+  case .type_: return typeLabel(draft)
+  case .dates: return datesLabel(draft, locale: locale)
+  case .guests: return guestsLabel(draft)
+  case .price: return priceLabel(draft, locale: locale)
+  }
+}
+
+/// The wide bar's segments for a draft: each its step's label, value and placeholder, and its share.
+public func composerSegmentsOf(_ draft: SearchQuery, whereValue: String?, wherePlaceholder: String, locale: String = formatLocale()) -> [HomeSearchSegment] {
+  let steps = composerSegments(draft)
+  var segments: [HomeSearchSegment] = []
+  for index in 0..<steps.count {
+    let step = steps[index]
+    segments.append(
+      HomeSearchSegment(
+        key: step.rawValue,
+        label: String(localized: stepLabelKey(step)),
+        value: stepValueOf(step, draft, whereValue: whereValue, locale: locale),
+        placeholder: step == .where_ ? wherePlaceholder : String(localized: stepEmptyKey(step)),
+        flex: segmentFlex(step, last: index == steps.count - 1),
+      ),
+    )
+  }
+  return segments
+}
+
+/// The draft after the sheet's own offering switch (`handleBrowseMode`): the price range is per offering (monthly, nightly, sale),
+/// so it clears; dates and guests mean nothing outside a stay.
+public func draftForMode(_ draft: SearchQuery, _ mode: BrowseMode) -> SearchQuery {
+  var next = draft
+  let offering = offeringOf(mode)
+  next.offering = offering
+  next.priceMin = none
+  next.priceMax = none
+  if offering != .shortTermRent {
+    next.dates = none
+    next.guests = none
+  }
+  return next
+}
+
+/// The open step after the sheet's offering switch: a stay's own step moves to the price.
+public func stepAfterModeSwitch(_ open: SearchStep?, _ mode: BrowseMode) -> SearchStep? {
+  if offeringOf(mode) != .shortTermRent && (open == .dates || open == .guests) { return .price }
+  return open
+}
+
+/// "Clear all" (`handleClear`): the place, the text and every step's value go; the offering and the rest of the query stay.
+public func clearedDraft(_ draft: SearchQuery) -> SearchQuery {
+  var next = draft
+  next.location = none
+  next.queryText = none
+  next.propertyTypes = []
+  next.priceMin = none
+  next.priceMax = none
+  next.dates = none
+  next.guests = none
+  next.petFriendly = none
+  return next
+}
+
+/// A place chosen (`handleSelectLocation`): the free text clears, because the person said WHERE, not WHAT (copying the label into
+/// the text is how a place search turned into a text search for its own name).
+public func draftWithPlace(_ draft: SearchQuery, _ place: LocationSelection) -> SearchQuery {
+  var next = draft
+  next.location = place
+  next.queryText = none
+  return next
+}
+
+/// What a submit does.
+public enum ComposerSubmit: Equatable {
+  /// Runs this search.
+  case run(SearchQuery)
+  /// Home with no area in force: Where opens rather than a worldwide search under "Choose an area".
+  case openWhere
+}
+
+/// What a submit runs (`committed`): on Home (`scoped`) the scope's area, never the draft's, everywhere only when chosen.
+public func composerSubmit(_ draft: SearchQuery, scoped: Bool, scope: ScopeState) -> ComposerSubmit {
+  if !scoped { return .run(draft) }
+  if let next = scopedSearchQuery(draft, scope) { return .run(next) }
+  return .openWhere
+}
+
+/// The words a recent search is kept under (`buildRecentLabel`).
+public struct RecentLabel: Equatable {
+  public let label: String
+  public let sublabel: String?
+}
+
+/// "Barcelona · Apartments" over the price, both from the search's own labels.
+public func recentLabelOf(_ query: SearchQuery, locale: String = formatLocale()) -> RecentLabel {
+  let place = locationDisplayLabel(query.location)
+  let kinds = typeLabel(query)
+  return RecentLabel(label: kinds.map { "\(place) · \($0)" } ?? place, sublabel: priceLabel(query, locale: locale))
+}
+
+/// A recent search run again (`handleSelectRecent`): its filters, its area left for the person to pick, since a kept key is not a
+/// place and replaying a stored coordinate would mean "near where you were last week".
+public func recentReplay(_ recent: RecentSearch) -> SearchQuery {
+  var query = parseSearchParams(recent.filters).query
+  query.location = none
+  return query
+}
+
+/// The property types a search offers, with their glyphs (`SEARCH_TYPE_OPTIONS`): a stay says "Whole houses" and "Private rooms".
+public func searchTypeOptions(_ offering: Offering) -> [PropertyTypeOption] {
+  let stay = offering == .shortTermRent
+  return [
+    PropertyTypeOption(id: PropertyType.apartment.rawValue, label: String(localized: "search.types.apartments"), icon: .building2),
+    PropertyTypeOption(
+      id: PropertyType.house.rawValue,
+      label: String(localized: stay ? "search.filters.propertyTypeVacation.wholeHouses" : "search.types.houses"),
+      icon: .home4,
+    ),
+    PropertyTypeOption(
+      id: PropertyType.room.rawValue,
+      label: String(localized: stay ? "search.filters.propertyTypeVacation.privateRooms" : "search.types.rooms"),
+      icon: .bed,
+    ),
+    PropertyTypeOption(id: PropertyType.studio.rawValue, label: String(localized: "search.types.studios"), icon: .doorOpen),
+  ]
+}
+
+/// The kinds a picker's ids name, unknown ids dropped.
+public func propertyTypesOf(_ ids: [String]) -> [PropertyType] { ids.compactMap { PropertyType(rawValue: $0) } }
+
+/// The guest rows that filter (`GUEST_KINDS`): adults and children add up to the guests a home must sleep; pets is a flag.
+public let COMPOSER_GUEST_KINDS: [GuestKind] = [.adults, .children, .pets]
+
+/// The most guests a search asks for (`MAX_GUESTS`).
+public let COMPOSER_MAX_GUESTS = 16
+
+/// The query's guest fields (`GuestsValue`).
+public struct GuestsValue: Equatable {
+  public let guests: Double?
+  public let petFriendly: Bool?
+}
+
+/// The picker rows a query implies (`guestCountsFor`): the split is not part of the query, so the total shows as adults.
+public func guestCountsFor(guests: Double?, petFriendly: Bool?) -> GuestCounts {
+  GuestCounts(adults: Int(guests ?? 0), children: 0, infants: 0, pets: petFriendly == true ? 1 : 0)
+}
+
+/// The query fields a picker state means (`guestsValueFor`).
+public func guestsValueFor(_ counts: GuestCounts) -> GuestsValue {
+  let total = counts.adults + counts.children
+  return GuestsValue(guests: total > 0 ? Double(total) : none, petFriendly: counts.pets > 0 ? true : none)
+}
+
+/// The rows shown: the split the composer holds while it still means the query's fields, else the rows the query implies.
+public func shownGuestCounts(_ held: GuestCounts?, guests: Double?, petFriendly: Bool?) -> GuestCounts {
+  if let counts = held {
+    let mirrored = guestsValueFor(counts)
+    if mirrored.guests == guests && mirrored.petFriendly == petFriendly { return counts }
+  }
+  return guestCountsFor(guests: guests, petFriendly: petFriendly)
+}
+
+/// The calendar's span for the query's civil days, none unless both are days.
+public func calendarSelectionOf(_ dates: SearchDateRange?) -> DateRange? {
+  guard let range = dates, let start = parseCalendarDate(range.start), let end = parseCalendarDate(range.end) else { return none }
+  return DateRange(start: start, end: end)
+}
+
+/// The query's days for a calendar span (`DatesStep`'s change): a stay needs a night, so the same day twice clears the range.
+public func searchDatesOf(_ range: DateRange?) -> SearchDateRange? {
+  guard let span = range else { return none }
+  let start = calendarDayText(span.start)
+  let end = calendarDayText(span.end)
+  return start == end ? none : SearchDateRange(start: start, end: end)
+}
+
+/// The unit a price is in, none for a sale price (`priceUnitKey`).
+public func priceUnitKey(_ offering: Offering) -> String? {
+  if offering == .shortTermRent { return "search.step.price.perNight" }
+  if offering == .sale { return none }
+  return "search.step.price.perMonth"
+}
+
+/// Explore's "Use my location" row, bound to the draft rather than the app-wide scope: hidden where there is no location service or
+/// the draft already holds the device's position, ready while the app holds a fix, locating while a press waits for one, else the
+/// scope's own ladder as if no rung supplied the area (`deviceOptionState({ source: null, … })`).
+public func exploreDeviceOption(_ scope: ScopeState, draftLocation: LocationSelection?, awaiting: Bool, geolocationSupported: Bool = true) -> DeviceOption {
+  if !geolocationSupported || draftLocation?.kind == .currentLocation { return .hidden }
+  if scope.source == .device && scope.selection != none { return .ready }
+  if awaiting && scope.deviceIssue == none { return .locating }
+  let unsupplied = ScopeState(
+    selection: scope.selection,
+    resolution: scope.resolution,
+    source: none,
+    deviceIssue: scope.deviceIssue,
+    discovery: scope.discovery,
+    isGlobal: scope.isGlobal,
+    isApproximate: scope.isApproximate,
+    granularity: scope.granularity,
+    upgrade: scope.upgrade,
+    canQuery: scope.canQuery,
+  )
+  return deviceOptionState(unsupplied, geolocationSupported: true)
+}
