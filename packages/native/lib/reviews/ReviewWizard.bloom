@@ -162,3 +162,14 @@ public func reviewPayload(_ d: ReviewWizardData) -> JSONValue {
   if !d.services.isEmpty { fields["services"] = Array.encode(d.services, { String.encode($0) }) }
   return jsonObject(fields)
 }
+
+/// The wizard after a dimension's chip is pressed: its answer is `value`, or none when `value` was already the answer.
+public func toggledAnswer(_ d: ReviewWizardData, field: String, value: String) -> ReviewWizardData {
+  var next = d
+  if next.answers[field] == value {
+    next.answers.removeValue(forKey: field)
+  } else {
+    next.answers[field] = value
+  }
+  return next
+}

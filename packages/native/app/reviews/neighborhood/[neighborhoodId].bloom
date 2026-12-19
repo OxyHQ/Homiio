@@ -1,0 +1,8 @@
+import ReviewsViews
+
+/// A neighborhood's reviewed buildings (`/reviews/neighborhood/<neighborhoodId>`).
+struct ReviewsNeighborhoodNeighborhoodIdScreen: View {
+  let neighborhoodId: String
+
+  var body: some View { ReviewExploreNeighborhoodPage(neighborhoodId: neighborhoodId) }
+}

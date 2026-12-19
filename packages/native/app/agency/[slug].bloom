@@ -1,0 +1,8 @@
+import ReviewsViews
+
+/// An agency (`/agency/<slug>`).
+struct AgencySlugScreen: View {
+  let slug: String
+
+  var body: some View { AgencyPage(slug: slug) }
+}

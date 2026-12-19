@@ -58,3 +58,10 @@ test("the payload sends the author's choice and the answers, never the months li
   #expect(body["livedForMonths"] == none)
   #expect(body["address"]?["floor"] == none)
 }
+
+test("a chip chooses its answer, and pressing it again clears it") {
+  let chosen = toggledAnswer(ReviewWizardData(), field: "noise", value: "quiet")
+  #expect(chosen.answers["noise"] == "quiet")
+  #expect(toggledAnswer(chosen, field: "noise", value: "loud").answers["noise"] == "loud")
+  #expect(toggledAnswer(chosen, field: "noise", value: "quiet").answers["noise"] == none)
+}

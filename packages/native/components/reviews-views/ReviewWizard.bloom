@@ -1,0 +1,392 @@
+// Write a review (the Expo app's `app/(pages)/reviews/write.tsx` and `components/reviews/write/*`): the eight-step wizard. The
+// progress names the step at the top; Back and Next (Submit on the last step) sit in the sticky bar; the required steps gate Next. On
+// submit the reader goes to the reviewed address's reviews. `?addressId=` prefills the address from an existing Homiio address.
+
+import AgencyDirectory
+import Geocoding
+import HomiioApi
+import ImageUpload
+import Maps
+import Ratings
+import Reviews
+import Routes
+import Session
+import States
+import StepFlow
+
+/// A dimension's answers as chips (`EnumChipSelector`): one chosen at most, pressing it again clears it.
+struct EnumChips: View {
+  let dimension: ReviewDimension
+  @Binding var data: ReviewWizardData
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      Text(String.localized(dimension.labelKey)).font(.sm).weight(.medium)
+      HStack(alignment: .center, spacing: .xs) {
+        for value in dimension.values {
+          Chip(Text(String.localized("\(dimension.enumPrefix).\(value)")))
+            .selected(data.answers[dimension.field] == value)
+            .onPress { data = toggledAnswer(data, field: dimension.field, value: value) }
+            .id(value)
+        }
+      }
+      .wrap()
+    }
+  }
+}
+
+/// Yes or No (`YesNoSelector`), none until chosen.
+struct YesNoChoice: View {
+  let label: String
+  let value: Bool?
+  let onChange: (Bool) -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      Text(label).font(.sm).weight(.medium)
+      HStack(alignment: .center, spacing: .sm) {
+        Chip(Text(String(localized: "common.yes"))).selected(value == true).onPress { onChange(true) }
+        Chip(Text(String(localized: "common.no"))).selected(value == false).onPress { onChange(false) }
+      }
+      .role(.radiogroup)
+      .label(label)
+    }
+  }
+}
+
+/// A list the author writes item by item (`EditableList`): each with Remove, and a field with Add (10 items of 140 characters at most).
+struct EditableItems: View {
+  let label: String
+  let items: [String]
+  let positive: Bool
+  let placeholder: String
+  let onChange: ([String]) -> Void
+  @State private var draft: String = ""
+
+  func add() {
+    let text = String(draft.trimmed().prefix(140))
+    if text.isEmpty || items.count >= 10 { return }
+    onChange(items + [text])
+    draft = ""
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      Text(label).font(.sm).weight(.medium)
+      for (index, item) in items.enumerated() {
+        HStack(alignment: .center, spacing: .sm) {
+          Icon(positive ? .addCircle : .closeCircle).size(.sm).foregroundStyle(positive ? .successText : .errorText)
+          Text(item).font(.sm).grow()
+          Button(Icon(.close)).style(.plain).size(.compact).label(String(localized: "reviews.write.removeItem")).onPress {
+            onChange(items.enumerated().filter { $0.offset != index }.map { $0.element })
+          }
+        }
+        .id(index)
+      }
+      if items.count < 10 {
+        HStack(alignment: .center, spacing: .sm) {
+          TextField($draft, label).placeholder(placeholder).onSubmit { add() }.grow()
+          Button(String(localized: "reviews.write.addItem")).style(.outline).disabled(draft.trimmed().isEmpty).onPress { add() }
+        }
+      }
+      Text(String(localized: "reviews.write.listCount", args: ["current": "\(items.count)", "max": "10"])).font(.xs).foregroundStyle(.muted)
+    }
+  }
+}
+
+/// The address step's map height (the Expo `StepAddress` map, 280).
+let REVIEW_PICKER_HEIGHT = 280.0
+
+/// The wizard.
+struct ReviewWizardView: View {
+  let initial: ReviewWizardData
+  @State private var data: ReviewWizardData = initial
+  @State private var step: Int = 0
+  @State private var submitting: Bool = false
+  @State private var submitError: String? = none
+  @State private var uploading: Bool = false
+
+  func field(_ key: String, _ value: Binding<String>, placeholder: String? = none) -> View {
+    TextField(value, String.localized("reviews.write.fields.\(key)")).placeholder(String.localized("reviews.write.placeholders.\(placeholder ?? key)"))
+  }
+
+  /// A tap on the map: the point, and the address there filling what it gives.
+  func pick(_ a: GeocodedAddress, _ point: GeoCoordinate) {
+    data.latitude = point.latitude
+    data.longitude = point.longitude
+    if let v = a.street, !v.isEmpty { data.street = v }
+    if let v = a.houseNumber, !v.isEmpty { data.number = v }
+    if let v = a.city, !v.isEmpty { data.city = v }
+    if let v = a.state, !v.isEmpty { data.state = v }
+    if let v = a.country, !v.isEmpty { data.country = v }
+    if let v = a.postalCode, !v.isEmpty { data.postalCode = v }
+  }
+
+  func addPhotos() {
+    Task {
+      let room = MAX_REVIEW_PHOTOS - data.images.count
+      if room <= 0 { return }
+      let picked = await PhotoPicker.pick(limit: room)
+      uploading = true
+      for photo in picked {
+        do {
+          data.images.append(try await uploadImage(photo.url, name: photo.name, mimeType: photo.mimeType, folder: "reviews"))
+        } catch {
+          if !isCancelled(error) { toast.error(String(localized: "imageUpload.uploadFailed")) }
+        }
+      }
+      uploading = false
+    }
+  }
+
+  func submit() {
+    if !reviewComplete(data) || submitting { return }
+    submitting = true
+    submitError = none
+    Task {
+      do {
+        let review = try await createReview(reviewPayload(data))
+        QueryCache.shared.invalidate(addressReviewsKey(review.addressId))
+        replace(href: "/addresses/\(percentEncoded(review.addressId))?tab=reviews")
+      } catch {
+        if !isCancelled(error) { submitError = apiErrorOf(error).message }
+      }
+      submitting = false
+    }
+  }
+
+  func stepView(_ s: Int) -> View {
+    switch s {
+    case 0:
+      return VStack(alignment: .leading, spacing: .lg) {
+        AddressPickerMap(value: data.point, onAddressSelect: { a, point in pick(a, point) })
+          .frame(height: REVIEW_PICKER_HEIGHT)
+          .background(.muted)
+        Text(String(localized: "reviews.write.mapHint")).font(.xs).foregroundStyle(.muted)
+        field("street", $data.street)
+        field("number", $data.number)
+        field("buildingName", $data.buildingName)
+        HStack(alignment: .top, spacing: .md) { field("floor", $data.floor).grow(); field("unit", $data.unit).grow() }
+        HStack(alignment: .top, spacing: .md) { field("city", $data.city).grow(); field("state", $data.state).grow() }
+        HStack(alignment: .top, spacing: .md) { field("postalCode", $data.postalCode).grow(); field("country", $data.country).grow() }
+        field("neighborhood", $data.neighborhood)
+      }
+    case 1, 2, 3, 4:
+      let section: ReviewSection = s == 1 ? .apartment : (s == 2 ? .management : (s == 3 ? .building : .area))
+      return VStack(alignment: .leading, spacing: .xl) {
+        if section == .management {
+          AgencyDirectoryField(
+            label: String(localized: "reviews.write.fields.agencyName"),
+            placeholder: String(localized: "reviews.write.placeholders.agencyName"),
+            name: data.agencyName,
+            accountId: data.agencyOxyAccountId,
+            onChange: { name, account in
+              data.agencyName = name
+              data.agencyOxyAccountId = account
+            },
+          )
+        }
+        for dim in sectionDimensions(section) {
+          EnumChips(dimension: dim, data: $data).id(dim.field)
+          if section == .building && dim.field == "staircaseNeighbors" {
+            YesNoChoice(label: String(localized: "reviews.write.fields.touristApartments"), value: data.touristApartments, onChange: { v in data.touristApartments = v })
+          }
+        }
+        if section == .building {
+          VStack(alignment: .leading, spacing: .sm) {
+            Text(String(localized: "reviews.write.fields.services")).font(.sm).weight(.medium)
+            HStack(alignment: .center, spacing: .xs) {
+              for service in SERVICE_VALUES {
+                Chip(Text(String.localized("reviews.enums.services.\(service)")))
+                  .selected(data.services.contains(service))
+                  .onPress { data.services = data.services.contains(service) ? data.services.filter { $0 != service } : data.services + [service] }
+                  .id(service)
+              }
+            }
+            .wrap()
+          }
+        }
+        if section == .management {
+          TextEditor($data.adviceToAgency, String(localized: "reviews.write.fields.adviceToAgency")).placeholder(String(localized: "reviews.write.placeholders.adviceToAgency"))
+          TextEditor($data.adviceToLandlord, String(localized: "reviews.write.fields.adviceToLandlord")).placeholder(String(localized: "reviews.write.placeholders.adviceToLandlord"))
+        }
+      }
+    case 5:
+      return VStack(alignment: .leading, spacing: .xl) {
+        TextField($data.price, String(localized: "reviews.write.fields.price")).placeholder(String(localized: "reviews.write.placeholders.price")).keyboard("decimal-pad")
+        VStack(alignment: .leading, spacing: .sm) {
+          Text(String(localized: "reviews.write.fields.currency")).font(.sm).weight(.medium)
+          Segmented($data.currency) {
+            for c in REVIEW_CURRENCIES { Option(c, String.localized("reviews.write.currencies.\(c)")) }
+          }
+          .label(String(localized: "reviews.write.fields.currency"))
+        }
+        HStack(alignment: .top, spacing: .md) {
+          VStack(alignment: .leading, spacing: .xs) {
+            Text(String(localized: "reviews.write.fields.livedFrom")).font(.sm).weight(.medium)
+            DatePicker($data.livedFrom).bounds(none, data.livedTo).placeholder(String(localized: "reviews.write.placeholders.selectDate")).label(String(localized: "reviews.write.fields.livedFrom"))
+          }
+          VStack(alignment: .leading, spacing: .xs) {
+            Text(String(localized: "reviews.write.fields.livedTo")).font(.sm).weight(.medium)
+            DatePicker($data.livedTo).bounds(data.livedFrom, none).placeholder(String(localized: "reviews.write.placeholders.selectDate")).label(String(localized: "reviews.write.fields.livedTo"))
+          }
+        }
+        .wrap()
+      }
+    case 6:
+      return VStack(alignment: .leading, spacing: .xl) {
+        TextField(Binding(get: data.title, set: { v in data.title = String(v.prefix(TITLE_MAX_LENGTH)) }), String(localized: "reviews.write.fields.reviewTitle"))
+          .placeholder(String(localized: "reviews.write.placeholders.reviewTitle"))
+        TextEditor($data.opinion, String(localized: "reviews.write.fields.opinion")).placeholder(String(localized: "reviews.write.placeholders.opinion"))
+        EditableItems(label: String(localized: "reviews.write.fields.pros"), items: data.prosItems, positive: true, placeholder: String(localized: "reviews.write.placeholders.pros"), onChange: { v in data.prosItems = v })
+        EditableItems(label: String(localized: "reviews.write.fields.cons"), items: data.consItems, positive: false, placeholder: String(localized: "reviews.write.placeholders.cons"), onChange: { v in data.consItems = v })
+      }
+    default:
+      return VStack(alignment: .leading, spacing: .xl) {
+        VStack(alignment: .leading, spacing: .sm) {
+          Text(String(localized: "reviews.write.fields.photos")).font(.sm).weight(.medium)
+          HStack(alignment: .center, spacing: .sm) {
+            for (index, image) in data.images.enumerated() {
+              ZStack {
+                Image(image.url("small"), "").contentFit(.cover).frame(width: REVIEW_THUMB, height: REVIEW_THUMB)
+                Button(Icon(.close)).style(.glass).size(.compact).label(String(localized: "reviews.write.removeItem")).layerAlignment(x: 1.0, y: 0.0).onPress {
+                  data.images = data.images.enumerated().filter { $0.offset != index }.map { $0.element }
+                }
+              }
+              .frame(width: REVIEW_THUMB, height: REVIEW_THUMB)
+              .corner(.md)
+              .clipped()
+              .id(image.imageId)
+            }
+            if data.images.count < MAX_REVIEW_PHOTOS {
+              Button(Icon(.imageAdd)).style(.outline).loading(uploading).label(String(localized: "reviews.write.fields.photos")).onPress { addPhotos() }
+            }
+          }
+          .wrap()
+        }
+        VStack(alignment: .leading, spacing: .sm) {
+          Text(String(localized: "reviews.write.fields.rating")).font(.sm).weight(.medium)
+          RatingInput(
+            value: data.rating > 0 ? data.rating : none,
+            onChange: { r in data.rating = r },
+            label: String(localized: "reviews.write.fields.rating"),
+            starLabel: { star in String(localized: "reviews.write.rateStar", args: ["star": "\(star)"]) },
+          )
+          Text(data.rating > 0 ? String(localized: "reviews.write.ratingValue", args: ["rating": "\(data.rating)"]) : String(localized: "reviews.write.ratingNone"))
+            .font(.sm)
+            .foregroundStyle(.muted)
+        }
+        YesNoChoice(label: String(localized: "reviews.write.fields.recommendation"), value: data.recommendation, onChange: { v in data.recommendation = v })
+        // Last, deliberately: a person decides how exposed to be once they can see what they wrote.
+        VStack(alignment: .leading, spacing: .sm) {
+          Text(String(localized: "reviews.write.fields.authorIdentity")).font(.sm).weight(.medium)
+          Text(String(localized: "reviews.write.authorIdentity.hint")).font(.sm).foregroundStyle(.muted)
+          for form in AUTHOR_IDENTITIES {
+            Card {
+              HStack(alignment: .top, spacing: .sm) {
+                RadioIndicator(data.authorIdentity == form)
+                VStack(alignment: .leading, spacing: "2xs") {
+                  Text(String.localized("reviews.write.authorIdentity.\(form.rawValue).title")).font(.md).weight(.semibold)
+                  Text(String.localized("reviews.write.authorIdentity.\(form.rawValue).description")).font(.sm).foregroundStyle(.muted)
+                }
+                .grow()
+              }
+              .padding(.md)
+            }
+            .style(data.authorIdentity == form ? .subtle : .outline)
+            .outline(data.authorIdentity == form ? .medium : .hairline)
+            .role(.radio)
+            .label(String.localized("reviews.write.authorIdentity.\(form.rawValue).title"))
+            .onPress { data.authorIdentity = form }
+            .id(form.rawValue)
+          }
+        }
+      }
+    }
+  }
+
+  var body: some View {
+    let last = REVIEW_STEPS.count - 1
+    let key = REVIEW_STEPS[step]
+    let ready = step == last ? reviewComplete(data) : reviewStepReady(step, data)
+    VStack(alignment: .leading, spacing: .none) {
+      ScrollView {
+        VStack(alignment: .leading, spacing: .lg) {
+          StepProgress(count: REVIEW_STEPS.count, current: step, label: String(localized: "reviews.write.stepCounter", args: ["current": "\(step + 1)", "total": "\(REVIEW_STEPS.count)"]))
+          VStack(alignment: .leading, spacing: .xs) {
+            Text(String.localized("reviews.write.steps.\(key).title")).font(.title2).weight(.bold)
+            Text(String.localized("reviews.write.steps.\(key).subtitle")).font(.sm).foregroundStyle(.muted)
+          }
+          stepView(step).id(key)
+          if let error = submitError { Admonition(Text(error)).style(.error) }
+        }
+        .padding(.lg)
+        .padding(.bottom, "3xl")
+      }
+      .grow()
+      HStack(alignment: .center, spacing: .sm) {
+        if step > 0 { Button(String(localized: "common.back")).style(.outline).grow().onPress { step = max(step - 1, 0) } }
+        Button(step == last ? String(localized: "reviews.write.submit") : String(localized: "common.next"))
+          .style(.solid)
+          .disabled(!ready || submitting)
+          .loading(submitting)
+          .grow()
+          .onPress { if step == last { submit() } else if ready { step = min(step + 1, last) } }
+      }
+      .padding(.md)
+      .background(.card)
+      .border(.border, .hairline, .top)
+      .sticky(.bottom)
+    }
+    .topToolbar(TopToolbar(String(localized: "reviews.write.title")))
+  }
+}
+
+let REVIEW_THUMB = 88.0
+
+/// `/reviews/write`, `?addressId=` to start from an existing address (read for the person in front: what it serves depends on who asks).
+public struct ReviewWritePage: View {
+  let addressId: String?
+  @Query(key: ["address", addressId ?? "", "reviewPrefill", Session.shared.accountId ?? ""], enabled: (addressId ?? "") != "" && Session.shared.signedIn)
+  private var prefill: ReviewWizardData = { signal in reviewPrefill(try await loadAddressBody(addressId ?? "", cancellation: signal)) }
+
+  public var body: some View {
+    if let id = addressId, !id.isEmpty, Session.shared.signedIn {
+      if let seeded = prefill.value {
+        ReviewWizardView(initial: seeded).id("address:\(id)")
+      } else if prefill.isLoading {
+        ScrollView {
+          SkeletonGroup {
+            VStack(alignment: .leading, spacing: .xl) {
+              for i in 0..<3 {
+                VStack(alignment: .leading, spacing: .sm) {
+                  Skeleton("text").frame(width: "1/2")
+                  Skeleton("box").frame(width: .full, height: REVIEW_FIELD_SKELETON).corner(.md)
+                  Skeleton("box").frame(width: .full, height: REVIEW_FIELD_SKELETON).corner(.md)
+                }
+                .id(i)
+              }
+            }
+          }
+          .padding(.lg)
+        }
+        .topToolbar(TopToolbar(String(localized: "reviews.write.title")))
+      } else {
+        ScrollView {
+          FailedState(
+            title: String(localized: "reviews.write.loadAddressFailed"),
+            description: String(localized: "reviews.write.loadAddressFailed"),
+            icon: .alert,
+            retryLabel: String(localized: "common.goBack"),
+            retry: { dismiss() },
+          )
+        }
+        .topToolbar(TopToolbar(String(localized: "reviews.write.title")))
+      }
+    } else {
+      ReviewWizardView(initial: ReviewWizardData()).id("blank")
+    }
+  }
+}
+
+let REVIEW_FIELD_SKELETON = 48.0

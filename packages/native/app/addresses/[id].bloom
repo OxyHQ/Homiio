@@ -1,0 +1,9 @@
+import ReviewsViews
+
+/// An address (`/addresses/<id>`, `?tab=reviews`).
+struct AddressesIdScreen: View {
+  let id: String
+  let tab: String?
+
+  var body: some View { AddressPage(id: id, tab: tab) }
+}

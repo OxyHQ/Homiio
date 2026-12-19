@@ -1,0 +1,322 @@
+// A review as a reader sees it (the Expo app's `components/ReviewCard.tsx`, `reviews/ReportReviewSheet.tsx`,
+// `reviews/DimensionBreakdown.tsx` and `reviews/PlaceReviewsSummary.tsx`): the author as they chose to be published, when, the
+// tenancy and the rent band, the title and the rating, the recommendation, the opinion, the pros and cons, each section's answers as
+// chips, the advice, the agency, the photos, and Helpful and Report. Helpful is the reader's own vote (none on their own review);
+// Report is a reader's community report, never a moderator's action.
+
+import HomiioApi
+import OxyClient
+import PlaceReviews
+import Property
+import Ratings
+import Reviews
+import Routes
+import Session
+
+/// The name a review is shown under, and the avatar when one may be drawn (a face is an identity: none for either anonymous form).
+func reviewAuthor(_ review: Review, _ people: UsersLookup?) -> (name: String, avatar: String?) {
+  switch reviewAuthorShown(review) {
+  case let .identified(account):
+    let user = people?.user(account)
+    return (name: accountDisplayName(user) ?? String(localized: "reviews.card.anonymous"), avatar: user?.avatar)
+  case let .pseudonymous(reference):
+    return (name: String(localized: "reviews.card.pseudonymousAuthor", args: ["reference": reference]), avatar: none)
+  case .anonymousResident:
+    return (name: String(localized: "reviews.card.anonymousResident"), avatar: none)
+  }
+}
+
+/// A rent band's amount, whole and in the review's own currency.
+func rentMoney(_ amount: Double, _ currency: String) -> String { formatMoney(amount, currency, maximumFractionDigits: 0) }
+
+/// "Mar 2023 – Feb 2024", else "Lived 12 months", else none.
+func tenancyLine(_ review: Review) -> String? {
+  if let from = tenancyMonthDate(review.livedFromMonth), let to = tenancyMonthDate(review.livedToMonth) {
+    return String(
+      localized: "reviews.card.tenancyRange",
+      args: ["from": from.formatted(.dateTime.month(.abbreviated).year(), timeZone: "UTC"), "to": to.formatted(.dateTime.month(.abbreviated).year(), timeZone: "UTC")],
+    )
+  }
+  return review.livedForMonths > 0 ? String(localized: "reviews.card.livedMonths", count: review.livedForMonths) : none
+}
+
+/// A section's chips: each answered dimension as "Noise: Quiet"; the building's tourist flats and each shared service too.
+func sectionChips(_ review: Review, _ section: ReviewSection) -> [String] {
+  var chips: [String] = []
+  for dim in sectionDimensions(section) {
+    if let answer = reviewAnswer(review, dim.field) {
+      chips.append("\(String.localized(dim.labelKey)): \(String.localized("\(dim.enumPrefix).\(answer)"))")
+    }
+  }
+  if section == .building {
+    if let tourists = review.touristApartments {
+      chips.append("\(String(localized: "reviews.write.fields.touristApartments")): \(tourists ? String(localized: "common.yes") : String(localized: "common.no"))")
+    }
+    for service in review.services { chips.append(String.localized("reviews.enums.services.\(service)")) }
+  }
+  return chips
+}
+
+/// A section's chips under their title.
+struct DimensionGroup: View {
+  let title: String
+  let chips: [String]
+
+  var body: some View {
+    if !chips.isEmpty {
+      VStack(alignment: .leading, spacing: .xs) {
+        Text(title.uppercased()).font(.xs).weight(.bold).foregroundStyle(.muted)
+        HStack(alignment: .center, spacing: .xs) {
+          for chip in chips { Chip(Text(chip)).size(.sm).style(.subtle).id(chip) }
+        }
+        .wrap()
+      }
+    }
+  }
+}
+
+/// A list of the review's words (pros or cons) with its glyph and tone.
+struct ProsCons: View {
+  let title: String
+  let items: [String]
+  let glyph: Glyph
+  let tone: ColorRole
+
+  var body: some View {
+    if !items.isEmpty {
+      VStack(alignment: .leading, spacing: .xs) {
+        Text(title.uppercased()).font(.xs).weight(.bold).foregroundStyle(tone)
+        for (index, item) in items.enumerated() {
+          HStack(alignment: .top, spacing: .xs) {
+            Icon(glyph).size(.xs).foregroundStyle(tone)
+            Text(item).font(.sm).grow()
+          }
+          .id(index)
+        }
+      }
+    }
+  }
+}
+
+/// Advice, set off by a rule at its leading edge.
+struct AdviceBlock: View {
+  let title: String
+  let text: String
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: "2xs") {
+      Text(title.uppercased()).font(.xs).weight(.bold).foregroundStyle(.muted)
+      Text(text).font(.sm)
+    }
+    .padding(.leading, .md)
+    .border(.border, .thick, .leading)
+  }
+}
+
+/// One review.
+public struct ReviewCardView: View {
+  let review: Review
+  /// The authors the parent read (`usersLookupQuery`).
+  let people: UsersLookup?
+  private let session = Session.shared
+  @State private var voting: Bool = false
+  @State private var reporting: Bool = false
+
+  func toggleHelpfulVote() {
+    if !session.signedIn {
+      session.signIn()
+      return
+    }
+    voting = true
+    let id = review.id
+    Task {
+      updateReviewEverywhere(QueryCache.shared, id) { flippingHelpful($0) }
+      do {
+        let result = try await toggleHelpful(id)
+        updateReviewEverywhere(QueryCache.shared, id) { settingHelpful($0, result) }
+      } catch {
+        updateReviewEverywhere(QueryCache.shared, id) { flippingHelpful($0) }
+        if !isCancelled(error) { toast.error(apiErrorOf(error).message) }
+      }
+      voting = false
+    }
+  }
+
+  public var body: some View {
+    let author = reviewAuthor(review, people)
+    let own = session.accountId != none && session.accountId == review.oxyUserId
+    let pros = reviewPros(review)
+    let cons = reviewCons(review)
+    let meta = [
+      Date.parse(iso8601: review.createdAt)?.formatted(date: .abbreviated, time: .omitted),
+      tenancyLine(review),
+      reviewRentLabel(review, money: rentMoney),
+    ].compactMap { $0 }.filter { !$0.isEmpty }
+    let images = review.images.filter { !$0.isEmpty }
+    VStack(alignment: .leading, spacing: .md) {
+      HStack(alignment: .top, spacing: .md) {
+        Avatar(author.avatar, { name: author.name }).size(44)
+        VStack(alignment: .leading, spacing: "2xs") {
+          HStack(alignment: .center, spacing: .xs) {
+            Text(author.name).font(.md).weight(.bold).lines(1)
+            if review.verified { Chip(Icon(.verifiedBadgeFill), Text(String(localized: "reviews.card.verified"))).size(.sm).style(.subtle).tint(.success) }
+            if review.moderationStatus == "under_review" {
+              Chip(Icon(.alert), Text(String(localized: "reviews.card.underReview"))).size(.sm).style(.subtle).tint(.warning)
+            }
+          }
+          .wrap()
+          Text(meta.joined(separator: " · ")).font(.sm).foregroundStyle(.muted)
+        }
+        .grow()
+      }
+      if !review.title.isEmpty { Text(review.title).font(.lg).weight(.bold) }
+      HStack(alignment: .center, spacing: .md) {
+        if review.rating > 0 { Rating(review.rating).label(String(localized: "reviews.ratingA11y", args: ["rating": review.rating.formatted()])) }
+        HStack(alignment: .center, spacing: .xs) {
+          Icon(review.recommendation ? .thumbUp : .thumbDown).size(.xs).foregroundStyle(review.recommendation ? .successText : .muted)
+          Text(review.recommendation ? String(localized: "reviews.card.recommends") : String(localized: "reviews.card.doesNotRecommend"))
+            .font(.sm)
+            .weight(.semibold)
+            .foregroundStyle(review.recommendation ? .successText : .muted)
+        }
+      }
+      .wrap()
+      if !review.opinion.isEmpty { Text(review.opinion).font(.md) }
+      ProsCons(title: String(localized: "reviews.card.pros"), items: pros, glyph: .addCircle, tone: .successText)
+      ProsCons(title: String(localized: "reviews.card.cons"), items: cons, glyph: .closeCircle, tone: .errorText)
+      for section in ReviewSection.allCases {
+        DimensionGroup(title: String.localized("reviews.card.sections.\(section.rawValue)"), chips: sectionChips(review, section)).id(section.rawValue)
+      }
+      if let advice = review.adviceToLandlord, !advice.isEmpty { AdviceBlock(title: String(localized: "reviews.card.adviceToLandlord"), text: advice) }
+      if let advice = review.adviceToAgency, !advice.isEmpty { AdviceBlock(title: String(localized: "reviews.card.adviceToAgency"), text: advice) }
+      if let agency = review.agency {
+        Button(Icon(.building2), Text(String(localized: "reviews.card.managedBy", args: ["name": agency.name])), Icon(.arrowRightS))
+          .style(.subtle)
+          .size(.compact)
+          .onPress { push(href: "/agency/\(percentEncoded(agency.slug))") }
+      }
+      if !images.isEmpty {
+        ScrollArea {
+          HStack(alignment: .center, spacing: .sm) {
+            for (index, url) in images.enumerated() {
+              Image(oxyImageURL(url, variant: "medium") ?? url, "").contentFit(.cover).frame(width: REVIEW_PHOTO_WIDTH, height: REVIEW_PHOTO_HEIGHT).background(.mutedFill).corner(.md).clipped().id(index)
+            }
+          }
+        }
+        .axis(.horizontal)
+      }
+      HStack(alignment: .center, spacing: .sm) {
+        Button(Icon(.thumbUp), Text(String(localized: "reviews.card.helpful", args: ["count": "\(review.helpfulCount)"])))
+          .style(review.viewerHasVotedHelpful ? .outline : .subtle)
+          .size(.compact)
+          .disabled(own || voting)
+          .onPress { toggleHelpfulVote() }
+        if !own {
+          Button(Icon(.flag), Text(String(localized: "reviews.card.report"))).style(.subtle).size(.compact).onPress {
+            if session.signedIn { reporting = true } else { session.signIn() }
+          }
+        }
+      }
+    }
+    .padding(.vertical, .lg)
+    .sheet(reporting, { ReportReviewSheet(reviewId: review.id, onClose: { reporting = false }) }, { onDismiss: { reporting = false } })
+  }
+}
+
+let REVIEW_PHOTO_WIDTH = 120.0
+let REVIEW_PHOTO_HEIGHT = 90.0
+
+/// The reader's report of a review (`ReportReviewSheet`): a reason, words for "other", Submit and Cancel.
+struct ReportReviewSheet: View {
+  let reviewId: String
+  let onClose: () -> Void
+  @State private var reason: String? = none
+  @State private var details: String = ""
+  @State private var sending: Bool = false
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .md) {
+      Text(String(localized: "reviews.card.reportSubtitle")).font(.sm).foregroundStyle(.muted)
+      VStack(alignment: .leading, spacing: .xs) {
+        for option in REVIEW_REPORT_REASONS {
+          ListItem(String.localized("reviews.card.reportReasons.\(option)"))
+            .prefix(RadioIndicator(reason == option))
+            .role(.radio)
+            .disabled(sending)
+            .onPress { reason = option }
+            .id(option)
+        }
+      }
+      .role(.radiogroup)
+      .label(String(localized: "reviews.card.reportTitle"))
+      if reason == "other" {
+        TextEditor($details, String(localized: "reviews.card.reportDetails")).placeholder(String(localized: "reviews.card.reportDetailsPlaceholder"))
+      }
+      Button(String(localized: "reviews.card.reportSubmit"))
+        .style(.solid)
+        .tint(.danger)
+        .disabled(!reportReady(reason, details: details) || sending)
+        .loading(sending)
+        .frame(width: .full)
+        .onPress {
+          guard let chosen = reason else { return }
+          sending = true
+          Task {
+            do {
+              try await reportReview(reviewId, reason: chosen, details: details)
+              onClose()
+            } catch {
+              if !isCancelled(error) { toast.error(apiErrorOf(error).message) }
+            }
+            sending = false
+          }
+        }
+      Button(String(localized: "common.cancel")).style(.plain).disabled(sending).frame(width: .full).onPress { onClose() }
+    }
+    .padding(.lg)
+    .topToolbar(TopToolbar(String(localized: "reviews.card.reportTitle")))
+  }
+}
+
+/// A section's distribution over the loaded reviews (`DimensionBreakdown`): per dimension, each answer's count as a RatingBar of the
+/// block's most common one. Nothing when the section has no answers.
+struct DimensionBreakdownView: View {
+  let reviews: [Review]
+  let section: ReviewSection
+
+  var body: some View {
+    let blocks = sectionDistribution(reviews, section)
+    if !blocks.isEmpty {
+      VStack(alignment: .leading, spacing: .lg) {
+        for block in blocks {
+          let top = Double(max(block.entries.map { $0.count }.max() ?? 1, 1))
+          VStack(alignment: .leading, spacing: .sm) {
+            Text(String.localized(block.titleKey)).font(.sm).weight(.bold)
+            for entry in block.entries {
+              RatingBar(label: String.localized(entry.labelKey), value: Double(entry.count), max: top, display: "\(entry.count)").id(entry.labelKey)
+            }
+          }
+          .id(block.titleKey)
+        }
+      }
+    }
+  }
+}
+
+/// The head of a place's reviews (`PlaceReviewsSummary`): the average, the count, and the two shares only above the publication floor.
+struct PlaceReviewsSummaryView: View {
+  let stats: PlaceReviewStats
+
+  var body: some View {
+    PlaceReviewSummary(
+      rating: (stats.averageRating * 10).rounded() / 10,
+      title: String(localized: "reviews.summary.title"),
+      reviewCount: stats.totalReviews,
+      reviewCountText: { n in String(localized: "property.reviews.total", count: n) },
+      depositReturnedRate: stats.depositReturnedRate,
+      depositText: { p in String(localized: "reviews.summary.depositReturned", args: ["percent": "\(p)"]) },
+      recommendRate: stats.recommendRate,
+      recommendText: { p in String(localized: "reviews.summary.recommend", args: ["percent": "\(p)"]) },
+    )
+  }
+}

@@ -1,0 +1,6 @@
+import ReviewsViews
+
+/// Review explore (`/reviews`).
+struct ReviewsScreen: View {
+  var body: some View { ReviewExplorePage() }
+}

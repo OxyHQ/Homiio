@@ -1,0 +1,186 @@
+// An address (the Expo app's `app/(pages)/addresses/[id].tsx` and `components/AddressDisplay.tsx`): the address with Copy and Open
+// in Maps, the summary of its reviews (only when it has some), its neighbourhood's figures, then Properties and Reviews. Reviews attach
+// to the ADDRESS, never to a listing (ADR 0001). The reviews tab invites a past tenant to write one, filters by section and shows each
+// section's distribution.
+
+import HomiioApi
+import NeighborhoodRating
+import OxyClient
+import OxyHost
+import PlaceReviews
+import Property
+import PropertyCard
+import Reviews
+import Routes
+import Session
+import States
+
+/// The address card (`AddressDisplay`, detailed): its street, its city line, its country, Copy and Open in Maps.
+struct AddressCard: View {
+  let address: AddressData
+  @Environment(\.openURL) private var openURL
+
+  var body: some View {
+    let line = addressLine(address)
+    VStack(alignment: .leading, spacing: .md) {
+      HStack(alignment: .top, spacing: .md) {
+        Icon(.mapPinFill).size(.lg).foregroundStyle(.primaryText)
+        VStack(alignment: .leading, spacing: "2xs") {
+          Text(address.street).font(.lg).weight(.semibold)
+          Text("\(address.cityName ?? ""), \(address.regionName ?? "") \(address.postalCode ?? "")").font(.sm).foregroundStyle(.muted)
+          if let country = address.countryName, !country.isEmpty { Text(country).font(.sm).foregroundStyle(.muted) }
+        }
+        .grow()
+      }
+      HStack(alignment: .center, spacing: .sm) {
+        Button(Icon(.fileCopy), Text(String(localized: "address.display.copy"))).style(.subtle).size(.compact).onPress {
+          Task {
+            await Pasteboard.general.setString(line)
+            toast.success(String(localized: "addresses.display.copySuccess"))
+          }
+        }
+        Button(Icon(.mapPin), Text(String(localized: "address.display.openInMaps"))).style(.subtle).size(.compact).onPress {
+          if let url = URL.parse("https://maps.google.com/?q=\(percentEncoded(line))") { openURL(url) } else { toast.error(String(localized: "addresses.display.mapsFailed")) }
+        }
+      }
+    }
+  }
+}
+
+/// An outlined card of the page.
+struct AddressSection: View {
+  let content: View
+
+  var body: some View {
+    Card { VStack(alignment: .leading, spacing: .md) { content }.padding(.lg) }.style(.outline).radius(.lg)
+  }
+}
+
+/// `/addresses/<id>`, `?tab=reviews` to open on the reviews.
+public struct AddressPage: View {
+  let id: String
+  let tab: String?
+  @State private var reviewsTab: Bool = tab == "reviews"
+  @State private var section: String = "overall"
+  @Query(key: ["address", id], staleTime: REVIEWS_STALE)
+  private var address: AddressData = { signal in try await loadAddress(id, cancellation: signal) }
+  @Query(key: ["addressProperties", id], staleTime: REVIEWS_STALE)
+  private var properties: [Property] = { signal in
+    let body = try await HomiioApi.shared.get("/api/properties/search", query: ["addressId": id, "limit": "50"], cancellation: signal)
+    let listed = Property.readAll(body?["data"])
+    return listed.isEmpty ? Property.readAll(body?["properties"]) : listed
+  }
+  @Query private var reviews: AddressReviews = addressReviewsQuery(id)
+  @Query private var people: UsersLookup = Session.shared.account.usersLookupQuery((reviews.value?.reviews ?? []).compactMap { $0.oxyUserId })
+
+  public var body: some View {
+    let title = addressTitle(address.value)
+    ScrollView {
+      if let a = address.value {
+        let all = reviews.value?.reviews ?? []
+        let filtered = section == "overall" ? all : all.filter { r in ReviewSection(rawValue: section).map { reviewHasSection(r, $0) } ?? true }
+        VStack(alignment: .leading, spacing: .lg) {
+          AddressSection(content: AddressCard(address: a))
+          if !all.isEmpty {
+            AddressSection(content: VStack(alignment: .leading, spacing: .md) {
+              Text(String(localized: "addresses.detail.reviewsSection").uppercased()).font(.xs).weight(.semibold).foregroundStyle(.primaryText)
+              PlaceReviewsSummaryView(stats: placeReviewStats(all))
+            })
+          }
+          NeighborhoodRating(neighborhoodName: a.neighborhoodName, city: a.cityName, money: { amount, currency in formatMoney(amount, currency) })
+          Segmented(Binding(get: reviewsTab ? "reviews" : "properties", set: { v in reviewsTab = v == "reviews" })) {
+            Option("properties", String(localized: "addresses.detail.tabProperties", args: ["count": "\((properties.value ?? []).count)"]))
+            Option("reviews", String(localized: "addresses.detail.tabReviews", args: ["count": "\(all.count)"]))
+          }
+          .tabs()
+          .frame(width: .full)
+          if !reviewsTab {
+            AddressSection(content: VStack(alignment: .leading, spacing: .md) {
+              Text(String(localized: "addresses.detail.propertiesSection")).font(.title3).weight(.bold)
+              if properties.isLoading {
+                PropertyResultsGridSkeleton(count: 3)
+              } else if (properties.value ?? []).isEmpty {
+                HomiioEmptyState(
+                  title: String(localized: "addresses.detail.emptyPropertiesTitle"),
+                  description: String(localized: "addresses.detail.emptyPropertiesDescription"),
+                  compact: true,
+                )
+              } else {
+                VStack(alignment: .leading, spacing: .md) {
+                  for property in properties.value ?? [] {
+                    PropertyCard(property: property, variant: .compact, horizontal: true, onPress: { push(href: "/properties/\(percentEncoded(property.id))") }).id(property.id)
+                  }
+                }
+              }
+            })
+          } else {
+            AddressSection(content: VStack(alignment: .leading, spacing: .md) {
+              VStack(alignment: .leading, spacing: .xs) {
+                Text(String(localized: "addresses.detail.reviewsSection").uppercased()).font(.xs).weight(.semibold).foregroundStyle(.primaryText)
+                Text(String(localized: "addresses.detail.storiesTitle")).font(.title2).weight(.bold)
+              }
+              WriteReviewPrompt(
+                buildingTitle: a.street.isEmpty ? title : a.street,
+                onStart: { push(href: "/reviews/write?addressId=\(percentEncoded(id))") },
+                title: String(localized: "reviews.prompt.title"),
+                description: a.street.isEmpty ? String(localized: "addresses.detail.emptyReviewsDescription") : String(localized: "reviews.prompt.description", args: ["place": a.street]),
+                actionLabel: String(localized: "addresses.detail.writeReview"),
+              )
+              Tabs($section) {
+                TabItem("overall", String(localized: "addresses.detail.tabOverall"))
+                TabItem("apartment", String(localized: "addresses.detail.tabApartment"))
+                TabItem("management", String(localized: "addresses.detail.tabManagement"))
+                TabItem("building", String(localized: "addresses.detail.tabBuilding"))
+                TabItem("area", String(localized: "addresses.detail.tabArea"))
+              }
+              .style(.filled)
+              if let s = ReviewSection(rawValue: section), !all.isEmpty {
+                DimensionBreakdownView(reviews: all, section: s)
+              }
+              if reviews.isLoading {
+                ListSkeletonRows(count: 3)
+              } else if filtered.isEmpty {
+                HomiioEmptyState(
+                  title: String(localized: "addresses.detail.emptyReviewsTitle"),
+                  description: String(localized: "addresses.detail.emptyReviewsDescription"),
+                  compact: true,
+                )
+              } else {
+                VStack(alignment: .leading, spacing: .none) {
+                  for review in filtered { ReviewCardView(review: review, people: people.value).id(review.id) }
+                }
+              }
+            })
+          }
+        }
+        .padding(.lg)
+        .padding(.bottom, "4xl")
+      } else if address.isLoading {
+        PropertyResultsGridSkeleton(count: 3).padding(.lg)
+      } else {
+        FailedState(
+          title: String(localized: "addresses.detail.notFound"),
+          description: String(localized: "addresses.detail.notFoundDescription"),
+          icon: .search,
+          retryLabel: String(localized: "common.goBack"),
+          retry: { dismiss() },
+        )
+      }
+    }
+    .topToolbar(TopToolbar(addressToolbarTitle(title)))
+    .scrollEdge(.soft)
+  }
+}
+
+/// Placeholder rows while a short list is read.
+struct ListSkeletonRows: View {
+  let count: Int
+
+  var body: some View {
+    SkeletonGroup {
+      VStack(spacing: .sm) {
+        for index in 0..<count { Skeleton("text").frame(width: .full).id(index) }
+      }
+    }
+  }
+}

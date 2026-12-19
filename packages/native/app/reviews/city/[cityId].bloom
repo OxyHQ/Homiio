@@ -1,0 +1,8 @@
+import ReviewsViews
+
+/// A city's reviewed neighborhoods (`/reviews/city/<cityId>`).
+struct ReviewsCityCityIdScreen: View {
+  let cityId: String
+
+  var body: some View { ReviewExploreCityPage(cityId: cityId) }
+}
