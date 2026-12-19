@@ -184,3 +184,10 @@ test("the resolution follows the address: none is idle, an unparseable loc fails
   #expect(locationRequestKey(.none_) == "none")
   #expect(needsResolving(.legacyCity("Rome")) && !needsResolving(.none_))
 }
+
+test("only a resolved area is in force; a failure is told apart") {
+  #expect(resolvedSelection(.resolving) == none)
+  #expect(resolvedSelection(.failed(.network)) == none)
+  #expect(resolvedSelection(.resolved(mapBoundsSelection(Bounds(west: 1, south: 1, east: 2, north: 2)))) != none)
+  #expect(isFailedResolution(.failed(.ambiguous)) && !isFailedResolution(.resolving) && !isFailedResolution(.idle))
+}

@@ -90,3 +90,15 @@ public func locationResolutionQuery(_ location: ParsedLocation, deviceFix: Coord
     }
   }
 }
+
+/// The area a resolution put in force; none while it resolves, failed, or none was asked for.
+public func resolvedSelection(_ resolution: LocationResolution) -> LocationSelection? {
+  if case .resolved(let selection) = resolution { return selection }
+  return none
+}
+
+/// Whether a resolution failed (the screen shows the reason and runs no search).
+public func isFailedResolution(_ resolution: LocationResolution) -> Bool {
+  if case .failed = resolution { return true }
+  return false
+}
