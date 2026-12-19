@@ -1,0 +1,6 @@
+import EvictionsViews
+
+/// The eviction board (`/evictions`).
+struct EvictionsScreen: View {
+  var body: some View { EvictionBoardPage() }
+}

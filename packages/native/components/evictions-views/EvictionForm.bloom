@@ -1,0 +1,388 @@
+// Publish or edit an eviction case (the Expo app's `app/(pages)/evictions/new.tsx`, `?edit=<id>`): what is happening (title and
+// description), where (the map picker, the editable label and city, and whether the household authorised storing the exact point),
+// when (day and time), how to help (phone, WhatsApp, Telegram, email, instructions), the agency or fund (the directory), and an
+// optional photo. Publish goes to the case; an edit prefills from the case, and its form is made once from that snapshot.
+//
+// The published pin is ALWAYS a disc: there is no value that publishes an exact point. The household switch only lets the server
+// STORE the reported point, so it can later be shared with one named person under a time-limited, revocable grant.
+
+import AgencyDirectory
+import Evictions
+import Geocoding
+import HomiioApi
+import ImageUpload
+import Maps
+import PhoneNumber
+import Property
+import Routes
+import Session
+import States
+
+/// The form's fields (`EvictionFormState`).
+public struct EvictionFormState: Equatable {
+  public var title: String = ""
+  public var description: String = ""
+  public var label: String = ""
+  public var city: String = ""
+  public var day: Date? = none
+  public var time: String? = none
+  /// Stored as Bloom's PhoneNumberField keeps it (`+<dial> <number>`); a seeded value nobody edits stays byte for byte.
+  public var phone: String = ""
+  /// The country `phone` shows while it carries no `+<dial>` of its own.
+  public var phoneCountry: String
+  public var email: String = ""
+  public var telegram: String = ""
+  public var whatsapp: String = ""
+  public var whatsappCountry: String
+  public var instructions: String = ""
+  public var agencyName: String = ""
+  public var agencyOxyAccountId: String = ""
+}
+
+/// A new case's form, its phones starting in `phoneCountry`.
+public func emptyEvictionForm(_ phoneCountry: String) -> EvictionFormState {
+  EvictionFormState(phoneCountry: phoneCountry, whatsappCountry: phoneCountry)
+}
+
+/// An edit's form, from the case (`buildInitialState`): the day and the `HH:mm` of its date, its phones as stored.
+public func evictionFormOf(_ c: EvictionCase, phoneCountry: String) -> EvictionFormState {
+  var form = emptyEvictionForm(phoneCountry)
+  form.title = c.title
+  // Withheld under a hold: the organiser is rewriting it anyway, and empty is the honest start.
+  form.description = c.description ?? ""
+  form.label = c.location.label
+  form.city = c.location.city ?? ""
+  if let date = Date.parse(iso8601: c.scheduledAt) {
+    let parts = date.components()
+    form.day = Calendar.current.date(year: parts.year, month: parts.month, day: parts.day)
+    form.time = "\(parts.hour < 10 ? "0" : "")\(parts.hour):\(parts.minute < 10 ? "0" : "")\(parts.minute)"
+  }
+  form.phone = c.contactInfo?.phone ?? ""
+  form.email = c.contactInfo?.email ?? ""
+  form.telegram = c.contactInfo?.telegram ?? ""
+  form.whatsapp = c.contactInfo?.whatsapp ?? ""
+  form.instructions = c.contactInfo?.instructions ?? ""
+  return form
+}
+
+/// What is missing, in the order the form asks (`handleSubmit`'s checks), as its catalog key; none when it can be sent.
+public func evictionFormProblem(_ form: EvictionFormState, hasPin: Bool) -> String? {
+  if !form.agencyName.trimmed().isEmpty && form.agencyOxyAccountId.isEmpty { return "agencyDirectory.select" }
+  if form.title.trimmed().isEmpty { return "evictions.form.titleRequired" }
+  if form.description.trimmed().isEmpty { return "evictions.form.descriptionRequired" }
+  if !hasPin { return "evictions.form.locationRequired" }
+  if form.label.trimmed().isEmpty { return "evictions.form.labelRequired" }
+  if scheduledStamp(form.day, form.time ?? "") == none { return "evictions.form.dateRequired" }
+  return none
+}
+
+/// The case's body (`CreateEvictionCaseData`): the TRUE point the organiser dropped (the server derives the published disc from it
+/// and, without the household's authorisation, never stores it), the contact only when something was given.
+public func evictionPayload(_ form: EvictionFormState, longitude: Double, latitude: Double, householdAuthorizedExact: Bool, cover: EvictionCover?) -> [String: JSONValue] {
+  var location: [String: JSONValue] = [
+    "label": String.encode(form.label.trimmed()),
+    "coordinates": Array.encode([longitude, latitude], { Double.encode($0) }),
+  ]
+  if !form.city.trimmed().isEmpty { location["city"] = String.encode(form.city.trimmed()) }
+  var contact: [String: JSONValue] = [:]
+  if let p = storedEvictionPhone(form.phone) { contact["phone"] = String.encode(p) }
+  if !form.email.trimmed().isEmpty { contact["email"] = String.encode(form.email.trimmed()) }
+  if !form.telegram.trimmed().isEmpty { contact["telegram"] = String.encode(form.telegram.trimmed()) }
+  if let w = storedEvictionPhone(form.whatsapp) { contact["whatsapp"] = String.encode(w) }
+  if !form.instructions.trimmed().isEmpty { contact["instructions"] = String.encode(form.instructions.trimmed()) }
+  var fields: [String: JSONValue] = [
+    "title": String.encode(form.title.trimmed()),
+    "description": String.encode(form.description.trimmed()),
+    "location": jsonObject(location),
+    "householdAuthorizedExact": Bool.encode(householdAuthorizedExact),
+    "scheduledAt": String.encode(scheduledStamp(form.day, form.time ?? "") ?? ""),
+  ]
+  if !contact.isEmpty { fields["contactInfo"] = jsonObject(contact) }
+  if let c = cover, let image = c.imageId {
+    var entries: [String: JSONValue] = ["imageId": String.encode(image)]
+    if let url = c.url { entries["url"] = String.encode(url) }
+    fields["coverImage"] = jsonObject(entries)
+  }
+  if !form.agencyOxyAccountId.isEmpty { fields["agencyOxyAccountId"] = String.encode(form.agencyOxyAccountId) }
+  return fields
+}
+
+/// The address picker's height (the Expo form's `mapWrap`, 260).
+let EVICTION_PICKER_HEIGHT = 260.0
+
+/// A titled section of the form.
+struct EvictionFormSection: View {
+  let title: String
+  let content: View
+
+  var body: some View {
+    Card {
+      VStack(alignment: .leading, spacing: .md) {
+        Text(title).font(.headline).weight(.bold)
+        content
+      }
+      .padding(.lg)
+    }
+    .style(.outline)
+    .radius(.lg)
+  }
+}
+
+/// The form's first fields: the case's when editing, else empty; the phones start in the case's country, else the locale's.
+func initialEvictionForm(_ editing: EvictionCase?) -> EvictionFormState {
+  let country = resolveDefaultPhoneCountry(caseCountryCode: editing?.location.countryCode, localeTag: Locale.current.identifier)
+  guard let c = editing else { return emptyEvictionForm(country) }
+  return evictionFormOf(c, phoneCountry: country)
+}
+
+/// The form after an address was picked: its label and city, and a blank phone's country follows the place's.
+func evictionFormAt(_ before: EvictionFormState, _ a: GeocodedAddress) -> EvictionFormState {
+  var next = before
+  if let label = pickedAddressLabel(a) { next.label = label }
+  if let city = a.city, !city.isEmpty { next.city = city }
+  if let placeCountry = countryCodeFromPlace(a.country) {
+    if next.phone.trimmed().isEmpty { next.phoneCountry = placeCountry }
+    if next.whatsapp.trimmed().isEmpty { next.whatsappCountry = placeCountry }
+  }
+  return next
+}
+
+/// The form (`EvictionForm`), for a new case or the one `editing` holds.
+struct EvictionFormView: View {
+  let editing: EvictionCase?
+  @State private var form: EvictionFormState = initialEvictionForm(editing)
+  @State private var householdAuthorizedExact: Bool = editing?.exactLocationAvailable ?? false
+  // The map's seed when editing is the PUBLISHED centre: re-saved unmoved, the server sees a point inside the disc and does not
+  // redraw it (each redraw is a sample a watcher could average).
+  @State private var pinLongitude: Double? = editing.flatMap { evictionPin($0.location) }?.longitude
+  @State private var pinLatitude: Double? = editing.flatMap { evictionPin($0.location) }?.latitude
+  @State private var cover: EvictionCover? = editing?.coverImage
+  @State private var uploading: Bool = false
+  @State private var submitting: Bool = false
+
+  /// The point the form holds, for the picker.
+  func pinPoint() -> GeoCoordinate? {
+    guard let latitude = pinLatitude, let longitude = pinLongitude else { return none }
+    return GeoCoordinate(latitude: latitude, longitude: longitude)
+  }
+
+  /// A tap on the map found an address: the point, and what the address fills (a blank phone follows the place's country).
+  func pick(_ a: GeocodedAddress, _ point: GeoCoordinate) {
+    pinLongitude = point.longitude
+    pinLatitude = point.latitude
+    form = evictionFormAt(form, a)
+  }
+
+  func pickCover() {
+    Task {
+      guard let photo = (await PhotoPicker.pick(limit: 1)).first else { return }
+      uploading = true
+      do {
+        let image = try await uploadImage(photo.url, name: photo.name, mimeType: photo.mimeType, folder: "evictions")
+        cover = EvictionCover(imageId: image.imageId, url: image.urls["medium"] ?? image.urls["original"])
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "evictions.form.photoFailed")) }
+      }
+      uploading = false
+    }
+  }
+
+  func submit() {
+    if let problem = evictionFormProblem(form, hasPin: pinLongitude != none && pinLatitude != none) {
+      toast.error(String.localized(problem))
+      return
+    }
+    guard let lng = pinLongitude, let lat = pinLatitude else { return }
+    let fields = evictionPayload(form, longitude: lng, latitude: lat, householdAuthorizedExact: householdAuthorizedExact, cover: cover)
+    submitting = true
+    Task {
+      do {
+        if let existing = editing {
+          let saved = try await updateEviction(existing.id, fields)
+          QueryCache.shared.set(evictionKey(existing.id), saved)
+          toast.success(String(localized: "evictions.form.updateSuccess"))
+          replace(href: "/evictions/\(percentEncoded(existing.id))")
+        } else {
+          let created = try await createEviction(fields)
+          // The server names the RULES it applied, never the removed value.
+          if created.removedForPrivacy.isEmpty {
+            toast.success(String(localized: "evictions.form.createSuccess"))
+          } else {
+            let rules = created.removedForPrivacy.map { String.localized("evictions.form.removed.\($0)") }.joined(separator: ", ")
+            toast.success(String(localized: "evictions.form.removedForPrivacy", args: ["rules": rules]))
+          }
+          replace(href: "/evictions/\(percentEncoded(created.eviction.id))")
+        }
+        QueryCache.shared.invalidate(["evictions"])
+      } catch {
+        if !isCancelled(error) {
+          let api = apiErrorOf(error)
+          toast.error(api.status == none ? String(localized: "evictions.form.submitError") : api.message)
+        }
+      }
+      submitting = false
+    }
+  }
+
+  var body: some View {
+    let title = editing == none ? String(localized: "evictions.form.title") : String(localized: "evictions.form.editTitle")
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(String(localized: "evictions.eyebrow")).font(.xs).weight(.semibold).foregroundStyle(.primaryText)
+          Text(title).font(.title2).weight(.bold)
+          Text(String(localized: "evictions.form.subtitle")).font(.sm).foregroundStyle(.muted)
+        }
+        EvictionFormSection(
+          title: String(localized: "evictions.form.whatSection"),
+          content: VStack(alignment: .leading, spacing: .md) {
+            TextField($form.title, String(localized: "evictions.form.titleLabel")).placeholder(String(localized: "evictions.form.titlePlaceholder"))
+            TextEditor($form.description, String(localized: "evictions.form.descriptionLabel"))
+              .placeholder(String(localized: "evictions.form.descriptionPlaceholder"))
+          },
+        )
+        EvictionFormSection(
+          title: String(localized: "evictions.form.whereSection"),
+          content: VStack(alignment: .leading, spacing: .md) {
+            AddressPickerMap(value: pinPoint(), onAddressSelect: { a, point in pick(a, point) })
+              .frame(height: EVICTION_PICKER_HEIGHT)
+              .background(.muted)
+            Text(String(localized: "evictions.form.mapHint")).font(.xs).foregroundStyle(.muted).textAlign(.center).frame(width: .full)
+            TextField($form.label, String(localized: "evictions.form.labelLabel")).placeholder(String(localized: "evictions.form.labelPlaceholder"))
+            TextField($form.city, String(localized: "evictions.form.cityLabel")).placeholder(String(localized: "evictions.form.cityPlaceholder"))
+            HStack(alignment: .center, spacing: .md) {
+              VStack(alignment: .leading, spacing: .xs) {
+                Text(String(localized: "evictions.form.householdAuthorizedLabel")).font(.sm).weight(.semibold)
+                Text(String(localized: "evictions.form.householdAuthorizedHint")).font(.xs).foregroundStyle(.muted)
+              }
+              .grow()
+              Toggle($householdAuthorizedExact).label(String(localized: "evictions.form.householdAuthorizedLabel"))
+            }
+            Text(String(localized: "evictions.form.approximateAlwaysNotice")).font(.xs).foregroundStyle(.muted)
+          },
+        )
+        EvictionFormSection(
+          title: String(localized: "evictions.form.whenSection"),
+          content: HStack(alignment: .top, spacing: .md) {
+            VStack(alignment: .leading, spacing: .xs) {
+              Text(String(localized: "evictions.form.dateLabel")).font(.sm).weight(.medium)
+              DatePicker($form.day).label(String(localized: "evictions.form.dateLabel"))
+            }
+            VStack(alignment: .leading, spacing: .xs) {
+              Text(String(localized: "evictions.form.timeLabel")).font(.sm).weight(.medium)
+              TimeField($form.time).label(String(localized: "evictions.form.timeLabel"))
+            }
+          }
+          .wrap(),
+        )
+        EvictionFormSection(
+          title: String(localized: "evictions.form.helpSection"),
+          content: VStack(alignment: .leading, spacing: .md) {
+            PhoneNumberField(
+              stored: $form.phone,
+              title: String(localized: "evictions.detail.contact.phone"),
+              fallbackCountry: form.phoneCountry,
+              placeholder: String(localized: "evictions.form.phonePlaceholder"),
+            )
+            PhoneNumberField(
+              stored: $form.whatsapp,
+              title: String(localized: "evictions.detail.contact.whatsapp"),
+              fallbackCountry: form.whatsappCountry,
+              placeholder: String(localized: "evictions.form.phonePlaceholder"),
+            )
+            TextField($form.telegram, String(localized: "evictions.detail.contact.telegram"))
+              .placeholder(String(localized: "evictions.form.telegramPlaceholder"))
+              .autocapitalize(.none)
+            TextField($form.email, String(localized: "evictions.detail.contact.email"))
+              .placeholder(String(localized: "evictions.form.emailPlaceholder"))
+              .keyboard("email-address")
+              .autocapitalize(.none)
+            TextEditor($form.instructions, String(localized: "evictions.form.instructionsLabel"))
+              .placeholder(String(localized: "evictions.form.instructionsPlaceholder"))
+          },
+        )
+        EvictionFormSection(
+          title: String(localized: "evictions.form.agencySection"),
+          content: AgencyDirectoryField(
+            label: String(localized: "evictions.form.agencyLabel"),
+            placeholder: String(localized: "evictions.form.agencyPlaceholder"),
+            name: form.agencyName,
+            accountId: form.agencyOxyAccountId,
+            onChange: { name, account in
+              form.agencyName = name
+              form.agencyOxyAccountId = account
+            },
+          ),
+        )
+        EvictionFormSection(
+          title: String(localized: "evictions.form.photoSection"),
+          content: VStack(alignment: .leading, spacing: .md) {
+            if let preview = oxyImageURL(cover?.url, variant: "default") {
+              Image(preview, "").contentFit(.cover).frame(width: .full, height: EVICTION_COVER_PREVIEW).background(.mutedFill).corner(.md).clipped()
+            }
+            Button(Icon(.imageAdd), Text(cover?.imageId != none ? String(localized: "evictions.form.photoChange") : String(localized: "evictions.form.photoAdd")))
+              .style(.outline)
+              .loading(uploading)
+              .disabled(uploading)
+              .onPress { pickCover() }
+          },
+        )
+        Button(editing == none ? String(localized: "evictions.form.publish") : String(localized: "evictions.form.saveChanges"))
+          .size(.large)
+          .style(.solid)
+          .loading(submitting)
+          .disabled(submitting)
+          .frame(width: .full)
+          .onPress { submit() }
+      }
+      .padding(.lg)
+      .padding(.bottom, "5xl")
+    }
+    .topToolbar(TopToolbar(title))
+    .scrollEdge(.soft)
+  }
+}
+
+let EVICTION_COVER_PREVIEW = 180.0
+
+/// `/evictions/new`, `?edit=<id>` to edit a case.
+public struct EvictionFormPage: View {
+  let editId: String?
+  @Query(key: evictionKey(editId ?? ""), enabled: (editId ?? "") != "", staleTime: EVICTION_DETAIL_STALE)
+  private var existing: EvictionCase = { signal in try await loadEviction(editId ?? "", cancellation: signal) }
+
+  public var body: some View {
+    if let id = editId, !id.isEmpty {
+      if let c = existing.value {
+        EvictionFormView(editing: c)
+      } else if existing.isLoading {
+        ScrollView {
+          SkeletonGroup {
+            VStack(alignment: .leading, spacing: .lg) {
+              Skeleton("box").frame(width: .full, height: EVICTION_FIELD_SKELETON).corner(.md)
+              Skeleton("box").frame(width: .full, height: EVICTION_COVER_SKELETON).corner(.lg)
+              Skeleton("box").frame(width: .full, height: EVICTION_FIELD_SKELETON).corner(.md)
+            }
+          }
+          .padding(.lg)
+        }
+        .topToolbar(TopToolbar(String(localized: "evictions.form.editTitle")))
+      } else {
+        ScrollView {
+          FailedState(
+            title: String(localized: "evictions.loadError"),
+            description: String(localized: "common.tryAgain"),
+            icon: .alert,
+            retryLabel: String(localized: "common.goBack"),
+            retry: { dismiss() },
+          )
+        }
+        .topToolbar(TopToolbar(String(localized: "evictions.form.editTitle")))
+      }
+    } else {
+      EvictionFormView(editing: none)
+    }
+  }
+}
+
+let EVICTION_FIELD_SKELETON = 48.0

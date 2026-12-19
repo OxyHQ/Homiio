@@ -1,0 +1,32 @@
+// The area a list is scoped to, as a Chip in its filter row with the area picker behind it (the Expo app's
+// `components/location/AreaChip.tsx`, #353). For a surface with no search bar of its own (the eviction board) it is the "where?"
+// control: the chip STATES the area ("Near Madrid · 25 km", "Everywhere", "Choose an area", "Finding where you are…") and pressing
+// it opens the same panel Home's Where opens (core's `WherePanel`: Use my location, the last area, Explore everywhere, typed places),
+// which applies the choice to the app-wide scope itself. The words come from core's `scopeWhere`, so this chip and Home's bar never
+// state one area two ways. `open` is the caller's, so its own empty state can open the picker.
+
+import LocationKit
+import Property
+import WherePanel
+
+public struct AreaChip: View {
+  /// The picker's heading; "Where are you looking for a home?" by default.
+  var title: String? = none
+  @Binding var open: Bool
+  private let store = LocationScopeStore.shared
+
+  public var body: some View {
+    let where = scopeWhere(store, current: store.scope.selection, locale: formatLocale())
+    let label = where.statement.value ?? where.statement.placeholder
+    let heading = title ?? String(localized: "location.scope.pickerTitle")
+    Chip(Icon(.mapPin), Text(label), Icon(.arrowDownS))
+      .size(.lg)
+      .style(where.statement.value == none ? .subtle : .outline)
+      .label("\(String(localized: "location.scope.announce", args: ["scope": label])). \(String(localized: "location.scope.changeAccessible"))")
+      .onPress { open = true }
+      .sheet(open, {
+        WherePanel(current: store.scope.selection, onChosen: { open = false })
+          .topToolbar(TopToolbar(heading))
+      }, { onDismiss: { open = false } })
+  }
+}

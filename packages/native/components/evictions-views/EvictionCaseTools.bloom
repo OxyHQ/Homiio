@@ -1,0 +1,353 @@
+// What a case's people do on it (the Expo app's `EvictionReportSheet`, `EvictionOwnerControls` and, as Homiio #891 left it on main,
+// `EvictionCollaborators`): a reader's report, the organiser's updates and cancel, and the case team with its chat on Allo and the
+// household-authorized exact location.
+
+import Evictions
+import HomiioApi
+import OxyClient
+import OxyCore
+import OxyHost
+import Session
+
+/// The reasons whose details are required (a false claim, exposed data).
+/// No account has the handle typed (or it could not be read).
+struct EvictionTeamAccountMissing: Error {}
+
+let REPORT_DETAILS_REQUIRED: [String] = ["false_information", "personal_data_exposed"]
+
+/// The report sheet's content (`EvictionReportSheet`): a reason, the hold notice for a reason that hides the place at once, the
+/// details (required for two reasons) and Submit.
+struct EvictionReportSheetView: View {
+  let caseId: String
+  let onClose: () -> Void
+  @State private var reason: String? = none
+  @State private var details: String = ""
+  @State private var sending: Bool = false
+
+  var body: some View {
+    let required = reason.map { REPORT_DETAILS_REQUIRED.contains($0) } ?? false
+    let holds = reason.map { EVICTION_HOLD_REASONS.contains($0) } ?? false
+    let valid = reason != none && (!required || !details.trimmed().isEmpty)
+    VStack(alignment: .leading, spacing: .md) {
+      Text(String(localized: "evictions.report.intro")).font(.sm).foregroundStyle(.muted)
+      VStack(alignment: .leading, spacing: .xs) {
+        for option in EVICTION_REPORT_REASONS {
+          ListItem(String.localized("evictions.report.reason.\(option)"))
+            .prefix(RadioIndicator(reason == option))
+            .role(.radio)
+            .onPress { reason = option }
+            .id(option)
+        }
+      }
+      .role(.radiogroup)
+      .label(String(localized: "evictions.report.title"))
+      if holds { Admonition(Text(String(localized: "evictions.report.holdNotice"))).style(.warning) }
+      TextEditor($details, required ? String(localized: "evictions.report.detailsRequired") : String(localized: "evictions.report.details"))
+        .placeholder(String(localized: "evictions.report.detailsPlaceholder"))
+      Button(String(localized: "evictions.report.submit"))
+        .size(.large)
+        .style(.solid)
+        .disabled(!valid || sending)
+        .loading(sending)
+        .frame(width: .full)
+        .onPress {
+          guard let chosen = reason else { return }
+          sending = true
+          Task {
+            do {
+              try await reportEviction(caseId, reason: chosen, details: details)
+              toast.success(String(localized: "evictions.report.success"))
+              onClose()
+            } catch {
+              if !isCancelled(error) { toast.error(String(localized: "evictions.report.error")) }
+            }
+            sending = false
+          }
+        }
+    }
+    .padding(.lg)
+    .topToolbar(TopToolbar(String(localized: "evictions.report.title")))
+  }
+}
+
+/// The organiser's panel (`EvictionOwnerControls`): an update (words, an optional new day and time, an optional new status), Edit,
+/// and Cancel case.
+struct EvictionOwnerControlsView: View {
+  let caseId: String
+  let currentStatus: EvictionCaseStatus
+  let onEdit: () -> Void
+  let onSaved: (EvictionCase) -> Void
+  @State private var message: String = ""
+  @State private var newDay: Date? = none
+  @State private var newTime: String? = none
+  @State private var newStatus: EvictionCaseStatus? = none
+  @State private var posting: Bool = false
+  @State private var cancelling: Bool = false
+
+  var body: some View {
+    let stamp = scheduledStamp(newDay, newTime ?? "")
+    let dateInvalid = newDay != none && stamp == none
+    let canPost = !message.trimmed().isEmpty && !dateInvalid && !posting
+    Card {
+      VStack(alignment: .leading, spacing: .md) {
+        Text(String(localized: "evictions.owner.title")).font(.title3).weight(.bold)
+        TextEditor($message, String(localized: "evictions.update.messageLabel")).placeholder(String(localized: "evictions.update.messagePlaceholder"))
+        HStack(alignment: .top, spacing: .md) {
+          VStack(alignment: .leading, spacing: .xs) {
+            Text(String(localized: "evictions.update.newDateLabel")).font(.sm).weight(.medium)
+            DatePicker($newDay).label(String(localized: "evictions.update.newDateLabel"))
+            if dateInvalid { Text(String(localized: "evictions.form.invalidDate")).font(.xs).foregroundStyle(.errorText) }
+          }
+          VStack(alignment: .leading, spacing: .xs) {
+            Text(String(localized: "evictions.update.newTimeLabel")).font(.sm).weight(.medium)
+            TimeField($newTime).label(String(localized: "evictions.update.newTimeLabel"))
+          }
+        }
+        .wrap()
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(String(localized: "evictions.update.newStatusLabel")).font(.sm).weight(.medium)
+          HStack(alignment: .center, spacing: .sm) {
+            for option in EvictionCaseStatus.allCases {
+              Chip(Text(String(localized: evictionStatusKey(option))))
+                .selected(newStatus == option)
+                .onPress { newStatus = newStatus == option ? none : option }
+                .id(option.rawValue)
+            }
+          }
+          .wrap()
+        }
+        Button(String(localized: "evictions.update.post"))
+          .style(.solid)
+          .disabled(!canPost)
+          .loading(posting)
+          .frame(width: .full)
+          .onPress { post(stamp) }
+        HStack(alignment: .center, spacing: .sm) {
+          Button(Icon(.edit), Text(String(localized: "evictions.owner.edit"))).style(.outline).grow().onPress { onEdit() }
+          if currentStatus != .cancelled {
+            Button(Icon(.closeCircle), Text(String(localized: "evictions.owner.cancelCase")))
+              .style(.solid)
+              .tint(.danger)
+              .loading(cancelling)
+              .grow()
+              .onPress { cancelCase() }
+          }
+        }
+      }
+      .padding(.lg)
+    }
+    .style(.outline)
+    .radius(.lg)
+  }
+
+  func post(_ stamp: String?) {
+    var fields: [String: JSONValue] = ["message": String.encode(message.trimmed())]
+    if let s = stamp { fields["newScheduledAt"] = String.encode(s) }
+    if let st = newStatus { fields["newStatus"] = String.encode(st.rawValue) }
+    posting = true
+    Task {
+      do {
+        onSaved(try await postEvictionUpdate(caseId, fields))
+        toast.success(String(localized: "evictions.update.success"))
+        message = ""
+        newDay = none
+        newTime = none
+        newStatus = none
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "evictions.update.error")) }
+      }
+      posting = false
+    }
+  }
+
+  func cancelCase() {
+    Task {
+      let ok = await confirm(
+        title: String(localized: "evictions.cancel.confirmTitle"),
+        message: String(localized: "evictions.cancel.confirmMessage"),
+        confirmLabel: String(localized: "evictions.cancel.confirm"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !ok { return }
+      cancelling = true
+      do {
+        onSaved(try await updateEviction(caseId, ["status": String.encode(EvictionCaseStatus.cancelled.rawValue)]))
+        toast.success(String(localized: "evictions.cancel.success"))
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "evictions.cancel.error")) }
+      }
+      cancelling = false
+    }
+  }
+}
+
+/// A picked day and a typed `HH:mm` as the ISO instant the API takes (`combineDateAndTime`): none with no day or a time that does not
+/// read; midnight with no time.
+public func scheduledStamp(_ day: Date?, _ time: String) -> String? {
+  guard let d = day else { return none }
+  let typed = time.trimmed()
+  var hour = 0
+  var minute = 0
+  if !typed.isEmpty {
+    guard let t = timeOfDay(typed) else { return none }
+    hour = t.hour
+    minute = t.minute
+  }
+  let c = d.components()
+  return Calendar.current.date(year: c.year, month: c.month, day: c.day, hour: hour, minute: minute).iso8601
+}
+
+/// The case team (`EvictionCollaborators`, as on main after #891): the chat on Allo for its owner and for everyone once the case has
+/// one; the collaborators (a handle each) with Remove for the owner; Add by Oxy username, after the warning; and the
+/// household-authorized exact location, read into this panel only. With a team chat, adding or removing begins the change through the
+/// API and opens the team address, where Allo finishes it.
+struct EvictionTeamView: View {
+  let caseId: String
+  let team: EvictionCaseTeam
+  let onChanged: () -> Void
+  @State private var account: String = ""
+  @State private var busy: Bool = false
+  /// The private location lives only in this mounted panel, never in a cache.
+  @State private var location: EvictionPrivateLocation? = none
+  @State private var exactAddress: String = ""
+  @Environment(\.openURL) private var openURL
+  @Query private var people: UsersLookup = Session.shared.account.usersLookupQuery(team.collaborators.map { $0.oxyUserId })
+
+  func failed(_ error: Error) {
+    if !isCancelled(error) { toast.error(String(localized: "evictions.team.failed")) }
+  }
+
+  func openChat() async throws {
+    let url = try await evictionTeamChatURL(caseId)
+    if let address = URL.parse(url) { openURL(address) }
+  }
+
+  func add() {
+    let target = account.trimmed()
+    if target.isEmpty || busy { return }
+    busy = true
+    Task {
+      do {
+        let handle = target.hasPrefix("@") ? String(target.dropFirst()) : target
+        guard case .found(let selected) = await Session.shared.account.userByUsername(handle) else {
+          failed(EvictionTeamAccountMissing())
+          busy = false
+          return
+        }
+        let accepted = await confirm(
+          title: String(localized: "evictions.team.addTitle"),
+          message: String(localized: "evictions.team.warning", args: ["account": "@\(selected.username ?? handle)"]),
+          confirmLabel: String(localized: "evictions.team.add"),
+          cancelLabel: String(localized: "common.cancel"),
+        )
+        if accepted {
+          if team.hasTeamChat == true {
+            try await beginTeamChange(caseId, action: "add", oxyUserId: selected.id)
+            try await openChat()
+          } else {
+            try await addCollaborator(caseId, oxyUserId: selected.id)
+            account = ""
+            onChanged()
+          }
+        }
+      } catch {
+        failed(error)
+      }
+      busy = false
+    }
+  }
+
+  func remove(_ oxyUserId: String) {
+    if busy { return }
+    busy = true
+    Task {
+      do {
+        if team.hasTeamChat == true {
+          try await beginTeamChange(caseId, action: "remove", oxyUserId: oxyUserId)
+          try await openChat()
+        } else {
+          try await removeCollaborator(caseId, oxyUserId: oxyUserId)
+          onChanged()
+        }
+      } catch {
+        failed(error)
+      }
+      busy = false
+    }
+  }
+
+  func readLocation() {
+    location = none
+    exactAddress = ""
+    busy = true
+    Task {
+      do {
+        let read = try await loadExactLocation(caseId)
+        location = read
+        exactAddress = read.exactAddress ?? ""
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "evictions.team.locationDenied")) }
+      }
+      busy = false
+    }
+  }
+
+  func saveAddress() {
+    busy = true
+    Task {
+      do {
+        _ = try await updateEviction(caseId, ["exactAddress": String.encode(exactAddress)])
+      } catch {
+        failed(error)
+      }
+      location = none
+      exactAddress = ""
+      busy = false
+    }
+  }
+
+  var body: some View {
+    Card {
+      VStack(alignment: .leading, spacing: .md) {
+        Text(String(localized: "evictions.team.title")).font(.title3).weight(.bold)
+        Text(String(localized: "evictions.team.personal"))
+        if team.isOwner || team.hasTeamChat == true {
+          Button(String(localized: "evictions.team.chat")).disabled(busy).onPress {
+            busy = true
+            Task {
+              do { try await openChat() } catch { failed(error) }
+              busy = false
+            }
+          }
+        }
+        for member in team.collaborators {
+          VStack(alignment: .leading, spacing: .sm) {
+            Text(people.value?.user(member.oxyUserId).flatMap { userHandle($0) }.map { "@\($0)" } ?? member.oxyUserId)
+            if team.isOwner {
+              Button(String(localized: "evictions.team.remove")).style(.outline).tint(.danger).disabled(busy).onPress { remove(member.oxyUserId) }
+            }
+          }
+          .id(member.oxyUserId)
+        }
+        if team.isOwner {
+          TextField($account, String(localized: "evictions.team.account"))
+          Button(String(localized: "evictions.team.add")).disabled(busy || account.trimmed().isEmpty).onPress { add() }
+        }
+        Button(String(localized: "evictions.team.location")).style(.outline).disabled(busy).onPress { readLocation() }
+        if let place = location {
+          TextEditor($exactAddress, String(localized: "evictions.team.exactAddress"))
+          if let c = place.exactCoordinates { Text(c.map { "\($0)" }.joined(separator: ", ")) }
+          Button(String(localized: "evictions.team.saveAddress")).disabled(busy).onPress { saveAddress() }
+          Button(String(localized: "evictions.team.hide")).style(.outline).onPress {
+            location = none
+            exactAddress = ""
+          }
+        }
+      }
+      .padding(.lg)
+    }
+    .style(.outline)
+    .radius(.lg)
+  }
+}
