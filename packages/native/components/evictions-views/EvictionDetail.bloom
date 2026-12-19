@@ -1,0 +1,424 @@
+// An eviction case (the Expo app's `app/(pages)/evictions/[id].tsx`): the mobilisation page for one eviction. The cover, the title,
+// Share in Mention, the report card (status, day and time, the PUBLISHED area, the description, the turnout), who reported it, the
+// organisation, how to help with the gated contacts, where (the published disc and what it means), the local resources, the history,
+// the case team and the organiser's controls, and the public comments; the sticky bar holds Attend and Follow, the toolbar Share and
+// Report.
+//
+// Three things this screen never does: draw a coordinate as a precise place (the pin is a disc's centre and the note says how wide;
+// a case under a hold publishes no point and the map is not drawn), promise that attending unlocks the contact (the locked state
+// says the reason the server gave), or show the attendee roster (only the count is published).
+
+import Eviction
+import Evictions
+import OxyClient
+import OxyHost
+import Property
+import QueryContent
+import Routes
+import Session
+import States
+
+/// Mention's composer for a case (`getMentionShareUrl` of `@oxy.so/homiio-contracts/links`).
+public func mentionShareURL(_ caseId: String) -> String {
+  "https://mention.org/compose?homiioCaseId=\(percentEncoded(caseId))"
+}
+
+/// A case's public address.
+public func evictionURL(_ caseId: String) -> String { "https://homiio.com/evictions/\(caseId)" }
+
+/// The detail's skeleton (`DetailSkeleton`).
+struct EvictionDetailSkeleton: View {
+  var body: some View {
+    SkeletonGroup {
+      VStack(alignment: .leading, spacing: .lg) {
+        Skeleton("box").frame(width: .full, height: EVICTION_COVER_SKELETON).corner(.lg)
+        Skeleton("text").frame(width: "3/4").font(.title2)
+        Skeleton("text").frame(width: "1/2")
+        Skeleton("box").frame(width: .full, height: EVICTION_CARD_SKELETON).corner(.lg)
+      }
+    }
+  }
+}
+
+let EVICTION_COVER_SKELETON = 200.0
+let EVICTION_CARD_SKELETON = 120.0
+
+/// A titled section card of the detail.
+struct EvictionSection: View {
+  let title: String
+  let content: View
+
+  var body: some View {
+    Card {
+      VStack(alignment: .leading, spacing: .md) {
+        Text(title).font(.headline).weight(.bold)
+        content
+      }
+      .padding(.lg)
+    }
+    .style(.outline)
+    .radius(.lg)
+  }
+}
+
+/// `/evictions/<id>`.
+public struct EvictionDetailPage: View {
+  let caseId: String
+  private let session = Session.shared
+  @Query(key: evictionKey(caseId), staleTime: EVICTION_DETAIL_STALE)
+  private var eviction: EvictionCase = { signal in try await loadEviction(caseId, cancellation: signal) }
+  @PagedQuery(key: evictionCommentsKey(caseId), initialPage: 1, nextPage: { last, _ in last.hasMore ? last.page + 1 : none })
+  private var comments: EvictionCommentsPage = { page, signal in try await loadEvictionComments(caseId, page: page, cancellation: signal) }
+  @Query(key: evictionTeamKey(caseId), enabled: Session.shared.signedIn, staleTime: .seconds(0))
+  private var team: EvictionCaseTeam = { signal in try await loadEvictionTeam(caseId, cancellation: signal) }
+  @Query(key: resourcesKey(eviction.value?.location.countryCode ?? ""), enabled: (eviction.value?.location.countryCode ?? "") != "", staleTime: EVICTION_LIST_STALE)
+  private var resources: JurisdictionResources = { signal in
+    try await loadJurisdictionResources(eviction.value?.location.countryCode ?? "", cancellation: signal)
+  }
+  @Query private var people: UsersLookup = Session.shared.account.usersLookupQuery(
+    [eviction.value?.oxyUserId ?? ""] + comments.pages.flatMap { $0.comments.map { $0.oxyUserId } },
+  )
+  @State private var commentText: String = ""
+  @State private var posting: Bool = false
+  @State private var attending: Bool = false
+  @State private var following: Bool = false
+  @State private var reporting: Bool = false
+  @Environment(\.openURL) private var openURL
+
+  /// A person's name, else "A neighbour".
+  func nameOf(_ oxyUserId: String) -> String {
+    accountDisplayName(people.value?.user(oxyUserId)) ?? String(localized: "evictions.detail.anonymous")
+  }
+
+  func avatarOf(_ oxyUserId: String) -> String? { people.value?.user(oxyUserId)?.avatar }
+
+  func shareCase(_ c: EvictionCase) {
+    Task {
+      let url = evictionURL(caseId)
+      let outcome = await share(url: url, title: c.title, text: "\(c.title)\n\(c.location.label)")
+      if outcome == .copied {
+        toast.success(String(localized: "evictions.detail.shareCopied"))
+      } else if outcome == .failed {
+        toast.error(String(localized: "evictions.detail.shareFailed"))
+      }
+    }
+  }
+
+  func report() {
+    if !session.signedIn {
+      session.signIn()
+      return
+    }
+    reporting = true
+  }
+
+  /// Attend: optimistic, then the server's count; the case is read again, since whether it unlocked the contact is the server's answer.
+  func toggleAttend() {
+    if !session.signedIn {
+      session.signIn()
+      return
+    }
+    attending = true
+    let key = evictionKey(caseId)
+    let before: EvictionCase? = QueryCache.shared.get(key)
+    if let c = before { QueryCache.shared.set(key, flippingAttendance(c)) }
+    Task {
+      do {
+        let result = try await toggleEvictionAttend(caseId)
+        QueryCache.shared.update(key) { (c: EvictionCase?) in
+          c.map { current in
+            var next = current
+            next.isAttending = result.attending
+            next.attendeeCount = result.attendeeCount
+            return next
+          }
+        }
+      } catch {
+        if let c = before { QueryCache.shared.set(key, c) }
+      }
+      QueryCache.shared.invalidate(key)
+      QueryCache.shared.invalidate(["evictions"])
+      attending = false
+    }
+  }
+
+  func toggleFollow() {
+    if !session.signedIn {
+      session.signIn()
+      return
+    }
+    following = true
+    let key = evictionKey(caseId)
+    let before: EvictionCase? = QueryCache.shared.get(key)
+    if let c = before {
+      var next = c
+      next.isFollowing = !(c.isFollowing ?? false)
+      QueryCache.shared.set(key, next)
+    }
+    Task {
+      do {
+        _ = try await toggleEvictionFollow(caseId)
+      } catch {
+        if let c = before { QueryCache.shared.set(key, c) }
+      }
+      QueryCache.shared.invalidate(key)
+      following = false
+    }
+  }
+
+  func postComment() {
+    let text = commentText.trimmed()
+    if text.isEmpty { return }
+    posting = true
+    Task {
+      do {
+        try await postEvictionComment(caseId, text)
+        commentText = ""
+        QueryCache.shared.invalidate(evictionCommentsKey(caseId))
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "evictions.comments.postError")) }
+      }
+      posting = false
+    }
+  }
+
+  func deleteComment(_ id: String) {
+    Task {
+      let ok = await confirm(
+        title: String(localized: "evictions.comments.deleteTitle"),
+        message: String(localized: "evictions.comments.deleteMessage"),
+        confirmLabel: String(localized: "common.delete"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !ok { return }
+      do {
+        try await deleteEvictionComment(caseId, id)
+        QueryCache.shared.invalidate(evictionCommentsKey(caseId))
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "evictions.comments.deleteError")) }
+      }
+    }
+  }
+
+  /// The history as the card's entries: oldest first, each with its stamp and who wrote it (Homiio for a system entry, never the
+  /// people whose reports fired it).
+  func timeline(_ c: EvictionCase) -> [EvictionEvent] {
+    evictionTimelineInOrder(c.timeline).map { event in
+      EvictionEvent(
+        id: event.id,
+        kind: EvictionEventKind(rawValue: evictionEventKind(event.eventType)) ?? .update,
+        title: String.localized("evictions.timeline.event.\(event.eventType)"),
+        date: evictionDateTime(event.createdAt),
+        source: evictionEventBySystem(event) ? String(localized: "evictions.timeline.systemActor") : String(localized: "evictions.timeline.organizerActor"),
+        description: event.message,
+      )
+    }
+  }
+
+  public var body: some View {
+    ScrollView {
+      if let c = eviction.value {
+        caseBody(c)
+      } else if eviction.isLoading {
+        EvictionDetailSkeleton().padding(.lg)
+      } else {
+        FailedState(
+          title: String(localized: "evictions.loadError"),
+          description: String(localized: "common.tryAgain"),
+          icon: .alert,
+          retry: { Task { try? await eviction.refetch() } },
+        )
+      }
+    }
+    .topToolbar(
+      TopToolbar(String(localized: "evictions.detail.title"))
+        .toolbar {
+          if let c = eviction.value {
+            Button(Icon(.share2)).style(.plain).label(String(localized: "evictions.detail.share")).onPress { shareCase(c) }
+            Button(Icon(.flag)).style(.plain).label(String(localized: "evictions.report.title")).onPress { report() }
+          }
+        },
+    )
+    .scrollEdge(.soft)
+    .sheet(reporting, { EvictionReportSheetView(caseId: caseId, onClose: { reporting = false }) }, { onDismiss: { reporting = false } })
+  }
+
+  func caseBody(_ c: EvictionCase) -> View {
+    let commentList = comments.pages.flatMap { $0.comments }
+    let commentTotal = comments.pages.last?.total ?? 0
+    let me = session.accountId
+    return VStack(alignment: .leading, spacing: .none) {
+      VStack(alignment: .leading, spacing: .lg) {
+        if let cover = oxyImageURL(c.coverImage?.url, variant: "default") {
+          Image(cover, c.title).contentFit(.cover).aspectRatio(16.0 / 9.0).frame(width: .full).corner(.lg).clipped()
+        }
+        Text(c.title).font(.title2).weight(.bold)
+        Button(String(localized: "evictions.detail.shareInMention")).style(.outline).onPress {
+          if let url = URL.parse(mentionShareURL(caseId)) { openURL(url) } else { toast.error(String(localized: "evictions.detail.shareFailed")) }
+        }
+        EvictionReportCard(
+          date: evictionDay(c.scheduledAt),
+          status: evictionCardStatusBloom(c.status),
+          area: evictionArea(c.location),
+          time: evictionTime(c.scheduledAt).isEmpty ? none : evictionTime(c.scheduledAt),
+          relativeLabel: evictionRelative(c.scheduledAt),
+          statusLabel: String(localized: evictionStatusKey(c.status)),
+          description: c.description,
+          lines: 0,
+          attendeesLabel: attendeesText(c.attendeeCount),
+        )
+        HStack(alignment: .center, spacing: .md) {
+          Avatar(avatarOf(c.oxyUserId), { name: nameOf(c.oxyUserId) }).size(.lg)
+          VStack(alignment: .leading, spacing: .none) {
+            Text(String(localized: "evictions.detail.reportedBy")).font(.xs).foregroundStyle(.muted)
+            Text(nameOf(c.oxyUserId)).font(.sm).weight(.bold).lineLimit(1)
+          }
+          .grow()
+        }
+        if (c.description ?? "").isEmpty {
+          Text(String(localized: "evictions.detail.descriptionWithheld")).font(.sm).foregroundStyle(.muted)
+        }
+        if let org = c.organization {
+          EvictionSection(
+            title: String(localized: "evictions.detail.organization"),
+            content: VStack(alignment: .leading, spacing: .xs) {
+              Text(org.name).font(.md).weight(.bold)
+              Text(
+                org.channelsVerified
+                  ? String(localized: "evictions.detail.organizationVerified", args: ["source": org.verificationSource ?? "", "when": org.verifiedAt.map { evictionFullDate($0) } ?? ""])
+                  : String(localized: "evictions.detail.organizationUnverified"),
+              )
+              .font(.sm)
+              .foregroundStyle(.muted)
+            },
+          )
+        }
+        EvictionSection(
+          title: String(localized: "evictions.detail.howToHelp"),
+          content: VStack(alignment: .leading, spacing: .md) {
+            EvictionHelpNeedsView(needs: c.helpNeeds)
+            Divider()
+            if c.contactLocked == true {
+              Admonition(
+                Text(String.localized("evictions.detail.contactLocked.\(c.contactLockReason ?? "not_attending")")),
+                Button(Icon(.megaphone), Text(String(localized: "evictions.attend"))).loading(attending).onPress { toggleAttend() },
+              )
+              .style(.info)
+            } else {
+              EvictionContactsView(contact: c.contactInfo)
+              if c.contactInfo == none { Text(String(localized: "evictions.detail.noContact")).font(.sm).foregroundStyle(.muted) }
+            }
+          },
+        )
+        EvictionSection(
+          title: String(localized: "evictions.detail.where"),
+          content: VStack(alignment: .leading, spacing: .sm) {
+            if let pin = evictionPin(c.location) {
+              EvictionPlaceMap(longitude: pin.longitude, latitude: pin.latitude, label: c.location.label)
+            }
+            Text(c.location.label).font(.sm).weight(.semibold)
+            EvictionPrecisionNoteView(location: c.location, moderation: c.moderation)
+          },
+        )
+        EvictionSection(
+          title: String(localized: "evictions.detail.localResources"),
+          content: EvictionResourcesView(
+            resources: resources.value?.resources ?? [],
+            disclaimer: resources.value?.disclaimer,
+            loading: resources.isLoading && (c.location.countryCode ?? "") != "",
+            failed: resources.isFailed,
+          ),
+        )
+        EvictionSection(
+          title: String(localized: "evictions.detail.timeline"),
+          content: VStack(alignment: .leading, spacing: .none) {
+            if c.timeline.isEmpty {
+              HomiioEmptyState(title: "", description: String(localized: "evictions.timeline.empty"), art: .calendar, compact: true)
+            } else {
+              EvictionTimeline(events: timeline(c), label: String(localized: "evictions.detail.timeline"), sourceWords: { $0 })
+            }
+          },
+        )
+        if let t = team.value, me != none {
+          EvictionTeamView(caseId: caseId, team: t, onChanged: { Task { try? await team.refetch() } })
+          if t.canEdit {
+            EvictionOwnerControlsView(
+              caseId: caseId,
+              currentStatus: c.status,
+              onEdit: { push(href: "/evictions/new?edit=\(percentEncoded(caseId))") },
+              onSaved: { saved in
+                QueryCache.shared.set(evictionKey(caseId), saved)
+                QueryCache.shared.invalidate(["evictions"])
+              },
+            )
+          }
+        }
+        EvictionSection(
+          title: commentTotal > 0 ? "\(String(localized: "evictions.detail.comments")) · \(commentTotal)" : String(localized: "evictions.detail.comments"),
+          content: VStack(alignment: .leading, spacing: .sm) {
+            if commentList.isEmpty {
+              HomiioEmptyState(title: "", description: String(localized: "evictions.comments.empty"), art: .inbox, compact: true)
+            } else {
+              VStack(alignment: .leading, spacing: .none) {
+                for (index, comment) in commentList.enumerated() {
+                  if index > 0 { Divider() }
+                  EvictionCommentRowView(
+                    comment: comment,
+                    authorName: nameOf(comment.oxyUserId),
+                    avatar: avatarOf(comment.oxyUserId),
+                    canDelete: session.signedIn && (comment.oxyUserId == me || c.isOwner == true),
+                    onDelete: { deleteComment(comment.id) },
+                  )
+                  .id(comment.id)
+                }
+                if comments.hasMore {
+                  ListSkeletonRows(count: 1).onVisible { visible in if visible { Task { try? await comments.loadMore() } } }
+                }
+              }
+            }
+            if session.signedIn {
+              VStack(alignment: .trailing, spacing: .sm) {
+                TextEditor($commentText).placeholder(String(localized: "evictions.comments.placeholder")).label(String(localized: "evictions.comments.placeholder"))
+                Button(String(localized: "evictions.comments.send"))
+                  .style(.solid)
+                  .disabled(commentText.trimmed().isEmpty || posting)
+                  .loading(posting)
+                  .onPress { postComment() }
+              }
+            } else {
+              Button(String(localized: "evictions.comments.signInToComment")).style(.outline).onPress { session.signIn() }
+            }
+          },
+        )
+      }
+      .padding(.lg)
+      .padding(.bottom, "5xl")
+      VStack(alignment: .leading, spacing: .sm) {
+        let going = c.isAttending ?? false
+        let followed = c.isFollowing ?? false
+        Button(
+          Icon(going ? .checkboxCircleFill : .megaphone),
+          Text("\(going ? String(localized: "evictions.attending") : String(localized: "evictions.attend")) · \(attendeesText(c.attendeeCount))"),
+        )
+        .size(.large)
+        .style(going ? .outline : .solid)
+        .loading(attending)
+        .label(going ? String(localized: "evictions.attending") : String(localized: "evictions.attend"))
+        .frame(width: .full)
+        .onPress { toggleAttend() }
+        Button(Icon(followed ? .notification3Fill : .notification3), Text(followed ? String(localized: "evictions.following") : String(localized: "evictions.follow")))
+          .size(.large)
+          .style(.outline)
+          .loading(following)
+          .label(followed ? String(localized: "evictions.unfollow") : String(localized: "evictions.follow"))
+          .frame(width: .full)
+          .onPress { toggleFollow() }
+      }
+      .padding(.md)
+      .background(.card)
+      .border(.border, .hairline, .top)
+      .sticky(.bottom)
+    }
+  }
+}

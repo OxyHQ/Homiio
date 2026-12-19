@@ -1,0 +1,8 @@
+import EvictionsViews
+
+/// Publish an eviction case (`/evictions/new`), or edit one (`?edit=<id>`).
+struct EvictionsNewScreen: View {
+  let edit: String?
+
+  var body: some View { EvictionFormPage(editId: edit) }
+}

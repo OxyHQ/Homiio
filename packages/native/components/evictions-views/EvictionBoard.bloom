@@ -1,0 +1,211 @@
+// The eviction solidarity board (the Expo app's `app/(pages)/evictions/index.tsx`): the LOCAL list of upcoming evictions neighbours
+// can show up to stop.
+//
+// The board asks WHERE before anything else: until a scope is chosen it shows the area chip and why, and the list is not read (the
+// server refuses a scope-less request, and inventing `global` to fill the screen is the silent widening ADR 0002 forbids). Everywhere
+// is reachable, as the picker's row or this screen's "Browse everywhere". The list, the map and the count are ONE read: the map's
+// markers are the same cases the list draws, the count the total the same answer carried.
+
+import AreaChip
+import Evictions
+import LocationKit
+import LocationScope
+import Maps
+import Routes
+import Session
+import States
+
+/// The board's scope: everywhere when someone chose it, else what the app-wide selection implies, else none.
+@MainActor
+func boardScope() -> EvictionBoardScope? {
+  let scope = LocationScopeStore.shared.scope
+  return scope.isGlobal ? .global : selectionToBoardScope(scope.selection)
+}
+
+/// The board's cases on Homiio's map, clustered (the Expo `EvictionsMap`): it opens on Barcelona and follows the device's first fix,
+/// which it reads and never asks for; a press on a case's marker opens it. Three quarters of the window tall, as the Expo board's 75vh.
+struct EvictionsMap: View {
+  let markers: [EvictionMarker]
+  let onOpen: (String) -> Void
+
+  var body: some View {
+    HomiioMap(
+      markers: evictionMapMarkers(markers),
+      clustering: MapClustering(),
+      onMarkerPress: { marker in onOpen(marker.id) },
+    )
+    .frame(height: .window(0.75))
+  }
+}
+
+/// The board's card skeleton: a report card's shape.
+struct EvictionCardSkeleton: View {
+  var body: some View {
+    SkeletonGroup {
+      VStack(alignment: .leading, spacing: .md) {
+        Skeleton("text").frame(width: "1/4")
+        Skeleton("text").frame(width: "3/4").font(.title2)
+        Skeleton("text").frame(width: "1/2")
+        Skeleton("text").frame(width: .full)
+        Skeleton("text").frame(width: "2/3")
+      }
+      .padding(.xl)
+      .border(.border, .hairline)
+      .corner(.xl)
+    }
+  }
+}
+
+/// `/evictions`.
+public struct EvictionBoardPage: View {
+  private let store = LocationScopeStore.shared
+  private let session = Session.shared
+  @State private var status: EvictionCaseStatus = .upcoming
+  @State private var helpNeed: String? = none
+  @State private var sort: String = "soonest"
+  @State private var showMap: Bool = false
+  @State private var pickerOpen: Bool = false
+
+  func filters(_ hasCentre: Bool) -> EvictionBoardFilters {
+    EvictionBoardFilters(status: status, sort: evictionEffectiveSort(sort, hasCentre: hasCentre), helpNeed: helpNeed)
+  }
+
+  func publish() {
+    if !session.signedIn {
+      session.signIn()
+      return
+    }
+    push(href: "/evictions/new")
+  }
+
+  public var body: some View {
+    let scope = boardScope()
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(String(localized: "evictions.eyebrow")).font(.xs).weight(.semibold).foregroundStyle(.primaryText)
+          Text(String(localized: "evictions.title")).font(.title2).weight(.bold)
+          Text(String(localized: "evictions.subtitle")).font(.sm).foregroundStyle(.muted)
+        }
+        Admonition(Text(String(localized: "evictions.privacyNote"))).style(.info)
+        if let s = scope {
+          EvictionBoardList(scope: s, filters: filters(hasCentre(s)), showMap: showMap, pickerOpen: $pickerOpen, onPublish: { publish() }) {
+            VStack(alignment: .leading, spacing: .md) {
+              Tabs(Binding(get: status.rawValue, set: { v in status = EvictionCaseStatus(rawValue: v) ?? .upcoming })) {
+                for entry in EVICTION_STATUS_FILTERS { TabItem(entry.rawValue, String.localized("evictions.filter.\(entry.rawValue)")) }
+              }
+              .style(.filled)
+              ChipRow {
+                for need in EVICTION_HELP_FILTERS {
+                  Chip(Text(String.localized("evictions.help.need.\(need)")))
+                    .style(helpNeed == need ? .solid : .outline)
+                    .selected(helpNeed == need)
+                    .onPress { helpNeed = helpNeed == need ? none : need }
+                    .id(need)
+                }
+              }
+              Segmented(Binding(get: evictionEffectiveSort(sort, hasCentre: hasCentre(s)), set: { v in sort = v })) {
+                for entry in evictionSortsAllowed(hasCentre: hasCentre(s)) { Option(entry, String.localized("evictions.sort.\(entry)")) }
+              }
+            }
+          }
+        } else {
+          AreaChip(title: String(localized: "evictions.scope.title"), open: $pickerOpen)
+          HomiioEmptyState(
+            title: String(localized: "evictions.scope.title"),
+            description: String(localized: "evictions.scope.subtitle"),
+            art: .search,
+            actionLabel: String(localized: "location.scope.chooseArea"),
+            actionIcon: .mapPin,
+            onAction: { pickerOpen = true },
+          )
+          Button(String(localized: "evictions.scope.browseGlobal")).style(.outline).onPress { store.exploreGlobal() }
+        }
+      }
+      .padding(.lg)
+      .padding(.bottom, "5xl")
+    }
+    .topToolbar(
+      TopToolbar(String(localized: "evictions.title"))
+        .toolbar {
+          if scope != none {
+            Button(Icon(showMap ? .listUnordered : .mapPin), Text(showMap ? String(localized: "evictions.showList") : String(localized: "evictions.showMap")))
+              .style(.outline)
+              .size(.compact)
+              .onPress { showMap = !showMap }
+          }
+          Button(Icon(.add), Text(String(localized: "evictions.publishCta"))).style(.solid).size(.compact).onPress { publish() }
+        },
+    )
+    .scrollEdge(.soft)
+    .task { await store.start() }
+  }
+}
+
+/// Whether a scope has a centre (a radius or a box), so the distance sort makes sense.
+func hasCentre(_ scope: EvictionBoardScope) -> Bool {
+  switch scope {
+  case .radius, .bbox: return true
+  default: return false
+  }
+}
+
+/// The scoped board: the area chip and the count, the filters, then the cases (or their map), a page at a time.
+struct EvictionBoardList: View {
+  let scope: EvictionBoardScope
+  let filters: EvictionBoardFilters
+  let showMap: Bool
+  @Binding var pickerOpen: Bool
+  let onPublish: () -> Void
+  let controls: View
+  @PagedQuery(key: evictionListKey(scope, filters), initialPage: 1, nextPage: { last, _ in last.hasMore ? last.page + 1 : none }, enabled: LocationScopeStore.shared.scope.canQuery || scope == .global, staleTime: EVICTION_LIST_STALE)
+  private var pages: EvictionPage = { page, signal in try await loadEvictions(scope, filters, page: page, cancellation: signal) }
+
+  var body: some View {
+    let cases = pages.pages.flatMap { $0.cases }
+    let total = pages.pages.first?.total ?? 0
+    // The map replaces the whole board while it is shown, as the Expo board's did.
+    if showMap {
+      EvictionsMap(markers: evictionMarkers(cases), onOpen: { id in push(Route.evictionsId(id: id)) })
+    } else {
+      VStack(alignment: .leading, spacing: .lg) {
+        HStack(alignment: .center, spacing: .md) {
+          AreaChip(title: String(localized: "evictions.scope.title"), open: $pickerOpen)
+          if !pages.isLoading {
+            Text(String(localized: "evictions.countInScope", count: total)).font(.sm).weight(.semibold).role(.header)
+          }
+        }
+        .wrap()
+        controls
+        if pages.isLoading {
+          VStack(alignment: .leading, spacing: .md) { for i in 0..<3 { EvictionCardSkeleton().id(i) } }
+        } else if pages.isFailed {
+          FailedState(
+            title: String(localized: "evictions.loadError"),
+            description: String(localized: "common.tryAgain"),
+            icon: .alert,
+            retry: { Task { try? await pages.refetch() } },
+          )
+        } else if cases.isEmpty {
+          HomiioEmptyState(
+            title: String(localized: "evictions.empty.title"),
+            description: String(localized: "evictions.empty.scoped"),
+            art: .people,
+            actionLabel: String(localized: "evictions.publishCta"),
+            actionIcon: .add,
+            onAction: onPublish,
+          )
+        } else {
+          VStack(alignment: .leading, spacing: .md) {
+            for c in cases {
+              EvictionBoardCard(eviction: c, onPress: { push(Route.evictionsId(id: c.id)) }).id(c.id)
+            }
+            if pages.hasMore {
+              EvictionCardSkeleton().onVisible { visible in if visible { Task { try? await pages.loadMore() } } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

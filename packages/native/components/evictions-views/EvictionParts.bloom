@@ -1,0 +1,234 @@
+// The eviction board's and case's parts (the Expo app's `components/evictions/*`): the board's card, the help needs, the contacts,
+// the precision note, the resources, a comment row, and the place map.
+
+import Eviction
+import Evictions
+import Maps
+import Property
+import States
+
+/// The card's words for a case (`evictionReportCardProps`): Homiio's status word, the day, the time, how far off it is, the
+/// published area and the turnout.
+public func evictionCardStatusBloom(_ status: EvictionCaseStatus) -> EvictionStatus {
+  EvictionStatus(rawValue: evictionCardStatus(status).rawValue) ?? .scheduled
+}
+
+/// "in 3 days", "2 weeks ago".
+public func evictionRelative(_ iso: String) -> String? {
+  Date.parse(iso8601: iso).map { $0.formatted(.relative) }
+}
+
+/// "12 neighbours".
+public func attendeesText(_ count: Int) -> String { String(localized: "evictions.attendeesCount", count: count) }
+
+/// A case on the board (`EvictionCard`): its report card, the title as its description (two lines), the whole card pressable.
+struct EvictionBoardCard: View {
+  let eviction: EvictionCase
+  let onPress: () -> Void
+
+  var body: some View {
+    let day = evictionDay(eviction.scheduledAt)
+    let time = evictionTime(eviction.scheduledAt)
+    let area = evictionArea(eviction.location)
+    let status = String(localized: evictionStatusKey(eviction.status))
+    EvictionReportCard(
+      date: day,
+      status: evictionCardStatusBloom(eviction.status),
+      area: area,
+      time: time.isEmpty ? none : time,
+      relativeLabel: evictionRelative(eviction.scheduledAt),
+      statusLabel: status,
+      description: eviction.title,
+      lines: 2,
+      attendeesLabel: attendeesText(eviction.attendeeCount),
+    )
+    .label([eviction.title, day, time, area, status].filter { !$0.isEmpty }.joined(separator: ", "))
+    .onPress { onPress() }
+  }
+}
+
+/// What the case needs (`EvictionHelpNeeds`): a chip per need, then each need's note. Donations are deliberately absent.
+struct EvictionHelpNeedsView: View {
+  let needs: [EvictionHelpNeed]
+
+  var body: some View {
+    if needs.isEmpty {
+      HomiioEmptyState(title: "", description: String(localized: "evictions.help.empty"), art: .people, compact: true)
+    } else {
+      VStack(alignment: .leading, spacing: .sm) {
+        HStack(alignment: .center, spacing: .xs) {
+          for need in needs { Chip(Text(String.localized("evictions.help.need.\(need.type)"))).style(.outline).id(need.type) }
+        }
+        .wrap()
+        for need in needs {
+          if let note = need.note, !note.isEmpty {
+            Text(String(localized: "evictions.help.noteLine", args: ["need": String.localized("evictions.help.need.\(need.type)"), "note": note]))
+              .font(.sm)
+              .foregroundStyle(.muted)
+              .id("\(need.type)-note")
+          }
+        }
+      }
+    }
+  }
+}
+
+/// A contact kind's glyph.
+func contactGlyph(_ kind: String) -> Glyph {
+  switch kind {
+  case "phone": return .phone
+  case "whatsapp": return .chat3
+  case "telegram": return .sendPlane
+  default: return .mail
+  }
+}
+
+/// The organiser's contacts (`EvictionContactActions`): a row per way to reach them, then their instructions.
+struct EvictionContactsView: View {
+  let contact: EvictionContactInfo?
+  @Environment(\.openURL) private var openURL
+
+  var body: some View {
+    let actions = evictionContactActions(contact)
+    let instructions = (contact?.instructions ?? "").trimmed()
+    VStack(alignment: .leading, spacing: .sm) {
+      if !actions.isEmpty {
+        GroupedSection {
+          for action in actions {
+            GroupedSectionItem(String.localized("evictions.detail.contact.\(action.kind)"))
+              .leadingView(Icon(contactGlyph(action.kind)))
+              .description(action.value)
+              .role(.link)
+              .label("\(String.localized("evictions.detail.contact.\(action.kind)")): \(action.value)")
+              .onPress {
+                if let url = URL.parse(action.url) { openURL(url) } else { toast.error(String(localized: "evictions.detail.contactFailed")) }
+              }
+              .id(action.kind)
+          }
+        }
+        .style(.filled)
+      }
+      if !instructions.isEmpty {
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(String(localized: "evictions.detail.instructions")).font(.sm).weight(.semibold)
+          Text(instructions).font(.sm).foregroundStyle(.muted)
+        }
+      }
+    }
+  }
+}
+
+/// What the pin means (`EvictionPrecisionNote`): held, no point, or a centre with its radius.
+struct EvictionPrecisionNoteView: View {
+  let location: EvictionLocation
+  let moderation: EvictionModeration
+
+  var body: some View {
+    let held = moderation.precautionaryHold
+    let message = held
+      ? String(localized: "evictions.precision.held")
+      : (evictionPin(location) == none || location.radiusMeters == none
+        ? String(localized: "evictions.precision.noPoint")
+        : String(localized: "evictions.precision.radius", args: ["distance": formatDistance(location.radiusMeters)]))
+    Admonition(Text(message)).style(held ? .warning : .info)
+  }
+}
+
+/// The case map's height (the Expo `mapWrap`, 220).
+let EVICTION_PLACE_MAP_HEIGHT = 220.0
+
+/// The case's place: the published disc's centre, pinned with the case's address (the Expo detail's `PlaceMap`). The disc itself is
+/// not drawn; the precision note under it states its radius.
+struct EvictionPlaceMap: View {
+  let longitude: Double
+  let latitude: Double
+  let label: String
+
+  var body: some View {
+    PlaceMap(point: GeoCoordinate(latitude: latitude, longitude: longitude), pin: true, label: label)
+      .frame(height: EVICTION_PLACE_MAP_HEIGHT)
+      .background(.muted)
+  }
+}
+
+/// The jurisdiction's resources (`EvictionResources`): who published each and when it was checked, an empty list said as one, and
+/// the server's disclaimer always.
+struct EvictionResourcesView: View {
+  let resources: [JurisdictionResource]
+  let disclaimer: String?
+  let loading: Bool
+  let failed: Bool
+  @Environment(\.openURL) private var openURL
+
+  var body: some View {
+    if loading {
+      ListSkeletonRows(count: 2)
+    } else if failed {
+      Text(String(localized: "evictions.resources.error")).font(.sm).foregroundStyle(.muted)
+    } else {
+      VStack(alignment: .leading, spacing: .sm) {
+        if resources.isEmpty {
+          HomiioEmptyState(title: "", description: String(localized: "evictions.resources.empty"), art: .people, compact: true)
+        } else {
+          GroupedSection {
+            for resource in resources {
+              GroupedSectionItem(resource.title)
+                .leadingView(Icon(.fileText))
+                .description(
+                  "\(String(localized: "evictions.resources.meta", args: ["source": resource.source, "verified": evictionShortDate(resource.verifiedAt)]))\n\(String.localized("evictions.resources.type.\(resource.resourceType)"))",
+                )
+                .descriptionLines(0)
+                .role(.link)
+                .label(String(localized: "evictions.resources.openLabel", args: ["title": resource.title]))
+                .hint(resource.source)
+                .onPress { if let url = URL.parse(resource.url) { openURL(url) } }
+                .id(resource.id)
+            }
+          }
+          .style(.filled)
+        }
+        Text(disclaimer ?? String(localized: "evictions.resources.fallbackDisclaimer")).font(.xs).foregroundStyle(.muted)
+      }
+    }
+  }
+}
+
+/// Placeholder rows while a short list is read.
+struct ListSkeletonRows: View {
+  let count: Int
+
+  var body: some View {
+    SkeletonGroup {
+      VStack(spacing: .sm) {
+        for index in 0..<count { Skeleton("text").frame(width: .full).id(index) }
+      }
+    }
+  }
+}
+
+/// One comment (`EvictionCommentRow`): the author's avatar and name, when, the words, and Delete for its author or the case's owner.
+struct EvictionCommentRowView: View {
+  let comment: EvictionComment
+  let authorName: String
+  let avatar: String?
+  let canDelete: Bool
+  let onDelete: () -> Void
+
+  var body: some View {
+    HStack(alignment: .top, spacing: .md) {
+      Avatar(avatar, { name: authorName }).size(.xl)
+      VStack(alignment: .leading, spacing: .xs) {
+        HStack(alignment: .center, spacing: .sm) {
+          Text(authorName).font(.sm).weight(.bold).lineLimit(1).grow()
+          Text(Date.parse(iso8601: comment.createdAt)?.formatted(.relative) ?? "").font(.xs).foregroundStyle(.muted)
+          if canDelete {
+            Button(Icon(.deleteBin)).style(.plain).size(.compact).label(String(localized: "common.delete")).onPress { onDelete() }
+          }
+        }
+        Text(comment.body).font(.sm)
+      }
+      .grow()
+    }
+    .padding(.vertical, .sm)
+  }
+}

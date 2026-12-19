@@ -1,0 +1,8 @@
+import EvictionsViews
+
+/// An eviction case (`/evictions/<id>`).
+struct EvictionsIdScreen: View {
+  let id: String
+
+  var body: some View { EvictionDetailPage(caseId: id) }
+}
