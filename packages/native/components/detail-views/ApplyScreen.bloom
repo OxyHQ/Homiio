@@ -1,0 +1,335 @@
+// Apply to rent (`/properties/<id>/apply`, `?moveIn=YYYY-MM-DD` prefilled; `app/(pages)/properties/[id]/apply.tsx`): the listing, the
+// move-in day and the lease, the income and employment, one to three references, up to ten documents each with its kind, the
+// notes, and Submit. Signed out, Submit opens the sign-in first; sent, the screen is replaced by the application.
+
+import HomiioApi
+import Property
+import PropertyDetail
+import Session
+import States
+
+/// The form's widest.
+let APPLY_FORM_WIDTH = 720
+
+/// A section of the form: its title (title 3 bold), its line, its fields 12 apart.
+struct ApplySection: View {
+  let title: String
+  var description: String? = none
+  let content: () -> View
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .md) {
+      VStack(alignment: .leading, spacing: "2xs") {
+        Text(title).font("title-3").weight(.bold).foreground(.foreground).role(.header).headingLevel(2)
+        if let line = description { Text(line).font("body-2").foreground(.muted) }
+      }
+      content()
+    }
+    .frame(width: .full)
+  }
+}
+
+/// Choice chips, one chosen: solid when chosen, outlined otherwise (a radio group to assistive tech).
+struct ChoiceChips: View {
+  let options: [(String, String)]
+  let chosen: String
+  var size: ChipSize = .md
+  let onChoose: (String) -> Void
+
+  var body: some View {
+    HStack(alignment: .center, spacing: .sm) {
+      for option in options {
+        Chip(Text(option.1))
+          .style(option.0 == chosen ? .solid : .outline)
+          .size(size)
+          .selected(option.0 == chosen)
+          .role(.radio)
+          .onPress { onChoose(option.0) }
+          .id(option.0)
+      }
+    }
+    .wrap()
+    .role(.radiogroup)
+    .frame(width: .full)
+  }
+}
+
+public struct ApplyScreen: View {
+  public let id: String
+  public var moveIn: String? = none
+  @Query private var listing: Property? = propertyQuery(id)
+  @State private var moveInDate: String? = none
+  @State private var leaseMonths = 12
+  @State private var leaseCustom = ""
+  @State private var usingCustomTerm = false
+  @State private var income = ""
+  @State private var employment = "employed"
+  @State private var notes = ""
+  @State private var references: [ReferenceDraft] = [ReferenceDraft()]
+  @State private var documents: [DocumentDraft] = []
+  @State private var submitting = false
+
+  /// The move-in day on the form: what was typed, else the prefilled `moveIn` when it is a civil day.
+  func chosenMoveIn() -> String {
+    if let typed = moveInDate { return typed }
+    if let given = moveIn, civilToLocalDate(given) != none { return given }
+    return ""
+  }
+
+  func updateReference(_ index: Int, _ change: (ReferenceDraft) -> ReferenceDraft) {
+    references = references.enumerated().map { pair in pair.offset == index ? change(pair.element) : pair.element }
+  }
+
+  func pickDocuments() {
+    Task {
+      do {
+        let picked = try await DocumentPicker.pick([.pdf, .image], allowsMultiple: true)
+        let room = APPLICATION_DOCUMENT_MAX_COUNT - documents.count
+        var next = documents
+        for (index, file) in picked.prefix(max(0, room)).enumerated() {
+          if let size = file.size, size > APPLICATION_DOCUMENT_MAX_BYTES {
+            toast.error(String(localized: "applications.documents.tooLarge", args: ["name": file.name]))
+            continue
+          }
+          next.append(DocumentDraft(id: "\(Date.now.millisecondsSince1970)-\(index)-\(file.name)", url: file.url, filename: file.name, mimeType: file.mimeType, sizeBytes: file.size, type: inferDocumentType(file.name)))
+        }
+        if picked.count > room { toast.error(String(localized: "applications.documents.limit", args: ["max": "\(APPLICATION_DOCUMENT_MAX_COUNT)"])) }
+        documents = next
+      } catch {
+        if isCancelled(error) { return }
+        toast.error(String(localized: "applications.documents.pickFailed"))
+      }
+    }
+  }
+
+  func submit() {
+    if !Session.shared.signedIn {
+      Session.shared.signIn()
+      return
+    }
+    let day = chosenMoveIn()
+    let months = effectiveLeaseMonths(preset: leaseMonths, custom: leaseCustom, usingCustom: usingCustomTerm)
+    let money = parseIncome(income)
+    guard applicationIsValid(moveIn: day, leaseMonths: months, income: money, references: references, now: Date.now),
+      let iso = moveInISO(day), let m = months, let amount = money else {
+      toast.error(String(localized: "applications.error.invalidForm"))
+      return
+    }
+    submitting = true
+    Task {
+      do {
+        let created = try await sendApplication(
+          propertyId: id,
+          moveInISO: iso,
+          leaseMonths: m,
+          income: amount,
+          employment: employment,
+          references: references.map { r in (r.name.trimmed(), r.relationship, r.phone.trimmed(), r.email.trimmed()) },
+          notes: notes,
+          documents: documents,
+        )
+        submitting = false
+        QueryCache.shared.invalidate(["applications"])
+        toast.success(String(localized: "applications.success.submitted"))
+        replace(href: "/applications/\(percentEncoded(created))")
+      } catch {
+        submitting = false
+        if isCancelled(error) { return }
+        toast.error(applicationErrorWords(apiErrorOf(error)))
+      }
+    }
+  }
+
+  public var body: some View {
+    let day = chosenMoveIn()
+    let today = Calendar.current.startOfDay(Date.now)
+    let valid = applicationIsValid(
+      moveIn: day,
+      leaseMonths: effectiveLeaseMonths(preset: leaseMonths, custom: leaseCustom, usingCustom: usingCustomTerm),
+      income: parseIncome(income),
+      references: references,
+      now: Date.now,
+    )
+    ScrollView {
+      VStack(alignment: .leading, spacing: .xl) {
+        if let held = listing.value, let property = held {
+          Card {
+            VStack(alignment: .leading, spacing: .xs) {
+              Text(propertyTitle(property)).font(.headline).weight(.semibold).foreground(.foreground)
+              Text([property.address.cityName, property.address.countryName].compactMap { $0 }.joined(separator: ", ")).font("body-2").foreground(.muted)
+              if let rent = property.longTermRent {
+                Text("\(formatMoney(rent.monthlyAmount, rent.currency)) / \(String(localized: "common.month"))").weight(.semibold).foreground(.primaryText)
+              }
+            }
+            .padding(.all, .lg)
+            .frame(width: .full)
+          }
+          .style(.outline)
+          .radius(.lg)
+          .elevation(.none)
+        }
+        ApplySection(title: String(localized: "applications.section.timing")) {
+          Field(String(localized: "applications.field.moveInDate")) {
+            DatePicker(Binding(get: civilToLocalDate(day), set: { d in moveInDate = localDateToCivil(d) }))
+              .bounds(today, today.adding(.days(Double(MOVE_IN_MAX_OFFSET_DAYS))))
+              .weekStart(1)
+              .locale(Locale.current.identifier)
+              .placeholder(String(localized: "applications.cta.addMoveIn"))
+          }
+          .description(String(localized: "applications.field.moveInHelper"))
+          Field(String(localized: "applications.field.leaseTerm")) {
+            ChoiceChips(
+              options: LEASE_PRESET_MONTHS.map { ("\($0)", String(localized: "applications.field.leaseTermMonths", count: Double($0))) } + [("custom", String(localized: "applications.field.leaseTermCustom"))],
+              chosen: usingCustomTerm ? "custom" : "\(leaseMonths)",
+              onChoose: { value in
+                if value == "custom" {
+                  usingCustomTerm = true
+                } else {
+                  usingCustomTerm = false
+                  leaseMonths = Int(value) ?? 12
+                }
+              },
+            )
+          }
+          if usingCustomTerm {
+            TextField(Binding(get: leaseCustom, set: { t in leaseCustom = t.characters.filter { $0.isNumber }.joined(separator: "") }), String(localized: "applications.field.leaseTermCustom"))
+              .placeholder(String(localized: "applications.field.leaseTermCustomPlaceholder"))
+              .inputMode(.numeric)
+              .maxLength(2)
+          }
+        }
+        ApplySection(title: String(localized: "applications.section.finances")) {
+          Field(String(localized: "applications.field.monthlyIncome")) {
+            TextField($income, String(localized: "applications.field.monthlyIncome"))
+              .placeholder(String(localized: "applications.field.monthlyIncomePlaceholder"))
+              .inputMode(.decimal)
+              .keyboard(.decimalPad)
+          }
+          Field(String(localized: "applications.field.employment")) {
+            ChoiceChips(options: EMPLOYMENT_STATUSES.map { ($0, String.localized(employmentKey($0))) }, chosen: employment, onChoose: { value in employment = value })
+          }
+        }
+        ApplySection(title: String(localized: "applications.section.references"), description: String(localized: "applications.section.referencesHelp")) {
+          for (index, reference) in references.enumerated() {
+            Card {
+              VStack(alignment: .leading, spacing: .md) {
+                HStack(alignment: .center, spacing: .sm) {
+                  Text(String(localized: "applications.field.referenceIndex", args: ["index": "\(index + 1)"])).weight(.semibold).foreground(.foreground).grow()
+                  if references.count > 1 {
+                    Button(Icon(.close))
+                      .style(.subtle)
+                      .tint(.accent)
+                      .size(.sm)
+                      .iconOnly()
+                      .label(String(localized: "applications.field.removeReference"))
+                      .onPress { references = references.enumerated().filter { $0.offset != index }.map { $0.element } }
+                  }
+                }
+                .frame(width: .full)
+                Field(String(localized: "applications.field.name")) {
+                  TextField(Binding(get: reference.name, set: { v in updateReference(index) { r in r.with(name: v) } }), String(localized: "applications.field.name"))
+                    .placeholder(String(localized: "applications.field.namePlaceholder"))
+                    .autocapitalize(.words)
+                }
+                Field(String(localized: "applications.field.relationship")) {
+                  ChoiceChips(
+                    options: REFERENCE_RELATIONSHIPS.map { ($0, String.localized("applications.relationship.\($0)")) },
+                    chosen: reference.relationship,
+                    onChoose: { value in updateReference(index) { r in r.with(relationship: value) } },
+                  )
+                }
+                PhoneInput(Binding(get: reference.phone, set: { v in updateReference(index) { r in r.with(phone: v) } }), String(localized: "applications.field.phone"))
+                  .country(Binding(get: reference.phoneCountry, set: { v in updateReference(index) { r in r.with(phoneCountry: v) } }))
+                  .placeholder("600 000 000")
+                Field(String(localized: "applications.field.email")) {
+                  TextField(Binding(get: reference.email, set: { v in updateReference(index) { r in r.with(email: v) } }), String(localized: "applications.field.email"))
+                    .icon(.mail)
+                    .placeholder("reference@example.com")
+                    .inputMode(.email)
+                    .keyboard(.emailAddress)
+                    .autocapitalize(.none)
+                }
+              }
+              .padding(.all, .lg)
+              .frame(width: .full)
+            }
+            .style(.subtle)
+            .radius(.md)
+            .elevation(.none)
+            .id(index)
+          }
+          if references.count < MAX_REFERENCES {
+            Button(Icon(.add), Text(String(localized: "applications.field.addReference")))
+              .style(.outline)
+              .tint(.neutral)
+              .onPress { references = references + [ReferenceDraft()] }
+          }
+        }
+        ApplySection(
+          title: String(localized: "applications.section.documents"),
+          description: String(localized: "applications.section.documentsHelp", args: ["max": "\(APPLICATION_DOCUMENT_MAX_COUNT)"]),
+        ) {
+          Button(Icon(.uploadCloud2), Text(String(localized: "applications.field.pickDocuments")))
+            .style(.outline)
+            .tint(.neutral)
+            .disabled(documents.count >= APPLICATION_DOCUMENT_MAX_COUNT)
+            .onPress { pickDocuments() }
+          for document in documents {
+            Card {
+              VStack(alignment: .leading, spacing: .sm) {
+                HStack(alignment: .center, spacing: .md) {
+                  Icon((document.mimeType ?? "").hasPrefix("image/") ? .image : .fileText).size(.md).foreground(.primary).accessibilityHidden(true)
+                  VStack(alignment: .leading, spacing: "2xs") {
+                    Text(document.filename).foreground(.foreground).lines(1)
+                    if let size = documentSizeText(document.sizeBytes) { Text(size).font("body-2").foreground(.muted) }
+                  }
+                  .grow()
+                  .shrink(.normal)
+                  Button(Icon(.close))
+                    .style(.subtle)
+                    .tint(.accent)
+                    .size(.sm)
+                    .iconOnly()
+                    .label(String(localized: "applications.field.removeDocument"))
+                    .onPress { documents = documents.filter { $0.id != document.id } }
+                }
+                .frame(width: .full)
+                ChoiceChips(
+                  options: APPLICATION_DOCUMENT_TYPES.map { ($0, String.localized("applications.docType.\($0)")) },
+                  chosen: document.type,
+                  size: .sm,
+                  onChoose: { value in documents = documents.map { d in d.id == document.id ? DocumentDraft(id: d.id, url: d.url, filename: d.filename, mimeType: d.mimeType, sizeBytes: d.sizeBytes, type: value) : d } },
+                )
+              }
+              .padding(.all, .md)
+              .frame(width: .full)
+            }
+            .style(.subtle)
+            .radius(.md)
+            .elevation(.none)
+            .id(document.id)
+          }
+        }
+        ApplySection(title: String(localized: "applications.section.notes")) {
+          TextEditor($notes)
+            .placeholder(String(localized: "applications.field.notesPlaceholder"))
+            .rows(4)
+            .maxLength(APPLICATION_NOTES_MAX)
+            .label(String(localized: "applications.section.notes"))
+        }
+        Button(String(localized: "applications.actions.submit"))
+          .style(.solid)
+          .tint(.accent)
+          .size(.lg)
+          .loading(submitting)
+          .disabled(!valid || submitting)
+          .onPress { submit() }
+      }
+      .padding(.all, .lg)
+      .padding(.bottom, "4xl")
+      .frame(width: .full, maxWidth: APPLY_FORM_WIDTH)
+    }
+    .topToolbar(TopToolbar(String(localized: "applications.apply.title")))
+    .scrollEdge(.soft)
+  }
+}

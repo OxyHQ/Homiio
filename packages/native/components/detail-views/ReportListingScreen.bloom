@@ -1,0 +1,113 @@
+// Report this listing (`/properties/<id>/report`, `app/(pages)/properties/[id]/report.tsx`): the listing, the reason, the details,
+// an optional reply-to email (the account's, editable), the notice, and Submit. Signed out, Submit opens the sign-in first; sent, it
+// thanks the person and goes back.
+
+import HomiioApi
+import Property
+import PropertyDetail
+import Session
+
+/// The form's widest.
+let REPORT_FORM_WIDTH = 720
+
+public struct ReportListingScreen: View {
+  public let id: String
+  @Query private var listing: Property? = propertyQuery(id)
+  @State private var reason: String = ""
+  @State private var details = ""
+  @State private var email: String = Session.shared.user?.email ?? ""
+  @State private var sending = false
+
+  func submit() {
+    if !Session.shared.signedIn {
+      Session.shared.signIn()
+      return
+    }
+    if !reportIsValid(reason: reason.isEmpty ? none : reason, details: details, email: email) {
+      toast.error(String(localized: "property.report.error.invalidForm"))
+      return
+    }
+    sending = true
+    Task {
+      do {
+        try await sendListingReport(id, reason: reason, details: details, email: email)
+        sending = false
+        toast.success(String(localized: "property.report.success"))
+        dismiss()
+      } catch {
+        sending = false
+        if isCancelled(error) { return }
+        toast.error(reportErrorWords(apiErrorOf(error)))
+      }
+    }
+  }
+
+  public var body: some View {
+    let detailsRequired = reason == "other"
+    let emailInvalid = !email.trimmed().isEmpty && !isReportEmail(email)
+    let valid = reportIsValid(reason: reason.isEmpty ? none : reason, details: details, email: email)
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        Text(String(localized: "property.report.intro")).font(.body).foreground(.muted)
+        if let held = listing.value, let property = held {
+          Card {
+            VStack(alignment: .leading, spacing: "2xs") {
+              Text(propertyTitle(property)).font(.headline).weight(.semibold).foreground(.foreground)
+              Text([property.address.cityName, property.address.countryName].compactMap { $0 }.joined(separator: ", ")).font("body-2").foreground(.muted)
+            }
+            .padding(.all, .lg)
+            .frame(width: .full)
+          }
+          .style(.outline)
+          .radius(.lg)
+          .elevation(.none)
+        }
+        Field(String(localized: "property.report.section.reason")) {
+          RadioGroup($reason) {
+            for value in LISTING_REPORT_REASONS {
+              Option(value, String.localized("property.report.reason.\(value)"))
+            }
+          }
+          .style(.card)
+        }
+        .required()
+        Field(detailsRequired ? String(localized: "property.report.section.detailsRequired") : String(localized: "property.report.section.details")) {
+          TextEditor($details)
+            .placeholder(String(localized: "property.report.field.detailsPlaceholder"))
+            .rows(5)
+            .maxLength(REPORT_DETAILS_MAX)
+        }
+        .description(String(localized: "property.report.section.detailsHelp"))
+        .required(detailsRequired)
+        Field(String(localized: "property.report.section.contact")) {
+          TextField($email, String(localized: "property.report.section.contact"))
+            .icon(.mail)
+            .placeholder("you@example.com")
+            .inputMode(.email)
+            .keyboard(.emailAddress)
+            .autocapitalize(.none)
+            .autocorrect(false)
+            .invalid(emailInvalid)
+        }
+        .description(String(localized: "property.report.section.contactHelp"))
+        HStack(alignment: .top, spacing: .sm) {
+          Icon(.shieldCheck).size("18").foreground(.muted).accessibilityHidden(true)
+          Text(String(localized: "property.report.notice")).font("body-2").foreground(.muted).grow().shrink(.normal)
+        }
+        .padding(.horizontal, .xs)
+        Button(String(localized: "property.report.actions.submit"))
+          .style(.solid)
+          .tint(.accent)
+          .size(.lg)
+          .loading(sending)
+          .disabled(!valid || sending)
+          .onPress { submit() }
+      }
+      .padding(.all, .lg)
+      .padding(.bottom, "4xl")
+      .frame(width: .full, maxWidth: REPORT_FORM_WIDTH)
+    }
+    .topToolbar(TopToolbar(String(localized: "property.report.title")))
+    .scrollEdge(.soft)
+  }
+}

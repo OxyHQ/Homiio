@@ -1,0 +1,8 @@
+import DetailViews
+
+/// Report a listing (`/properties/<id>/report`, `app/(pages)/properties/[id]/report.tsx`).
+struct ReportScreen: View {
+  let id: String
+
+  var body: some View { ReportListingScreen(id: id) }
+}

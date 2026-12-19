@@ -1,0 +1,9 @@
+import DetailViews
+
+/// Apply to rent (`/properties/<id>/apply`, `?moveIn=YYYY-MM-DD` prefilled; `app/(pages)/properties/[id]/apply.tsx`).
+struct ApplyRoute: View {
+  let id: String
+  var moveIn: String? = none
+
+  var body: some View { ApplyScreen(id: id, moveIn: moveIn) }
+}
