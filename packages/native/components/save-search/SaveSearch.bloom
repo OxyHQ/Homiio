@@ -1,0 +1,111 @@
+// Saving Explore's search (`components/SaveSearchBottomSheet.tsx` and `useSavedSearches`' `saveSearch`): its name (the area's by
+// default), alerts on or off, and Save. The free text is sent as the search's `query`, never the place's label (a saved search that
+// re-geocoded its own name reopened in another country); the area goes whole, and the price bounds with their currency.
+
+import HomiioApi
+import LocationScope
+import SavedSearches
+import SearchQuery
+import Session
+
+/// The filters a saved search keeps (`SavedSearchFilters`), as the API carries them; a bound left unset is not sent.
+public func savedSearchFilters(_ q: SearchQuery) -> JSONValue {
+  var f: [String: JSONValue] = [
+    "offering": String.encode(q.offering.rawValue),
+    "propertyTypes": Array.encode(q.propertyTypes.map { $0.rawValue }, { String.encode($0) }),
+    "amenities": Array.encode(q.amenities, { String.encode($0) }),
+  ]
+  if let v = q.priceMin { f["priceMin"] = Double.encode(v) }
+  if let v = q.priceMax { f["priceMax"] = Double.encode(v) }
+  if let v = q.priceCurrency { f["priceCurrency"] = String.encode(v) }
+  if let v = q.bedrooms { f["bedrooms"] = Double.encode(v) }
+  if let v = q.bathrooms { f["bathrooms"] = Double.encode(v) }
+  if let d = q.dates { f["dates"] = jsonObject(["start": String.encode(d.start), "end": String.encode(d.end)]) }
+  if let v = q.guests { f["guests"] = Double.encode(v) }
+  return jsonObject(f)
+}
+
+/// Whether a search is already saved under this name or text (`searchExists`): the button reads "Saved".
+public func searchExists(_ searches: [SavedSearch], name: String, query: String? = none) -> Bool {
+  let n = name.lowercased()
+  let q = query?.lowercased()
+  return searches.contains(where: { $0.name.lowercased() == n || (q != none && $0.query.lowercased() == q) })
+}
+
+/// The refusal's words (`saveSearch`'s toasts): a name already taken also asks for another.
+public func saveRefusalMessage(_ key: String) -> String {
+  if key == "search.duplicateName" { return "\(String(localized: "search.duplicateName")). \(String(localized: "search.tryDifferentName"))" }
+  return String(localized: key)
+}
+
+/// The sheet: the name, alerts, Cancel and Save.
+public struct SaveSearchSheet: View {
+  public let query: SearchQuery
+  public let defaultName: String
+  /// The person's saved searches, for the duplicate checks.
+  public let existing: [SavedSearch]
+  public let onClose: () -> Void
+  @State private var name: String = ""
+  @State private var seeded = false
+  @State private var notifications = false
+  @State private var submitting = false
+
+  func canSave() -> Bool {
+    !name.trimmed().isEmpty && (query.location != none || !(query.queryText ?? "").trimmed().isEmpty)
+  }
+
+  func save() async {
+    let text = query.queryText ?? ""
+    if let refusal = saveSearchRefusal(name: name, query: text, hasLocation: query.location != none, existing: existing) {
+      toast.error(saveRefusalMessage(refusal))
+      return
+    }
+    submitting = true
+    defer { submitting = false }
+    do {
+      let saved = try await createSavedSearch(name: name, query: text, filters: savedSearchFilters(query), notificationsEnabled: notifications, location: query.location)
+      QueryCache.shared.invalidate(SAVED_SEARCHES_PREFIX)
+      toast.success(String(localized: "search.widgets.savedSearches.saveSuccess", args: ["name": saved?.name ?? name.trimmed()]))
+      onClose()
+    } catch {
+      if isCancelled(error) { return }
+      let api = apiErrorOf(error)
+      if api.status == 409 {
+        let said = api.body?["message"]?.string ?? String(localized: "search.duplicateName")
+        toast.error("\(said). \(String(localized: "search.tryDifferentName"))")
+      } else {
+        toast.error(api.message.isEmpty ? String(localized: "search.widgets.savedSearches.saveFailed") : api.message)
+      }
+    }
+  }
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .lg) {
+      TextField($name, String(localized: "common.name")).placeholder(String(localized: "search.save.namePlaceholder")).maxLength(60)
+      ListItem(String(localized: "search.save.enableNotifications"))
+        .trailing(Toggle($notifications).label(String(localized: "search.save.enableNotifications")))
+      HStack(spacing: .md) {
+        Button(String(localized: "common.cancel")).style(.outline).tint(.neutral).onPress { onClose() }.flex("1")
+        Button(String(localized: submitting ? "common.saving" : "common.save"))
+          .loading(submitting)
+          .disabled(!canSave() || submitting)
+          .onPress { Task { await save() } }
+          .flex("1")
+      }
+    }
+    .padding(.xl)
+    .task {
+      if !seeded {
+        seeded = true
+        name = defaultName
+      }
+    }
+    .topToolbar(
+      TopToolbar(String(localized: "search.save.title"))
+        .inPage()
+        .navigationBarBackButtonHidden()
+        .scrollEdge(.none)
+        .toolbar(Button(Icon(.close)).label(String.common(.close)).iconOnly().style(.outline).tint(.neutral).onPress { onClose() }),
+    )
+  }
+}
