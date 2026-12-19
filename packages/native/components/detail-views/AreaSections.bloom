@@ -1,0 +1,167 @@
+// Prices in the area (`components/property/PriceRangeSection.tsx`): where this listing's asking price sits among similar homes nearby,
+// with the confidence its sample supports (ADR 0004: local, explainable, never a universal score), its price per m² against the
+// area's and the distribution of the comparables. A sample too small places nothing; a failure draws nothing.
+
+import ChartCards
+import Property
+import PropertyDetail
+import PropertyInsights
+
+/// The comparables a price unit needs for low and medium confidence (ADR 0004 §6.9).
+public func areaPriceMinimums(_ priceUnit: String) -> (Int, Int) {
+  switch priceUnit {
+  case "night": return (20, 40)
+  case "sale": return (12, 25)
+  default: return (8, 15)
+  }
+}
+
+/// The confidence a sample supports, none when it is too small to place a price; never above medium (asking prices only).
+public func areaPriceConfidence(_ sampleSize: Int, priceUnit: String) -> EstimateConfidence? {
+  let (low, medium) = areaPriceMinimums(priceUnit)
+  if sampleSize < low { return none }
+  return sampleSize < medium ? .low : .medium
+}
+
+/// The section's subtitle: "2-bed homes within 1 km", "Studios in Gràcia".
+public func areaInsightsSubtitle(_ insights: AreaInsights, bedrooms: Int) -> String {
+  let km = trimmedCount(insights.radiusKm)
+  if insights.basis == .radius {
+    if bedrooms <= 0 { return String(localized: "property.areaInsights.subtitleStudioRadius", args: ["radiusKm": km]) }
+    return String(localized: "property.areaInsights.subtitleRadius", args: ["radiusKm": km], count: Double(bedrooms))
+  }
+  if bedrooms <= 0 { return String(localized: "property.areaInsights.subtitleStudioCity", args: ["areaLabel": insights.areaLabel]) }
+  return String(localized: "property.areaInsights.subtitleCity", args: ["areaLabel": insights.areaLabel], count: Double(bedrooms))
+}
+
+/// The placement's words: "Within the local range", "8% above the local range".
+public func areaPlacementWords(_ verdict: PriceVerdict) -> String {
+  let percent = "\(max(1, Int((verdict.ratio * 100.0).rounded())))"
+  switch verdict.position {
+  case .above: return String(localized: "property.areaInsights.placement.above", args: ["percent": percent])
+  case .below: return String(localized: "property.areaInsights.placement.below", args: ["percent": percent])
+  case .within: return String(localized: "property.areaInsights.placement.within")
+  }
+}
+
+/// Why the range is what it is: the basis, the middle, the range, the neighbourhood against its city, and that these are asking prices.
+public func areaReasons(_ insights: AreaInsights, money: (Double) -> String) -> [String] {
+  let km = trimmedCount(insights.radiusKm)
+  let c = insights.comparison
+  var out = [
+    insights.basis == .city
+      ? String(localized: "property.areaInsights.reason.cityBasis", args: ["areaLabel": insights.areaLabel, "radiusKm": km])
+      : String(localized: "property.areaInsights.reason.radiusBasis", args: ["radiusKm": km]),
+    String(localized: "property.areaInsights.reason.middle", args: ["median": money(c.median), "avg": money(c.avg)]),
+    String(localized: "property.areaInsights.reason.range", args: ["min": money(c.min), "max": money(c.max)]),
+  ]
+  if let n = insights.neighborhoodVsCity {
+    let args = ["neighborhood": n.neighborhood, "city": n.city, "percent": trimmedCount(abs(n.percentDiff))]
+    if n.percentDiff == 0 {
+      out.append(String(localized: "property.areaInsights.neighborhoodSame", args: args))
+    } else {
+      out.append(String(localized: n.percentDiff < 0 ? "property.areaInsights.neighborhoodCheaper" : "property.areaInsights.neighborhoodPricier", args: args))
+    }
+  }
+  out.append(String(localized: "property.areaInsights.askingPricesNote"))
+  return out
+}
+
+/// Prices in this area.
+public struct PriceRangeSection: View {
+  public let propertyId: String
+  public let bedrooms: Int
+  @Query private var insights: AreaInsights? = areaInsightsQuery(propertyId)
+
+  public var body: some View {
+    if insights.error != none {
+      EmptyView()
+    } else if let held = insights.value, let found = held {
+      content(found)
+    } else if insights.isLoading {
+      DetailSection(title: String(localized: "property.areaInsights.title")) {
+        Skeleton("box").frame(width: "1/2", height: .xl)
+        Skeleton("box").frame(width: .full, height: "120").corner(.lg).padding(.top, .md)
+      }
+    }
+  }
+
+  func content(_ found: AreaInsights) -> View {
+    let money = { (amount: Double) in formatMoney(amount.rounded(), found.currency, maximumFractionDigits: 0) }
+    let subtitle = areaInsightsSubtitle(found, bedrooms: bedrooms)
+    let title = String(localized: "property.areaInsights.title")
+    if found.sampleSize == 0 {
+      return DetailSection(title: title, subtitle: subtitle) {
+        Text(String(localized: "property.areaInsights.lowDataNote")).font("body-2").foreground(.muted)
+      }
+    }
+    guard let confidence = areaPriceConfidence(found.sampleSize, priceUnit: found.priceUnit) else {
+      return DetailSection(title: title, subtitle: subtitle, spacing: .md) {
+        Text(String(localized: "property.areaInsights.insufficient", count: Double(found.sampleSize))).font("body-2").foreground(.muted)
+        Text(String(localized: "property.areaInsights.askingPricesNote")).font("caption-1").foreground(.muted)
+      }
+    }
+    let c = found.comparison
+    let perSqm = { (amount: Double) in String(localized: "property.areaInsights.perSqmValue", args: ["price": money(amount)]) }
+    return DetailSection(title: title, subtitle: subtitle, spacing: .xl) {
+      PriceEstimate(
+        low: c.min,
+        high: c.max,
+        estimate: c.median,
+        asking: c.thisPrice,
+        confidence: confidence,
+        confidenceNote: String(localized: "property.areaInsights.comparables", count: Double(found.sampleSize)),
+        format: money,
+        title: String(localized: "property.areaInsights.rangeTitle"),
+        askingLabel: String(localized: "property.areaInsights.thisHome"),
+        formatVerdict: { v in areaPlacementWords(v) },
+        // A price above the local range is a fact about the distribution, not a fault: never the danger tone.
+        highAboveRatio: Double.infinity,
+        confidenceLabel: { level in String(localized: "property.areaInsights.confidence.\(confidenceKey(level))") },
+        lowConfidenceVerdictLabel: String(localized: "property.areaInsights.tooFewToPlace"),
+        reasons: areaReasons(found, money: money),
+        reasonsLabel: String(localized: "property.areaInsights.reasonsLabel"),
+        comparables: found.sampleSize,
+        comparablesLabel: { count in String(localized: "property.areaInsights.comparables", count: Double(count)) },
+        method: String(localized: "property.areaInsights.method"),
+      )
+      if let mine = found.pricePerSqmThis, let area = found.pricePerSqmArea {
+        VStack(alignment: .leading, spacing: .md) {
+          Text(String(localized: "property.areaInsights.perSqmTitle")).font(.body).weight(.medium).foreground(.foreground)
+          PricePerAreaComparison(
+            rows: [
+              AreaPriceRow(label: String(localized: "property.areaInsights.thisHome"), value: mine, display: perSqm(mine), highlight: true),
+              AreaPriceRow(label: String(localized: "property.areaInsights.areaAverage", args: ["areaLabel": found.areaLabel]), value: area, display: perSqm(area)),
+            ],
+            accessibilityLabel: String(localized: "property.areaInsights.perSqmTitle"),
+          )
+        }
+        .frame(width: .full)
+      }
+      if !found.buckets.isEmpty {
+        BarListCard(
+          items: found.buckets.enumerated().map { (index, bucket) in
+            BarListItem(
+              label: "\(money(bucket.min)) – \(money(bucket.max))",
+              value: Double(bucket.count),
+              highlighted: index == found.thisBucketIndex,
+            )
+          },
+          title: String(localized: "property.areaInsights.distributionLabel"),
+          metricLabel: String(localized: "property.areaInsights.homesMetric"),
+          metric: .value,
+          limit: found.buckets.count,
+        )
+      }
+    }
+  }
+}
+
+/// The confidence's key under `property.areaInsights.confidence`.
+func confidenceKey(_ level: EstimateConfidence) -> String {
+  switch level {
+  case .low: return "low"
+  case .medium: return "medium"
+  case .high: return "high"
+  }
+}

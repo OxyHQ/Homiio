@@ -1,0 +1,464 @@
+// The detail page's fact sections, ported from `components/property/`: the headline rent with the source and the description
+// (`BasicInfoSection`), the advertiser's published contact (`ExternalContactSection`), the details (`PropertyDetailsCard`), the
+// features (`PropertyFeatures`), where you'll sleep (`SleepArrangement`), the price and the costs to move in (`PricingDetails`), the
+// sale (`SaleDetailsSection`), the house rules (`HouseRules`), the overview (`PropertyOverview`), the availability
+// (`AvailabilitySection`), the listing's age and saves (`DemandSignal`) and the fraud warning. Each draws nothing when the listing
+// has nothing to say there.
+
+import Property
+import PropertyDetail
+
+/// The description, four lines until "Show more" (`TruncatedDescription`): a long one (over 240 characters) offers the toggle.
+struct TruncatedDescription: View {
+  let text: String
+  @State private var expanded = false
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      if expanded {
+        Text(text).font(.body).foreground(.foreground)
+      } else {
+        Text(text).font(.body).foreground(.foreground).lines(4)
+      }
+      if text.count > 240 || expanded {
+        let word = expanded ? String(localized: "property.description.showLess") : String(localized: "property.description.showMore")
+        Button(word).style(.subtle).tint(.accent).size(.sm).label(word).onPress { expanded = !expanded }
+      }
+    }
+    .frame(width: .full)
+  }
+}
+
+/// The headline rent of the active mode's block, the source of an external listing, the description and the viewing banner.
+public struct BasicInfoSection: View {
+  public let property: Property
+  public let vacation: Bool
+  public let hasActiveViewing: Bool
+  public let onViewings: () -> Void
+
+  public var body: some View {
+    let amount = vacation ? (property.shortTermRent?.nightlyRate ?? 0) : (property.longTermRent?.monthlyAmount ?? 0)
+    let code = (vacation ? property.shortTermRent?.currency : property.longTermRent?.currency) ?? ""
+    let currency = code.isEmpty ? "USD" : code
+    VStack(alignment: .leading, spacing: .lg) {
+      HStack(alignment: .center, spacing: .md) {
+        Text(vacation ? String(localized: "property.sections.nightlyRent") : String(localized: "property.sections.monthlyRent"))
+          .font(.headline)
+          .foreground(.muted)
+          .grow()
+          .shrink(.normal)
+        Text(formatMoney(amount, currency)).font(.headline).weight(.semibold).monospacedDigit().foreground(.foreground)
+      }
+      .frame(width: .full)
+      if property.isExternal, let source = property.source, source != "internal" {
+        HStack(alignment: .center, spacing: .none) {
+          Chip(Icon(.global).size("14"), Text("\(String(localized: "property.sections.sourcedFrom")) \(source.capitalized)")).size(.lg)
+        }
+      }
+      if let about = property.description, !about.isBlank {
+        VStack(alignment: .leading, spacing: .md) {
+          Text(String(localized: "property.about.title")).font("title-2").weight(.bold).foreground(.foreground).role(.header).headingLevel(2)
+          TruncatedDescription(text: about)
+        }
+        .frame(width: .full)
+      }
+      if hasActiveViewing {
+        Admonition(
+          HStack(alignment: .center, spacing: .md) {
+            Icon(.calendar).size(.md).accessibilityHidden(true)
+            Text(String(localized: "viewings.banner.hasViewing")).grow().shrink(.normal)
+            Button(String(localized: "viewings.banner.viewDetails")).style(.plain).size(.sm).onPress { onViewings() }
+          }
+          .frame(width: .full),
+        )
+        .style(.tip)
+      }
+    }
+    .padding(.horizontal, DETAIL_GUTTER)
+    .frame(width: .full)
+  }
+}
+
+/// What the advertiser published on an external listing: its phone, email and WhatsApp as links, under its name.
+public struct ExternalContactSection: View {
+  public let property: Property
+
+  public var body: some View {
+    if property.isExternal, let contact = property.externalContact, !contactLinks(contact).isEmpty {
+      VStack(alignment: .leading, spacing: .sm) {
+        Text(String(localized: "property.external.contactTitle")).font(.headline).weight(.semibold).foreground(.foreground)
+        if let name = (contact.agencyName ?? contact.name)?.trimmed(), !name.isEmpty {
+          Text(name).font("body-2").foreground(.muted)
+        }
+        VStack(alignment: .leading, spacing: .xs) {
+          for link in contactLinks(contact) {
+            HStack(alignment: .center, spacing: .md) {
+              Icon(link.key == "phone" ? .phone : link.key == "email" ? .mail : .whatsapp).size("18").foreground(.primaryText).accessibilityHidden(true)
+              Text(link.label).weight(.medium).foreground(.primaryText).grow().shrink(.normal)
+              Icon(.externalLink).size(.sm).foreground(.muted).accessibilityHidden(true)
+            }
+            .padding(.all, .md)
+            .background(.mutedFill)
+            .corner(.md)
+            .frame(width: .full)
+            .link(link.href)
+            .label(link.label)
+            .id(link.key)
+          }
+        }
+        .frame(width: .full)
+      }
+      .padding(.horizontal, DETAIL_GUTTER)
+      .frame(width: .full)
+    }
+  }
+}
+
+/// One fact of the details: its glyph, its label over its value.
+struct DetailFact {
+  let key: String
+  let icon: Glyph
+  let label: String
+  let value: String
+}
+
+/// The type, floor, year built and parking spaces, two columns (`PropertyDetailsCard`).
+public struct DetailsFactsSection: View {
+  public let property: Property
+
+  public var body: some View {
+    DetailSection(title: String(localized: "property.sections.details")) {
+      Grid {
+        for fact in facts() {
+          HStack(alignment: .top, spacing: .sm) {
+            Icon(fact.icon).size(.md).foreground(.muted).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: "2xs") {
+              Text(fact.label).font("body-2").foreground(.muted)
+              Text(fact.value).font(.headline).weight(.semibold).foreground(.foreground)
+            }
+            .grow()
+            .shrink(.normal)
+          }
+          .frame(width: .full)
+          .id(fact.key)
+        }
+      }
+      .fixedColumns(2)
+      .spacing(.lg)
+      .frame(width: .full)
+    }
+  }
+
+  func facts() -> [DetailFact] {
+    var out = [
+      DetailFact(key: "type", icon: .home4, label: String(localized: "property.sections.propertyType"), value: property.type.rawValue.capitalized),
+    ]
+    if let floor = property.floor { out.append(DetailFact(key: "floor", icon: .building2, label: String(localized: "property.sections.floor"), value: "\(floor)")) }
+    if let year = property.yearBuilt { out.append(DetailFact(key: "yearBuilt", icon: .calendar, label: String(localized: "property.sections.yearBuilt"), value: "\(year)")) }
+    if let parking = property.parkingSpaces {
+      out.append(DetailFact(key: "parking", icon: .car, label: String(localized: "property.sections.parkingSpaces"), value: "\(parking)"))
+    }
+    return out
+  }
+}
+
+/// What the place has (`PropertyFeatures`).
+public struct FeaturesSection: View {
+  public let property: Property
+
+  public var body: some View {
+    let rows = featureRows(
+      furnishedStatus: property.furnishedStatus,
+      hasBalcony: property.hasBalcony,
+      hasGarden: property.hasGarden,
+      hasElevator: property.hasElevator,
+      parkingType: property.parkingType,
+      petPolicy: property.petPolicy,
+    )
+    if !rows.isEmpty {
+      DetailSection(title: String(localized: "property.sections.features")) {
+        DetailIconGrid(rows: rows.map { DetailIconGridRow(key: $0.key, icon: $0.icon, label: $0.label) })
+      }
+    }
+  }
+}
+
+/// A card per bedroom, in a row that scrolls sideways (`SleepArrangement`).
+public struct SleepArrangementSection: View {
+  public let bedrooms: Int
+
+  public var body: some View {
+    let titles = bedroomTitles(bedrooms)
+    if !titles.isEmpty {
+      DetailSection(title: String(localized: "property.sleep.title"), fullBleed: true) {
+        ScrollArea {
+          HStack(alignment: .top, spacing: .md) {
+            for (index, title) in titles.enumerated() {
+              Card {
+                VStack(alignment: .leading, spacing: .none) {
+                  Icon(.bed).size(.xl).foreground(.foreground).accessibilityHidden(true)
+                  VStack(alignment: .leading, spacing: .none) {
+                    Text(title).font(.headline).weight(.semibold).foreground(.foreground)
+                    Text(String(localized: "property.sleep.oneBed")).font("body-2").foreground(.muted)
+                  }
+                }
+                .justify(.between)
+                .padding(.all, .xl)
+                .frame(width: "200", height: "140")
+              }
+              .style(.outline)
+              .radius(.lg)
+              .id(index)
+            }
+          }
+          .padding(.horizontal, DETAIL_GUTTER)
+        }
+        .axis(.horizontal)
+        .frame(width: .full)
+      }
+    }
+  }
+}
+
+/// A money line: the label leads muted, the amount trails semibold, with its unit after the rent.
+struct MoneyLine: View {
+  let label: String
+  let amount: String
+  var unit: String? = none
+
+  var body: some View {
+    HStack(alignment: .center, spacing: .lg) {
+      Text(label).font(.body).foreground(.muted).grow().shrink(.normal)
+      HStack(alignment: .baseline, spacing: .none) {
+        Text(amount).font(.body).weight(.semibold).monospacedDigit().foreground(.foreground)
+        if let u = unit { Text(" /\(u)").font("body-2").foreground(.muted) }
+      }
+    }
+    .padding(.vertical, .sm)
+    .frame(width: .full)
+  }
+}
+
+/// Whether the active mode's block has anything to price (`hasPricingDetails`).
+public func hasPricingDetails(_ property: Property, vacation: Bool) -> Bool {
+  if !hasOffering(property, vacation ? .shortTermRent : .longTermRent) { return false }
+  let rent = vacation ? property.shortTermRent?.nightlyRate : property.longTermRent?.monthlyAmount
+  let deposit = vacation ? numberAt(property.raw["shortTermRent"]?["deposit"]) : property.longTermRent?.deposit
+  return (rent ?? 0) > 0 || deposit != none || (!vacation && property.utilities != none)
+}
+
+func numberAt(_ value: JSONValue?) -> Double? {
+  if let n = value?.number { return n }
+  if let text = value?.string { return Double(text) }
+  return none
+}
+
+/// The rent, the deposit, the bills and the costs to move in (`PricingDetails`).
+public struct PricingDetailsSection: View {
+  public let property: Property
+  public let vacation: Bool
+
+  public var body: some View {
+    let raw = vacation ? property.raw["shortTermRent"] : property.raw["longTermRent"]
+    let rentValue = vacation ? property.shortTermRent?.nightlyRate : property.longTermRent?.monthlyAmount
+    let rent = (rentValue ?? 0) > 0 ? rentValue : none
+    let code = (vacation ? property.shortTermRent?.currency : property.longTermRent?.currency) ?? ""
+    let currency = code.isEmpty ? "EUR" : code
+    let deposit = numberAt(raw?["deposit"])
+    let bills: UtilitiesIncluded? = vacation ? none : property.utilities
+    let cost = moveInCost(
+      rent: rent,
+      vacation: vacation,
+      deposit: deposit,
+      cleaningFee: property.shortTermRent?.cleaningFee,
+      serviceFee: property.shortTermRent?.serviceFee,
+      taxesPercent: property.shortTermRent?.taxesPercent,
+      applicationFee: numberAt(raw?["applicationFee"]),
+    )
+    DetailSection(title: String(localized: "property.sections.pricingAndCosts")) {
+      if let r = rent {
+        MoneyLine(
+          label: String(localized: "property.sections.rent"),
+          amount: formatMoney(r, currency),
+          unit: vacation ? String(localized: "listing.offering.perNightUnit") : String(localized: "listing.offering.perMonthUnit"),
+        )
+      }
+      if let d = deposit {
+        if rent != none { Divider() }
+        MoneyLine(label: String(localized: "property.sections.deposit"), amount: formatMoney(d, currency))
+      }
+      if let b = bills {
+        Divider()
+        DetailRow(
+          label: String(localized: "property.sections.utilitiesIncluded"),
+          value: b == .included ? String(localized: "propertyCreate.amenities.yes") : String(localized: "propertyCreate.amenities.no"),
+        )
+      }
+      if cost.shown {
+        VStack(alignment: .leading, spacing: .md) {
+          Text(String(localized: "property.moveInCost.title")).font(.headline).weight(.semibold).foreground(.foreground)
+          VStack(alignment: .leading, spacing: .xs) {
+            for row in cost.rows {
+              HStack(alignment: .center, spacing: .md) {
+                Text(row.label).font("body-2").foreground(.muted).grow().shrink(.normal)
+                Text(formatMoney(row.amount, currency)).font("body-2").weight(.medium).monospacedDigit().foreground(.foreground)
+              }
+              .frame(width: .full)
+              .id(row.key)
+            }
+          }
+          HStack(alignment: .center, spacing: .md) {
+            Text(vacation ? String(localized: "property.moveInCost.totalUpfront") : String(localized: "property.moveInCost.total"))
+              .weight(.semibold)
+              .foreground(.foreground)
+              .grow()
+              .shrink(.normal)
+            Text(formatMoney(cost.total, currency)).weight(.bold).monospacedDigit().foreground(.foreground)
+          }
+          .padding(.all, .md)
+          .background(.mutedFill)
+          .corner(.md)
+          .frame(width: .full)
+          Text(String(localized: "property.moveInCost.note")).font("caption-1").foreground(.muted)
+        }
+        .padding(.top, .lg)
+        .border(.border, .hairline, .top)
+        .frame(width: .full)
+      }
+    }
+  }
+}
+
+/// The asking price and the sale's facts (`SaleDetailsSection`).
+public struct SaleDetailsSection: View {
+  public let sale: PropertySale
+  public let details: SaleDetails?
+
+  public var body: some View {
+    DetailSection(title: String(localized: "listing.sale.sectionTitle")) {
+      HStack(alignment: .center, spacing: .md) {
+        Text(formatMoney(sale.price, sale.currency)).font("title-1").weight(.bold).monospacedDigit().foreground(.foreground)
+        if details?.isPriceReduced == true {
+          Chip(Icon(.arrowDown).size("14"), Text(String(localized: "listing.sale.priceReduced"))).style(.subtle).tint(.success).size(.sm)
+        }
+      }
+      .wrap()
+      .padding(.bottom, .sm)
+      if let perSqm = sale.pricePerSqm {
+        Divider()
+        DetailRow(label: String(localized: "listing.sale.pricePerSqm"), value: formatMoney(perSqm, sale.currency))
+      }
+      if let yield = details?.estimatedYield {
+        Divider()
+        DetailRow(label: String(localized: "listing.sale.estimatedYield"), value: formatPercentage(yield, fromPercent: true, maximumFractionDigits: 1))
+      }
+      if let chain = details?.chainStatus, chain == "no_chain" || chain == "chain" || chain == "unknown" {
+        Divider()
+        DetailRow(
+          label: String(localized: "listing.sale.chainStatus.label"),
+          value: chain == "no_chain" ? String(localized: "listing.sale.chainStatus.noChain")
+            : chain == "chain" ? String(localized: "listing.sale.chainStatus.chain") : String(localized: "listing.sale.chainStatus.unknown"),
+        )
+      }
+    }
+  }
+}
+
+/// Pets, smoking and parties, each a chip saying yes or no; a rule the listing leaves out is not shown (`HouseRules`).
+public struct HouseRulesSection: View {
+  public let rules: PropertyRules?
+
+  public var body: some View {
+    let present: [(String, Bool)] = [
+      ("petsAllowed", rules?.petsAllowed),
+      ("smokingAllowed", rules?.smokingAllowed),
+      ("partiesAllowed", rules?.partiesAllowed),
+    ].compactMap { pair in pair.1.map { (pair.0, $0) } }
+    if !present.isEmpty {
+      DetailSection(title: String(localized: "propertyCreate.amenities.houseRules")) {
+        for rule in present {
+          DetailRow(label: String(localized: "propertyCreate.amenities.\(rule.0)"), trailing: {
+            Chip(Text(rule.1 ? String(localized: "propertyCreate.amenities.yes") : String(localized: "propertyCreate.amenities.no")))
+              .size(.lg)
+              .tint(rule.1 ? .success : .neutral)
+          })
+          .id(rule.0)
+        }
+      }
+    }
+  }
+}
+
+/// Bedrooms, bathrooms, size and floor, divided (`PropertyOverview`).
+public struct OverviewSection: View {
+  public let property: Property
+
+  func rows() -> [(String, String)] {
+    var out: [(String, String)] = [
+      (String(localized: "property.sections.bedrooms"), property.bedrooms.map { trimmedCount($0) } ?? "-"),
+      (String(localized: "property.sections.bathrooms"), property.bathrooms.map { trimmedCount($0) } ?? "-"),
+      (String(localized: "property.sections.size"), property.squareFootage.map { formatArea($0) } ?? "-"),
+    ]
+    if let floor = property.floor { out.append((String(localized: "property.sections.floor"), "\(floor)")) }
+    return out
+  }
+
+  public var body: some View {
+    DetailSection(title: String(localized: "property.sections.overview")) {
+      for (index, row) in rows().enumerated() {
+        if index > 0 { Divider() }
+        DetailRow(label: row.0, value: row.1).id(index)
+      }
+    }
+  }
+}
+
+/// A count as it is written: "2", "1.5".
+func trimmedCount(_ value: Double) -> String {
+  value == value.rounded() ? "\(Int(value))" : "\(value)"
+}
+
+/// When the place is free and for how long (`AvailabilitySection`); the listing's creation stands in for a missing move-in date.
+public struct AvailabilitySection: View {
+  public let property: Property
+
+  public var body: some View {
+    let from = property.availableFrom ?? property.raw["createdAt"]?.string
+    let fromText = from.map { civilDateText($0) } ?? ""
+    if !fromText.isEmpty || property.leaseTerm != none {
+      DetailSection(title: String(localized: "property.sections.availability")) {
+        if !fromText.isEmpty { DetailRow(label: String(localized: "property.sections.availableFrom"), value: fromText, leading: .calendar) }
+        if let term = property.leaseTerm { DetailRow(label: String(localized: "property.sections.leaseTerm"), value: term, leading: .time) }
+      }
+    }
+  }
+}
+
+/// "Listed 5 days ago · 12 saved" under the photos (`DemandSignal`); nothing without a creation date.
+public struct DemandSignal: View {
+  public let propertyId: String
+  public let createdAt: Date?
+  @Query private var saves: Int = savesCountQuery(propertyId)
+
+  public var body: some View {
+    if let days = daysListed(createdAt, now: Date.now) {
+      HStack(alignment: .center, spacing: .xs) {
+        Icon(.time).size("13").foreground(.muted).accessibilityHidden(true)
+        Text(listedLabel(days)).font("body-2").foreground(.muted)
+        if let count = saves.value, count > 0 {
+          Text("·").font("body-2").foreground(.textTertiary).accessibilityHidden(true)
+          Text(String(localized: "property.demand.saved", count: Double(count))).font("body-2").foreground(.muted)
+        }
+      }
+      .padding(.horizontal, DETAIL_GUTTER)
+      .wrap()
+    }
+  }
+}
+
+/// The warning never to pay outside Homiio.
+public struct FraudWarning: View {
+  public var body: some View {
+    Admonition(Text(String(localized: "property.fraudWarning"))).style(.warning).padding(.horizontal, DETAIL_GUTTER)
+  }
+}

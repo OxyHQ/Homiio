@@ -1,0 +1,251 @@
+// Proposing a home swap or a hosted stay (the Expo app's `components/exchange/ExchangeRequestBottomSheet.tsx`): the mode when the
+// listing takes both, the dates to stay, paying with guest points for a hosted stay (an explicit choice, never the default: a free
+// stay stays free unless the person says otherwise), for a swap the home and the dates offered, and a message. A dates field swaps
+// the calendar in place inside the same sheet, never a second one stacked on it. The server owns the rules; this form only avoids
+// sending what is obviously incomplete.
+import Bookings
+import HomiioApi
+import Calendars
+import Property
+import PropertyDetail
+import Session
+import ShellKit
+import States
+
+/// The longest message a request carries.
+let EXCHANGE_MESSAGE_MAX = 2000
+
+/// Which window the calendar step is choosing.
+enum ExchangeCalendarTarget: Equatable {
+  case requested
+  case offered
+}
+
+/// "Oct 12 → 17", "" with none.
+func exchangeRangeText(_ range: DateRange?) -> String {
+  guard let r = range, stayNights(r) > 0 else { return "" }
+  let format: DateFormat = .dateTime.month(.abbreviated).day()
+  return "\(r.start.formatted(format, locale: Locale.current.identifier)) → \(r.end.formatted(format, locale: Locale.current.identifier))"
+}
+
+/// The sheet.
+public struct ExchangeRequestSheet: View {
+  public let property: Property
+  public let onClose: () -> Void
+  private let session = Session.shared
+  @Query private var points: GuestPointsLedger = guestPointsQuery(Session.shared.accountId)
+  @Query private var mine: [Property] = myListingsQuery(Session.shared.accountId)
+  @State private var chosenMode: String = "swap"
+  @State private var requested: DateRange? = none
+  @State private var offered: DateRange? = none
+  @State private var offeredPropertyId: String = ""
+  @State private var message: String = ""
+  @State private var usePoints = false
+  @State private var target: ExchangeCalendarTarget? = none
+  @State private var draft: DateRange? = none
+  @State private var sending = false
+
+  func mode() -> ExchangeRequestMode {
+    exchangeRequestMode(property.exchange?.mode, chosen: ExchangeRequestMode(rawValue: chosenMode) ?? .swap)
+  }
+
+  func openCalendar(_ which: ExchangeCalendarTarget) {
+    draft = which == .offered ? offered : requested
+    target = which
+  }
+
+  func applyCalendar() {
+    let picked = stayNights(draft) > 0 ? draft : none
+    if target == .offered { offered = picked } else { requested = picked }
+    target = none
+  }
+
+  func pick(_ picked: DateRange?) {
+    guard let chosen = picked else {
+      draft = none
+      return
+    }
+    switch stayPick(chosen, spans: [], minNights: none, maxNights: none) {
+    case .keep: return
+    case .restart(let day): draft = DateRange(start: day, end: day)
+    case .range(let span): draft = span
+    }
+  }
+
+  func submit() {
+    if !session.signedIn {
+      session.signIn()
+      return
+    }
+    let how = mode()
+    if let refusal = exchangeRequestError(mode: how, requested: requested, offeredPropertyId: offeredPropertyId, offered: offered) {
+      toast.error(refusal)
+      return
+    }
+    guard let window = requested else { return }
+    let who = session.accountId
+    let listingId = property.id
+    let home = offeredPropertyId
+    let other = offered
+    let note = message
+    let paying = usePoints
+    sending = true
+    Task {
+      do {
+        let id = try await sendExchangeRequest(
+          propertyId: listingId,
+          mode: how,
+          requested: window,
+          offeredPropertyId: home,
+          offered: other,
+          message: note,
+          usePoints: paying,
+          as: who,
+        )
+        sending = false
+        if Session.shared.accountId != who { return }
+        toast.success(String(localized: "listing.exchange.requestSent"))
+        onClose()
+        push(href: "/exchange/\(percentEncoded(id))")
+      } catch {
+        sending = false
+        if isCancelled(error) || Session.shared.accountId != who { return }
+        let text = apiErrorOf(error).message
+        toast.error(text.isEmpty ? String(localized: "listing.exchange.errors.failed") : text)
+      }
+    }
+  }
+
+  func dateField(_ label: String, _ range: DateRange?, _ which: ExchangeCalendarTarget) -> View {
+    let text = exchangeRangeText(range)
+    return Field(label) {
+      Button(Icon(.calendar), Text(text.isEmpty ? String(localized: "listing.exchange.addDates") : text))
+        .style(.outline)
+        .tint(.neutral)
+        .size(.lg)
+        .frame(width: .full)
+        .label(label)
+        .onPress { openCalendar(which) }
+    }
+  }
+
+  func pointsField(_ requestedRange: DateRange?) -> View {
+    let cost = requestedRange.map { r in guestPointsForWindow(calendarStartOfDay(r.start).iso8601, calendarStartOfDay(r.end).iso8601) } ?? 0
+    let available = points.value?.balance.available ?? 0
+    let affordable = cost > 0 && available >= cost
+    let help = cost == 0
+      ? String(localized: "guestPoints.payWith.needDates")
+      : (affordable
+        ? String(localized: "guestPoints.payWith.cost", args: ["available": "\(available)"], count: Double(cost))
+        : String(localized: "guestPoints.payWith.short", args: ["available": "\(available)"], count: Double(cost)))
+    return VStack(alignment: .leading, spacing: .xs) {
+      HStack(alignment: .center, spacing: .md) {
+        VStack(alignment: .leading, spacing: "2xs") {
+          Text(String(localized: "guestPoints.payWith.label")).font("body-2").weight(.semibold).foreground(.foreground)
+          Text(help).font("body-2").foreground(.muted)
+        }
+        .grow()
+        .shrink(.normal)
+        Toggle(Binding(get: usePoints && affordable, set: { on in usePoints = on }))
+          .label(String(localized: "guestPoints.payWith.label"))
+          .disabled(!affordable)
+      }
+      if !affordable && cost > 0 {
+        Text(String(localized: "guestPoints.needToHost")).font("body-2").foreground(.muted)
+      }
+    }
+    .frame(width: .full)
+  }
+
+  func form() -> View {
+    let how = mode()
+    let options = (mine.value ?? []).filter { hasOffering($0, .exchange) && $0.id != property.id }
+    return VStack(alignment: .leading, spacing: .lg) {
+      if property.exchange?.mode == .both || property.exchange == none {
+        Field(String(localized: "listing.exchange.requestModeLabel")) {
+          Segmented($chosenMode) {
+            Option("swap", String(localized: "listing.exchange.mode.swap"))
+            Option("host", String(localized: "listing.exchange.mode.host"))
+          }
+          .label(String(localized: "listing.exchange.requestModeLabel"))
+        }
+      }
+      dateField(String(localized: "listing.exchange.requestedWindow"), requested, .requested)
+      if how == .host { pointsField(requested) }
+      if how == .swap {
+        Field(String(localized: "listing.exchange.offeredProperty")) {
+          if options.isEmpty {
+            Text(String(localized: "listing.exchange.noExchangeProperties")).font("body-2").foreground(.muted)
+          } else {
+            RadioGroup($offeredPropertyId) {
+              for home in options { Option(home.id, propertyTitle(home)) }
+            }
+            .style(.card)
+          }
+        }
+        dateField(String(localized: "listing.exchange.offeredWindow"), offered, .offered)
+      }
+      Field(String(localized: "listing.exchange.messageLabel")) {
+        TextEditor($message)
+          .placeholder(String(localized: "listing.exchange.messagePlaceholder"))
+          .rows(4)
+          .maxLength(EXCHANGE_MESSAGE_MAX)
+          .label(String(localized: "listing.exchange.messageLabel"))
+      }
+      Button(String(localized: "listing.exchange.sendRequest"))
+        .style(.solid)
+        .tint(.accent)
+        .size(.lg)
+        .frame(width: .full)
+        .loading(sending)
+        .disabled(sending)
+        .onPress { submit() }
+    }
+  }
+
+  func calendar(_ which: ExchangeCalendarTarget) -> View {
+    let today = calendarToday()
+    let summary = exchangeRangeText(draft)
+    return VStack(alignment: .leading, spacing: .md) {
+      Text(summary.isEmpty ? String(localized: "booking.calendar.selectRange") : summary).font("body-2").weight(.medium).foreground(.foreground).lines(1)
+      RangeCalendar(
+        selection: Binding(get: draft, set: { picked in pick(picked) }),
+        minDate: today,
+        maxDate: calendarAddMonths(today, 18),
+        weekStart: .monday,
+        locale: Locale.current.identifier,
+        initialMonth: (which == .offered ? offered : requested)?.start,
+      )
+      HStack(alignment: .center, spacing: .md) {
+        Button(String(localized: "common.clear")).style(.subtle).tint(.accent).onPress { draft = none }
+        Button(String(localized: "booking.calendar.apply"))
+          .style(.solid)
+          .tint(.accent)
+          .disabled(stayNights(draft) == 0)
+          .onPress { applyCalendar() }
+      }
+      .justify(.between)
+      .padding(.top, .md)
+      .border(.border, .thin, .top)
+    }
+  }
+
+  func toolbar(_ title: String) -> View {
+    if target != none { return TopToolbar(title).onBack { target = none } }
+    return TopToolbar(title)
+  }
+
+  public var body: some View {
+    let title = target == .offered
+      ? String(localized: "listing.exchange.offeredWindow")
+      : (target == .requested ? String(localized: "listing.exchange.requestedWindow") : String(localized: "listing.exchange.requestTitle"))
+    ScrollView {
+      VStack(alignment: .leading, spacing: .lg) {
+        if let which = target { calendar(which) } else { form() }
+      }
+      .padding(.all, .xl)
+      .frame(width: .full)
+    }
+    .topToolbar(toolbar(title))
+  }
+}

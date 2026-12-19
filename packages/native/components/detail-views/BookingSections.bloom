@@ -1,0 +1,221 @@
+// The card that acts on the listing (`components/property/BookingCard.tsx`) and the bar under it on a phone
+// (`components/property/PropertyActionBar.tsx`). `resolveBookingMode` is the ONE branching rule both share: a stay gets the booking
+// card, a rental the rental card, a sale the sale card; an external listing gets its source website and never an in-app request.
+
+import ListingActions
+import Reviews
+import Property
+import PropertyDetail
+import Session
+import ShellKit
+
+/// The words of a cancellation policy (`booking.policy.*`); "" for none.
+public func cancellationPolicyWords(_ policy: String?) -> String {
+  switch policy ?? "" {
+  case "flexible": return String(localized: "booking.policy.flexible")
+  case "moderate": return String(localized: "booking.policy.moderate")
+  case "strict": return String(localized: "booking.policy.strict")
+  case "super_strict": return String(localized: "booking.policy.superStrict")
+  default: return ""
+  }
+}
+
+/// A rental's status for its card: reserved and rented stop its requests.
+public func rentalStatusOf(_ property: Property) -> RentalStatus {
+  switch property.status {
+  case "reserved": return .reserved
+  case "rented": return .rented
+  default: return .available
+  }
+}
+
+/// A sale's status for its card: reserved and sold stop its requests.
+public func saleStatusOf(_ property: Property) -> SaleStatus {
+  switch property.status {
+  case "reserved": return .reserved
+  case "sold": return .sold
+  default: return .available
+  }
+}
+
+/// Opens an address outside the app (a website, `tel:`, `mailto:`, WhatsApp); false when nothing could show it.
+public func openOutside(_ href: String) -> Bool {
+  guard let url = URL.parse(href) else { return false }
+  return Browser.open(url)
+}
+
+/// Opens an external listing's source website, saying so when it has none or it cannot be opened.
+public func openSource(_ property: Property) {
+  guard let source = property.sourceUrl else {
+    toast.error(String(localized: "error.source.noUrl"))
+    return
+  }
+  if !openOutside(source) { toast.error(String(localized: "error.source.openFailed")) }
+}
+
+/// "Report this listing", under each card.
+struct ReportLink: View {
+  let propertyId: String
+
+  var body: some View {
+    Button(Icon(.flag), Text(String(localized: "property.report.title")))
+      .style(.plain)
+      .linkTone(.secondary)
+      .size(.sm)
+      .onPress { push(href: "/properties/\(percentEncoded(propertyId))/report") }
+  }
+}
+
+/// The card that acts on the listing, beside it on a wide window and inline below it.
+public struct ListingBookingCard: View {
+  public let property: Property
+  public let bookingMode: BookingMode
+  public let browseMode: BrowseMode
+  /// The stay the page holds, shared with the bar under it.
+  @Binding public var stay: StaySelection
+  @Query private var reviews: AddressReviews = addressReviewsQuery(reviewAddressId(property) ?? "")
+  @Query private var activeApplication: String? = activeApplicationQuery(property.id, signedIn: Session.shared.signedIn && bookingMode == .longTerm && !property.isExternal)
+
+  public var body: some View {
+    if bookingMode == .vacation && stayBookable(property) {
+      let stats = placeReviewStats(reviews.value?.reviews ?? [])
+      StayBookingCard(
+        property: property,
+        selection: $stay,
+        rating: stats.totalReviews > 0 ? stats.averageRating : none,
+        reviewCount: stats.totalReviews,
+      )
+    } else if property.isExternal {
+      externalCard()
+    } else if bookingMode == .longTerm, let rent = property.longTermRent {
+      rentalCard(rent)
+    } else if bookingMode == .sale, let sale = property.sale {
+      saleCard(sale)
+    }
+  }
+
+  func requestViewing() { push(href: "/properties/\(percentEncoded(property.id))/book-viewing") }
+
+  func externalCard() -> View {
+    let headline = resolveHeadlinePrice(property, browseMode)
+    return ActionCardShell {
+      VStack(alignment: .leading, spacing: .xl) {
+        if !headline.priceLabel.isEmpty {
+          Text(headline.priceLabel).font("title-3").weight(.semibold).foreground(.foreground).label(headline.priceAccessibilityLabel)
+        }
+        Button(Icon(.externalLink), Text(String(localized: "listing.cta.viewOnSourceWebsite")))
+          .style(.solid)
+          .tint(.accent)
+          .size(.lg)
+          .onPress { openSource(property) }
+        HStack(alignment: .center, spacing: .none) { ReportLink(propertyId: property.id) }.justify(.center).frame(width: .full)
+      }
+      .frame(width: .full)
+    }
+  }
+
+  /// Apply: the person's open application when there is one, else sign in first, else the application form.
+  func applyFor(_ application: String?) {
+    if let open = application {
+      push(href: "/applications/\(percentEncoded(open))")
+    } else if !Session.shared.signedIn {
+      Session.shared.signIn()
+    } else {
+      push(href: "/properties/\(percentEncoded(property.id))/apply")
+    }
+  }
+
+  func rentalCard(_ rent: LongTermRent) -> View {
+    let status = rentalStatusOf(property)
+    var facts: [KeyFact] = []
+    if let deposit = rent.deposit, deposit > 0 {
+      facts.append(KeyFact(label: String(localized: "property.sections.deposit"), value: formatMoney(deposit, rent.currency, maximumFractionDigits: 0)))
+    }
+    if let from = property.availableFrom {
+      let day = civilDateText(from)
+      if !day.isEmpty { facts.append(KeyFact(label: String(localized: "property.sections.availableFrom"), value: day)) }
+    }
+    if let term = property.leaseTerm { facts.append(KeyFact(label: String(localized: "property.sections.leaseTerm"), value: term)) }
+    let application: String? = activeApplication.value.flatMap { $0 }
+    return RentalActionCard(
+      price: formatMoney(rent.monthlyAmount, rent.currency, maximumFractionDigits: 0),
+      priceUnit: priceUnitShort(.month),
+      priceAccessibilityLabel: "\(formatMoney(rent.monthlyAmount, rent.currency, maximumFractionDigits: 0)) \(priceUnitSpoken(.month))",
+      billsNote: property.utilities.map { String(localized: "listing.actions.bills.\($0.rawValue)") },
+      facts: facts,
+      status: status,
+      statusLabel: status == .available ? none : String(localized: "listing.actions.status.\(status == .reserved ? "reserved" : "rented")"),
+      statusMessage: status == .available ? none : String(localized: "listing.actions.status.\(status == .reserved ? "reserved" : "rented")Message"),
+      requestViewingLabel: String(localized: "listing.sale.requestViewing"),
+      onRequestViewing: { requestViewing() },
+      applyLabel: application != none ? String(localized: "applications.detail.viewStatus") : String(localized: "applications.cta.apply"),
+      onApply: { applyFor(application) },
+      note: application != none ? String(localized: "applications.detail.alreadySubmitted") : none,
+      footer: { ReportLink(propertyId: property.id) },
+    )
+  }
+
+  func saleCard(_ sale: PropertySale) -> View {
+    let status = saleStatusOf(property)
+    let mortgage = computeMortgage(
+      price: sale.price,
+      downPayment: sale.price * MORTGAGE_DEFAULT_DOWN_FRACTION,
+      years: Double(MORTGAGE_DEFAULT_TERM),
+      annualRate: MORTGAGE_DEFAULT_RATE_PERCENT,
+    )
+    let money = { (amount: Double) in formatMoney(amount, sale.currency, maximumFractionDigits: 0) }
+    return SaleActionCard(
+      price: money(sale.price),
+      priceAccessibilityLabel: money(sale.price),
+      pricePerArea: (sale.pricePerSqm ?? 0) > 0 ? String(localized: "property.areaInsights.perSqmValue", args: ["price": money(sale.pricePerSqm ?? 0)]) : none,
+      mortgageEstimate: mortgage.monthlyPayment > 0 ? String(localized: "listing.mortgage.estimate", args: ["amount": money(mortgage.monthlyPayment)]) : none,
+      status: status,
+      statusLabel: status == .available ? none : String(localized: "listing.actions.status.\(status == .reserved ? "reserved" : "sold")"),
+      statusMessage: status == .available ? none : String(localized: "listing.actions.status.\(status == .reserved ? "reserved" : "sold")Message"),
+      contactLabel: String(localized: "listing.sale.requestViewing"),
+      onContact: { requestViewing() },
+      footer: { ReportLink(propertyId: property.id) },
+    )
+  }
+}
+
+/// The bar under the listing (`PropertyActionBar`): the price, then the one action the listing allows. Public housing applies on the
+/// programme's own page; an external listing opens its source (and calls what its advertiser published); an exchange requests the
+/// exchange; a sale requests a viewing; anything else contacts.
+public struct DetailActionBar: View {
+  public let property: Property
+  public let price: String
+  public let priceAccessibilityLabel: String
+  public let onContact: () -> Void
+  public let onApplyPublic: () -> Void
+  public let onRequestViewing: () -> Void
+  public let onRequestExchange: () -> Void
+
+  public var body: some View {
+    let call = externalCallHref(property)
+    let isPublic = property.raw["housingType"]?.string == "public"
+    if isPublic {
+      bar(String(localized: "listing.cta.applyOnOfficialWebsite"), onApplyPublic, call: none)
+    } else if property.isExternal {
+      bar(String(localized: "listing.cta.viewOnSourceWebsite"), onContact, call: call)
+    } else if hasOffering(property, .exchange) && property.exchange != none {
+      bar(String(localized: "listing.exchange.requestCta"), onRequestExchange, call: none)
+    } else if hasOffering(property, .sale) {
+      bar(String(localized: "listing.sale.requestViewing"), onRequestViewing, call: none)
+    } else {
+      bar(String(localized: "properties.contact"), onContact, call: call)
+    }
+  }
+
+  func bar(_ label: String, _ action: () -> Void, call: String?) -> View {
+    ListingActionBar(
+      price: price,
+      priceAccessibilityLabel: priceAccessibilityLabel,
+      primaryLabel: label,
+      onPrimary: action,
+      secondaryIcon: call == none ? none : .phone,
+      secondaryLabel: call == none ? none : String(localized: "listing.cta.callNow"),
+      onSecondary: { if let href = call, !openOutside(href) { toast.error(String(localized: "error.contact.openFailed")) } },
+    )
+  }
+}

@@ -1,0 +1,387 @@
+// The detail page's sections about the offer and the place, ported from `components/property/`: the home exchange
+// (`ExchangeSection`), the mortgage calculator (`MortgageCalculatorSection`), where it is (`LocationDisplay`), its neighbourhood
+// (`NeighborhoodInfo`), the services nearby (`NearbyServicesSection`) and what it offers (`AmenitiesGrid`, with every amenity by
+// category in a sheet).
+
+import Amenities
+import ListingActions
+import ListingDetails
+import Maps
+import Property
+import PropertyDetail
+
+/// An exchange stay's nights: "3–10 nights", "Min 3 nights", "Max 10 nights"; none without either.
+public func exchangeStayLabel(_ exchange: PropertyExchange) -> String? {
+  if let lo = exchange.minStay, let hi = exchange.maxStay {
+    return String(localized: "listing.exchange.stayRange", args: ["min": "\(lo)", "max": "\(hi)"])
+  }
+  if let lo = exchange.minStay { return String(localized: "listing.exchange.minStay", count: Double(lo)) }
+  if let hi = exchange.maxStay { return String(localized: "listing.exchange.maxStay", count: Double(hi)) }
+  return none
+}
+
+/// A window of days, "Jan 1, 2027 → Jan 10, 2027"; "" when a day is no date.
+public func exchangeWindowText(_ window: OfferWindow) -> String {
+  let start = civilDateText(window.start)
+  let end = civilDateText(window.end)
+  if start.isEmpty || end.isEmpty { return "" }
+  return "\(start) → \(end)"
+}
+
+/// The windows the section lists before "+N more".
+let EXCHANGE_WINDOWS_SHOWN = 4
+
+/// A fact of the exchange: its glyph and its words.
+struct ExchangeFact: View {
+  let icon: Glyph
+  let label: String
+
+  var body: some View {
+    HStack(alignment: .center, spacing: .sm) {
+      Icon(icon).size(.sm).foreground(.tertiaryText).accessibilityHidden(true)
+      Text(label).foreground(.foreground).grow().shrink(.normal)
+    }
+    .frame(width: .full)
+  }
+}
+
+/// The home exchange offer (`ExchangeSection`): the mode, the welcome note, the windows, the facts and the request. An external listing
+/// shows its terms with no request: nobody here can agree to a swap of a home Homiio only copied an advertisement for.
+public struct ExchangeSection: View {
+  public let exchange: PropertyExchange
+  /// None draws no request button.
+  public var onRequestExchange: (() -> Void)? = none
+
+  public var body: some View {
+    let windows = Array(exchange.availabilityWindows.prefix(EXCHANGE_WINDOWS_SHOWN))
+    let extra = exchange.availabilityWindows.count - windows.count
+    let languages = exchange.languages.filter { !$0.isEmpty }
+    DetailSection(title: String(localized: "listing.exchange.sectionTitle")) {
+      HStack(alignment: .center, spacing: .md) {
+        HStack(alignment: .center, spacing: .none) {
+          Icon(.arrowLeftRight).size("18").foreground(.tertiaryText).accessibilityHidden(true)
+        }
+        .justify(.center)
+        .frame(width: "4xl", height: "4xl")
+        .background(.tertiarySubtle)
+        .corner(.full)
+        VStack(alignment: .leading, spacing: "2xs") {
+          Text(String(localized: "listing.exchange.mode.\(exchange.mode.rawValue)")).font(.headline).weight(.bold).foreground(.foreground)
+          Text(String(localized: "listing.exchange.mode.\(exchange.mode.rawValue)Help")).font(.body).foreground(.muted)
+        }
+        .grow()
+        .shrink(.normal)
+      }
+      .padding(.bottom, .sm)
+      .frame(width: .full)
+      if let note = exchange.welcomeNote {
+        Divider()
+        Text(note).foreground(.foreground).padding(.vertical, .sm)
+      }
+      if !windows.isEmpty {
+        Divider()
+        VStack(alignment: .leading, spacing: .xs) {
+          Text(String(localized: "listing.exchange.availabilityTitle")).font("body-2").weight(.bold).textCase(.uppercase).foreground(.muted)
+          for (index, window) in windows.enumerated() {
+            HStack(alignment: .center, spacing: .sm) {
+              Icon(.calendar).size("15").foreground(.muted).accessibilityHidden(true)
+              Text(exchangeWindowText(window)).foreground(.foreground)
+            }
+            .id(index)
+          }
+          if extra > 0 {
+            Text(String(localized: "listing.exchange.moreWindows", count: Double(extra))).font("body-2").foreground(.muted)
+          }
+        }
+        .padding(.vertical, .sm)
+      }
+      Divider()
+      VStack(alignment: .leading, spacing: .sm) {
+        if let stay = exchangeStayLabel(exchange) { ExchangeFact(icon: .moon, label: stay) }
+        if !languages.isEmpty {
+          ExchangeFact(icon: .chat3, label: String(localized: "listing.exchange.languagesValue", args: ["languages": languages.joined(separator: ", ")]))
+        }
+        if exchange.mealsIncluded == true { ExchangeFact(icon: .restaurant, label: String(localized: "listing.exchange.mealsIncludedFact")) }
+        if exchange.requiresReciprocity == true {
+          ExchangeFact(icon: .repeat, label: String(localized: "listing.exchange.reciprocityRequired"))
+        } else {
+          ExchangeFact(icon: .gift, label: String(localized: "listing.exchange.reciprocityOptional"))
+        }
+      }
+      .padding(.vertical, .sm)
+      .frame(width: .full)
+      if let request = onRequestExchange {
+        HStack(alignment: .center, spacing: .none) {
+          Button(String(localized: "listing.exchange.requestCta")).style(.solid).tint(.accent).size(.lg).onPress { request() }
+        }
+        .padding(.top, .md)
+      }
+    }
+  }
+}
+
+/// The calculator opens on the sale's price, a 20% down payment, the middle term and the default rate (`DEFAULT_MORTGAGE_CONFIG`).
+public let MORTGAGE_DEFAULT_RATE_PERCENT = 3.5
+public let MORTGAGE_DEFAULT_DOWN_FRACTION = 0.2
+public let MORTGAGE_DEFAULT_TERM = 25
+
+/// The mortgage calculator for a sale (`MortgageCalculatorSection`), in the sale's currency and the app's words.
+public struct MortgageSection: View {
+  public let price: Double
+  public let currency: String
+
+  public var body: some View {
+    DetailSection {
+      MortgageCalculator(
+        defaultPrice: price,
+        defaultDownPayment: (price * MORTGAGE_DEFAULT_DOWN_FRACTION).rounded(),
+        defaultYears: MORTGAGE_DEFAULT_TERM,
+        defaultAnnualRate: MORTGAGE_DEFAULT_RATE_PERCENT,
+        termOptions: MORTGAGE_TERM_OPTIONS,
+        formatCurrency: { amount in formatMoney(amount.rounded(), currency, maximumFractionDigits: 0) },
+        labels: MortgageCalculatorLabels(
+          title: String(localized: "listing.mortgage.title"),
+          price: String(localized: "listing.mortgage.price"),
+          downPayment: String(localized: "listing.mortgage.downPayment"),
+          downPaymentPercent: String(localized: "listing.mortgage.downPaymentPercent"),
+          percent: String(localized: "listing.mortgage.percent"),
+          term: String(localized: "listing.mortgage.term"),
+          years: String(localized: "listing.mortgage.yearsUnit"),
+          rate: String(localized: "listing.mortgage.interestRate"),
+          monthlyPayment: String(localized: "listing.mortgage.monthlyPayment"),
+          principal: String(localized: "listing.mortgage.principal"),
+          interest: String(localized: "listing.mortgage.interest"),
+          loanAmount: String(localized: "listing.mortgage.loanAmount"),
+          totalInterest: String(localized: "listing.mortgage.totalInterest"),
+          totalCost: String(localized: "listing.mortgage.totalCost"),
+        ),
+        disclaimer: String(localized: "listing.mortgage.disclaimer"),
+      )
+    }
+  }
+}
+
+/// The neighbourhood, city, region and country the listing names, joined.
+public func neighborhoodSummary(_ address: PropertyAddress) -> String {
+  [address.neighborhoodName, address.cityName, address.regionName, address.countryName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+}
+
+/// Where it is (`LocationDisplay`): the place's names and its map, at the precision the advertiser published (ADR 0003).
+public struct LocationSection: View {
+  public let property: Property
+
+  public var body: some View {
+    let summary = neighborhoodSummary(property.address)
+    if !summary.isEmpty || property.location != none {
+      VStack(alignment: .leading, spacing: .md) {
+        DetailSectionHeader(title: String(localized: "property.location.title"))
+        VStack(alignment: .leading, spacing: .md) {
+          if !summary.isEmpty { Text(summary).font(.headline).foreground(.muted) }
+          if let point = property.location { PlaceMapFrame(point: point) }
+        }
+        .padding(.horizontal, DETAIL_GUTTER)
+        .frame(width: .full)
+      }
+      .frame(width: .full)
+    }
+  }
+}
+
+/// The listing's place on Homiio's map (`map/PlaceMap`), opened on it at street zoom and unpinned, as the Expo page drew it: 260 tall on a
+/// phone and 360 on the web, in a 20 corner.
+public struct PlaceMapFrame: View {
+  public let point: GeoPoint
+
+  public var body: some View {
+    PlaceMap(point: GeoCoordinate(latitude: point.latitude, longitude: point.longitude))
+      .frame(width: .full, height: "260")
+      .when(.web) { v in v.frame(width: .full, height: "360") }
+      .corner(.xl)
+      .clipped()
+  }
+}
+
+/// A metric of the neighbourhood: its label over its value on a subtle card.
+struct MetricTile: View {
+  let label: String
+  let value: String
+
+  var body: some View {
+    Card {
+      VStack(alignment: .leading, spacing: "2xs") {
+        Text(label).font("body-2").foreground(.muted)
+        Text(value).font("title-3").weight(.semibold).foreground(.foreground)
+      }
+      .padding(.all, .lg)
+      .frame(width: .full)
+    }
+    .style(.subtle)
+    .radius(.md)
+    .elevation(.none)
+    .basis("140")
+    .grow()
+  }
+}
+
+/// The neighbourhood the listing sits in (`NeighborhoodInfo`): its listings, its average rent and its rent against its city's.
+/// Nothing when the listing resolves to none.
+public struct NeighborhoodSection: View {
+  public let propertyId: String
+  @Query private var neighborhood: NeighborhoodMetrics? = neighborhoodQuery(propertyId)
+
+  public var body: some View {
+    if let held = neighborhood.value, let n = held {
+      DetailSection(title: String(localized: "property.neighborhood.title"), spacing: .md) {
+        HStack(alignment: .center, spacing: .xs) {
+          Icon(.mapPin).size("18").foreground(.muted).accessibilityHidden(true)
+          Text(n.city.isEmpty ? n.name : "\(n.name), \(n.city)").font(.headline).weight(.semibold).foreground(.foreground).shrink(.normal)
+        }
+        HStack(alignment: .top, spacing: .md) {
+          MetricTile(label: String(localized: "property.neighborhood.listings"), value: Double(n.listingCount).formatted(fractionDigits: 0...0))
+          if let rent = n.averageRent {
+            MetricTile(label: String(localized: "property.neighborhood.avgRentPerMonth"), value: formatMoney(rent, n.currency))
+          }
+        }
+        .wrap()
+        .frame(width: .full)
+        if let pct = n.vsCityPercent {
+          HStack(alignment: .center, spacing: .none) {
+            Chip(Text(neighborhoodVsCityWords(pct))).size(.lg).tint(pct < 0 ? .success : .neutral)
+          }
+        }
+      }
+    }
+  }
+}
+
+/// "12% cheaper than the city average", "On par with the city average".
+public func neighborhoodVsCityWords(_ percent: Double) -> String {
+  if percent == 0 { return String(localized: "property.neighborhood.onParWithCity") }
+  let dir = percent < 0 ? String(localized: "property.neighborhood.cheaper") : String(localized: "property.neighborhood.pricier")
+  return String(localized: "property.neighborhood.pctVsCity", args: ["pct": trimmedCount(abs(percent)), "dir": dir])
+}
+
+/// The services nearby's glyphs (`SERVICE_META`).
+public func serviceGlyph(_ key: String) -> Glyph {
+  switch key {
+  case "pharmacy": return .capsule
+  case "school": return .school
+  case "hospital": return .stethoscope
+  case "police": return .shield
+  case "fire_station": return .fire
+  case "supermarket": return .shoppingBasket
+  case "transit": return .route
+  case "park": return .seedling
+  case "bank": return .bank
+  case "restaurant": return .restaurant
+  case "gym": return .heartPulse
+  case "spa": return .flower
+  default: return .mapPin
+  }
+}
+
+/// The everyday services nearby (`NearbyServicesSection`): present ones first, nearest first, with their distance; absent ones muted
+/// with a dash. A failure, or a degraded lookup that found nothing, draws nothing: unknown is never "nothing nearby".
+public struct NearbyServicesSection: View {
+  public let propertyId: String
+  @Query private var services: NearbyServices? = nearbyServicesQuery(propertyId)
+
+  public var body: some View {
+    if services.error != none {
+      EmptyView()
+    } else if let held = services.value, let s = held {
+      if nearbyHasContent(s) {
+        DetailSection(title: String(localized: "property.nearbyServices.title"), subtitle: String(localized: "property.nearbyServices.within", args: ["distance": formatDistance(s.radiusM)])) {
+          DetailIconGrid(
+            rows: orderedServices(s.categories).map { c in
+              DetailIconGridRow(
+                key: c.key,
+                icon: serviceGlyph(c.key),
+                label: String(localized: "property.nearbyServices.labels.\(c.key)"),
+                trailing: c.nearestM.map { formatDistance($0) } ?? "—",
+                muted: !c.present,
+              )
+            },
+            reserveTrailing: true,
+          )
+          if s.partial {
+            Text(String(localized: "property.nearbyServices.partialNote")).font("caption-1").italic().foreground(.muted).padding(.top, .lg)
+          }
+        }
+      }
+    } else if services.isLoading {
+      DetailSection(title: String(localized: "property.nearbyServices.title")) {
+        Grid {
+          for i in 0..<8 { Skeleton("box").frame(width: "80%", height: .xl).id(i) }
+        }
+        .minCellWidth("160")
+        .spacing(.xl)
+        .frame(width: .full)
+      }
+    }
+  }
+}
+
+/// The amenities a listing's page shows before "Show all".
+let AMENITIES_SHOWN = 10
+
+/// What the place offers (`AmenitiesGrid`): the first ten in the catalog's order, then every one by category in a sheet.
+public struct AmenitiesSection: View {
+  public let ids: [String]
+  @State private var showingAll = false
+
+  public var body: some View {
+    if !ids.isEmpty {
+      let groups = groupAmenitiesByCategory(ids)
+      let items = groups.flatMap { $0.ids }.map { Amenity(label: amenityLabel($0), icon: amenityGlyph($0)) }
+      DetailSection(title: String(localized: "property.amenities.title")) {
+        AmenityList(
+          items: items,
+          limit: AMENITIES_SHOWN,
+          onShowAll: { showingAll = true },
+          showAllLabel: { count in String(localized: "property.amenities.showAll", count: Double(count)) },
+        )
+      }
+      .sheet(
+        showingAll,
+        {
+          BottomSheet {
+            AmenitiesSheet(groups: groups)
+          }
+        },
+        { onDismiss: { showingAll = false } },
+      )
+    }
+  }
+}
+
+/// Every amenity, grouped under its category's title, a hairline between the rows of a group.
+struct AmenitiesSheet: View {
+  let groups: [AmenityGroup]
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: "2xl") {
+        Text(String(localized: "property.amenities.title")).font("title-2").weight(.bold).foreground(.foreground).role(.header)
+        for group in groups {
+          VStack(alignment: .leading, spacing: .xs) {
+            Text(amenityGroupTitle(group.categoryId)).font("title-3").weight(.semibold).foreground(.foreground)
+            VStack(alignment: .leading, spacing: .none) {
+              for (index, id) in group.ids.enumerated() {
+                DetailIconRow(icon: amenityGlyph(id), label: amenityLabel(id))
+                  .border(index == 0 ? .transparent : .border, .hairline, .top)
+                  .id(index)
+              }
+            }
+            .frame(width: .full)
+          }
+          .id(group.categoryId)
+        }
+      }
+      .padding(.horizontal, .xl)
+      .padding(.top, .sm)
+      .padding(.bottom, "2xl")
+      .frame(width: .full)
+    }
+  }
+}

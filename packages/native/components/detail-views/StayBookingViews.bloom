@@ -1,0 +1,350 @@
+// Booking a short stay (the Expo app's `hooks/useStayBooking.tsx` with Bloom's `BookingCard` and `BookingBar`, and
+// `components/AvailabilityCalendar.tsx` in its dates dialog): the card beside the listing and the bar under it on a phone share ONE
+// selection, which the page holds (`StaySelection`). Reserving asks for the dates first when none are picked, refuses a stay the
+// listing's minimum or maximum does not allow, and opens the reservation it made, as the account that pressed.
+import Booking
+import HomiioApi
+import Bookings
+import Calendars
+import HomeSearch
+import ListingActions
+import Property
+import PropertyDetail
+import Session
+import ShellKit
+import States
+
+/// The stay the person is putting together: its dates, its guests, whether the dates dialog is open and whether it is being sent.
+public struct StaySelection: Equatable {
+  public var range: DateRange? = none
+  public var guests: GuestCounts = GuestCounts(adults: 1)
+  public var datesOpen: Bool = false
+  public var reserving: Bool = false
+}
+
+/// The guests the picker offers on a listing: pets are the listing's rules, not a count here.
+let STAY_GUEST_KINDS: [GuestKind] = [.adults, .children, .infants]
+
+/// "Oct 12 – 17" for the bar; none while no stay is chosen.
+public func stayDatesSummary(_ range: DateRange?) -> String? {
+  guard let r = range, stayNights(r) > 0 else { return none }
+  let format: DateFormat = .dateTime.month(.abbreviated).day()
+  return "\(r.start.formatted(format, locale: Locale.current.identifier)) – \(r.end.formatted(format, locale: Locale.current.identifier))"
+}
+
+/// A day of the stay as the card writes it (the locale's short date).
+func stayDayText(_ date: Date) -> String {
+  date.formatted(date: .numeric, time: .omitted)
+}
+
+/// The primary's words: Check availability until dates are chosen, then Reserve or Request to book.
+public func stayReserveLabel(_ property: Property, _ selection: StaySelection) -> String {
+  if stayNights(selection.range) == 0 { return String(localized: "booking.widget.checkAvailability") }
+  return property.shortTermRent?.instantBook == true ? String(localized: "property.cta.reserve") : String(localized: "booking.widget.requestToBook")
+}
+
+/// The nightly price, formatted in the listing's currency.
+public func stayPrice(_ property: Property) -> String {
+  guard let rate = property.shortTermRent?.nightlyRate, rate > 0.0 else { return "" }
+  return formatMoney(rate, stayCurrency(property))
+}
+
+/// Reserves the stay (`useStayBooking.reserve`): signed out, the sign-in; no nights yet, the dates; a stay the listing's limits refuse,
+/// said; otherwise the reservation, opened when it is made, as the account that pressed, and nothing shown if that account has left.
+@MainActor
+public func reserveStay(_ property: Property, _ selection: StaySelection, openDates: () -> Void, setReserving: (Bool) -> Void) {
+  let session = Session.shared
+  if !session.signedIn {
+    session.signIn()
+    return
+  }
+  let nights = stayNights(selection.range)
+  guard let range = selection.range, nights > 0 else {
+    openDates()
+    return
+  }
+  if let refusal = stayLengthError(nights: nights, minNights: property.shortTermRent?.minNights, maxNights: property.shortTermRent?.maxNights) {
+    toast.error(refusal)
+    return
+  }
+  let who = session.accountId
+  let guests = selection.guests.adults + selection.guests.children
+  setReserving(true)
+  Task {
+    do {
+      let id = try await sendReservation(propertyId: property.id, checkIn: range.start, checkOut: range.end, guestCount: max(1, guests), as: who)
+      setReserving(false)
+      if Session.shared.accountId == who { push(href: "/reservations/\(percentEncoded(id))") }
+    } catch {
+      setReserving(false)
+      if isCancelled(error) || Session.shared.accountId != who { return }
+      let message = apiErrorOf(error).message
+      toast.error(message.isEmpty ? String(localized: "booking.toast.failed") : message)
+    }
+  }
+}
+
+/// The stay's quote as Bloom's rows (`useStayQuoteBreakdown`), always with cents; none while no night is chosen.
+func stayBreakdown(_ property: Property, _ range: DateRange?) -> View? {
+  guard let quote = stayQuote(property, nights: stayNights(range)) else { return none }
+  let code = stayCurrency(property)
+  let money: (Double) -> String = { amount in formatMoney(amount, code, minimumFractionDigits: 2, maximumFractionDigits: 2) }
+  var rows = [
+    PriceBreakdownRow(
+      label: String(localized: "booking.breakdown.nights", args: ["price": money(quote.nightlyRate)], count: quote.nights),
+      amount: money(quote.subtotal),
+    ),
+  ]
+  if quote.cleaningFee > 0.0 { rows.append(PriceBreakdownRow(label: String(localized: "property.moveInCost.cleaningFee"), amount: money(quote.cleaningFee))) }
+  if quote.serviceFee > 0.0 { rows.append(PriceBreakdownRow(label: String(localized: "property.moveInCost.serviceFee"), amount: money(quote.serviceFee))) }
+  if quote.taxes > 0.0 { rows.append(PriceBreakdownRow(label: String(localized: "property.moveInCost.taxes"), amount: money(quote.taxes))) }
+  return PriceBreakdown(rows: rows, total: money(quote.total), totalLabel: String(localized: "booking.breakdown.total"))
+}
+
+/// The stay's card beside the listing: the nightly price and the address's rating, check-in and checkout, the guests, the primary,
+/// the request's note, the quote, then the cancellation policy and the report link.
+public struct StayBookingCard: View {
+  public let property: Property
+  @Binding public var selection: StaySelection
+  /// The address's reviews' average and count, none without reviews.
+  public var rating: Double? = none
+  public var reviewCount: Int = 0
+  @State private var guestsOpen = false
+
+  func openDates() {
+    var next = selection
+    next.datesOpen = true
+    selection = next
+  }
+
+  func setReserving(_ on: Bool) {
+    var next = selection
+    next.reserving = on
+    selection = next
+  }
+
+  func reserve() {
+    reserveStay(property, selection, openDates: { openDates() }, setReserving: { on in setReserving(on) })
+  }
+
+  func dateField(_ label: String, _ value: String?) -> View {
+    VStack(alignment: .leading, spacing: "2xs") {
+      Text(label.uppercased()).font("caption-1").weight(.bold).foreground(.foreground)
+      Text(value ?? String(localized: "search.filters.addDate")).font("body-2").foreground(value == none ? .muted : .foreground).lines(1)
+    }
+    .padding(.all, .md)
+    .grow()
+    .shrink(.normal)
+    .label("\(label): \(value ?? String(localized: "search.filters.addDate"))")
+    .onPress { openDates() }
+  }
+
+  func guestsField() -> View {
+    let counts = selection.guests
+    let maxGuests = property.maxGuests
+    return VStack(alignment: .leading, spacing: "2xs") {
+      Text(String(localized: "search.filters.guests").uppercased()).font("caption-1").weight(.bold).foreground(.foreground)
+      Text(stayGuestsSummary(adults: counts.adults, children: counts.children, infants: counts.infants)).font("body-2").foreground(.foreground).lines(1)
+    }
+    .padding(.all, .md)
+    .frame(width: .full)
+    .label(String(localized: "search.filters.guests"))
+    .onPress { guestsOpen = true }
+    .popover(
+      $guestsOpen,
+      Popover(
+        GuestPicker(
+          value: Binding(get: selection.guests, set: { next in
+            var changed = selection
+            changed.guests = next
+            selection = changed
+          }),
+          kinds: STAY_GUEST_KINDS,
+          maxGuests: maxGuests,
+          titles: GuestTexts(
+            adults: String(localized: "booking.guests.adults"),
+            children: String(localized: "booking.guests.children"),
+            infants: String(localized: "booking.guests.infants"),
+          ),
+          descriptions: GuestTexts(
+            adults: String(localized: "booking.guests.adultsHint"),
+            children: String(localized: "booking.guests.childrenHint"),
+            infants: String(localized: "booking.guests.infantsHint"),
+          ),
+          note: maxGuests.map { String(localized: "booking.guests.maxNote", count: Double($0)) },
+          onClose: { guestsOpen = false },
+          closeLabel: String(localized: "common.close"),
+          size: .sm,
+        ),
+      )
+      .side(.bottom, .start)
+      .sideOffset(.sm),
+    )
+  }
+
+  public var body: some View {
+    let range = selection.range
+    let chosen = stayNights(range) > 0
+    let instant = property.shortTermRent?.instantBook == true
+    let policy = cancellationPolicyWords(property.cancellationPolicy)
+    ActionCardShell {
+      VStack(alignment: .leading, spacing: .lg) {
+        ActionCardHeader(
+          price: stayPrice(property),
+          priceUnit: priceUnitShort(.night),
+          priceAccessibilityLabel: "\(stayPrice(property)) \(priceUnitSpoken(.night))",
+          trailing: rating.map { average in
+            {
+              HStack(alignment: .center, spacing: "2xs") {
+                Icon(.starFill).size(.xs).foreground(.foreground).accessibilityHidden(true)
+                Text("\(((average * 10).rounded() / 10).formatted()) · \(String(localized: "property.reviews.total", count: Double(reviewCount)))").font("body-2").foreground(.foreground)
+              }
+            }
+          },
+        )
+        VStack(alignment: .leading, spacing: .none) {
+          HStack(alignment: .center, spacing: .none) {
+            dateField(String(localized: "search.filters.checkIn"), chosen ? range.map { stayDayText($0.start) } : none)
+            dateField(String(localized: "search.filters.checkOut"), chosen ? range.map { stayDayText($0.end) } : none)
+              .border(.border, .thin, .leading)
+          }
+          .border(.border, .thin, .bottom)
+          guestsField()
+        }
+        .border(.border, .thin)
+        .corner(.md)
+        .clipped()
+        Button(stayReserveLabel(property, selection))
+          .style(.solid)
+          .tint(.accent)
+          .size(.lg)
+          .frame(width: .full)
+          .loading(selection.reserving)
+          .onPress { if !selection.reserving { reserve() } }
+        if chosen && !instant {
+          ActionCardNote(text: String(localized: "booking.widget.requestNote"))
+        }
+        if let breakdown = stayBreakdown(property, range) { breakdown }
+        VStack(alignment: .center, spacing: .sm) {
+          if !policy.isEmpty { Text(policy).font("body-2").foreground(.muted).textAlign(.center) }
+          ReportLink(propertyId: property.id)
+        }
+        .frame(width: .full)
+      }
+    }
+  }
+}
+
+/// The bar under a stay on a phone (`BookingBar`): the nightly price, the dates as a link to the calendar, and the primary.
+public struct StayBookingBar: View {
+  public let property: Property
+  @Binding public var selection: StaySelection
+
+  func openDates() {
+    var next = selection
+    next.datesOpen = true
+    selection = next
+  }
+
+  func setReserving(_ on: Bool) {
+    var next = selection
+    next.reserving = on
+    selection = next
+  }
+
+  func reserve() {
+    reserveStay(property, selection, openDates: { openDates() }, setReserving: { on in setReserving(on) })
+  }
+
+  public var body: some View {
+    ListingActionBar(
+      price: stayPrice(property),
+      priceUnit: priceUnitShort(.night),
+      priceAccessibilityLabel: "\(stayPrice(property)) \(priceUnitSpoken(.night))",
+      subtitle: stayDatesSummary(selection.range) ?? String(localized: "search.summary.addDates"),
+      onPressSubtitle: { openDates() },
+      primaryLabel: stayReserveLabel(property, selection),
+      onPrimary: { reserve() },
+      loading: selection.reserving,
+    )
+  }
+}
+
+/// The dates dialog (`AvailabilityCalendar` in its modal mode): the nights the calendar holds closed, the stay so far in words, a
+/// range calendar that refuses what the listing does not take, Clear and Apply. A calendar that could not be read says so: its
+/// free days are not a promise.
+public struct StayDatesDialog: View {
+  public let property: Property
+  @Binding public var selection: StaySelection
+  @Query private var availability: PropertyAvailability = availabilityQuery(property.id)
+  @State private var draft: DateRange? = none
+  @State private var seeded = false
+
+  func pick(_ picked: DateRange?, _ spans: [StaySpan]) {
+    guard let chosen = picked else {
+      draft = none
+      return
+    }
+    switch stayPick(chosen, spans: spans, minNights: property.shortTermRent?.minNights, maxNights: property.shortTermRent?.maxNights) {
+    case .keep: return
+    case .restart(let day): draft = DateRange(start: day, end: day)
+    case .range(let span): draft = span
+    }
+  }
+
+  func close(_ applied: DateRange?, apply: Bool) {
+    var next = selection
+    if apply { next.range = applied }
+    next.datesOpen = false
+    selection = next
+    seeded = false
+  }
+
+  func summary() -> String {
+    guard let r = draft, stayNights(r) > 0 else { return String(localized: "booking.calendar.selectRange") }
+    let nights = stayNights(r)
+    let format: DateFormat = .dateTime.month(.abbreviated).day()
+    return "\(r.start.formatted(format, locale: Locale.current.identifier)) → \(r.end.formatted(format, locale: Locale.current.identifier)) · \(nights) \(stayNightWord(nights))"
+  }
+
+  public var body: some View {
+    let spans = stayBlockedSpans(availability.value)
+    let complete = stayNights(draft) > 0
+    let today = calendarToday()
+    VStack(alignment: .leading, spacing: .md) {
+      if availability.error != none {
+        Text(String(localized: "booking.calendar.unavailable")).font("body-2").foreground(.muted).textAlign(.center).frame(width: .full)
+      }
+      Text(summary()).font("body-2").weight(.medium).foreground(.foreground).lines(1)
+      RangeCalendar(
+        selection: Binding(get: draft, set: { picked in pick(picked, spans) }),
+        minDate: today,
+        maxDate: calendarAddMonths(today, 18),
+        isUnavailable: { day in stayDayTaken(day, spans) },
+        weekStart: .monday,
+        locale: Locale.current.identifier,
+        initialMonth: selection.range?.start,
+      )
+      HStack(alignment: .center, spacing: .md) {
+        Button(String(localized: "common.clear")).style(.subtle).tint(.accent).onPress { draft = none }
+        Button(String(localized: "booking.calendar.apply"))
+          .style(.solid)
+          .tint(.accent)
+          .disabled(!complete)
+          .onPress { close(draft, apply: true) }
+      }
+      .justify(.between)
+      .padding(.top, .md)
+      .border(.border, .thin, .top)
+    }
+    .padding(.all, .xl)
+    .frame(width: .full)
+    .topToolbar(TopToolbar(String(localized: "booking.accessibility.selectDates")))
+    .task {
+      if !seeded {
+        draft = selection.range
+        seeded = true
+      }
+    }
+  }
+}
