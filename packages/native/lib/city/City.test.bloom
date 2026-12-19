@@ -26,3 +26,22 @@ test("a destination is the Homiio city by id, its country code upper-cased or le
   #expect(bare.precision == "area")
   #expect(bare.center == none)
 }
+
+test("a looked-up city is the Homiio city by id; an area without a centre keeps its box only") {
+  let point = try! JSON.parse("{\"status\":\"resolved\",\"place\":{\"id\":\"bcn\",\"label\":{\"primary\":\"Barcelona\",\"kind\":\"place\"},\"admin\":{\"countryCode\":\"ES\"},\"precision\":\"centroid\",\"center\":{\"longitude\":2.17,\"latitude\":41.39}}}")
+  guard case .resolved(let city) = cityLookupOf(point) else { fatal("not resolved") }
+  #expect(city.json["source"]?["id"]?.string == "bcn")
+  #expect(city.json["placeType"]?.string == "city")
+  #expect(city.center?.latitude == 41.39)
+  let area = try! JSON.parse("{\"id\":\"es\",\"precision\":\"area\",\"center\":{\"longitude\":-3.7,\"latitude\":40.4},\"bounds\":{\"west\":-9.4,\"south\":36,\"east\":3.3,\"north\":43.8}}")
+  let selection = citySelection(area) ?? fatal("no selection")
+  #expect(selection.json["precision"]?.string == "area")
+  #expect(selection.json["center"] == none)
+  #expect(selection.bounds?.west == -9.4)
+}
+
+test("several matches are ambiguous and nothing is picked; no match is not found") {
+  #expect(cityLookupOf(try! JSON.parse("{\"status\":\"ambiguous\",\"candidates\":[]}")) == CityLookup.ambiguous)
+  #expect(cityLookupOf(try! JSON.parse("{\"status\":\"not_found\"}")) == CityLookup.notFound)
+  #expect(citySelection(try! JSON.parse("{\"label\":{}}")) == none)
+}

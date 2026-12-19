@@ -1,0 +1,92 @@
+// What `/explore`'s `loc` asked for, resolved (`utils/resolveLocationRef.ts`). A box and the device are resolved here; a Homiio city
+// is looked up by its id; anything else the grammar reserves (an external provider's place, several areas) is `unsupported`. A
+// failure is never widened into "no area": the screen shows its reason and runs no search (ADR 0002 decision 5).
+
+import City
+import LocationScope
+
+/// The resolution of `ref` (`resolveLocationRef`); `deviceFix` is a position the person already granted, never asked for here.
+public func resolveLocationRef(_ ref: LocationRef, deviceFix: Coordinate?, cancellation: TaskSignal? = none) async throws -> LocationResolution {
+  switch ref {
+  case .bounds(let b):
+    return .resolved(mapBoundsSelection(b))
+  case .device(let radius):
+    guard let fix = deviceFix else { return .failed(.positionUnavailable) }
+    return .resolved(LocationSelection.currentLocation(fix, radiusMeters: radius))
+  case .place(let placeType, let provider, let id):
+    if provider != none || placeType != "city" { return .failed(.unsupported) }
+    return try await resolveCityToken(id, cancellation: cancellation)
+  case .multi:
+    return .failed(.unsupported)
+  }
+}
+
+/// An old `?city=` link resolved by name (`resolveLegacyCityParam`).
+public func resolveLegacyCityParam(_ value: String, cancellation: TaskSignal? = none) async throws -> LocationResolution {
+  try await resolveCityToken(value, cancellation: cancellation)
+}
+
+/// A city token's resolution: several matches are `ambiguous` (the picker opens, nothing is auto-picked), none `no_results`, a
+/// failed request `network`.
+func resolveCityToken(_ token: String, cancellation: TaskSignal?) async throws -> LocationResolution {
+  var found = CityLookup.notFound
+  do {
+    found = try await lookupCity(token, cancellation: cancellation)
+  } catch {
+    if isCancelled(error) { throw error }
+    return .failed(.network)
+  }
+  switch found {
+  case .resolved(let selection): return .resolved(selection)
+  case .ambiguous: return .failed(.ambiguous)
+  case .notFound: return .failed(.noResults)
+  }
+}
+
+/// A stable string for which location the address asked for (`locationRequestKey`): the resolution is keyed on it, so it runs again
+/// when the location changes and never when another filter does.
+public func locationRequestKey(_ location: ParsedLocation) -> String {
+  switch location {
+  case .none_: return "none"
+  case .ref(_, let token): return "loc:\(token)"
+  case .legacyCity(let value): return "city:\(value)"
+  case .invalid(let token, _): return "invalid:\(token)"
+  }
+}
+
+/// Whether the address asks for a location that needs a lookup.
+public func needsResolving(_ location: ParsedLocation) -> Bool {
+  switch location {
+  case .ref, .legacyCity: return true
+  default: return false
+  }
+}
+
+/// The resolution the screen is in, from the address and the lookup (`resolution`): an unparseable `loc` is `failed`, never `idle`.
+public func routeResolution(_ location: ParsedLocation, lookup: LocationResolution?, loading: Bool, failed: Bool) -> LocationResolution {
+  switch location {
+  case .none_: return .idle
+  case .invalid: return .failed(.unsupported)
+  default:
+    if loading { return .resolving }
+    if failed { return .failed(.network) }
+    return lookup ?? .resolving
+  }
+}
+
+/// The resolution's lookup, shared by key: a failure is never cached for long, since asking again is cheap (ADR §15).
+public func locationResolutionQuery(_ location: ParsedLocation, deviceFix: Coordinate?) -> QuerySpec<LocationResolution> {
+  QuerySpec(
+    key: [String.encode("locationResolution"), String.encode(locationRequestKey(location))],
+    enabled: needsResolving(location),
+    staleTime: .minutes(5),
+    gcTime: .minutes(5),
+    retry: .never,
+  ) { signal in
+    switch location {
+    case .ref(let ref, _): return try await resolveLocationRef(ref, deviceFix: deviceFix, cancellation: signal)
+    case .legacyCity(let value): return try await resolveLegacyCityParam(value, cancellation: signal)
+    default: return .idle
+    }
+  }
+}

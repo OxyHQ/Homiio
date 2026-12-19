@@ -62,3 +62,19 @@ test("every listing with coordinates is a pin, priced in its own currency; the r
   let ids = Set(listings.map { $0.id })
   for marker in markers { #expect(ids.contains(marker.id)) }
 }
+
+test("the map frames a selection's extent first, then its centre at city zoom, and invents no point") {
+  #expect(selectionCamera(none) == none)
+  #expect(selectionCamera(LocationSelection.mapBounds(BCN_VIEW, label: "x")) == MapCamera.bounds(geoBounds(BCN_VIEW), padding: 0))
+  let here = Coordinate(longitude: 2.17, latitude: 41.39)
+  #expect(selectionCamera(LocationSelection.currentLocation(here, radiusMeters: 3000)) == MapCamera.center(geoCoordinate(here), zoom: DEFAULT_MAP_ZOOM))
+  let bare = LocationSelection.read(try! JSON.parse("{\"kind\":\"place\",\"source\":{\"kind\":\"homiio\",\"entity\":\"city\",\"id\":\"x\"},\"placeType\":\"city\",\"label\":{\"primary\":\"X\",\"kind\":\"place\"}}"))
+  #expect(selectionCamera(bare) == none)
+}
+
+test("a camera change reads as a movement; a pin carries its listing's point and price") {
+  let change = MapCameraChange(center: GeoCoordinate(latitude: 41.4, longitude: 2.1), zoom: 12, bounds: geoBounds(BCN_VIEW), source: .user, isFinal: true)
+  #expect(movementOf(change) == MapMovement(bounds: BCN_VIEW, isFinal: true, source: .user))
+  let pins = mapMarkers([SearchMarker(id: "p1", coordinate: Coordinate(longitude: 2.1, latitude: 41.4), label: "900 €")])
+  #expect(pins == [MapMarker(id: "p1", coordinate: GeoCoordinate(latitude: 41.4, longitude: 2.1), label: "900 €")])
+}

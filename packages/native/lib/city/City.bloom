@@ -104,3 +104,56 @@ public func cityQuery(_ id: String) -> QuerySpec<City?> {
     try await fetchCity(id, cancellation: signal)
   }
 }
+
+/// What a city lookup found (`CityLookupResult`): one city, several (never auto-picked), or none.
+public enum CityLookup: Equatable {
+  case resolved(LocationSelection)
+  case ambiguous
+  case notFound
+}
+
+/// The selection a looked-up city candidate is (`citySelection`): the Homiio city by id with its label and admin; an area without a
+/// centre carries its box only.
+public func citySelection(_ place: JSONValue) -> LocationSelection? {
+  guard let id = place["id"]?.string, !id.isEmpty else { return none }
+  var entries: [String: JSONValue] = [
+    "kind": String.encode("place"),
+    "source": jsonObject(["kind": String.encode("homiio"), "entity": String.encode("city"), "id": String.encode(id)]),
+    "placeType": String.encode("city"),
+  ]
+  if let label = place["label"] { entries["label"] = label }
+  if let admin = place["admin"] { entries["admin"] = admin }
+  if let bounds = place["bounds"], bounds.object != none { entries["bounds"] = bounds }
+  let precision = place["precision"]?.string ?? "area"
+  if precision == "area" || place["center"]?.object == none {
+    entries["precision"] = String.encode("area")
+  } else {
+    entries["precision"] = String.encode(precision)
+    entries["center"] = place["center"] ?? JSONValue.null
+  }
+  return LocationSelection(json: jsonObject(entries))
+}
+
+/// The lookup's answer (`GET /api/cities/lookup`'s `data`): a 404 is "not found", any other failure throws.
+public func cityLookupOf(_ data: JSONValue?) -> CityLookup {
+  switch data?["status"]?.string ?? "" {
+  case "resolved":
+    if let place = data?["place"], let selection = citySelection(place) { return .resolved(selection) }
+    return .notFound
+  case "ambiguous": return .ambiguous
+  default: return .notFound
+  }
+}
+
+/// A city by what somebody typed or a link held (`cityService.lookupCity`). There is no default country: a bare name is looked up
+/// everywhere, and several matches come back ambiguous rather than picked.
+public func lookupCity(_ token: String, cancellation: TaskSignal? = none) async throws -> CityLookup {
+  do {
+    let body = try await HomiioApi.shared.get("/api/cities/lookup", query: ["q": token], cancellation: cancellation)
+    return cityLookupOf(dataOf(body))
+  } catch {
+    if isCancelled(error) { throw error }
+    if apiErrorOf(error).status == 404 { return .notFound }
+    throw error
+  }
+}

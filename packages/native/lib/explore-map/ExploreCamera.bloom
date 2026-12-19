@@ -1,0 +1,48 @@
+// The results map's camera (`SearchResultsView`'s `selectionCamera` and `ResultsMap`): where the map frames the committed area, the
+// map's own types to and from the search's, and the price pins as the map draws them.
+//
+// The selection's EXTENT first, because a centre says where and an extent says how much: without it a city and a neighbourhood
+// opened at one zoom. Then its centre at city zoom. A place with neither frames nothing rather than invent a point (an invented
+// `(0, 0)` put Spain in the Gulf of Guinea); the list is scoped either way.
+
+import LocationScope
+
+/// The zoom a selection's centre is framed at when it declares no extent.
+public let DEFAULT_MAP_ZOOM = 12.0
+
+/// A search box as the map's.
+public func geoBounds(_ b: Bounds) -> GeoBounds { GeoBounds(west: b.west, south: b.south, east: b.east, north: b.north) }
+
+/// The map's box as the search's.
+public func searchBounds(_ b: GeoBounds) -> Bounds { Bounds(west: b.west, south: b.south, east: b.east, north: b.north) }
+
+/// A search coordinate as the map's.
+public func geoCoordinate(_ c: Coordinate) -> GeoCoordinate { GeoCoordinate(latitude: c.latitude, longitude: c.longitude) }
+
+/// Where the map frames `selection` (`selectionCamera`); none for nothing selected, several areas, or a place with no geometry.
+public func selectionCamera(_ selection: LocationSelection?) -> MapCamera? {
+  guard let s = selection else { return none }
+  switch s.kind {
+  case .multiArea: return none
+  case .currentLocation:
+    guard let c = s.center else { return none }
+    return .center(geoCoordinate(c), zoom: DEFAULT_MAP_ZOOM)
+  case .polygon, .mapBounds:
+    guard let b = s.bounds else { return none }
+    return .bounds(geoBounds(b), padding: 0)
+  case .place, .addressCandidate:
+    if let b = s.bounds { return .bounds(geoBounds(b), padding: 0) }
+    guard let c = s.center else { return none }
+    return .center(geoCoordinate(c), zoom: DEFAULT_MAP_ZOOM)
+  }
+}
+
+/// A camera change as the "Search this area" reducer reads it.
+public func movementOf(_ change: MapCameraChange) -> MapMovement {
+  MapMovement(bounds: searchBounds(change.bounds), isFinal: change.isFinal, source: change.source)
+}
+
+/// The price pins as the map draws them: each listing's point and its price.
+public func mapMarkers(_ markers: [SearchMarker]) -> [MapMarker] {
+  markers.map { m in MapMarker(id: m.id, coordinate: geoCoordinate(m.coordinate), label: m.label) }
+}
