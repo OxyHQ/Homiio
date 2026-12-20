@@ -35,7 +35,7 @@
     "@oxy.so/app-preset": "6.9.4",
     "@oxy.so/bloom": "24.5.0",
     "@oxy.so/bloom-data": "^0.6.0",
-    "@oxy.so/core": "7.93.0",
+    "@oxy.so/core": "7.94.0",
     "@oxy.so/expo-splash": "^1.1.0",
     "@oxy.so/homiio-contracts": "workspace:*",
     "@oxy.so/services": "15.4.0",
