@@ -12,11 +12,11 @@
  *    from the property-detail design system) — no grey card.
  *  - Mission: one concise lead line + a flat checklist of goals.
  *
- * Each tier maps 1:1 to a billing product (`file` / `plus` / `founder`); the
- * CTA opens the existing Stripe checkout session for the selected product. The
- * checkout endpoint is `/api/billing/checkout` (the same one the subscription
- * store uses) — the previous `/api/billing/create-checkout-session` path was
- * never mounted, so the old flow 404'd.
+ * Each tier maps 1:1 to a billing product (`file` / `plus`). The one-time tier
+ * opens the Stripe checkout for a single contract review
+ * (`/api/billing/checkout`). The monthly tier is Homiio+, which Oxy's shared
+ * billing sells (product `homiio`, the Bloom app's Plus screen): here it reads
+ * "Coming soon" and starts no checkout.
  */
 import type React from 'react';
 import { useMemo, useState } from 'react';
@@ -67,8 +67,8 @@ type IconComponent = React.ComponentType<{ width?: number; height?: number; fill
 /** Donation frequency — drives which tiers are offered. */
 type DonationFrequency = 'one-time' | 'monthly';
 
-/** Billing products the checkout endpoint accepts (1:1 with a tier). */
-type DonationProduct = 'file' | 'plus' | 'founder';
+/** The tier's billing product: `file` is checked out here, `plus` is Oxy's. */
+type DonationProduct = 'file' | 'plus';
 
 type DonationTier = {
   id: string;
@@ -76,9 +76,12 @@ type DonationTier = {
   frequency: DonationFrequency;
   title: string;
   subtitle: string;
-  amount: number;
+  /** Its price, when this app sells it; Homiio+'s is Oxy's catalogue's. */
+  amount?: number;
   currency: string;
   ctaLabel: string;
+  /** Whether the CTA can buy it now. */
+  available: boolean;
 };
 
 type ImpactArea = {
@@ -105,6 +108,7 @@ export default function DonatePage() {
         amount: 5,
         currency: DONATION_CURRENCY,
         ctaLabel: t('donations.page.tiers.supporter.button'),
+        available: true,
       },
       {
         id: 'monthly-10',
@@ -112,19 +116,9 @@ export default function DonatePage() {
         frequency: 'monthly',
         title: t('donations.page.tiers.monthly.title'),
         subtitle: t('donations.page.tiers.monthly.subtitle'),
-        amount: 10,
         currency: DONATION_CURRENCY,
-        ctaLabel: t('donations.page.tiers.monthly.button'),
-      },
-      {
-        id: 'founder-25',
-        product: 'founder',
-        frequency: 'monthly',
-        title: t('donations.page.tiers.founder.title'),
-        subtitle: t('donations.page.tiers.founder.subtitle'),
-        amount: 25,
-        currency: DONATION_CURRENCY,
-        ctaLabel: t('donations.page.tiers.founder.button'),
+        ctaLabel: t('common.comingSoon'),
+        available: false,
       },
     ],
     [t],
@@ -164,7 +158,7 @@ export default function DonatePage() {
   };
 
   const handleDonate = async () => {
-    if (!selectedTier) return;
+    if (!selectedTier?.available) return;
     try {
       setLoading(true);
       const { data } = await api.post<{
@@ -240,24 +234,30 @@ export default function DonatePage() {
               {visibleTiers.map((tier) => {
                 const period =
                   tier.frequency === 'monthly' ? t('donations.page.frequency.perMonth') : '';
-                const price = formatMoney(tier.amount, tier.currency, locale, {
-                  maximumFractionDigits: 0,
-                });
+                const amount = tier.amount;
+                // Homiio+ has no price here: Oxy's catalogue prices it.
+                const price =
+                  amount === undefined
+                    ? t('common.comingSoon')
+                    : `${formatMoney(amount, tier.currency, locale, { maximumFractionDigits: 0 })}${period}`;
                 // Spoken form for the radio's label: "5 euros" beats "€5",
                 // which a screen reader may read as "E five".
-                const spokenPrice = formatMoney(tier.amount, tier.currency, locale, {
-                  currencyDisplay: 'name',
-                  maximumFractionDigits: 0,
-                });
+                const spokenPrice =
+                  amount === undefined
+                    ? price
+                    : `${formatMoney(amount, tier.currency, locale, {
+                        currencyDisplay: 'name',
+                        maximumFractionDigits: 0,
+                      })}${period}`;
                 return (
                   <RadioCard
                     key={tier.id}
                     value={tier.id}
-                    title={`${tier.title} · ${price}${period}`}
+                    title={`${tier.title} · ${price}`}
                     description={tier.subtitle}
                     checked={selectedTier?.id === tier.id}
                     onValueChange={setSelectedTierId}
-                    accessibilityLabel={`${tier.title}, ${spokenPrice}${period}`}
+                    accessibilityLabel={`${tier.title}, ${spokenPrice}`}
                   />
                 );
               })}
@@ -267,7 +267,7 @@ export default function DonatePage() {
               size="lg"
               onPress={handleDonate}
               loading={loading}
-              disabled={!selectedTier}
+              disabled={!selectedTier?.available}
               fullWidth
               leadingIcon={RiHeartFill}
               tone="accent"
