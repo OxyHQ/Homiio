@@ -177,6 +177,35 @@ public struct SubscriptionsScreen: View {
     }
   }
 
+  /// The development build's group (the original's `__DEV__`): what is held, and the actions on it.
+  func debugGroup(_ current: Entitlements) -> View {
+    VStack(spacing: .lg) {
+      SettingsSection(String(localized: "subscriptions.debug.title")) {
+        GroupedSection {
+          GroupedSectionItem(String(localized: "subscriptions.debug.plusActive"))
+            .value(current.plusActive ? String(localized: "common.yes") : String(localized: "common.no"))
+          GroupedSectionItem(String(localized: "subscriptions.debug.subscriptionId"))
+            .value(current.plusStripeSubscriptionId ?? "—")
+          GroupedSectionItem(String(localized: "subscriptions.debug.fileCredits")).value("\(Int(current.fileCredits))")
+          GroupedSectionItem(String(localized: "subscriptions.debug.lastPayment")).value(formatDate(current.lastPaymentAt))
+          GroupedSectionItem(String(localized: "subscriptions.debug.plusSince")).value(formatDate(current.plusSince))
+          GroupedSectionItem(String(localized: "subscriptions.debug.plusCanceled")).value(formatDate(current.plusCanceledAt))
+        }
+      }
+      SettingsSection(String(localized: "subscriptions.debug.actions")) {
+        GroupedSection {
+          if current.plusActive {
+            GroupedSectionItem(String(localized: "subscriptions.debug.cancelAtPeriodEnd")).destructive().onPress { cancel(immediate: false) }
+            GroupedSectionItem(String(localized: "subscriptions.debug.cancelImmediately")).destructive().onPress { cancel(immediate: true) }
+          }
+          GroupedSectionItem(String(localized: "subscriptions.debug.sync")).onPress { sync() }
+          GroupedSectionItem(String(localized: "subscriptions.debug.debug")).onPress { debug() }
+        }
+      }
+    }
+    .padding(.top, .lg)
+  }
+
   func products(_ current: Entitlements) -> View {
     VStack(spacing: .lg) {
       hero()
@@ -208,35 +237,6 @@ public struct SubscriptionsScreen: View {
       debugGroup(current)
       #endif
     }
-  }
-
-  /// The development build's group (the original's `__DEV__`): what is held, and the actions on it.
-  func debugGroup(_ current: Entitlements) -> View {
-    VStack(spacing: .lg) {
-      SettingsSection(String(localized: "subscriptions.debug.title")) {
-        GroupedSection {
-          GroupedSectionItem(String(localized: "subscriptions.debug.plusActive"))
-            .value(current.plusActive ? String(localized: "common.yes") : String(localized: "common.no"))
-          GroupedSectionItem(String(localized: "subscriptions.debug.subscriptionId"))
-            .value(current.plusStripeSubscriptionId ?? "—")
-          GroupedSectionItem(String(localized: "subscriptions.debug.fileCredits")).value("\(Int(current.fileCredits))")
-          GroupedSectionItem(String(localized: "subscriptions.debug.lastPayment")).value(formatDate(current.lastPaymentAt))
-          GroupedSectionItem(String(localized: "subscriptions.debug.plusSince")).value(formatDate(current.plusSince))
-          GroupedSectionItem(String(localized: "subscriptions.debug.plusCanceled")).value(formatDate(current.plusCanceledAt))
-        }
-      }
-      SettingsSection(String(localized: "subscriptions.debug.actions")) {
-        GroupedSection {
-          if current.plusActive {
-            GroupedSectionItem(String(localized: "subscriptions.debug.cancelAtPeriodEnd")).destructive().onPress { cancel(immediate: false) }
-            GroupedSectionItem(String(localized: "subscriptions.debug.cancelImmediately")).destructive().onPress { cancel(immediate: true) }
-          }
-          GroupedSectionItem(String(localized: "subscriptions.debug.sync")).onPress { sync() }
-          GroupedSectionItem(String(localized: "subscriptions.debug.debug")).onPress { debug() }
-        }
-      }
-    }
-    .padding(.top, .lg)
   }
 
   public var body: some View {
