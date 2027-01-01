@@ -385,12 +385,15 @@ describe('buildSearchPlan availability filter', () => {
     // Bloom's `AvailabilityFilter` disables the picker while the switch is on
     // and KEEPS the chosen day, so a client legitimately sends both. Honouring
     // the later date as well would be a filter arguing with itself.
+    // A year from now, derived rather than written down: a literal date stops
+    // being "later" the day the calendar reaches it.
+    const later = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const { params } = render(
-      buildSearchPlan({ availableNow: 'true', availableBy: '2027-01-01' }).conditions,
+      buildSearchPlan({ availableNow: 'true', availableBy: later }).conditions,
     );
     const bound = boundTimestamp(params);
     expect(bound).toBeDefined();
-    expect(Number(bound!.slice(0, 4))).toBeLessThan(2027);
+    expect(Date.parse(bound ?? later)).toBeLessThan(Date.parse(`${later}T00:00:00.000Z`));
   });
 
   it('does not constrain availability when neither is given', () => {

@@ -47,13 +47,13 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@oxy.so/doctor": "1.12.0",
+    "@oxy.so/doctor": "1.13.2",
     "@types/node": "^26.6.6",
     "ajv": "^8.20.0",
     "ajv-keywords": "^5.1.0",
     "tailwindcss": "4.3.3",
     "typescript": "^6.0.3",
-    "@oxy.so/protocol": "1.11.1"
+    "@oxy.so/protocol": "1.11.2"
   },
   "engines": {
     "node": "22.x"
@@ -82,7 +82,7 @@
   },
   "cacheDirectories": [],
   "dependencies": {
-    "@oxy.so/core": "7.93.0",
+    "@oxy.so/core": "7.95.2",
     "@oxy.so/bloom": "24.5.0"
   }
 }
