@@ -4,6 +4,7 @@
  * (`locales/en.json`); one that is not already made there does not belong here. The four ADRs are `Proposed`, so nothing they
  * only target (rent history, price assessments) is promised.
  */
+import BRAND_NAMES from '../constants/brandNames.json';
 import ABOUT from '../constants/homeAbout.json';
 import LINKS from '../constants/siteLinks.json';
 import { home } from '../locales/en.json';
@@ -12,7 +13,7 @@ export const SITE = 'https://homiio.com';
 export const HOME_URL = `${SITE}/`;
 
 /** The sitemap's `lastmod` for the home page. Move it when the words below change. */
-export const HOME_UPDATED = '2026-12-14';
+export const HOME_UPDATED = '2027-01-01';
 
 export const SITE_TITLE = 'Homiio: rental history, real costs and resident reviews | Oxy';
 export const SITE_DESCRIPTION =
@@ -35,6 +36,7 @@ export const HOME = {
     [LINKS.healthPrivacy, home.footer.healthPrivacy],
     [LINKS.terms, home.footer.terms],
     [LINKS.source, home.footer.sourceCode],
+    [LINKS.mention, BRAND_NAMES.mention],
   ],
 };
 

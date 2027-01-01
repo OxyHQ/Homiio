@@ -21,8 +21,10 @@ const { renderHome } = require('../../worker/document.js') as {
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
   return {
-    Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
-      <Text testID={`link:${href}`}>{children}</Text>
+    Link: ({ href, rel, children }: { href: string; rel?: string; children: React.ReactNode }) => (
+      <Text testID={`link:${href}`} accessibilityHint={rel}>
+        {children}
+      </Text>
     ),
   };
 });
@@ -83,5 +85,15 @@ describe('the home content the app draws', () => {
     const hrefs = [...served.matchAll(/<a href="([^"]+)"/g)].map((match) => match[1]);
     expect(hrefs.length).toBeGreaterThan(0);
     for (const href of hrefs) expect(view.getByTestId(`link:${href}`)).toBeTruthy();
+
+    // The ecosystem links are in the served HTML and the drawn footer alike, and followable.
+    for (const href of ['https://mention.org/', 'https://oxy.so/']) {
+      expect(hrefs).toContain(href);
+      const drawnLink = view.getByTestId(`link:${href}`);
+      expect(drawnLink.props.accessibilityHint).toBeUndefined();
+    }
+    expect(hrefs.filter((href) => href === 'https://oxy.so/')).toHaveLength(1);
+    expect(view.getAllByTestId('link:https://oxy.so/')).toHaveLength(1);
+    expect(view.getByText('Mention')).toBeTruthy();
   });
 });
