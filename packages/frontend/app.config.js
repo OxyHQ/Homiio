@@ -168,21 +168,21 @@ module.exports = (config) => {
           {
             cameraPermission: 'Allow $(PRODUCT_NAME) to access your camera',
             // The one NSMicrophoneUsageDescription, naming the SDK's dictation
-            // (recorded with expo-audio, transcribed by Alia) and voice calls.
+            // (recorded with expo-audio, transcribed by Gemies) and voice calls.
             microphonePermission:
-              'Allow $(PRODUCT_NAME) to access your microphone, including to dictate messages and to talk with Sindi and Alia',
+              'Allow $(PRODUCT_NAME) to access your microphone, including to dictate messages and to talk with Sindi and Gemies',
             recordAudioAndroid: true,
           },
         ],
         'expo-image-picker',
         [
-          // The SDK's voice call with Sindi or Alia captures and plays audio through
+          // The SDK's voice call with Sindi or Gemies captures and plays audio through
           // react-native-audio-api; the plugin declares RECORD_AUDIO. Its Info.plist mod would
           // overwrite the microphone usage string, so it is the one expo-camera above writes.
           'react-native-audio-api',
           {
             iosMicrophonePermission:
-              'Allow $(PRODUCT_NAME) to access your microphone, including to dictate messages and to talk with Sindi and Alia',
+              'Allow $(PRODUCT_NAME) to access your microphone, including to dictate messages and to talk with Sindi and Gemies',
             iosBackgroundMode: false,
             androidForegroundService: false,
             androidPermissions: ['android.permission.RECORD_AUDIO'],
