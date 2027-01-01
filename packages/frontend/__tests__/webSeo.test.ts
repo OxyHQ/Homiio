@@ -193,9 +193,25 @@ describe('home page', () => {
       '<a href="https://oxy.so/transparency/legal/health-privacy/">Consumer Health Data Privacy</a>',
       '<a href="https://oxy.so/transparency/legal/terms/">Terms</a>',
       '<a href="https://github.com/OxyHQ/Homiio">Source code</a>',
+      '<a href="https://mention.org/">Mention</a>',
     ]) {
       expect(footer).toContain(link);
     }
+  });
+
+  it('links the Oxy ecosystem with plain, followable anchors, Oxy once', async () => {
+    const html = await (await get('/')).text();
+    const anchors = [...html.matchAll(/<a\s[^>]*>/g)].map((match) => match[0]);
+    const to = (href: string) => anchors.filter((anchor) => anchor.includes(`href="${href}"`));
+
+    expect(to('https://mention.org/')).toEqual(['<a href="https://mention.org/">']);
+    // One link to the Oxy home page: the footer's "made by Oxy", not a second "Built by Oxy".
+    expect(to('https://oxy.so/')).toEqual(['<a href="https://oxy.so/">']);
+    for (const anchor of [...to('https://mention.org/'), ...to('https://oxy.so/')]) {
+      expect(anchor).not.toMatch(/rel=|nofollow/i);
+    }
+    // The page as a whole stays followable.
+    expect(html).toContain('<meta name="robots" content="index, follow');
   });
 
   it('names Homiio as a brand of Oxy, referring to Oxy by id alone', async () => {

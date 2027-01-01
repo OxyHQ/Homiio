@@ -1,5 +1,5 @@
 /**
- * The web home's footer: who makes Homiio, the legal pages and the source code.
+ * The web home's footer: who makes Homiio, the legal pages, the source code and Mention.
  * The Worker writes the same links, in English, into the HTML it serves for `/`
  * (`worker/document.js`); this is what replaces them once the app has drawn.
  */
@@ -8,6 +8,7 @@ import { Link } from 'expo-router';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { P } from '@/components/ui/ClassNameText';
+import BRAND_NAMES from '@/constants/brandNames.json';
 import SITE_LINKS from '@/constants/siteLinks.json';
 
 const LINKS = [
@@ -40,6 +41,10 @@ export function HomeFooter() {
             {t(labelKey)}
           </Link>
         ))}
+        {/* A product name reads the same in every language, so it is not a locale string. */}
+        <Link href={SITE_LINKS.mention} className={LINK_CLASS}>
+          {BRAND_NAMES.mention}
+        </Link>
       </View>
     </View>
   );
