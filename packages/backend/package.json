@@ -32,7 +32,7 @@
     "@homiio/listing-providers": "workspace:*",
     "@homiio/shared-types": "workspace:*",
     "@oxy.so/contracts": "7.31.0",
-    "@oxy.so/core": "7.95.2",
+    "@oxy.so/core": "7.95.3",
     "@oxy.so/db": "^1.7.0",
     "@oxy.so/utils": "^1.5.2",
     "@peable.to/sdk": "3.0.0",
